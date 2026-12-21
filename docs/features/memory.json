@@ -1271,15 +1271,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis never mixes vectors made by two different meaning models",
     "what_it_does": "Saves the model name and vector size with every embedding, and refuses to search across mismatched models.",
-    "real_world_today": "Ollama nomic-embed-text (opened https://ollama.com/library/nomic-embed-text) and bge-m3 (opened https://ollama.com/library/bge-m3) differ in size and context; dimensions are not on those pages, so read them from the model at runtime.",
+    "real_world_today": "Dimensions now known from opened model cards: bge-m3 1024, nomic-embed-text-v1.5 768 (Matryoshka options 512/256/128/64). Store the model name and dimension per vector anyway (see M92).",
     "maturity": 4,
     "local_doable": "Yes. Two columns in the embeddings table.",
     "hardware": "Any machine.",
     "risks_and_safety": "Changing the model needs a full re-index (M92).",
     "effort": "S",
     "sources": [
-      "https://ollama.com/library/nomic-embed-text",
-      "https://ollama.com/library/bge-m3"
+      "https://huggingface.co/BAAI/bge-m3",
+      "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
     ],
     "verification": "opened",
     "tier": "verified"
@@ -1719,6 +1719,60 @@
     "lead_reason": "Pydantic docs did not load; library choice still open. STRICT tables (M163) cover the storage side."
   },
   {
+    "id": "M177",
+    "name": "Local model runtime with Ollama",
+    "area": "memory",
+    "jarvis_version": "Jarvis runs its own brain on your laptop",
+    "what_it_does": "Serves local chat and embedding models over a localhost API that the memory layer calls.",
+    "real_world_today": "Ollama (opened https://github.com/ollama/ollama): CLI, REST API and Python or JavaScript libraries on macOS, Windows, Linux; MIT.",
+    "maturity": 4,
+    "local_doable": "Yes. Localhost only.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Keep the API bound to localhost; do not expose it to the network.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ollama/ollama"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M178",
+    "name": "Fallback local runtime with llama.cpp",
+    "area": "memory",
+    "jarvis_version": "Jarvis still runs if one model server fails",
+    "what_it_does": "Runs GGUF models directly with llama.cpp, with an OpenAI-compatible server as a second route.",
+    "real_world_today": "llama.cpp (opened https://github.com/ggml-org/llama.cpp): CPU and Metal, CUDA, Vulkan and others; OpenAI-compatible API; MIT.",
+    "maturity": 4,
+    "local_doable": "Yes. Same model may need a separate GGUF download.",
+    "hardware": "16 GB laptop; Metal on Apple silicon.",
+    "risks_and_safety": "Two runtimes double the test matrix; pick one default.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/ggml-org/llama.cpp"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M179",
+    "name": "Multi-vector retrieval option for long notes",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds a fact buried deep in a long note",
+    "what_it_does": "Stores several vectors per passage so a long note can match a question on any part of it.",
+    "real_world_today": "BGE-M3 (opened https://huggingface.co/BAAI/bge-m3): dense, sparse (lexical weights) and multi-vector (ColBERT-style) retrieval, up to 8192 tokens.",
+    "maturity": 3,
+    "local_doable": "Partly. Multi-vector storage is large; start with dense plus sparse.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Index size grows fast; measure disk before enabling.",
+    "effort": "L",
+    "sources": [
+      "https://huggingface.co/BAAI/bge-m3"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M18",
     "name": "Flashcard generation from notes",
     "area": "memory",
@@ -1736,6 +1790,42 @@
     "verification": "not opened",
     "tier": "lead",
     "lead_reason": "Lead: flashcard generation from notes has no source read; FSRS (M17) is the verified scheduler."
+  },
+  {
+    "id": "M180",
+    "name": "Smaller vectors to save memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis trims its meaning index to fit a small laptop",
+    "what_it_does": "Truncates embeddings to a smaller size to save disk and speed up search, accepting a small quality loss.",
+    "real_world_today": "nomic-embed-text-v1.5 (opened https://huggingface.co/nomic-ai/nomic-embed-text-v1.5): Matryoshka truncation to 512, 256, 128 or 64; MTEB falls from 62.28 at 768 to 56.10 at 64.",
+    "maturity": 3,
+    "local_doable": "Yes. Test the quality drop on our own eval first.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Quality drop may hurt rare-word recall; check with M38.",
+    "effort": "S",
+    "sources": [
+      "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M181",
+    "name": "Reranker model for top results (bge-reranker)",
+    "area": "memory",
+    "jarvis_version": "Jarvis double-checks its best search hits before answering",
+    "what_it_does": "Scores each query and candidate passage pair with a reranker and keeps the best few.",
+    "real_world_today": "bge-reranker-v2-m3 (opened, see M93): 0.6B, multilingual, Apache-2.0.",
+    "maturity": 3,
+    "local_doable": "Yes on CPU for small candidate lists.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Adds latency; time it on the laptop.",
+    "effort": "S",
+    "sources": [
+      "https://huggingface.co/BAAI/bge-reranker-v2-m3"
+    ],
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M19",
@@ -3081,7 +3171,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis picks a small translator for meaning that fits in your laptop",
     "what_it_does": "Chooses an embedding model by language, quality and memory use, and sets the vector size to match.",
-    "real_world_today": "Ollama nomic-embed-text (opened https://ollama.com/library/nomic-embed-text): about 137M params, 2K token context, 274 MB, needs Ollama 0.1.26+; dimensions and licence not stated. Ollama bge-m3 (opened https://ollama.com/library/bge-m3): 567M params, 8K context, 1.2 GB, 100+ languages; dimensions and licence not stated.",
+    "real_world_today": "Embedding model facts from opened pages: nomic-embed-text (ollama.com; HF nomic-ai/nomic-embed-text-v1.5 opened: 768 dims, 8192 tokens, Matryoshka 512/256/128/64, Apache-2.0); bge-m3 (ollama.com; HF BAAI/bge-m3 opened: 1024 dims, 8192 tokens, dense, sparse and multi-vector, MIT). Pick by language need, then measure on our eval (M38).",
     "maturity": 3,
     "local_doable": "Yes. Run the embedding model through Ollama on CPU. Check the MTEB score and RAM in the research note before choosing.",
     "hardware": "Roughly 1 to 2 GB RAM for small embedding models (estimate, verify on the laptop).",
@@ -3089,7 +3179,9 @@
     "effort": "S",
     "sources": [
       "https://ollama.com/library/nomic-embed-text",
-      "https://ollama.com/library/bge-m3"
+      "https://ollama.com/library/bge-m3",
+      "https://huggingface.co/BAAI/bge-m3",
+      "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
     ],
     "verification": "opened",
     "tier": "verified"
