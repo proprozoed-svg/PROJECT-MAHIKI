@@ -3393,6 +3393,82 @@
       "mahiki_status": "partial: per-user folders (README)",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-183",
+      "name": "Export all your data in a machine-readable format",
+      "area": "data rights",
+      "jarvis_version": "Jarvis hands you your whole file in a format another app can read.",
+      "what_it_does": "A user can receive their data in a structured, commonly used, machine-readable format and move it to another service.",
+      "real_world_today": "GDPR Article 20 data portability (opened): structured, commonly used, machine-readable format; direct transfer where feasible.",
+      "maturity": 4,
+      "local_doable": "Yes; JSON plus an age-encrypted archive (S-073).",
+      "hardware": "Any",
+      "risks_and_safety": "Export is only as useful as its format; document the schema.",
+      "effort": "S",
+      "sources": [
+        "https://gdpr-info.eu/art-20-gdpr/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-184",
+      "name": "Human review on automated decisions that matter",
+      "area": "handoff",
+      "jarvis_version": "A decision that affects you can be checked by a person, on request.",
+      "what_it_does": "People may not be subject only to automated decisions with significant effects, and must be able to get human intervention, state their view and contest the decision.",
+      "real_world_today": "GDPR Article 22 (opened): right not to be subject to solely automated significant decisions; safeguards include human intervention and contesting the decision.",
+      "maturity": 4,
+      "local_doable": "Yes; a review queue for flagged decisions.",
+      "hardware": "Any",
+      "risks_and_safety": "Reviewers get flooded; cap the queue and log outcomes.",
+      "effort": "M",
+      "sources": [
+        "https://gdpr-info.eu/art-22-gdpr/"
+      ],
+      "mahiki_status": "partial: tier-3 approvals give a human step",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-185",
+      "name": "A clear explanation of a high-risk AI decision",
+      "area": "explanation",
+      "jarvis_version": "If Jarvis helped make a decision that hurt you, it can say how.",
+      "what_it_does": "A person affected by a decision based on a high-risk AI system can obtain a clear and meaningful explanation of the system's role and the main elements of the decision.",
+      "real_world_today": "EU AI Act Article 86 (opened): right to explanation for decisions based on Annex III high-risk systems, with exceptions where law provides them.",
+      "maturity": 3,
+      "local_doable": "Yes as a report template; the duty applies only to certain high-risk uses.",
+      "hardware": "Any",
+      "risks_and_safety": "Applies to listed high-risk uses; check whether Mahiki falls in them.",
+      "effort": "M",
+      "sources": [
+        "https://artificialintelligenceact.eu/article/86/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-186",
+      "name": "Atomic commit: changes are all or nothing after a power loss",
+      "area": "crash safety",
+      "jarvis_version": "Jarvis's data is either fully saved or fully unchanged after a power cut.",
+      "what_it_does": "SQLite saves original pages in a rollback journal first; the commit happens when the journal is deleted, and a leftover journal is replayed on next open.",
+      "real_world_today": "SQLite atomic commit (opened): rollback journal flushed before database changes; hot journal replayed after a crash so the transaction appears never to have happened.",
+      "maturity": 4,
+      "local_doable": "Yes; SQLite ships with Python's standard library.",
+      "hardware": "Any",
+      "risks_and_safety": "Flush behaviour depends on the disk honouring fsync; use a UPS (S-095).",
+      "effort": "S",
+      "sources": [
+        "https://www.sqlite.org/atomiccommit.html"
+      ],
+      "mahiki_status": "partial: JSON files use os.replace per README; SQLite for the store is a design choice",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
