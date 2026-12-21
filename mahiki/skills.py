@@ -158,7 +158,8 @@ class SkillRegistry:
         digest = digest_of(raw)
         if digest != skill.digest or load_approvals(self.approvals_path).get(skill.path.name) != digest:
             return None
-        text = raw.decode("utf-8", errors="replace")
+        # Windows editors save CRLF. Normalise so the cap and the body match on every OS.
+        text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
         if scan(text):
             return None
         _, body = _front_matter(text)

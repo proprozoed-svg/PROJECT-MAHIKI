@@ -15,5 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Time-zone data (Windows)
+        if: runner.os == 'Windows'
+        run: python -m pip install tzdata
       - name: Run tests
         run: python -m unittest
