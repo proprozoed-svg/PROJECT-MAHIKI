@@ -1423,7 +1423,7 @@
     "area": "office automation",
     "jarvis_version": "The assistant builds and updates spreadsheets from data without opening Excel.",
     "what_it_does": "openpyxl reads and writes xlsx, xlsm, xltx and xltm files and saves them from Python. Cell values, rows and dates are handled; charts and formulas are only partly documented.",
-    "real_world_today": "See linked source: https://openpyxl.readthedocs.io/en/stable/",
+    "real_world_today": "openpyxl (Python library; docs opened)",
     "maturity": 3,
     "local_doable": "Yes. Pure Python, no Office install needed.",
     "hardware": "Any laptop.",
@@ -1440,7 +1440,7 @@
     "area": "office automation",
     "jarvis_version": "The assistant converts, edits and reports on office documents with no clicks.",
     "what_it_does": "LibreOffice ships a UNO API with Python bindings (pyuno) and a Basic scripting framework. The docs index lists these components; headless mode is not described on that page.",
-    "real_world_today": "See linked source: https://docs.libreoffice.org/",
+    "real_world_today": "LibreOffice UNO API and pyuno Python bindings (docs index opened)",
     "maturity": 3,
     "local_doable": "Yes. LibreOffice runs locally on Mac, Linux and Windows.",
     "hardware": "Any laptop with LibreOffice installed.",
@@ -1457,7 +1457,7 @@
     "area": "office automation",
     "jarvis_version": "The assistant edits open workbooks through Office itself, not a file copy.",
     "what_it_does": "UFO2 prefers native APIs such as xlwings for Excel and win32com for Outlook, falling back to clicks. The UFO2 overview lists these as API actions.",
-    "real_world_today": "See linked source: https://microsoft.github.io/UFO/ufo2/overview",
+    "real_world_today": "UFO2 names xlwings for Excel and win32com for Outlook (paper and project page opened)",
     "maturity": 3,
     "local_doable": "Windows only; Excel must be installed.",
     "hardware": "Windows PC with Office.",
@@ -1474,7 +1474,7 @@
     "area": "sandboxing",
     "jarvis_version": "Code the agent writes runs in a disposable container, not on the host.",
     "what_it_does": "Docker isolates processes with kernel namespaces, limits CPU and memory with cgroups, and drops Linux capabilities. User namespaces and rootless mode exist but are not default.",
-    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "real_world_today": "Docker Engine security docs: namespaces, cgroups, capabilities (opened)",
     "maturity": 3,
     "local_doable": "Yes on Linux or in a Linux VM on Mac; RAM is tight on 16 GB.",
     "hardware": "Mac or 16 GB laptop with Docker.",
@@ -1491,7 +1491,7 @@
     "area": "sandboxing",
     "jarvis_version": "Stops runaway agent code from freezing the machine.",
     "what_it_does": "Docker uses cgroups to cap memory, CPU and disk I/O per container. The page says cgroups limit resources but do not isolate data.",
-    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "real_world_today": "Docker cgroups resource limits (Docker security docs, opened)",
     "maturity": 3,
     "local_doable": "Yes. Same Docker setup as CTRL-102.",
     "hardware": "Laptop with Docker.",
@@ -1508,7 +1508,7 @@
     "area": "sandboxing",
     "jarvis_version": "Code runs with no internet unless a task needs it.",
     "what_it_does": "Docker namespaces give each container its own network stack, so networking can be disabled per container. Open Interpreter also lists native sandboxing (CTRL-43).",
-    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "real_world_today": "Docker network namespaces (opened); Open Interpreter native sandboxing (opened)",
     "maturity": 3,
     "local_doable": "Yes.",
     "hardware": "Laptop with Docker.",
@@ -1526,7 +1526,7 @@
     "area": "enterprise approvals",
     "jarvis_version": "A request passes a manager, then a finance check, before an action runs.",
     "what_it_does": "Zapier's request approval step pauses a workflow until a reviewer signs off, and reviewers can edit output or reject it. Chains of steps like this are the pattern for enterprise approval.",
-    "real_world_today": "See linked source: https://zapier.com/blog/human-in-the-loop.md",
+    "real_world_today": "Zapier request approval step (opened)",
     "maturity": 3,
     "local_doable": "Yes. Approval state in a local queue.",
     "hardware": "Any.",
@@ -1543,7 +1543,7 @@
     "area": "enterprise approvals",
     "jarvis_version": "Different actions need approval from different people.",
     "what_it_does": "Zapier's approval steps let a workflow choose the reviewer and branch on rejection. OpenAI's SDK marks individual tools as needing approval, so rules can attach to tools.",
-    "real_world_today": "See linked source: https://zapier.com/blog/human-in-the-loop.md",
+    "real_world_today": "Zapier approval steps (opened); OpenAI Agents SDK needsApproval flag (opened)",
     "maturity": 2,
     "local_doable": "Yes. Simple role table in the app.",
     "hardware": "Any.",
@@ -1561,7 +1561,7 @@
     "area": "enterprise approvals",
     "jarvis_version": "Every approval is recorded so it cannot be changed later.",
     "what_it_does": "OpenAI's SDK stores an interrupted run's state and resumes it after a decision. A hash chain over those records would make edits visible; this is an idea, not a shipped feature.",
-    "real_world_today": "See linked source: https://developers.openai.com/api/docs/guides/agents/guardrails-approvals",
+    "real_world_today": "OpenAI Agents SDK run-state interruptions (opened); hash chain is a proposal, not a product",
     "maturity": 2,
     "local_doable": "Yes. SQLite with hash chain.",
     "hardware": "Any.",
@@ -1578,7 +1578,7 @@
     "area": "accessibility",
     "jarvis_version": "The assistant works alongside a blind user's screen reader without fighting it.",
     "what_it_does": "NVDA is a free, open screen reader for Windows 10 and 11 that supports browsers, email, office programs and braille displays. The assistant should keep focus and speech output predictable so NVDA can follow along.",
-    "real_world_today": "See linked source: https://www.nvaccess.org/about-nvda/",
+    "real_world_today": "NVDA screen reader (nvaccess.org, opened); Microsoft UI Automation (Learn, opened)",
     "maturity": 4,
     "local_doable": "Yes. Local app; no model needed for the interop itself.",
     "hardware": "Windows PC with NVDA.",
@@ -1595,7 +1595,7 @@
     "area": "accessibility",
     "jarvis_version": "The assistant says what it is about to do and waits for a yes.",
     "what_it_does": "Voice Access (CTRL-80) runs on voice commands and lists its permissions, so a spoken yes fits the same loop. Screen readers such as NVDA read the same text, so the announcement reaches both.",
-    "real_world_today": "See linked source: https://support.google.com/accessibility/android/answer/6151848",
+    "real_world_today": "Android Voice Access (Google help, opened); NVDA (opened)",
     "maturity": 2,
     "local_doable": "Yes. Text-to-speech local (Piper, CTRL-34).",
     "hardware": "Laptop with speaker and mic.",
@@ -1613,7 +1613,7 @@
     "area": "out of scope",
     "jarvis_version": "Automated play in online games is not something Mahiki should do.",
     "what_it_does": "Game terms of service ban automation in most online games, and anti-cheat systems detect it. This card is a policy record, not a product survey, and no source was opened for it.",
-    "real_world_today": "See linked source: none",
+    "real_world_today": "None: policy card. Game terms of service and anti-cheat, no page opened",
     "maturity": 3,
     "local_doable": "Not applicable.",
     "hardware": "Not applicable.",
@@ -1628,7 +1628,7 @@
     "area": "hardware controllers",
     "jarvis_version": "A button pad runs saved routines with one press.",
     "what_it_does": "Hardware macro pads run hotkeys and multi-step macros. The Stream Deck guide could not be opened in this pass, so no product claims are made.",
-    "real_world_today": "See linked source: none",
+    "real_world_today": "None: Stream Deck guide failed to open in this pass",
     "maturity": 4,
     "local_doable": "Yes. No model needed.",
     "hardware": "USB macro pad.",
@@ -1643,7 +1643,7 @@
     "area": "autonomous errands",
     "jarvis_version": "The assistant runs a small errand, like ordering groceries, within a fixed budget.",
     "what_it_does": "Gemini acts on command across apps and stops when a task is complete, and ChatGPT agent asks before purchases. A hard budget counted in code is the missing piece.",
-    "real_world_today": "See linked source: https://blog.google/products-and-platforms/platforms/android/gemini-intelligence",
+    "real_world_today": "Gemini Intelligence on Android (Google blog, opened); ChatGPT agent purchase confirmation (OpenAI page, opened)",
     "maturity": 2,
     "local_doable": "No for hosted stores; local model can build the list.",
     "hardware": "Phone or laptop.",
@@ -1661,7 +1661,7 @@
     "area": "memory",
     "jarvis_version": "A task started in one tool continues in another with the same memory.",
     "what_it_does": "MCP defines resources and prompts that a server can expose to a client. The memory server page could not be opened, so the storage model is not confirmed.",
-    "real_world_today": "See linked source: https://modelcontextprotocol.io/specification/2025-06-18",
+    "real_world_today": "Model Context Protocol spec 2025-06-18 (opened); MCP memory server page could not be opened",
     "maturity": 2,
     "local_doable": "Yes. Local store with MCP server.",
     "hardware": "Any.",
@@ -1678,7 +1678,7 @@
     "area": "agent protocols",
     "jarvis_version": "One agent hands a half-done task to another with its state and the next step.",
     "what_it_does": "A2A lets agents exchange tasks through agent cards, and the SDKs implement A2A v1.0. The handoff packet format is a design proposal, not a standard.",
-    "real_world_today": "See linked source: https://a2a-protocol.org/latest/",
+    "real_world_today": "A2A protocol project page (opened); agent cards for discovery",
     "maturity": 2,
     "local_doable": "Yes. JSON packet over local HTTP.",
     "hardware": "Any.",
@@ -1695,7 +1695,7 @@
     "area": "app integrations",
     "jarvis_version": "Content from one app, like a message, moves into another app when asked.",
     "what_it_does": "Apple's App Intents export entities with Transferable so another app can act on them, which the WWDC 2026 session describes. Other platforms need their own share APIs.",
-    "real_world_today": "See linked source: https://developer.apple.com/videos/play/wwdc2026/240/",
+    "real_world_today": "Apple App Intents Transferable and onscreen context (WWDC 2026 session 240, opened)",
     "maturity": 2,
     "local_doable": "Partly. Apple only for the native path.",
     "hardware": "Apple device.",
@@ -1712,7 +1712,7 @@
     "area": "shortcuts and macros",
     "jarvis_version": "A Mac shortcut sends its text to an AI model and uses the answer in the next step.",
     "what_it_does": "Apple's Use Model action sends a prompt to Apple Intelligence or ChatGPT and passes the reply on. It requires Apple Intelligence and is in beta in several languages.",
-    "real_world_today": "See linked source: https://support.apple.com/125148",
+    "real_world_today": "Apple Shortcuts Use Model action (Apple support page 125148, opened)",
     "maturity": 3,
     "local_doable": "Partly. Apple Intelligence runs on Apple silicon only.",
     "hardware": "Apple silicon Mac.",
@@ -1729,7 +1729,7 @@
     "area": "app integrations",
     "jarvis_version": "The assistant fills a complex form using data from apps you connect, only if you turn it on.",
     "what_it_does": "Gemini's Autofill with Personal Intelligence fills forms from connected apps and is opt-in with a settings switch. Mahiki can copy the opt-in switch and the scope of each connection.",
-    "real_world_today": "See linked source: https://blog.google/products-and-platforms/platforms/android/gemini-intelligence",
+    "real_world_today": "Gemini Autofill with Personal Intelligence, opt-in (Google blog, opened)",
     "maturity": 2,
     "local_doable": "Yes. Local profile with opt-in per source.",
     "hardware": "Any.",
@@ -1746,7 +1746,7 @@
     "area": "scheduling",
     "jarvis_version": "Heavy jobs wait until the laptop is plugged in and has disk space.",
     "what_it_does": "psutil reports battery percent, plugged-in state, temperature, memory and CPU on Linux, Windows and macOS. Cron (CTRL-28) runs the schedule and psutil decides whether to start.",
-    "real_world_today": "See linked source: https://psutil.io/",
+    "real_world_today": "psutil battery and CPU readings (psutil.io, opened); cron schedule (crontab man page, opened)",
     "maturity": 3,
     "local_doable": "Yes. Python with psutil.",
     "hardware": "Any laptop.",
@@ -1755,6 +1755,516 @@
     "sources": [
       "https://psutil.io/",
       "https://man7.org/linux/man-pages/man5/crontab.5.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-119",
+    "name": "Power Automate for desktop flows",
+    "area": "desktop RPA",
+    "jarvis_version": "Trains a bot once to do a repetitive desktop job, then runs it on demand.",
+    "what_it_does": "Power Automate for desktop extends RPA to repetitive desktop tasks using a drag-and-drop designer or recorded steps. It can target UI elements, images or coordinates in legacy and modern apps, Excel files and folders.",
+    "real_world_today": "Microsoft Power Automate for desktop (Microsoft Learn, opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Windows only; no local model needed for the flow itself.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Bots break when UI changes; log each run and alert on failure.",
+    "effort": "M",
+    "sources": [
+      "https://learn.microsoft.com/en-us/power-automate/desktop-flows/overview"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-120",
+    "name": "Linux input simulation with xdotool",
+    "area": "Linux desktop control",
+    "jarvis_version": "Types and clicks on a Linux desktop with a single command.",
+    "what_it_does": "xdotool simulates keyboard and mouse input, and finds and moves windows, through X11 XTEST and Xlib. The project says it does not work correctly under Wayland.",
+    "real_world_today": "xdotool (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes on X11 Linux. No model needed.",
+    "hardware": "Linux with X11.",
+    "risks_and_safety": "Any app can receive injected input; keep it to the focused window.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/jordansissel/xdotool"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-121",
+    "name": "Linux input simulation with ydotool",
+    "area": "Linux desktop control",
+    "jarvis_version": "Sends clicks and keys on Linux, including Wayland sessions.",
+    "what_it_does": "ydotool creates a virtual input device through the kernel uinput framework and needs the ydotoold daemon since v1.0.0. The project says it works on X11, the text console and Wayland, but /dev/uinput usually needs root.",
+    "real_world_today": "ydotool (GitHub project page, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux laptop; root or uinput permission needed.",
+    "risks_and_safety": "Root access to uinput is a broad permission; limit the daemon and its user.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/ReimuNotMoe/ydotool"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-122",
+    "name": "Windows UI Automation tree",
+    "area": "Windows desktop control",
+    "jarvis_version": "The assistant reads the names and states of buttons and fields, then acts on them.",
+    "what_it_does": "Microsoft UI Automation lets tools read and manipulate Windows UI elements without standard input. Screen readers and automated test scripts both use it.",
+    "real_world_today": "Microsoft UI Automation (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Built into Windows; local.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Reading UI text exposes private data; limit which windows are read.",
+    "effort": "M",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/winauto/entry-uiauto-win32"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-123",
+    "name": "Browser automation with WebDriver BiDi",
+    "area": "browser control",
+    "jarvis_version": "Drives a browser and streams its events back to the assistant in real time.",
+    "what_it_does": "WebDriver BiDi is a W3C draft that runs over WebSocket, with commands such as browsingContext.navigate and input.performActions and events such as network.beforeRequestSent. The draft is not a final standard, and browser support is in a separate report.",
+    "real_world_today": "W3C WebDriver BiDi (Editor's Draft, opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Runs locally against a local browser.",
+    "hardware": "Laptop with Chromium or Firefox.",
+    "risks_and_safety": "Draft may change; pin the browser version.",
+    "effort": "M",
+    "sources": [
+      "https://w3c.github.io/webdriver-bidi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-124",
+    "name": "Browser control with Selenium WebDriver",
+    "area": "browser control",
+    "jarvis_version": "A stable, widely used way for the assistant to click and type in a browser.",
+    "what_it_does": "Selenium WebDriver is a W3C Recommendation that drives Chrome, Edge, Firefox and Safari through per-browser drivers. Bindings exist for Python, Java, C#, Ruby, JavaScript and Kotlin.",
+    "real_world_today": "Selenium WebDriver (selenium.dev, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Local browser and driver.",
+    "hardware": "Any laptop with a browser.",
+    "risks_and_safety": "Scripts can read logged-in pages; use a clean profile.",
+    "effort": "S",
+    "sources": [
+      "https://www.selenium.dev/documentation/webdriver/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-125",
+    "name": "Chrome extension for in-page actions",
+    "area": "browser control",
+    "jarvis_version": "An extension acts inside the user's own browser tabs.",
+    "what_it_does": "Chrome extensions can inject content scripts into pages, manage tabs and downloads, observe navigation and read cookies. The docs page links to Permissions and Manifest references, which govern what an extension may touch.",
+    "real_world_today": "Chrome Extensions API (developer.chrome.com, opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Extension is local; a model call is needed for decisions.",
+    "hardware": "Chrome on any OS.",
+    "risks_and_safety": "Extensions can read every page; request only the hosts needed.",
+    "effort": "M",
+    "sources": [
+      "https://developer.chrome.com/docs/extensions/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-126",
+    "name": "Android UI Automator tests as control",
+    "area": "phone control",
+    "jarvis_version": "The assistant taps and reads Android apps through the same test API engineers use.",
+    "what_it_does": "UI Automator interacts with user and system apps from outside the app process. It finds elements with predicates, clicks, long-clicks, sets text and reads text, with a default 10 second wait.",
+    "real_world_today": "Android UI Automator (developer.android.com, opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Runs from a laptop test runner; device-side only.",
+    "hardware": "Android phone with developer options; laptop for the runner.",
+    "risks_and_safety": "Test API can touch system apps; run only on your own device.",
+    "effort": "M",
+    "sources": [
+      "https://developer.android.com/training/testing/other-components/ui-automator"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-127",
+    "name": "Wireless ADB pairing for phones",
+    "area": "phone control",
+    "jarvis_version": "Controls a phone over Wi-Fi with no cable after one pairing.",
+    "what_it_does": "Android 11 and later can pair with ADB over Wi-Fi using a code, then reconnect automatically on the same trusted network. Pairing needs the phone's Wireless debugging screen and the latest platform tools on the laptop.",
+    "real_world_today": "Android ADB wireless debugging (developer.android.com, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Laptop runs ADB; phone needs no model.",
+    "hardware": "Android 11+ phone on same Wi-Fi; Galaxy J6 on older Android is not covered.",
+    "risks_and_safety": "Trusted network setting lets any device on it connect; turn it off when not needed.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/tools/adb#wireless"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-128",
+    "name": "Hands-free control with Talon",
+    "area": "accessibility",
+    "jarvis_version": "Runs a computer by voice, eye tracking or noise for users who cannot use a keyboard or mouse.",
+    "what_it_does": "Talon provides voice commands, dictation, eye-tracking mouse control and noise triggers such as pops to click. Custom commands live in .talon files with Python scripting, on macOS, Windows and Linux (X11).",
+    "real_world_today": "Talon (talonvoice.com, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local app; eye tracking needs a supported tracker.",
+    "hardware": "Laptop with mic; optional eye tracker.",
+    "risks_and_safety": "Always-on mic and eye data are private; keep local.",
+    "effort": "M",
+    "sources": [
+      "https://talonvoice.com/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-129",
+    "name": "Apple Voice Control on Mac",
+    "area": "accessibility",
+    "jarvis_version": "Operates a Mac by speaking commands, with numbered overlays to target items.",
+    "what_it_does": "Voice Control opens apps, scrolls and clicks by voice, and shows names, numbers or a grid to target items. Dictation, spelling and command modes control how speech becomes text.",
+    "real_world_today": "Apple Voice Control (Apple Mac Help, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Built into macOS.",
+    "hardware": "Mac; turn on in Accessibility settings.",
+    "risks_and_safety": "Standard macOS Dictation is off while Voice Control is on.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/mac-help/voice-control-mh40719/mac"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-130",
+    "name": "Keyboard Maestro macros",
+    "area": "shortcuts and macros",
+    "jarvis_version": "One keystroke runs a long chain of Mac actions.",
+    "what_it_does": "Keyboard Maestro runs macros on command or on a schedule, with hundreds of actions for apps, text, images, web forms and downloads. It runs on macOS only, with version 11 needing macOS 10.13 or later.",
+    "real_world_today": "Keyboard Maestro (keyboardmaestro.com, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Macros with broad actions can change many files; use a dry-run first.",
+    "effort": "S",
+    "sources": [
+      "https://www.keyboardmaestro.com/main/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-131",
+    "name": "espanso text expansion across OSes",
+    "area": "shortcuts and macros",
+    "jarvis_version": "Types a short trigger and gets a long answer on any computer.",
+    "what_it_does": "espanso expands typed triggers into longer text, with matches written in YAML under match/ and per-app overrides in config/. It runs on Windows, macOS and Linux.",
+    "real_world_today": "espanso (espanso.org docs, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "A short trigger can fire in the wrong app; scope matches per app.",
+    "effort": "S",
+    "sources": [
+      "https://espanso.org/docs/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-132",
+    "name": "macOS launchd schedules and file watches",
+    "area": "scheduling",
+    "jarvis_version": "A Mac job runs on a calendar time or when a folder changes, with no open app.",
+    "what_it_does": "launchd jobs are plists with Label and ProgramArguments, and can use StartCalendarInterval for times or WatchPaths to start on file changes. User agents live in the user's Library/LaunchAgents folder.",
+    "real_world_today": "launchd (Apple developer archive, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Mac.",
+    "risks_and_safety": "A broken plist can stop the job silently; check with launchctl.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-133",
+    "name": "systemd timers on Linux",
+    "area": "scheduling",
+    "jarvis_version": "A Linux service runs on a calendar, after boot, or catches up after downtime.",
+    "what_it_does": "A .timer unit starts a matching .service; OnCalendar sets wall-clock times, OnBootSec counts from boot, and Persistent catches up a missed calendar run. AccuracySec defaults to one minute.",
+    "real_world_today": "systemd.timer (freedesktop man page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux with systemd.",
+    "risks_and_safety": "Missed-run catch-up can start a job right after boot; check the job is safe to repeat.",
+    "effort": "S",
+    "sources": [
+      "https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-134",
+    "name": "Windows Task Scheduler triggers",
+    "area": "scheduling",
+    "jarvis_version": "A Windows task runs at a time, on logon, on idle, or on a system event.",
+    "what_it_does": "Task Scheduler runs tasks on time, daily, weekly or monthly schedules, on boot, logon, idle or a system event. Its actions include starting an app, sending an email or showing a message box.",
+    "real_world_today": "Windows Task Scheduler (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "The page does not confirm runs while logged off; test before relying on it.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-start-page"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-135",
+    "name": "Linux file change events with inotify",
+    "area": "file management",
+    "jarvis_version": "The assistant reacts the moment a file is saved, moved or deleted.",
+    "what_it_does": "inotify reports create, modify, delete, move and close-write events for watched files and folders, queued in order. If the queue overflows, events are lost and an overflow event is sent.",
+    "real_world_today": "inotify (Linux man page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux.",
+    "risks_and_safety": "Queue overflow drops events; rescan the folder after an overflow.",
+    "effort": "S",
+    "sources": [
+      "https://man7.org/linux/man-pages/man7/inotify.7.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-136",
+    "name": "Cross-platform file watcher in Python",
+    "area": "file management",
+    "jarvis_version": "One Python script reacts to file changes on Mac, Windows and Linux.",
+    "what_it_does": "The watchdog library uses inotify on Linux, FSEvents or kqueue on macOS and BSD, and ReadDirectoryChangesW on Windows, with a slow polling fallback. It needs Python 3.11 or later and is Apache-2.0 licensed.",
+    "real_world_today": "watchdog (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Any laptop with Python 3.11+.",
+    "risks_and_safety": "Polling fallback is slow; test on each OS.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/gorakhargosh/watchdog"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-137",
+    "name": "Home Assistant automations",
+    "area": "home and device control",
+    "jarvis_version": "Lights, heat and locks respond to a trigger with conditions and steps you set up without code.",
+    "what_it_does": "Home Assistant automations start on a trigger, check conditions, and then run actions, with wait, choose and repeat blocks for flow control. The page links to reference lists of triggers, conditions and actions per integration.",
+    "real_world_today": "Home Assistant automations (home-assistant.io, opened)",
+    "maturity": 4,
+    "local_doable": "Partly. Page does not say where they run; Home Assistant hub is local by design (see CTRL-04).",
+    "hardware": "Home Assistant hub.",
+    "risks_and_safety": "Automations can unlock doors; keep locks out of automatic triggers.",
+    "effort": "S",
+    "sources": [
+      "https://www.home-assistant.io/docs/automation/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-138",
+    "name": "Local webhook receiver",
+    "area": "scheduling",
+    "jarvis_version": "An outside service pings the laptop and starts a task on the spot.",
+    "what_it_does": "Webhooks push an HTTP request to a URL you give when an event happens, instead of you polling. A local receiver must verify the sender, and the GitHub page links a signature validation guide that this pass did not read.",
+    "real_world_today": "GitHub webhooks (GitHub Docs, opened); payload format and signature not read",
+    "maturity": 3,
+    "local_doable": "Yes. Local HTTP receiver; reachability needs a tunnel or VPN.",
+    "hardware": "Laptop with a tunnel.",
+    "risks_and_safety": "Unsigned webhooks can start tasks from anyone; require signature check before any action.",
+    "effort": "M",
+    "sources": [
+      "https://docs.github.com/en/webhooks/about-webhooks"
+    ],
+    "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-139",
+    "name": "MCP filesystem server",
+    "area": "agent protocols",
+    "jarvis_version": "The assistant reads and edits files in folders you allow, through a standard tool server.",
+    "what_it_does": "The MCP filesystem server provides secure file operations with configurable access controls. The MCP servers README calls these reference implementations and says to evaluate security before production use.",
+    "real_world_today": "Model Context Protocol servers repo, filesystem server (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local server; model needs tool calling.",
+    "hardware": "Any laptop with Node or Python.",
+    "risks_and_safety": "Reference server; add your own folder allowlist and review before use.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/modelcontextprotocol/servers"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-140",
+    "name": "MCP git server",
+    "area": "agent protocols",
+    "jarvis_version": "The assistant reads, searches and changes a project's git history through a tool server.",
+    "what_it_does": "The MCP git server reads, searches and manipulates Git repositories. The README says all reference servers are not production-ready, so commits and pushes need approval.",
+    "real_world_today": "Model Context Protocol servers repo, git server (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local server.",
+    "hardware": "Any laptop with git.",
+    "risks_and_safety": "A push can publish private code; require approval for push and force-push.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/modelcontextprotocol/servers"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-141",
+    "name": "Desktop notifications on Linux",
+    "area": "notifications",
+    "jarvis_version": "A quiet popup tells you a task finished or needs you, without taking focus.",
+    "what_it_does": "The freedesktop notifications spec defines passive popups for events such as new mail, finished transfers and low battery, with urgency levels and actions. The page opened covers the design; the D-Bus method details are on a later page.",
+    "real_world_today": "Desktop Notifications Specification 1.3 (freedesktop, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux desktop with a notification daemon.",
+    "risks_and_safety": "Notifications can leak previews on a shared screen; hide details on lock.",
+    "effort": "S",
+    "sources": [
+      "https://specifications.freedesktop.org/notification-spec/latest/"
+    ],
+    "verified": "opened (overview page)"
+  },
+  {
+    "id": "CTRL-142",
+    "name": "Email sending with thread rules",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant replies inside the right thread, using the right headers.",
+    "what_it_does": "Gmail's send call uses the send scope, and replies stay in a thread only when Subject, References and In-Reply-To match RFC 2822 headers. The page sets no rules on sending for the user, so the app must ask first.",
+    "real_world_today": "Gmail API sending guide (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Approval in app; send call is cloud.",
+    "hardware": "Any.",
+    "risks_and_safety": "Sent mail cannot be recalled; approval before every send.",
+    "effort": "S",
+    "sources": [
+      "https://developers.google.com/gmail/api/guides/sending"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-143",
+    "name": "Calendar invites with a send switch",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant books a meeting and chooses whether guests get an email.",
+    "what_it_does": "Google Calendar events.insert needs start and end, and sendUpdates controls whether invites go out; the default externalOnly emails guests who are not on Google Calendar.",
+    "real_world_today": "Google Calendar API events.insert (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. App logic; API is cloud.",
+    "hardware": "Any.",
+    "risks_and_safety": "Default sends invites to outside guests; set sendUpdates to none until approved.",
+    "effort": "S",
+    "sources": [
+      "https://developers.google.com/workspace/calendar/api/guides/create-events"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-144",
+    "name": "Zapier AI step with approval before running",
+    "area": "enterprise approvals",
+    "jarvis_version": "Every AI step asks the user before it runs.",
+    "what_it_does": "Zapier's AI by Zapier step has a Require approval before running option, off by default, that emails the user each time the step runs. Reviewers can also edit AI output before approving it.",
+    "real_world_today": "Zapier AI step approval (zapier.com, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. App pattern; no model needed for the gate.",
+    "hardware": "Any.",
+    "risks_and_safety": "Approval emails can be missed; add a timeout that cancels the step.",
+    "effort": "S",
+    "sources": [
+      "https://zapier.com/blog/human-in-the-loop.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-145",
+    "name": "Reviewer edits before approval",
+    "area": "enterprise approvals",
+    "jarvis_version": "The reviewer fixes the draft and then signs off, instead of rejecting it.",
+    "what_it_does": "Zapier lets reviewers edit AI-drafted output, such as an email, before approving it. A rejection can stop the flow or follow a defined path.",
+    "real_world_today": "Zapier request approval step (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. App logic.",
+    "hardware": "Any.",
+    "risks_and_safety": "Edited output must be re-checked before sending.",
+    "effort": "S",
+    "sources": [
+      "https://zapier.com/blog/human-in-the-loop.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-146",
+    "name": "Headed browser with login state kept",
+    "area": "browser control",
+    "jarvis_version": "The user watches the browser work and stays signed in between runs.",
+    "what_it_does": "Playwright MCP opens a headed browser by default and keeps login state and cookies between sessions. It uses an accessibility snapshot with element refs as its default targeting.",
+    "real_world_today": "Playwright MCP (playwright.dev, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local via npx.",
+    "hardware": "Any laptop with Node.",
+    "risks_and_safety": "Kept cookies mean an agent can act as the user; use a separate profile.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/mcp/introduction"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-147",
+    "name": "Coordinate clicks as fallback",
+    "area": "browser control",
+    "jarvis_version": "When the page has no readable labels, the agent clicks at a point on screen.",
+    "what_it_does": "Playwright MCP's vision mode, enabled with --caps=vision, adds coordinate tools such as browser_mouse_click_xy and browser_mouse_move_xy. This is the fallback when the snapshot cannot name an element.",
+    "real_world_today": "Playwright MCP vision mode (playwright.dev, opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Needs a vision-capable model.",
+    "hardware": "Laptop; vision model.",
+    "risks_and_safety": "Coordinate clicks can hit the wrong element; confirm before destructive clicks.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/mcp/introduction"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-148",
+    "name": "Accessibility snapshot targeting",
+    "area": "browser control",
+    "jarvis_version": "The agent names a button from the page structure, not from pixels.",
+    "what_it_does": "Playwright MCP's default snapshot is a structured accessibility tree, and each element gets a ref like e5 that tool calls use as a target. This keeps local models on small text rather than images.",
+    "real_world_today": "Playwright MCP snapshot mode (playwright.dev, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Text-only input suits 7-9B local models.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "A stale ref after a page change can hit the wrong element; re-snapshot after each step.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/mcp/introduction"
     ],
     "verified": "opened"
   }
