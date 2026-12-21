@@ -210,9 +210,11 @@ class Service:
     # --- approvals ------------------------------------------------------
 
     def approvals(self, user: User) -> list[dict[str, Any]]:
+        queue = self.workspaces.approvals_for(user.id)
         return [
-            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action}
-            for r in self.workspaces.approvals_for(user.id).pending()
+            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action,
+             "expires_in": queue.seconds_left(r)}  # no answer by then means denied, and nothing runs
+            for r in queue.pending()
         ]
 
     def decide(self, user: User, request_id: int, approve: bool) -> bool:

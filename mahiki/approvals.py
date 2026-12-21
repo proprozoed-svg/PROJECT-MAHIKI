@@ -3,12 +3,16 @@
 Each request is fingerprinted by tool plus arguments. An approval covers only that one fingerprint and is used once.
 No answer means deny. The gateway calls approver() synchronously, so the first attempt is always denied,
 and the request appears in the UI for you to approve. The next attempt with the same action can then run.
-Every request, decision and use is reported to on_event, so the journal can record it.
+A pending request with no answer after NO_ANSWER_S seconds is denied by the server (event approval_expired),
+and it can no longer be approved, so nothing runs. Every request, decision and use is reported to on_event,
+so the journal can record it.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import math
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -16,6 +20,17 @@ from dataclasses import dataclass
 from typing import Any
 
 EventHook = Callable[[str, dict[str, Any]], None]
+
+DEFAULT_NO_ANSWER_S = 300.0  # five minutes; MAHIKI_APPROVAL_NO_ANSWER_S overrides it (the live tests use 2)
+
+
+def no_answer_seconds() -> float:
+    raw = os.environ.get("MAHIKI_APPROVAL_NO_ANSWER_S", "")
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_NO_ANSWER_S
+    return value if value > 0 else DEFAULT_NO_ANSWER_S
 
 
 @dataclass
@@ -36,8 +51,10 @@ def fingerprint(tool: str, args: dict[str, Any]) -> str:
 
 
 class ApprovalQueue:
-    def __init__(self, tiers: dict[str, int] | None = None, clock=time.time, on_event: EventHook | None = None) -> None:
+    def __init__(self, tiers: dict[str, int] | None = None, clock=time.time, on_event: EventHook | None = None,
+                 no_answer_s: float | None = None) -> None:
         self._lock = threading.Lock()
+        self.no_answer_s = no_answer_seconds() if no_answer_s is None else no_answer_s
         self._requests: dict[int, Request] = {}
         self._next = 1
         self._tiers = tiers or {}
@@ -94,12 +111,26 @@ class ApprovalQueue:
         self._emit("approval_requested", approval_id=req.id, tool=tool, task_id=task_id)
         return req
 
+    def seconds_left(self, req: Request) -> int:
+        """Whole seconds until this pending request is denied for no answer. Never below 0."""
+        return max(0, math.ceil(req.created + self.no_answer_s - self.clock()))
+
+    def _expire(self) -> None:
+        """Deny pending requests that have had no answer for too long. Call with the lock held."""
+        now = self.clock()
+        for req in self._requests.values():
+            if req.status == "pending" and now - req.created >= self.no_answer_s:
+                req.status = "denied"
+                self._emit("approval_expired", approval_id=req.id, tool=req.tool, task_id=req.task_id)
+
     def pending(self) -> list[Request]:
         with self._lock:
+            self._expire()
             return [r for r in self._requests.values() if r.status == "pending"]
 
     def decide(self, request_id: int, approve: bool) -> bool:
         with self._lock:
+            self._expire()
             req = self._requests.get(request_id)
             if req is None or req.status != "pending":
                 return False
