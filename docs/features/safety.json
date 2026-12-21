@@ -3,7 +3,7 @@
   "generated_utc": "2026-12-21",
   "legend": {
     "maturity": "0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved",
-    "verification": "opened = page fetched and read; search_only = title and URL seen in search results, page not opened; general = common knowledge, no source opened (check before use)",
+    "verification": "opened = page fetched and read; search_only = title and URL seen in search results only; design_idea = our proposal, with the closest real pattern named on the card (or none found); general = common knowledge, no source opened",
     "mahiki_status": "covered = matches the README safety rules or a module named in the repo; partial; not_built"
   },
   "cards": [
@@ -368,7 +368,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (rules.py)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Claude Code permission modes (opened)",
+      "closest_source": "https://code.claude.com/docs/en/permission-modes"
     },
     {
       "id": "S-021",
@@ -548,7 +550,9 @@
       "effort": "L",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-031",
@@ -566,7 +570,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (30 min idle, 12 h max)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-032",
@@ -584,7 +590,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (tests/test_isolation.py)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-033",
@@ -600,7 +608,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-034",
@@ -636,7 +646,9 @@
         "/channel_private/research-local-models.md"
       ],
       "mahiki_status": "covered (design goal)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Microsoft Presidio runs as a local Python package (opened FAQ); local LLM runtimes not opened",
+      "closest_source": "https://microsoft.github.io/presidio/faq/"
     },
     {
       "id": "S-036",
@@ -680,15 +692,19 @@
       "area": "power",
       "jarvis_version": "Jarvis slows down when your battery is low.",
       "what_it_does": "Pauses heavy background jobs on battery or when the machine is hot, and runs them when plugged in.",
-      "real_world_today": "OS power and background limits (Android Doze verified, see S-098). Mac power APIs not checked.",
+      "real_world_today": "Samsung Galaxy (official support, opened): unused apps can be put to sleep; sleeping apps cannot run in the background; a 'Never sleeping apps' list exempts an app. Android Doze also defers background work (opened).",
       "maturity": 3,
       "local_doable": "Yes on Mac and Windows with OS calls; on Android needs the platform API.",
       "hardware": "Laptop or phone battery",
       "risks_and_safety": "Stopping mid-task can corrupt a write; use atomic replace.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://www.samsung.com/us/support/answer/ANS00088422/"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Android Doze defers background work when idle and unplugged (opened)",
+      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby"
     },
     {
       "id": "S-039",
@@ -796,7 +812,9 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Claude Code permission modes (opened)",
+      "closest_source": "https://code.claude.com/docs/en/permission-modes"
     },
     {
       "id": "S-045",
@@ -812,7 +830,9 @@
       "effort": "L",
       "sources": [],
       "mahiki_status": "not_built (deliberately)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Claude Code auto mode, which still runs a reviewer on each action (opened)",
+      "closest_source": "https://anthropic.com/research/claude-code-auto-mode"
     },
     {
       "id": "S-046",
@@ -828,7 +848,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-047",
@@ -836,7 +858,7 @@
       "area": "trust",
       "jarvis_version": "Jarvis can be told: 'Stand down' and it only answers questions.",
       "what_it_does": "A single switch turns off every tool and every write, leaving chat only, until the owner turns it back on.",
-      "real_world_today": "Windows Safe Mode and read-only database modes are common ideas; the Microsoft Safe Mode page I tried did not load.",
+      "real_world_today": "Windows Safe Mode loads a limited set of files and drivers (TechRadar how-to, opened; not Microsoft). Microsoft's own page did not load, so the exact service list is unverified.",
       "maturity": 4,
       "local_doable": "Yes. A global flag in the tool gate.",
       "hardware": "Any",
@@ -844,7 +866,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "partial (see S-001)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Windows Safe Mode loads a limited set of drivers (TechRadar how-to, not Microsoft; Microsoft page did not load)",
+      "closest_source": "https://www.techradar.com/how-to/how-to-start-windows-11-in-safe-mode"
     },
     {
       "id": "S-048",
@@ -860,7 +884,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-049",
@@ -932,7 +958,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (sessions, README)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-053",
@@ -948,7 +976,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "gitleaks stdin mode scans piped text for secrets (opened)",
+      "closest_source": "https://github.com/gitleaks/gitleaks"
     },
     {
       "id": "S-054",
@@ -984,7 +1014,9 @@
         "https://microsoft.github.io/presidio/faq/"
       ],
       "mahiki_status": "not_built: gateway checks tool allow-lists and tiers, not network hosts.",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "bubblewrap gives a sandbox only a loopback network (opened); no host allow-list tool checked",
+      "closest_source": "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
     },
     {
       "id": "S-056",
@@ -1018,7 +1050,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-058",
@@ -1034,7 +1068,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built: skills.py has no hash or signature check (checked on backend-users).",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "cosign signs blobs and verifies signer identity (opened); no hash-pin tool checked",
+      "closest_source": "https://docs.sigstore.dev/cosign/overview/"
     },
     {
       "id": "S-059",
@@ -1158,7 +1194,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "partial: background tasks have step, active-time and retry limits (PR #14 (branch claude/backend-users-tasks, read only)). No per-tool rate limit found.",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "LiteLLM budgets cap spend, not per-tool call rates (opened)",
+      "closest_source": "https://docs.litellm.ai/docs/proxy/budgets"
     },
     {
       "id": "S-066",
@@ -1174,7 +1212,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-067",
@@ -1208,7 +1248,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-069",
@@ -1224,7 +1266,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "partial (tier-3 approvals per user)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-070",
@@ -1240,7 +1284,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "covered (per-user folders, deny by default)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-071",
@@ -1274,7 +1320,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-073",
@@ -1326,7 +1374,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "GDPR Art. 17 covers erasure on grounds, not retention periods (opened)",
+      "closest_source": "https://gdpr-info.eu/art-17-gdpr/"
     },
     {
       "id": "S-076",
@@ -1344,7 +1394,9 @@
         "/channel_private/research-local-models.md"
       ],
       "mahiki_status": "covered (design goal)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Microsoft Presidio runs locally with no cloud call (opened FAQ)",
+      "closest_source": "https://microsoft.github.io/presidio/faq/"
     },
     {
       "id": "S-077",
@@ -1360,7 +1412,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-078",
@@ -1430,7 +1484,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-082",
@@ -1446,7 +1502,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-083",
@@ -1464,7 +1522,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "partial: gateway.py decides tier and approval per call (backend-users); the explanation text is not shown to the owner.",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Claude Code permission modes (opened)",
+      "closest_source": "https://code.claude.com/docs/en/permission-modes"
     },
     {
       "id": "S-084",
@@ -1516,7 +1576,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-087",
@@ -1642,7 +1704,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (README: os.replace)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "PostgreSQL WAL flushes log records before data pages change (opened)",
+      "closest_source": "https://www.postgresql.org/docs/current/wal-intro.html"
     },
     {
       "id": "S-094",
@@ -1668,15 +1732,19 @@
       "area": "crash safety",
       "jarvis_version": "Jarvis keeps running for a few minutes after the lights go out.",
       "what_it_does": "A small battery backup keeps the server up long enough to finish or pause cleanly.",
-      "real_world_today": "Consumer UPS units are common; no product named.",
+      "real_world_today": "CISA/DOE advisory on UPS security (opened): change default credentials, keep management off the internet, VPN and MFA for remote access. It does not cover shutdown runtime; that is vendor guidance, not checked.",
       "maturity": 4,
       "local_doable": "Hardware, not software.",
       "hardware": "Home server",
       "risks_and_safety": "Batteries age; test yearly.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "opened",
+      "closest_real_pattern": "CISA/DOE UPS advisory covers UPS security, not shutdown runtime; Samsung and Windows pages checked separately",
+      "closest_source": "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf"
     },
     {
       "id": "S-096",
@@ -1720,14 +1788,15 @@
       "area": "phone",
       "jarvis_version": "Jarvis is allowed to run in the background on the Galaxy J6 without being killed.",
       "what_it_does": "The Android app asks the owner to exempt it from battery optimisation so the stop and alert services survive.",
-      "real_world_today": "Android Doze: when the phone is idle, unplugged and still, network and background jobs are deferred to maintenance windows; WorkManager jobs and standard alarms wait. setAndAllowWhileIdle is limited to once per nine minutes per app.",
+      "real_world_today": "Android Doze (opened): background jobs deferred when idle. Samsung (opened): apps can be added to a 'Never sleeping apps' list so they keep running in the background.",
       "maturity": 3,
       "local_doable": "Yes, with the owner's taps.",
       "hardware": "Galaxy J6, 4 GB RAM",
       "risks_and_safety": "Samsung settings change by version; test on the device.",
       "effort": "S",
       "sources": [
-        "https://developer.android.com/training/monitoring-device-state/doze-standby"
+        "https://developer.android.com/training/monitoring-device-state/doze-standby",
+        "https://www.samsung.com/us/support/answer/ANS00088422/"
       ],
       "mahiki_status": "not_built",
       "verification": "opened"
@@ -1740,13 +1809,15 @@
       "what_it_does": "A notification action sends the stop request (see S-071) without opening the app.",
       "real_world_today": "Notification actions are standard in Android; general.",
       "maturity": 3,
-      "local_doable": "Yes.",
+      "local_doable": "Yes, with an Android notification action. Galaxy J6 background limits apply (see S-098, S-038).",
       "hardware": "Galaxy J6",
       "risks_and_safety": "Stop request must be authenticated, as in S-071.",
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-100",
@@ -1782,7 +1853,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (deny by default)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-102",
@@ -1800,7 +1873,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (users.py)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "CISA/DOE UPS advisory recommends login timeouts and lockouts (opened)",
+      "closest_source": "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf"
     },
     {
       "id": "S-103",
@@ -1888,7 +1963,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-108",
@@ -1904,7 +1981,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-109",
@@ -1920,7 +1999,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Android Doze defers background work to maintenance windows (opened)",
+      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby"
     },
     {
       "id": "S-110",
@@ -1954,7 +2035,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "Inspect runs eval suites against models (opened)",
+      "closest_source": "https://www.aisi.gov.uk/work/open-sourcing-our-testing-framework-inspect"
     },
     {
       "id": "S-112",
@@ -2024,7 +2107,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-116",
@@ -2040,7 +2125,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "partial: list and delete routes exist (api.py)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-117",
@@ -2056,7 +2143,9 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-118",
@@ -2072,7 +2161,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "partial: logout ends the session (README)",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "none found",
+      "closest_source": ""
     },
     {
       "id": "S-119",
@@ -2124,7 +2215,9 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "design_idea",
+      "closest_real_pattern": "AWS CloudTrail hashes and signs log digests (opened)",
+      "closest_source": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
     },
     {
       "id": "S-122",
@@ -2146,12 +2239,117 @@
     }
   ],
   "unverified_notes": [
-    "Opened pages (verification = opened) cover the sources listed on each card, including the NeMo README, promptfoo README, Inspect sandboxing page, restic design doc, OWASP 2025 list, CycloneDX, Apple notarization, GDPR Art. 17, Canarytokens guide, PostgreSQL WAL, Android Doze, gitleaks, Bandit.",
-    "Mahiki-specific claims were read from code on branch claude/backend-users-tasks (PR #14, read only) and claude/backend-users. No branch named claude/background-tasks exists on origin; PR #14 is the background task branch.",
-    "Still general (not opened, idea level): S-020, S-030, S-031, S-032, S-033, S-035, S-038, S-044, S-045, S-046, S-047, S-048, S-052, S-053, S-055, S-057, S-058, S-065, S-066, S-068, S-069, S-070, S-072, S-075, S-076, S-077, S-081, S-082, S-083, S-086, S-093, S-095, S-099, S-101, S-102, S-107, S-108, S-109, S-111, S-115, S-116, S-117, S-118, S-121.",
-    "Not found on the pages read: OpenTelemetry agent span names and status (redirect page only); Colang syntax; Windows Safe Mode, UPS guidance and Android Samsung settings (pages did not load).",
+    "44 cards are design ideas (verification = design_idea). Each names the closest real pattern I opened, or says none found. They are not facts about other products.",
+    "Windows Safe Mode: the Microsoft page did not load; the only source is a press how-to. Exact services are unverified.",
+    "UPS: the CISA/DOE advisory covers security only. No vendor shutdown guidance was checked.",
+    "Samsung: checked against Samsung's official support page for sleeping apps (opened).",
+    "OpenTelemetry agent span attribute names: not confirmed; the GenAI repo page did not load.",
+    "Colang syntax: not confirmed.",
     "RAM and speed for guard models are estimates; measure before any spec.",
     "The Jarvis column is fiction (maturity 0 in the brief); used as a goal sketch only.",
     "Nothing here is legal advice; the GDPR and EU AI Act notes are plain summaries."
-  ]
+  ],
+  "mahiki_gap_list": {
+    "note": "Gaps found by reading code on backend-users and PR #14 (read only). Severity: high means data loss or an unsafe action is possible today.",
+    "items": [
+      {
+        "id": "G-01",
+        "gap": "Kill switch is only on PR #14, not on backend-users",
+        "severity": "high",
+        "smallest_next_step": "Review and land PR #14 when the owner says so; the kill check is already written.",
+        "closest_card": "S-001"
+      },
+      {
+        "id": "G-02",
+        "gap": "No backup of the data folder",
+        "severity": "high",
+        "smallest_next_step": "Nightly restic backup of MAHIKI_HOME to an external disk, plus a monthly restic check --read-data-subset.",
+        "closest_card": "S-090, S-091"
+      },
+      {
+        "id": "G-03",
+        "gap": "No OS-level sandbox; evaluator runs subprocesses in the sandbox folder only",
+        "severity": "high",
+        "smallest_next_step": "On Linux, run evaluator checks under bubblewrap with no network and only the sandbox folder bound.",
+        "closest_card": "S-008, S-007"
+      },
+      {
+        "id": "G-04",
+        "gap": "No egress host allow-list for network-tier tools",
+        "severity": "high",
+        "smallest_next_step": "One HTTP wrapper with a host list in config; refuse and log anything else.",
+        "closest_card": "S-055"
+      },
+      {
+        "id": "G-05",
+        "gap": "Skills are loaded with no hash check and no scan",
+        "severity": "high",
+        "smallest_next_step": "Store a SHA-256 per skill file in a manifest; refuse a load on mismatch; add a Bandit-style AST scan that never runs the code.",
+        "closest_card": "S-058, S-060"
+      },
+      {
+        "id": "G-06",
+        "gap": "Journal is hash-chained but not signed",
+        "severity": "medium",
+        "smallest_next_step": "Sign the head hash each day with a key kept in the OS keychain.",
+        "closest_card": "S-064, S-021"
+      },
+      {
+        "id": "G-07",
+        "gap": "No per-tool rate limit",
+        "severity": "medium",
+        "smallest_next_step": "Token bucket per tool name inside gateway.py; 5 tier-3 requests per day as a start.",
+        "closest_card": "S-065, S-066"
+      },
+      {
+        "id": "G-08",
+        "gap": "No spend cap for remote model calls",
+        "severity": "medium",
+        "smallest_next_step": "A per-day spend counter in the journal; refuse remote calls over the cap.",
+        "closest_card": "S-067, S-037"
+      },
+      {
+        "id": "G-09",
+        "gap": "No data export",
+        "severity": "medium",
+        "smallest_next_step": "A command that writes memory, tasks and settings to one JSON file, encrypted with a passphrase.",
+        "closest_card": "S-073, S-026"
+      },
+      {
+        "id": "G-10",
+        "gap": "Memory write gate is on another branch",
+        "severity": "medium",
+        "smallest_next_step": "Review claude/memory-write-gate and merge when the owner says so.",
+        "closest_card": "S-103"
+      },
+      {
+        "id": "G-11",
+        "gap": "Deletion leaves no tombstone and does not remove backups",
+        "severity": "low",
+        "smallest_next_step": "Write a hash-only deletion record; note backup expiry in the delete reply.",
+        "closest_card": "S-074"
+      },
+      {
+        "id": "G-12",
+        "gap": "Outbound model calls are not logged by destination and size",
+        "severity": "medium",
+        "smallest_next_step": "Log host and byte count per remote call (never content).",
+        "closest_card": "S-115"
+      },
+      {
+        "id": "G-13",
+        "gap": "Secret scrub is on the history path only, not on outbound sends",
+        "severity": "medium",
+        "smallest_next_step": "Run the existing redact() on every outbound message before it leaves the gateway.",
+        "closest_card": "S-053, S-051"
+      },
+      {
+        "id": "G-14",
+        "gap": "No second approver for money or delete",
+        "severity": "low",
+        "smallest_next_step": "Design only for now; add when a second profile exists.",
+        "closest_card": "S-107"
+      }
+    ]
+  }
 }
