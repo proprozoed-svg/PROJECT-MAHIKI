@@ -14,7 +14,8 @@
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/",
       "https://docs.letta.com/guides/agents/architectures/memgpt"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M02",
@@ -31,7 +32,8 @@
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/",
       "https://docs.letta.com/guides/agents/architectures/memgpt"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M03",
@@ -47,7 +49,8 @@
     "effort": "S",
     "sources": [
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M04",
@@ -63,7 +66,8 @@
     "effort": "S",
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M05",
@@ -79,7 +83,8 @@
     "effort": "S",
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M06",
@@ -95,7 +100,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M07",
@@ -112,7 +118,8 @@
     "sources": [
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
       "https://www.microsoft.com/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M08",
@@ -128,7 +135,8 @@
     "effort": "L",
     "sources": [
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M09",
@@ -146,7 +154,8 @@
       "https://github.com/khoj-ai/khoj (search result)",
       "https://insiderllm.com/guides/embedding-models-rag/",
       "https://github.com/asg017/sqlite-vec"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M10",
@@ -163,7 +172,8 @@
     "sources": [
       "https://github.com/asg017/sqlite-vec",
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M100",
@@ -179,7 +189,8 @@
     "effort": "M",
     "sources": [
       "Technique from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M101",
@@ -187,15 +198,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis deletes everything about a person when asked, and proves it",
     "what_it_does": "Given a person or item, finds every copy across memory, index, backups and exports, deletes them and writes a receipt.",
-    "real_world_today": "GDPR Article 17 (opened https://gdpr-info.eu/art-17-gdpr/): erasure on six grounds, exceptions (free expression, legal duty, public interest, research, legal claims), and telling other controllers when data was made public. The one-month response deadline is NOT on the Art 17 page; it is in Article 12, not yet checked.",
+    "real_world_today": "GDPR Article 17 (opened https://gdpr-info.eu/art-17-gdpr/): erasure grounds and exceptions. Article 12(3) (opened https://gdpr-info.eu/art-12-gdpr/): respond within one month; extend by two more months for complex or many requests, and tell the person within the first month with reasons.",
     "maturity": 3,
     "local_doable": "Yes. Needs a list of all stores (see M06).",
     "hardware": "Any machine.",
     "risks_and_safety": "Legal duty varies by place. Not legal advice. Keep a receipt, not the deleted content.",
     "effort": "M",
     "sources": [
-      "https://gdpr-info.eu/art-17-gdpr/"
-    ]
+      "https://gdpr-info.eu/art-17-gdpr/",
+      "https://gdpr-info.eu/art-12-gdpr/"
+    ],
+    "verification": "opened"
   },
   {
     "id": "M102",
@@ -211,7 +224,8 @@
     "effort": "S",
     "sources": [
       "https://gdpr-info.eu/art-20-gdpr/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M103",
@@ -219,7 +233,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis writes the email the way you would, with your short sentences and your jokes",
     "what_it_does": "Learns a style profile from samples you choose (sentence length, words you use, sign-offs) and checks new drafts against it.",
-    "real_world_today": "Style guides and tone settings in Grammarly and Notion AI (product features, not opened); custom instructions in chat assistants",
+    "real_world_today": "Grammarly (opened https://www.grammarly.com/): tone and style suggestions, rewrites, states it does not sell content or let third parties train on it.",
     "maturity": 2,
     "local_doable": "Yes. Profile as a short file; a local model rewrites drafts with the profile as instructions.",
     "hardware": "16 GB laptop.",
@@ -227,7 +241,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M104",
@@ -235,7 +250,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis asks you 20 short questions on day one so it starts knowing you",
     "what_it_does": "Asks a short set of questions about preferences, routines and goals, and stores each answer with its source as user-stated.",
-    "real_world_today": "Onboarding quizzes in apps such as Duolingo and Notion (product features, not opened)",
+    "real_world_today": "Duolingo (opened https://www.duolingo.com/): onboarding questions NOT shown on the page; the card idea is unverified.",
     "maturity": 3,
     "local_doable": "Yes. A questionnaire file writes entries with trust level user-stated.",
     "hardware": "Any machine.",
@@ -243,7 +258,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M105",
@@ -259,7 +275,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M106",
@@ -267,7 +284,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers where you were on the trip when you ask, and nothing else",
     "what_it_does": "Stores location points only while on, with a time limit, and answers where-was-I questions.",
-    "real_world_today": "Google Timeline and Apple Significant Locations (product features, not opened; Google has changed Timeline storage to on-device, verify)",
+    "real_world_today": "Apple Significant Locations (guide truncated before the section, not confirmed). Google Timeline storage claim unverified.",
     "maturity": 3,
     "local_doable": "Yes. Import an export file locally; no live tracking needed.",
     "hardware": "Any machine.",
@@ -275,7 +292,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M107",
@@ -283,7 +301,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you to buy milk when you pass the shop",
     "what_it_does": "Triggers reminders when the phone enters a saved place, using a geofence the user set.",
-    "real_world_today": "Location reminders in iOS and Google Keep (product features, not opened)",
+    "real_world_today": "Google Keep (page redirected to sign-in, not opened). Location reminder features unverified.",
     "maturity": 3,
     "local_doable": "Partly. Needs the phone, not the laptop; the Galaxy J6 can run a simple geofence app.",
     "hardware": "Galaxy J6 (4 GB RAM) is fine for geofence reminders.",
@@ -291,7 +309,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M108",
@@ -307,7 +326,8 @@
     "effort": "S",
     "sources": [
       "https://gdpr-info.eu/art-9-gdpr/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M109",
@@ -323,7 +343,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M11",
@@ -340,7 +361,8 @@
     "sources": [
       "https://github.com/icereed/paperless-gpt (search result)",
       "https://dev.to/signal-weekly/self-host-paperless-ngx-with-local-ai-private-documents-better-search-zero-cloud-3mim (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M110",
@@ -356,7 +378,8 @@
     "effort": "S",
     "sources": [
       "Standard library documentation (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M111",
@@ -372,7 +395,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M112",
@@ -389,7 +413,8 @@
     "sources": [
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe",
       "https://github.com/ggml-org/whisper.cpp"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M113",
@@ -405,7 +430,8 @@
     "effort": "S",
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M114",
@@ -413,15 +439,16 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers only the mail you choose, not everything",
     "what_it_does": "Imports mail from chosen labels or senders into memory, and skips newsletters, banks and anything tagged private.",
-    "real_world_today": "Mail filters and labels in Gmail (product features, not opened)",
+    "real_world_today": "Gmail filters (opened https://support.google.com/mail/answer/6579): filter by search criteria, actions include label, archive, delete, star, forward. Forwarding filters only affect new mail.",
     "maturity": 3,
     "local_doable": "Yes. IMAP sync plus a filter rule (see M12).",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "A bad filter pulls in private mail. Show the filter before the first import.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
-    ]
+      "https://support.google.com/mail/answer/6579"
+    ],
+    "verification": "opened"
   },
   {
     "id": "M115",
@@ -429,7 +456,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers the paper that said the thing, with page number",
     "what_it_does": "Stores papers, their authors and quotes, and answers with the page and a citation string.",
-    "real_world_today": "Zotero (opened https://github.com/zotero/zotero): free, open source research manager for collecting, citing and annotating sources; page shows no AI features and does not state its licence (COPYING file exists).",
+    "real_world_today": "Semantic Scholar (opened https://semanticscholar.org/): free search over about 243 million papers, Semantic Reader beta, developer API. TLDR summaries not on page. Zotero (opened) for citations.",
     "maturity": 3,
     "local_doable": "Yes. BibTeX import into SQLite plus embeddings (see M36).",
     "hardware": "Any laptop.",
@@ -437,7 +464,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/zotero/zotero"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M116",
@@ -453,7 +481,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M117",
@@ -469,7 +498,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M118",
@@ -485,7 +515,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M119",
@@ -501,7 +532,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M12",
@@ -517,7 +549,8 @@
     "effort": "M",
     "sources": [
       "Gmail connector in session toolset (not a web source)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M120",
@@ -533,7 +566,8 @@
     "effort": "S",
     "sources": [
       "Legal reference from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M121",
@@ -549,7 +583,8 @@
     "effort": "S",
     "sources": [
       "Legal reference from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M13",
@@ -566,7 +601,8 @@
     "sources": [
       "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
       "https://github.com/mediar-ai/screenpipe"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M14",
@@ -583,7 +619,8 @@
     "sources": [
       "https://www.limitless.ai/new",
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M15",
@@ -599,7 +636,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/ggml-org/whisper.cpp (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M16",
@@ -615,7 +653,8 @@
     "effort": "M",
     "sources": [
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M17",
@@ -632,7 +671,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md",
       "https://github.com/open-spaced-repetition/fsrs4anki"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M18",
@@ -648,7 +688,8 @@
     "effort": "S",
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M19",
@@ -664,7 +705,8 @@
     "effort": "M",
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M20",
@@ -680,7 +722,8 @@
     "effort": "M",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M21",
@@ -696,7 +739,8 @@
     "effort": "S",
     "sources": [
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M22",
@@ -712,7 +756,8 @@
     "effort": "M",
     "sources": [
       "Product history from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M23",
@@ -728,7 +773,8 @@
     "effort": "M",
     "sources": [
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M24",
@@ -736,7 +782,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you what you last talked about with each friend",
     "what_it_does": "Keeps a short profile per contact: last contact date, topics, promises you made, birthdays.",
-    "real_world_today": "Clay and Dex-style personal CRMs (product names from general knowledge, not opened); phone contacts with notes",
+    "real_world_today": "Clay (site redirects to me.sh, not opened). Personal CRM examples remain unverified.",
     "maturity": 2,
     "local_doable": "Yes. A contacts table linked to memories and reminders.",
     "hardware": "Any machine.",
@@ -744,7 +790,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M25",
@@ -760,7 +807,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M26",
@@ -777,7 +825,8 @@
     "sources": [
       "https://community.obsidian.md/plugins/khoj",
       "https://dev.to/jovan_chan_9500711396d4e6/khoj-review-2026-your-self-hosted-ai-second-brain-28mi (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M27",
@@ -793,7 +842,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M28",
@@ -809,7 +859,8 @@
     "effort": "M",
     "sources": [
       "https://www.zetetic.net/sqlcipher/about/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M29",
@@ -825,7 +876,8 @@
     "effort": "S",
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M30",
@@ -841,7 +893,8 @@
     "effort": "M",
     "sources": [
       "https://arxiv.org/abs/2606.04329"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M31",
@@ -858,7 +911,8 @@
     "sources": [
       "https://github.com/getzep/graphiti",
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M32",
@@ -874,7 +928,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M33",
@@ -882,7 +937,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the photo of the blue door in Goa",
     "what_it_does": "Searches a photo library by what is in the picture, such as a place, object or person, using image embeddings.",
-    "real_world_today": "Google Photos help page opened (https://support.google.com/photos/answer/6128858) but it covers deletion only, so search and face-grouping features are NOT confirmed. Apple Photos not opened. OpenCLIP (opened) for image and text embeddings; licence not stated on page.",
+    "real_world_today": "Apple Photos guide (opened https://support.apple.com/guide/photos/welcome/mac): mentions Find and name people, search by location and objects, but describes no on-device details. Google Photos help page covered deletion only. OpenCLIP (opened) for embeddings; licence not stated.",
     "maturity": 3,
     "local_doable": "Yes. CLIP-style embeddings on CPU, stored in sqlite-vec. Indexing a large library is slow.",
     "hardware": "16 GB laptop. Photos stay on the laptop.",
@@ -890,7 +945,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/mlfoundations/open_clip"
-    ]
+    ],
+    "verification": "corrected"
   },
   {
     "id": "M34",
@@ -906,7 +962,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/ggml-org/whisper.cpp (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M35",
@@ -922,7 +979,8 @@
     "effort": "S",
     "sources": [
       "https://readwise.io/read"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M36",
@@ -938,7 +996,8 @@
     "effort": "S",
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M37",
@@ -954,7 +1013,8 @@
     "effort": "S",
     "sources": [
       "Technique from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M38",
@@ -970,7 +1030,8 @@
     "effort": "S",
     "sources": [
       "https://www.morphllm.com/ollama-embedding-models (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M39",
@@ -986,7 +1047,8 @@
     "effort": "M",
     "sources": [
       "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M40",
@@ -1002,7 +1064,8 @@
     "effort": "M",
     "sources": [
       "Hardware limits from the project memory notes"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M41",
@@ -1018,7 +1081,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M42",
@@ -1034,7 +1098,8 @@
     "effort": "M",
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M43",
@@ -1050,7 +1115,8 @@
     "effort": "L",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M44",
@@ -1066,7 +1132,8 @@
     "effort": "L",
     "sources": [
       "Fiction reference (Jarvis); no source needed"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M45",
@@ -1082,7 +1149,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/paperless-ngx/paperless-ngx (search result context; not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M46",
@@ -1098,7 +1166,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M47",
@@ -1114,7 +1183,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M48",
@@ -1130,7 +1200,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M49",
@@ -1146,7 +1217,8 @@
     "effort": "M",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M50",
@@ -1162,7 +1234,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M51",
@@ -1170,7 +1243,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the page I read about solar panels last month",
     "what_it_does": "Copies browser history (titles and URLs) into a local index for search by meaning and by date.",
-    "real_world_today": "Chrome history search and tools such as Arc search (product names from general knowledge, not opened)",
+    "real_world_today": "Chrome history (not opened). Arc (opened https://arc.net/): Arc accounts are being deactivated on 22 Dec 2026 and its Spaces are now Profiles in Dia, so do not build on Arc.",
     "maturity": 3,
     "local_doable": "Yes. Chrome history is a local SQLite file, copy it while the browser is closed or read a snapshot.",
     "hardware": "Any laptop.",
@@ -1178,7 +1251,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "corrected"
   },
   {
     "id": "M52",
@@ -1186,7 +1260,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a copy of a page before it disappears",
     "what_it_does": "Saves a readable copy of bookmarked pages, adds tags, and flags links that now fail.",
-    "real_world_today": "Pinboard and Raindrop.io archive features (product names from general knowledge, not opened); Internet Archive Wayback Machine",
+    "real_world_today": "Raindrop.io (opened https://raindrop.io/): saves copies of pages, daily backup to Dropbox or Google Drive, AI Assistant and MCP. Pinboard and Wayback Machine: blocked, not opened.",
     "maturity": 3,
     "local_doable": "Yes. Fetch and store text locally, check links on a schedule.",
     "hardware": "Any machine.",
@@ -1194,7 +1268,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M53",
@@ -1202,7 +1277,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reopens the 12 tabs and notes from yesterday's project",
     "what_it_does": "Saves the list of open pages, your notes and the question you were asking, then restores them on demand.",
-    "real_world_today": "Browser session restore; Arc spaces (product names from general knowledge, not opened)",
+    "real_world_today": "Arc (opened https://arc.net/): retired in favour of Dia, Spaces are now Profiles. Browser session restore (general knowledge, not opened).",
     "maturity": 2,
     "local_doable": "Yes. Save a JSON state per project.",
     "hardware": "Any machine.",
@@ -1210,7 +1285,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "corrected"
   },
   {
     "id": "M54",
@@ -1226,7 +1302,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M55",
@@ -1242,7 +1319,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M56",
@@ -1250,7 +1328,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices you skipped gym twice and suggests a shorter session",
     "what_it_does": "Logs daily habits, shows streaks, and adjusts reminder timing based on when you usually complete them.",
-    "real_world_today": "Habit apps such as Streaks and Habitica (product names from general knowledge, not opened)",
+    "real_world_today": "Habitica (opened https://habitica.com/): free habit app with game mechanics; platforms and open-source status not stated on page. Streaks: page redirected, not opened.",
     "maturity": 3,
     "local_doable": "Yes. Simple counters and a timing rule.",
     "hardware": "Any machine, including phone as a viewer.",
@@ -1258,7 +1336,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M57",
@@ -1274,7 +1353,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M58",
@@ -1282,7 +1362,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you that you promised Dad to call on Sunday",
     "what_it_does": "Detects promises in your own messages and tracks them until done or dropped.",
-    "real_world_today": "Task capture in Todoist and Notion AI (product names from general knowledge, not opened)",
+    "real_world_today": "Todoist (opened https://www.todoist.com/): AI task capture from email, chat, photo or voice, recurring tasks, MCP server. Notion AI (opened https://www.notion.com/product/ai): no training on your data unless you opt in; non-Enterprise plans keep data 30 days with LLM providers.",
     "maturity": 2,
     "local_doable": "Yes. Local model flags promises, you confirm each one.",
     "hardware": "16 GB laptop.",
@@ -1290,7 +1370,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M59",
@@ -1306,7 +1387,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M60",
@@ -1322,7 +1404,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M61",
@@ -1338,7 +1421,8 @@
     "effort": "S",
     "sources": [
       "https://dayoneapp.com/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M62",
@@ -1346,7 +1430,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices the week has been heavy and suggests a rest day",
     "what_it_does": "Records a one-tap mood score and short notes, then shows trends over weeks.",
-    "real_world_today": "Daylio and Bearable mood trackers (product names from general knowledge, not opened)",
+    "real_world_today": "Daylio (opened https://www.daylio.net/): mood diary, stores entries on device, does not send them to its servers, backups to Google Drive or iCloud. Bearable (opened https://bearable.app/): mood and symptom tracker, optional PIN, export and delete, data encrypted before backup, no medical-advice disclaimer on page.",
     "maturity": 3,
     "local_doable": "Yes. Scores in SQLite, chart locally.",
     "hardware": "Any machine.",
@@ -1354,7 +1438,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M63",
@@ -1370,7 +1455,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M64",
@@ -1378,15 +1464,16 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows you ran 40 km more this month than last",
     "what_it_does": "Imports workout exports and produces local weekly and monthly summaries.",
-    "real_world_today": "Apple Health and Google Fit data export (product features, not opened); Strava and Garmin Connect exports",
+    "real_world_today": "Strava (opened https://www.strava.com/): GPS activity tracking; privacy zones and data export NOT confirmed on the page (the start and end blur idea is unverified). Apple Health and Google Fit export: not opened.",
     "maturity": 3,
     "local_doable": "Yes. Parse the export file to SQLite.",
     "hardware": "Any laptop. Galaxy J6 can only view summaries.",
-    "risks_and_safety": "Location traces reveal home and routine. Strip or blur start and end points before any sharing.",
+    "risks_and_safety": "Location traces reveal home and routine. Blurring start and end points is an unverified idea; check each app before relying on it.",
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "corrected"
   },
   {
     "id": "M65",
@@ -1394,7 +1481,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers you took your tablet this morning",
     "what_it_does": "Logs medication times and reminds you, with a record you can show a doctor.",
-    "real_world_today": "Medisafe and similar medication reminder apps (product names from general knowledge, not opened)",
+    "real_world_today": "Medisafe (opened https://www.medisafe.com/): medication support; the page mentions no dosing disclaimer and no caregiver feature; treat both as unverified.",
     "maturity": 3,
     "local_doable": "Yes for reminders and logs. Not medical advice and never dose changes.",
     "hardware": "Any machine.",
@@ -1402,7 +1489,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "corrected"
   },
   {
     "id": "M66",
@@ -1418,7 +1506,8 @@
     "effort": "S",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M67",
@@ -1426,15 +1515,16 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows what you spent on taxis in October",
     "what_it_does": "Photographs receipts, OCRs total, date and merchant, and files them by category.",
-    "real_world_today": "Expensify and Dext receipt capture (product names from general knowledge, not opened)",
+    "real_world_today": "Dext (opened https://dext.com/): receipt capture by photo, email or WhatsApp, claims over 99 percent extraction accuracy, ISO 27001, data stored in the EU, 10-year retention. Expensify: page failed to load.",
     "maturity": 3,
     "local_doable": "Yes. Tesseract OCR plus simple parsing (see M11).",
     "hardware": "Phone camera, laptop for OCR.",
     "risks_and_safety": "Receipts reveal purchases. Keep local and check OCR totals by hand.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
-    ]
+      "https://dext.com/"
+    ],
+    "verification": "opened"
   },
   {
     "id": "M68",
@@ -1450,7 +1540,8 @@
     "effort": "S",
     "sources": [
       "https://www.rocketmoney.com/"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M69",
@@ -1466,7 +1557,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/icereed/paperless-gpt (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M70",
@@ -1482,7 +1574,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M71",
@@ -1498,7 +1591,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M72",
@@ -1514,7 +1608,8 @@
     "effort": "M",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M73",
@@ -1530,7 +1625,8 @@
     "effort": "M",
     "sources": [
       "https://www.notion.com/help/export-your-content"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M74",
@@ -1546,7 +1642,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M75",
@@ -1563,7 +1660,8 @@
     "sources": [
       "https://obsidian.md/sync",
       "https://community.obsidian.md/plugins/khoj"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M76",
@@ -1579,7 +1677,8 @@
     "effort": "M",
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M77",
@@ -1595,7 +1694,8 @@
     "effort": "S",
     "sources": [
       "https://en.wikipedia.org/wiki/Forgetting_curve"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M78",
@@ -1611,7 +1711,8 @@
     "effort": "S",
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M79",
@@ -1627,7 +1728,8 @@
     "effort": "M",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M80",
@@ -1643,7 +1745,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "unverified"
   },
   {
     "id": "M81",
@@ -1659,7 +1762,8 @@
     "effort": "M",
     "sources": [
       "Product names from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M82",
@@ -1676,7 +1780,8 @@
     "sources": [
       "https://github.com/restic/restic",
       "https://github.com/borgbackup/borg"
-    ]
+    ],
+    "verification": "opened"
   },
   {
     "id": "M83",
@@ -1692,7 +1797,8 @@
     "effort": "L",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M84",
@@ -1708,7 +1814,8 @@
     "effort": "M",
     "sources": [
       "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M85",
@@ -1724,7 +1831,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M86",
@@ -1740,7 +1848,8 @@
     "effort": "S",
     "sources": [
       "https://github.com/getzep/graphiti"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M87",
@@ -1756,7 +1865,8 @@
     "effort": "M",
     "sources": [
       "Technique from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M88",
@@ -1772,7 +1882,8 @@
     "effort": "S",
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M89",
@@ -1788,7 +1899,8 @@
     "effort": "M",
     "sources": [
       "https://arxiv.org/abs/2606.04329"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M90",
@@ -1804,7 +1916,8 @@
     "effort": "S",
     "sources": [
       "https://arxiv.org/abs/2606.04329"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M91",
@@ -1820,7 +1933,8 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M92",
@@ -1837,7 +1951,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/",
       "https://www.morphllm.com/ollama-embedding-models"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M93",
@@ -1853,7 +1968,8 @@
     "effort": "S",
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M94",
@@ -1869,7 +1985,8 @@
     "effort": "S",
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M95",
@@ -1886,7 +2003,8 @@
     "sources": [
       "https://github.com/getzep/graphiti",
       "https://github.com/asg017/sqlite-vec"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M96",
@@ -1902,7 +2020,8 @@
     "effort": "S",
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M97",
@@ -1918,7 +2037,8 @@
     "effort": "M",
     "sources": [
       "https://github.com/xiaowu0162/LongMemEval"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M98",
@@ -1934,7 +2054,8 @@
     "effort": "S",
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
-    ]
+    ],
+    "verification": "not opened"
   },
   {
     "id": "M99",
@@ -1951,6 +2072,7 @@
     "sources": [
       "https://github.com/mlfoundations/open_clip",
       "https://github.com/ggml-org/whisper.cpp"
-    ]
+    ],
+    "verification": "not opened"
   }
 ]
