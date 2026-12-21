@@ -64,6 +64,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
+    ("GET", API + "/notify/contacts", "notify_contacts", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
@@ -314,6 +315,11 @@ class Handler(BaseHTTPRequestHandler):
     def _h_task_stop_mine(self, user, body, found):
         # Stops only the caller's own active tasks. Other users' tasks are not touched.
         return 200, {"stopped": self.service.stop_my_tasks(user)}
+
+    def _h_notify_contacts(self, user, body, found):
+        if not self.service.is_notify_owner(user):
+            raise ApiError(403, "only the owner can see the family's notification settings")
+        return 200, {"contacts": self.service.notify_contacts()}
 
     def _h_kill_get(self, user, body, found):
         return 200, self.service.kill_status()
