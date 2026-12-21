@@ -744,15 +744,17 @@
       "area": "screen understanding",
       "jarvis_version": "JARVIS reads what you highlighted",
       "what_it_does": "Reads the selected text or clipboard contents so the user can ask about it.",
-      "real_world_today": "Clipboard managers and text-selection assistants on macOS and Windows.",
+      "real_world_today": "NSPasteboard.general is the shared system clipboard (Apple AppKit docs). Reading it is direct; the page does not describe a permission prompt.",
       "maturity": 4,
-      "local_doable": "Yes. Text only, no model needed to read it.",
+      "local_doable": "Yes on Mac, text only, with a user action to read.",
       "hardware": "Any desktop",
-      "risks_and_safety": "Clipboard can hold passwords; ignore items from password managers and sensitive apps.",
+      "risks_and_safety": "Clipboard can hold passwords or card numbers; skip items from password managers and read only on request.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge, no page opened",
-      "status": "lead"
+      "sources": [
+        "https://developer.apple.com/documentation/appkit/nspasteboard/general.md"
+      ],
+      "verification": "opened: Apple AppKit NSPasteboard docs",
+      "status": "verified"
     },
     {
       "id": "SNS-042",
@@ -1261,15 +1263,17 @@
       "area": "AR glasses",
       "jarvis_version": "JARVIS shows the next meeting in your glasses",
       "what_it_does": "Shows short cards from the assistant on glasses.",
-      "real_world_today": "Meta Ray-Ban Display: one full-colour monocular display, from $800 with Neural Band (MacRumors, Dec 2025 retrieval).",
+      "real_world_today": "Meta Ray-Ban Display update (Sept 2026): calendar accept or decline (US English), voice transit and cycling directions, and mirrored phone notifications listed as coming soon.",
       "maturity": 2,
-      "local_doable": "No display hardware; text send from Mac is doable.",
+      "local_doable": "No display hardware for Mahiki; a notification text feed from Mac is doable.",
       "hardware": "Glasses",
       "risks_and_safety": "Distraction while walking.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://about.fb.com/news/2026/09/new-features-for-meta-ray-ban-display-navigation-hologram/"
+      ],
+      "verification": "opened: Meta Sept 2026 features post",
+      "status": "verified"
     },
     {
       "id": "SNS-072",
@@ -1433,15 +1437,17 @@
       "area": "camera and image understanding",
       "jarvis_version": "JARVIS sees heat in the dark",
       "what_it_does": "Detects people by heat in a thermal camera.",
-      "real_world_today": "Thermal cameras in security and firefighting.",
+      "real_world_today": "FLIR free ADAS thermal dataset: 9,711 thermal and 9,233 RGB training and validation images, 15 categories; licence not stated on the page.",
       "maturity": 3,
-      "local_doable": "Only with a thermal camera.",
+      "local_doable": "Only with a thermal camera; the dataset is for training, not for home use.",
       "hardware": "Thermal camera",
       "risks_and_safety": "Surveillance concerns.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://www.flir.com/adasdataset"
+      ],
+      "verification": "opened: FLIR ADAS dataset page",
+      "status": "verified"
     },
     {
       "id": "SNS-084",
@@ -1669,15 +1675,17 @@
       "area": "privacy",
       "jarvis_version": "JARVIS shows when it is watching",
       "what_it_does": "Shows a visible light or on-screen sign when camera or mic is on, so people in view know.",
-      "real_world_today": "Laptop camera LEDs; phone mic indicators.",
+      "real_world_today": "macOS shows a menu bar dot: green when the camera is in use, orange when the mic is in use (Apple support).",
       "maturity": 4,
-      "local_doable": "Yes; a screen badge and a hardware-level light if available.",
+      "local_doable": "Yes; Mahiki should mirror this with its own status indicator.",
       "hardware": "Mac",
       "risks_and_safety": "Software-only indicators can be bypassed; use OS privacy indicators.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://support.apple.com/118449"
+      ],
+      "verification": "opened: Apple privacy indicators page",
+      "status": "verified"
     },
     {
       "id": "SNS-098",
@@ -1721,15 +1729,17 @@
       "area": "other senses",
       "jarvis_version": "JARVIS taps your wrist for a warning",
       "what_it_does": "Sends vibration or taps to a wearable for alerts.",
-      "real_world_today": "Smartwatch haptics.",
+      "real_world_today": "watchOS WKInterfaceDevice.play gives wrist haptic feedback, but not in the background, and frequent use drains the battery.",
       "maturity": 4,
-      "local_doable": "Only via a wearable; Mac alone has no haptic output.",
+      "local_doable": "Only via a watch app; Mac has no haptic output.",
       "hardware": "Watch or haptic band",
-      "risks_and_safety": "Over-alerting causes fatigue.",
+      "risks_and_safety": "Do not call while HealthKit heart-rate gathering is running; haptics pause it. Over-alerting fatigues the user.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:).md"
+      ],
+      "verification": "opened: Apple WatchKit docs",
+      "status": "verified"
     },
     {
       "id": "SNS-102",
@@ -1851,15 +1861,15 @@
       "area": "robotics perception",
       "jarvis_version": "JARVIS sees depth like a 3D scanner",
       "what_it_does": "Measures depth directly with an IR or time-of-flight camera.",
-      "real_world_today": "Depth sensors on phones and robots.",
+      "real_world_today": "Kinect: structured light vs time-of-flight compared over seven setups (arXiv 1505.05459); abstract only, no numbers read.",
       "maturity": 4,
       "local_doable": "Only with a depth sensor.",
       "hardware": "Depth camera",
       "risks_and_safety": "IR interference; eye safety for some lasers.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "verification": "partial: arXiv abstract opened; range numbers not read",
+      "status": "partial"
     },
     {
       "id": "SNS-110",
@@ -1935,15 +1945,15 @@
       "area": "architecture",
       "jarvis_version": "JARVIS picks the right brain for each job",
       "what_it_does": "Table: privacy, latency, cost, quality for each task, with a rule to choose local or cloud.",
-      "real_world_today": "Common architecture practice.",
+      "real_world_today": "Survey (arXiv 2510.22909): edge gives low latency, cloud gives cheaper heavy compute; model splitting adds transmission and data-leak risks; latency, privacy and cost are balanced together.",
       "maturity": 4,
       "local_doable": "Yes; a rules file.",
       "hardware": "Mac",
       "risks_and_safety": "Rules must be reviewed.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "verification": "opened: arXiv 2510.22909 abstract and summary",
+      "status": "verified"
     },
     {
       "id": "SNS-115",
@@ -2497,6 +2507,42 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC8156923"
       ],
       "verification": "opened: PMC stress and HRV review",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-142",
+      "name": "Haptics stop heart-rate gathering",
+      "area": "wearables",
+      "jarvis_version": "JARVIS buzzes your wrist but never during a heart-rate reading",
+      "what_it_does": "Wrist haptics pause HealthKit heart-rate collection, so a haptic alert must wait until the reading is done.",
+      "real_world_today": "watchOS WKInterfaceDevice docs.",
+      "maturity": 4,
+      "local_doable": "Only in a watch app; design the alert queue around it.",
+      "hardware": "Apple Watch",
+      "risks_and_safety": "Missed heart-rate data if alerts fire during a reading.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:).md"
+      ],
+      "verification": "opened: Apple WatchKit docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-143",
+      "name": "Thermal plus visible-light training data",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS sees the car in the dark with heat and light",
+      "what_it_does": "Training data pairs thermal and visible images so a detector can fuse both.",
+      "real_world_today": "FLIR ADAS dataset (thermal and RGB pairs, 15 categories).",
+      "maturity": 3,
+      "local_doable": "Training only; needs a thermal camera at run time.",
+      "hardware": "Mac for training; thermal camera at run time",
+      "risks_and_safety": "Check the licence before reuse; the page states none.",
+      "effort": "M",
+      "sources": [
+        "https://www.flir.com/adasdataset"
+      ],
+      "verification": "opened: FLIR ADAS dataset page",
       "status": "verified"
     }
   ],
