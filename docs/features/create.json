@@ -3740,8 +3740,8 @@
       "name": "Open-source smart home hub (Home Assistant)",
       "area": "coding",
       "jarvis_version": "Jarvis turns the lights off when I leave the room.",
-      "what_it_does": "Open-source home automation platform.",
-      "real_world_today": "Home Assistant (home-assistant.io, opened; open source status from redirect page not confirmed).",
+      "what_it_does": "Jarvis turns the lights off when I leave the room (product claims not verified here).",
+      "real_world_today": "Home Assistant (home-assistant.io redirect page opened; open-source status not confirmed on it).",
       "maturity": 4,
       "local_doable": "Yes. Runs on a home server.",
       "hardware": "Raspberry Pi or home server.",
@@ -3750,7 +3750,7 @@
       "sources": [
         "https://www.home-assistant.io/"
       ],
-      "source_check": "opened"
+      "source_check": "search-only"
     },
     {
       "id": "OFF-01",
@@ -3800,6 +3800,108 @@
       "effort": "S",
       "sources": [
         "https://www.khanacademy.org/about"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LEGAL-03",
+      "name": "Guided legal document builder (docassemble)",
+      "area": "research",
+      "jarvis_version": "Jarvis asks me the questions and fills the lease for me.",
+      "what_it_does": "Open-source expert system for guided interviews that generate PDF, RTF or DOCX documents.",
+      "real_world_today": "docassemble (docassemble.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Not legal advice. Have a lawyer review templates.",
+      "effort": "M",
+      "sources": [
+        "https://docassemble.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LEGAL-04",
+      "name": "Free law text (Cornell LII)",
+      "area": "research",
+      "jarvis_version": "Jarvis finds the statute section in plain words.",
+      "what_it_does": "Cornell Law project that publishes law online for free.",
+      "real_world_today": "Legal Information Institute (law.cornell.edu, opened).",
+      "maturity": 4,
+      "local_doable": "Web. Offline copy possible.",
+      "hardware": "Any browser.",
+      "risks_and_safety": "Law changes. Check the date.",
+      "effort": "S",
+      "sources": [
+        "https://www.law.cornell.edu"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ACCESS-02",
+      "name": "Open-source Linux screen reader (Orca)",
+      "area": "coding",
+      "jarvis_version": "Jarvis reads my Linux desktop out loud and in braille.",
+      "what_it_does": "Free, open-source screen reader for the graphical desktop with speech and braille; LGPL-2.1.",
+      "real_world_today": "Orca (GitHub GNOME, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Linux.",
+      "hardware": "Linux PC.",
+      "risks_and_safety": "Test with users who rely on it.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/GNOME/orca"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ACCESS-03",
+      "name": "Open-source Windows screen reader (NVDA source)",
+      "area": "coding",
+      "jarvis_version": "Jarvis reads every app on my Windows PC aloud.",
+      "what_it_does": "Free, open-source screen reader for Windows under a modified GPL v2 or later.",
+      "real_world_today": "NVDA (GitHub nvaccess, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Windows.",
+      "hardware": "Windows PC.",
+      "risks_and_safety": "Test with users who rely on it.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/nvaccess/nvda"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "FIN-05",
+      "name": "Command-line double-entry accounting (Ledger)",
+      "area": "research",
+      "jarvis_version": "Jarvis keeps my budget as a text journal and checks the totals.",
+      "what_it_does": "Double-entry accounting system from the command line; BSD licence.",
+      "real_world_today": "Ledger (ledger-cli.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Balance errors. Use the built-in balance check.",
+      "effort": "M",
+      "sources": [
+        "https://www.ledger-cli.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "NEWS-03",
+      "name": "Self-hosted feed reader (Tiny Tiny RSS)",
+      "area": "research",
+      "jarvis_version": "Jarvis keeps my news feeds on my own server.",
+      "what_it_does": "Web-based open-source feed reader and aggregator for RSS and Atom; GPL-3.0.",
+      "real_world_today": "Tiny Tiny RSS (GitHub tt-rss, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted.",
+      "hardware": "Home server.",
+      "risks_and_safety": "Keep PHP and database updated.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/tt-rss/tt-rss"
       ],
       "source_check": "opened"
     }
