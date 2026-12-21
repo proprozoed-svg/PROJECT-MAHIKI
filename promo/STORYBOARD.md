@@ -26,4 +26,4 @@ Length: 26 s loop. Frame: 16:9. Dark theme. Lead with db-pentest and the cross-a
 
 ## Not claimed
 - agent-rules and agent-handoff have no measured before and after. They appear only as feature lines.
-- The brag skill is not used. See the report: no real brag skill makes promo videos.
+- The brag skill is not used. The two real "brag" skills found (Ni-Bu, mohitagw15856) log career wins and do not make videos.
