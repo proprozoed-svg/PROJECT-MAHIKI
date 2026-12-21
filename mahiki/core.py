@@ -12,10 +12,10 @@ from dataclasses import dataclass, field
 
 from .adapters import ModelAdapter
 from .context import ChatSession
-from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
+from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest, ToolRequest
 from .evaluator import Verdict, judge
-from .gateway import Denied, ToolGateway
-from .memory import Memory
+from .gateway import Denied, NeedsApproval, ToolGateway
+from .memory import Memory, MemoryFull
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -55,7 +55,7 @@ class Core:
         self.session = session
         self.skills = skills
 
-    def _extra(self, text: str) -> str:
+    def _extra(self, text: str, session: ChatSession | None = None) -> str:
         """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
         parts = []
         if self.memory is not None:
@@ -68,8 +68,8 @@ class Core:
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
-        if self.session is not None:
-            parts.append(self.session.render())  # empty string when there is no history yet
+        if session is not None:
+            parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
                 parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
@@ -85,7 +85,10 @@ class Core:
             return None
         match = self.REMEMBER.match(text)
         if match:
-            entry = self.memory.write(match.group(1), source="user", author="user")
+            try:
+                entry = self.memory.write(match.group(1), source="user", author="user")
+            except MemoryFull as exc:
+                return Reply("", "memory", "rejected", str(exc))
             return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
         match = self.FORGET.match(text)
         if match:
@@ -93,6 +96,84 @@ class Core:
             words = "Forgotten. It is gone from memory." if gone else "No fact with that number."
             return Reply("", "memory", "done" if gone else "rejected", words)
         return None
+
+    DELETE = re.compile(r"^delete\s+(.+)$", re.IGNORECASE | re.DOTALL)
+    DELETE_ALLOWED = frozenset({"fs.delete"})
+
+    def _delete_command(self, text: str) -> Reply | None:
+        """'delete <path>' is a tier-3 action. It goes only through the gateway, which asks you first.
+
+        The first send creates a pending approval and nothing is deleted. After you approve that
+        exact action, sending the command again runs it once. Deny, or no answer, blocks it.
+        """
+        match = self.DELETE.match(text)
+        if match is None:
+            return None
+        path = match.group(1).strip()
+        task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
+        self.store.create_task(task_id, trace_id, "", "gateway")  # message text is not kept here
+        self.store.save_plan(task_id, ["Read the request", "Ask the gateway to delete (tier 3)", "Reply"])
+        self.store.set_state(task_id, "running")
+        self._mark(task_id, 0, "done")
+        self._mark(task_id, 1, "running")
+        try:
+            self.gateway.call(task_id, "fs.delete", {"path": path}, self.DELETE_ALLOWED)
+        except NeedsApproval:
+            self._mark(task_id, 1, "done")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "needs_approval", "waiting for the user's approval")
+            words = (
+                f"Waiting for your approval to delete {path!r}. Approve this exact delete in pending approvals, "
+                "then send the command again."
+            )
+            return Reply(task_id, "gateway", "needs_approval", words, plan=self._plan_lines(task_id))
+        except Denied as exc:
+            self._mark(task_id, 1, "failed")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "rejected", str(exc))
+            return Reply(task_id, "gateway", "rejected", f"Not deleted. Reason: {exc}", plan=self._plan_lines(task_id))
+        except OSError as exc:
+            self._mark(task_id, 1, "failed")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "failed", type(exc).__name__)
+            return Reply(task_id, "gateway", "failed", f"Not deleted: {type(exc).__name__}", plan=self._plan_lines(task_id))
+        self._mark(task_id, 1, "done")
+        self._mark(task_id, 2, "done")
+        self.store.set_state(task_id, "done")
+        return Reply(task_id, "gateway", "done", f"Deleted {path!r} from your sandbox.", plan=self._plan_lines(task_id))
+
+    def _tool_request(self, task_id: str, request: TaskRequest, ask: ToolRequest) -> Reply:
+        """A specialist asked for a tool. The gateway decides: this task's allow-list, the hooks, then approval."""
+        self._mark(task_id, 0, "done")
+        self._mark(task_id, 1, "done")
+        self._mark(task_id, 2, "skipped")
+        self._mark(task_id, 3, "skipped")
+        try:
+            self.gateway.call(task_id, ask.tool, dict(ask.args), request.tools_requestable)
+        except NeedsApproval:
+            self._mark(task_id, 4, "done")
+            self.store.set_state(task_id, "needs_approval", "waiting for the user's approval")
+            words = (
+                f"Waiting for your approval: {ask.tool} {ask.args['path']!r}. Approve this exact action in "
+                "pending approvals, then send the request again."
+            )
+            return Reply(task_id, request.to, "needs_approval", words, plan=self._plan_lines(task_id))
+        except Denied as exc:
+            self._mark(task_id, 4, "done")
+            self.store.set_state(task_id, "rejected", str(exc))
+            return Reply(task_id, request.to, "rejected", f"Not done. Reason: {exc}", plan=self._plan_lines(task_id))
+        except OSError as exc:
+            self._mark(task_id, 4, "done")
+            self.store.set_state(task_id, "failed", type(exc).__name__)
+            return Reply(task_id, request.to, "failed", f"Not done: {type(exc).__name__}", plan=self._plan_lines(task_id))
+        self._mark(task_id, 2, "done")
+        self._mark(task_id, 3, "done")
+        self._mark(task_id, 4, "done")
+        self.store.set_state(task_id, "done")
+        return Reply(task_id, request.to, "done", f"Done: {ask.tool} {ask.args['path']!r}.", plan=self._plan_lines(task_id))
+
+    def _plan_lines(self, task_id: str) -> tuple[str, ...]:
+        return tuple(f"[{s['state']}] {s['title']}" for s in self.store.get_plan(task_id))
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
@@ -117,6 +198,7 @@ class Core:
                     Acceptance("command", run=f"python -I -m py_compile {CODER_OUTPUT}"),
                 ),
                 tools_allowed=frozenset({"fs.write"}),
+                tools_requestable=frozenset({"fs.delete"}),
                 max_tokens=2000,
             )
         return TaskRequest(
@@ -130,17 +212,21 @@ class Core:
             max_tokens=1200,
         )
 
-    def handle(self, message: str) -> Reply:
+    def handle(self, message: str, session: ChatSession | None = None) -> Reply:
+        session = session if session is not None else self.session
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
         saved = self._remember_command(text)
         if saved is not None:
             return saved
+        deleted = self._delete_command(text)
+        if deleted is not None:
+            return deleted
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
-        self.store.create_task(task_id, trace_id, text, name)
+        self.store.create_task(task_id, trace_id, "", name)  # message text is not kept here: conversations hold it
         request = self.request_for(task_id, trace_id, name, text)
         apply_step = "Apply writes through the gateway" if name == "coder" else "No writes needed"
         titles = ["Read the goal", f"{name} specialist drafts output", apply_step, "Run checks", "Send reply"]
@@ -152,11 +238,14 @@ class Core:
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text))
+            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, session))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
             error = f"model error: {type(exc).__name__}"
+
+        if result is not None and result.tool_request is not None:
+            return self._tool_request(task_id, request, result.tool_request)
 
         write_errors: list[str] = []
         if result is None or result.status != "ok":
@@ -181,9 +270,9 @@ class Core:
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
-        if self.session is not None:
-            self.session.add("user", text)
-            self.session.add("assistant", words)
+        if session is not None:
+            session.add("user", text)
+            session.add("assistant", words)
         return Reply(
             task_id=task_id,
             specialist=name,
