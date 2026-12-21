@@ -76,6 +76,10 @@ class RoutedModel:
         ]
         self._health: dict[str, tuple[bool, float]] = {}
         self.last_route: str | None = None
+        # Set by the server (thermal limiter): a gate limits calls at once; route_hint names a route
+        # to try first for this prompt size. Both are None when the limiter is off.
+        self.gate = None
+        self.route_hint: Callable[[int], str | None] | None = None
         # Guards the breaker and health state only. A model call never runs under this lock,
         # so one slow model call cannot hold up another user's call.
         self._lock = threading.Lock()
@@ -96,8 +100,22 @@ class RoutedModel:
         return ok
 
     def complete(self, system: str, user: str, max_tokens: int) -> str:
+        gate = self.gate
+        if gate is not None and not gate.acquire():
+            raise ModelError("busy: all model slots are in use; try again shortly")
+        try:
+            return self._complete(system, user, max_tokens)
+        finally:
+            if gate is not None:
+                gate.release()
+
+    def _complete(self, system: str, user: str, max_tokens: int) -> str:
         errors: list[str] = []
-        for name, adapter, breaker in self.routes:
+        order = self.routes
+        hint = self.route_hint(len(system) + len(user)) if self.route_hint is not None else None
+        if hint is not None:
+            order = sorted(self.routes, key=lambda r: r[0] != hint)  # stable: the hinted route goes first
+        for name, adapter, breaker in order:
             with self._lock:
                 allowed = breaker.allow()
             if not allowed:

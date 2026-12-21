@@ -24,7 +24,10 @@ from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
+from .resilience import RoutedModel
 from .status import build_status
+from .thermal import ModelGate, ThermalConfig, ThermalController
+from .thermal_sensors import SensorHub
 from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
 
@@ -45,7 +48,8 @@ def _anon(raw: object) -> str:
 
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True, desktop_blocklist=()) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=(),
+                 thermal_config: ThermalConfig | None = None, thermal_hub: SensorHub | None = None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -55,9 +59,23 @@ class Service:
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
+        # Thermal limiter. Off unless a config is given (the server gives one; tests do not touch hardware).
+        self.thermal = ThermalController(thermal_config or ThermalConfig(enabled=False),
+                                         thermal_hub or SensorHub([]), on_change=self._thermal_changed,
+                                         on_critical=self._thermal_critical)
+        # Owner alert hook: called with no arguments when the level reaches critical. Nothing is attached yet;
+        # the family notifier (PR #18) can set it. Until then the journal and the status flag are the alert.
+        self.alert_hook = None
+        self.gate = ModelGate(lambda: self.thermal.policy().model_slots)
+        for model in (models.values() if isinstance(models, dict) else []):
+            if isinstance(model, RoutedModel):
+                model.gate = self.gate
+                model.route_hint = self.thermal.route_hint
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
-                                                                 blocklist=desktop_blocklist))
+                                                                 blocklist=desktop_blocklist),
+                                       pace=lambda: self.thermal.policy().pace_s,
+                                       paused=lambda: self.thermal.policy().paused, gate=self.gate)
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
@@ -128,7 +146,23 @@ class Service:
 
     def status(self) -> dict[str, Any]:
         # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
-        return build_status(self.models)
+        out = build_status(self.models)
+        out["thermal"] = self.thermal.snapshot()
+        return out
+
+    def start_thermal(self) -> None:
+        self.thermal.start()
+
+    def _thermal_critical(self) -> None:
+        notified = self.alert_hook is not None
+        self.auth_journal.append("server", "thermal_alert", state="critical",
+                                 reason="owner alert " + ("sent to hook" if notified else "no hook attached"))
+        if notified:
+            self.alert_hook()
+
+    def _thermal_changed(self, old: str, new: str, source: str, value: float | None) -> None:
+        # Server-wide event: no user, no temperature value, only the two levels and the source name.
+        self.auth_journal.append("server", "thermal_level", state=new, reason=f"{old} to {new} via {source}")
 
     # --- chat, plan -----------------------------------------------------
 
@@ -280,6 +314,7 @@ class Service:
         return {**self.background.kill_status(), "cancelled": cancelled}
 
     def close(self) -> None:
+        self.thermal.stop()
         self.worker.stop()
         self.background.close()
         self.workspaces.close()

@@ -48,7 +48,7 @@ MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
 MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
-TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
+TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "urgent", "max_steps", "max_seconds", "max_retries"})
 MAX_APP_SCOPE = 20
 MAX_IN_FLIGHT = 8  # steps running at once, across all users: a cap on threads
 DEFAULT_NO_ANSWER_S = 300.0  # a pending approval with no answer is denied after this (env can change it)
@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS bg_tasks (
     scope TEXT NOT NULL DEFAULT '[]',
     results TEXT NOT NULL DEFAULT '[]',
     dry_run INTEGER NOT NULL,
+    urgent INTEGER NOT NULL DEFAULT 0,
     max_steps INTEGER NOT NULL,
     max_seconds INTEGER NOT NULL,
     max_retries INTEGER NOT NULL,
@@ -178,6 +179,9 @@ def validate_new_task(body: object) -> dict[str, Any]:
     dry_run = body.get("dry_run", True)  # on by default: a new task logs what it would do first
     if not isinstance(dry_run, bool):
         raise TaskError("dry_run must be true or false")
+    urgent = body.get("urgent", False)  # an urgent task runs at critical too, within the model slot limit
+    if not isinstance(urgent, bool):
+        raise TaskError("urgent must be true or false")
     max_steps = _int(body, "max_steps", 10, 1, MAX_STEPS_CAP)
     if max_steps < len(clean):
         raise TaskError("max_steps is smaller than the number of steps")
@@ -187,6 +191,7 @@ def validate_new_task(body: object) -> dict[str, Any]:
         "grants": grants,
         "app_scope": app_scope,
         "dry_run": dry_run,
+        "urgent": urgent,
         "max_steps": max_steps,
         "max_seconds": _int(body, "max_seconds", 300, 1, MAX_SECONDS_CAP),
         "max_retries": _int(body, "max_retries", 2, 0, MAX_RETRIES_CAP),
@@ -203,6 +208,9 @@ class BackgroundStore:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        # Databases made before the urgent flag: add the column once.
+        if "urgent" not in {r[1] for r in self.db.execute("PRAGMA table_info(bg_tasks)")}:
+            self.db.execute("ALTER TABLE bg_tasks ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0")
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(bg_tasks)")}
         if "approval_asked" not in cols:  # databases made before approval expiry existed
             self.db.execute("ALTER TABLE bg_tasks ADD COLUMN approval_asked REAL NOT NULL DEFAULT 0")
@@ -256,6 +264,7 @@ class BackgroundStore:
             "state": row["state"],
             "detail": row["detail"],
             "dry_run": bool(row["dry_run"]),
+            "urgent": bool(row["urgent"]),
             "grants": json.loads(row["grants"]),
             "app_scope": json.loads(row["scope"]),
             # Results are JSON text, so anything a window title or file says arrives as quoted data.
@@ -305,10 +314,11 @@ class BackgroundStore:
                 raise TaskError(f"too many active tasks (max {MAX_ACTIVE_TASKS}); wait for some or stop them")
             self._make_room(owner)
             self.db.execute(
-                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, max_steps, max_seconds,"
-                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
+                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, urgent, max_steps, max_seconds,"
+                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
                 (task_id, owner, fields["goal"], json.dumps(fields["steps"]), json.dumps(fields["grants"]),
-                 json.dumps(fields["app_scope"]), int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
+                 json.dumps(fields["app_scope"]), int(fields["dry_run"]), int(fields.get("urgent", False)),
+                 fields["max_steps"], fields["max_seconds"], fields["max_retries"],
                  now, now),
             )
             self._log(task_id, "task_created", f"{len(fields['steps'])} steps")
@@ -397,10 +407,13 @@ class BackgroundStore:
 
     # --- worker side ----------------------------------------------------
 
-    def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
-        """The oldest queued task, skipping users in `exclude` (their earlier step is still running)."""
+    def next_queued(self, exclude: frozenset[str] = frozenset(), urgent_only: bool = False) -> dict[str, Any] | None:
+        """The oldest queued task, skipping users in `exclude` (their earlier step is still running).
+        urgent_only: only tasks marked urgent (used at critical)."""
         with self._lock:
             sql = "SELECT * FROM bg_tasks WHERE state = 'queued'"
+            if urgent_only:
+                sql += " AND urgent = 1"
             args: list[str] = []
             if exclude:
                 sql += f" AND owner NOT IN ({','.join('?' * len(exclude))})"
@@ -607,10 +620,14 @@ class BackgroundWorker:
     step never holds up another user's task. Each user still runs one step at a time, and at most
     MAX_IN_FLIGHT steps run at once across all users. `workspaces` is the server's per-user registry."""
 
-    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None) -> None:
+    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None,
+                 pace=None, paused=None, gate=None) -> None:
         self.store = store
         self.workspaces = workspaces
         self.clock = clock
+        self.pace = pace or (lambda: 0.0)  # thermal limiter: seconds to wait after each step
+        self.paused = paused or (lambda: False)  # thermal limiter: True at critical, only urgent tasks run
+        self.gate = gate  # thermal model gate: an urgent step at critical takes one slot while it runs
         self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
@@ -635,10 +652,22 @@ class BackgroundWorker:
             return False
         if not wait and self._in_flight() >= MAX_IN_FLIGHT:
             return False
+        urgent_only = self.paused()
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
-        row = self.store.next_queued(busy)
+        row = self.store.next_queued(busy, urgent_only=urgent_only)
         if row is None:
             return False
+        if urgent_only:
+            # Urgent work at critical runs to the end in this call, so its model slot is held for the whole step.
+            gate = self.gate
+            if gate is not None and not gate.acquire(timeout=1.0):
+                return False  # all model slots busy: try again on the next pass
+            try:
+                self._run_step(row, wait=True)
+            finally:
+                if gate is not None:
+                    gate.release()
+            return True
         self._run_step(row, wait=wait)
         return True
 
@@ -675,6 +704,8 @@ class BackgroundWorker:
                 ran = False
             if not ran:
                 self._stop.wait(TICK_S)
+            elif self.pace() > 0:
+                self._stop.wait(self.pace())
 
     def _run_step(self, row: dict[str, Any], wait: bool = True) -> None:
         task_id, owner = row["id"], row["owner"]
