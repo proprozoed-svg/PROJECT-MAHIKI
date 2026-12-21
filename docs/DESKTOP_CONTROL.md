@@ -13,10 +13,21 @@ What exists, what each tier does, and what is not built. The server ships with d
 
 ## Tiers
 
+Risk tiers (every tool call goes through the gateway, which checks its tier):
+
+| Tier | Meaning | Rule |
+|---|---|---|
+| 0 | read only (for example `fs.read`, `screen.list_windows`) | runs when granted |
+| 1 | write inside the user's sandbox folder (`fs.write`) | runs when granted, logged, reversible |
+| 2 | network, or a desktop action (`net.fetch`, `app.open`) | runs only when granted and enabled; a real desktop action also needs approval |
+| 3 | irreversible (`fs.delete`, `shell.run`, `pkg.install`, `email.send`, `secret.read`) | always stops at `needs_approval` |
+
+Both desktop tools sit at these tiers: `screen.list_windows` at 0, and `app.open` at 2 (a desktop action).
+
 | Tool | Tier | What it does | What it needs |
 |---|---|---|---|
 | `screen.list_windows` | 0 (read-only) | returns window titles | the task's grant. Takes no arguments. |
-| `app.open` | 2 (touches the desktop) | opens one app | the task's grant, the app in the task's `app_scope`, the app in `desktop.json`. A real open (`dry_run` off in `desktop.json`) also needs the owner's approval of the exact action. Dry run needs no approval. |
+| `app.open` | 2 (desktop action) | opens one app | the task's grant, the app in the task's `app_scope`, the app in `desktop.json`. A real open (`dry_run` off in `desktop.json`) also needs the owner's approval of the exact action. Dry run needs no approval. |
 
 - Deny by default. A tool that is not on a task's grants is refused. A chat turn has no desktop
   tools at all.
