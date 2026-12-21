@@ -6678,6 +6678,28 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "MEDIA-19",
+      "name": "Free media player for almost any file (VLC)",
+      "area": "creation",
+      "jarvis_version": "Jarvis plays any video, DVD or stream on my screen without fuss.",
+      "what_it_does": "Free, open-source multimedia player that plays most files, DVDs, CDs and many streaming protocols on desktop systems.",
+      "real_world_today": "VLC (videolan.org, opened). Page says licensing is per component: each software licence defines use.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux; any CPU.",
+      "risks_and_safety": "Opening untrusted network streams can expose the device; use trusted sources. Licence varies by component.",
+      "effort": "S",
+      "sources": [
+        "https://www.videolan.org/vlc/"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
@@ -6881,6 +6903,11 @@
       "id": "HOME-PAPERLESS",
       "name": "Paperless-ngx (document archive)",
       "reason": "Opened paperless-ngx.com; the fetch failed (client error). Not added."
+    },
+    {
+      "id": "COMM-SIGNAL",
+      "name": "Signal (encrypted messaging)",
+      "reason": "Opened signal.org; the page states no software licence, only a mention of the open source Signal Protocol. Dropped."
     }
   ],
   "merge_log": [
