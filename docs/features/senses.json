@@ -20,7 +20,11 @@
         "https://learn.microsoft.com/en-us/training/modules/recall-preview/2-what-is-recall"
       ],
       "verification": "opened: Microsoft Recall docs and Apple Mac user guide (permission)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-157"
+      ]
     },
     {
       "id": "SNS-002",
@@ -38,7 +42,12 @@
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
       ],
       "verification": "opened: Microsoft Recall learn page (natural-language search and on-device storage stated; literal-text vs meaning matching not stated)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-132",
+        "SNS-014"
+      ]
     },
     {
       "id": "SNS-003",
@@ -57,7 +66,9 @@
         "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"
       ],
       "verification": "partial: Apple Mac user guide opened for the permission; AX API details not confirmed",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-004",
@@ -75,7 +86,12 @@
         "https://arxiv.org/html/2507.16704v1"
       ],
       "verification": "opened: arXiv 2507.16704 (first 100k chars)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-157",
+        "SNS-005"
+      ]
     },
     {
       "id": "SNS-005",
@@ -94,7 +110,12 @@
         "https://insiderllm.com/guides/vision-models-locally/"
       ],
       "verification": "opened: Ollama qwen3-vl:8b page (size and context; no RAM figure)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-053",
+        "SNS-163"
+      ]
     },
     {
       "id": "SNS-006",
@@ -112,7 +133,9 @@
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
       "verification": "partial: Apple archive opened; window-title detail is general knowledge",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-007",
@@ -131,7 +154,9 @@
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
       "verification": "partial: MacRumors Meta glasses article opened; camera description claim not on it",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-008",
@@ -150,7 +175,12 @@
         "https://www.webpronews.com/frigate-open-source-nvr-with-local-ai-object-detection-for-ip-cameras"
       ],
       "verification": "opened: Frigate GitHub README (MIT)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-089",
+        "SNS-009"
+      ]
     },
     {
       "id": "SNS-009",
@@ -168,7 +198,11 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "partial: Frigate README opened; person zones are implied by 'where and when needed'",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-008"
+      ]
     },
     {
       "id": "SNS-010",
@@ -186,7 +220,11 @@
         "https://docs.frigate.video/configuration/face_recognition"
       ],
       "verification": "opened: Frigate face recognition docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-040"
+      ]
     },
     {
       "id": "SNS-011",
@@ -204,7 +242,9 @@
         "https://docs.frigate.video/configuration/license_plate_recognition"
       ],
       "verification": "opened: Frigate LPR docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-012",
@@ -223,7 +263,9 @@
         "https://developers.googleblog.com/id/gemini-2-5-video-understanding"
       ],
       "verification": "opened: Gemini video understanding docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-013",
@@ -241,7 +283,9 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "opened: Frigate review docs (filters by date, object and camera; retention not stated)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-014",
@@ -260,7 +304,12 @@
         "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"
       ],
       "verification": "opened: LlamaIndex list and tessdata repo",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-132",
+        "SNS-130"
+      ]
     },
     {
       "id": "SNS-015",
@@ -279,7 +328,9 @@
         "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
       ],
       "verification": "opened: PaddleOCR GitHub, LlamaIndex list",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-016",
@@ -297,7 +348,9 @@
         "https://seanpedrick-case.github.io/doc_redaction/src/redaction_with_vlm_and_llms.html"
       ],
       "verification": "opened: seanpedrick-case doc-redaction post (author test, GPU; superseded by a Qwen 3.5 post)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-017",
@@ -316,7 +369,12 @@
         "https://medium.com/axinc-ai/whisper-large-v3-turbo-high-accuracy-and-fast-speech-recognition-model-be2f6af77bdc"
       ],
       "verification": "opened: Hugging Face model card",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-158",
+        "SNS-147"
+      ]
     },
     {
       "id": "SNS-018",
@@ -335,7 +393,9 @@
         "https://www.fon.hum.uva.nl/praat/manual/Silero_VAD_MIT_License.html"
       ],
       "verification": "opened: GitHub README and PyPI",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-019",
@@ -354,7 +414,11 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verification": "opened: pyannote HF card and 42ailab HF page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-020"
+      ]
     },
     {
       "id": "SNS-020",
@@ -372,7 +436,11 @@
         "https://huggingface.co/42ailab/Speaker-Diarization-Models"
       ],
       "verification": "opened: 42ailab HF page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-019"
+      ]
     },
     {
       "id": "SNS-021",
@@ -391,7 +459,11 @@
         "https://github.com/qiuqiangkong/audioset_tagging_cnn"
       ],
       "verification": "partial: PANNs arXiv abstract and GitHub link opened; mAP confirmed, class count not confirmed",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-156"
+      ]
     },
     {
       "id": "SNS-022",
@@ -410,7 +482,9 @@
         "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
       ],
       "verification": "opened: MacRumors 2025-04-23 article and Meta page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-023",
@@ -429,7 +503,9 @@
         "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
       ],
       "verification": "opened: MacRumors 2024-12-16",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-024",
@@ -447,7 +523,11 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verification": "opened: openWakeWord GitHub README (licences, models, CPU claim)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-158"
+      ]
     },
     {
       "id": "SNS-025",
@@ -465,7 +545,9 @@
         "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
       ],
       "verification": "opened: Google MediaPipe docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-026",
@@ -483,7 +565,12 @@
         "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
       ],
       "verification": "opened: Google Research blog (21 landmarks; no latency numbers)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-123",
+        "SNS-154"
+      ]
     },
     {
       "id": "SNS-027",
@@ -502,7 +589,9 @@
         "https://arxiv.org/pdf/2611.04946"
       ],
       "verification": "opened: arXiv 2611.04946",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-028",
@@ -521,7 +610,9 @@
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
       "verification": "opened: Apple May 2024 newsroom",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "hardware_needed",
+      "related": []
     },
     {
       "id": "SNS-029",
@@ -539,7 +630,9 @@
         "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Python"
       ],
       "verification": "opened: Google MediaPipe Face Landmarker (Python tab)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-030",
@@ -557,7 +650,9 @@
         "https://support.apple.com/en-us/108896"
       ],
       "verification": "opened: Apple Fall Detection support page (countdown, settings, limits)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-031",
@@ -575,7 +670,9 @@
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
       "verification": "opened: Apple May 2026 newsroom page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-032",
@@ -593,7 +690,9 @@
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
       "verification": "opened: Apple May 2026 newsroom page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-033",
@@ -612,7 +711,12 @@
         "https://9to5mac.com/2025/12/26/aqara-fp300/"
       ],
       "verification": "opened: MacRumors 2025-11-12",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-161",
+        "SNS-075"
+      ]
     },
     {
       "id": "SNS-034",
@@ -630,7 +734,11 @@
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
       "verification": "partial: HA community thread opened (mmWave vs Wi-Fi sensing tradeoffs)",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-075"
+      ]
     },
     {
       "id": "SNS-035",
@@ -648,7 +756,9 @@
         "https://support.apple.com/bn-in/guide/mac-help/mh35873/27/mac/27"
       ],
       "verification": "opened: Apple Mac user guide (Location Services)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-036",
@@ -666,7 +776,9 @@
         "https://www.ioa.org.uk/sites/default/files/A%20Guide%20to%20Sound%20Level%20Meters.pdf"
       ],
       "verification": "partial: IOA guide opened; A-weighting not confirmed",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-037",
@@ -684,7 +796,9 @@
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
       "verification": "partial: MacRumors Vision Pro page opened; it shows head, wrist and finger pointer controls, not eye tracking",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-038",
@@ -702,7 +816,9 @@
         "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/"
       ],
       "verification": "partial: MacRumors live translation article opened; sign-text reading not on it",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-039",
@@ -721,7 +837,9 @@
         "https://www.bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html"
       ],
       "verification": "opened: artificialintelligenceact.eu summary",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-040",
@@ -740,7 +858,11 @@
         "https://edri.org/our-work/how-to-fight-biometric-mass-surveillance-after-the-ai-act-a-legal-and-practical-guide/"
       ],
       "verification": "opened: artificialintelligenceact.eu summary. Article 5(1)(h): strict limits on real-time remote biometric ID in public spaces for law enforcement, three narrow purposes only.",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "skip",
+      "related": [
+        "SNS-010"
+      ]
     },
     {
       "id": "SNS-041",
@@ -758,7 +880,9 @@
         "https://developer.apple.com/documentation/appkit/nspasteboard/general.md"
       ],
       "verification": "opened: Apple AppKit NSPasteboard docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-042",
@@ -776,7 +900,9 @@
         "https://arxiv.org/html/2507.16704v1"
       ],
       "verification": "partial: Screen2AX opened; click agent is not in that paper",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-043",
@@ -794,7 +920,9 @@
         "https://en.wikipedia.com/wiki/J.A.R.V.I.S."
       ],
       "verification": "opened: Wikipedia JARVIS page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "hardware_needed",
+      "related": []
     },
     {
       "id": "SNS-044",
@@ -812,7 +940,9 @@
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
       "verification": "opened: Google Lens support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-045",
@@ -831,7 +961,9 @@
         "https://huggingface.co/microsoft/trocr-small-handwritten"
       ],
       "verification": "opened: trocr-base-handwritten model card",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-046",
@@ -849,7 +981,9 @@
         "https://learnopencv.com/handwritten-text-recognition-using-ocr"
       ],
       "verification": "partial: LearnOpenCV tutorial opened (TrOCR small handwritten, no CER number, CPU support unclear)",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-047",
@@ -867,7 +1001,9 @@
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools"
       ],
       "verification": "opened: Docling GitHub",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-048",
@@ -886,7 +1022,9 @@
         "https://www.auntminnie.com/imaging-informatics/artificial-intelligence/article/15830219/radiology-dominates-fdas-ai-enabled-device-list"
       ],
       "verification": "partial: FDA list page opened (updated 2026-12-09); total and radiology count not read in the first 100k characters",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-049",
@@ -904,7 +1042,9 @@
         "https://statnews.com/2026/12/01/fda-radiology-generative-ai-regulation-open-question-rsna"
       ],
       "verification": "partial: STAT article opened (paywalled); FDA position not visible",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-050",
@@ -920,7 +1060,9 @@
       "effort": "M",
       "sources": [],
       "verification": "partial: STAT article opened (paywalled); scope not fully read",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-051",
@@ -938,7 +1080,9 @@
         "https://huggingface.co/openai/whisper-large-v3-turbo"
       ],
       "verification": "opened: Meta May 2026 accessibility post",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-052",
@@ -956,7 +1100,9 @@
         "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer"
       ],
       "verification": "partial: MediaPipe gesture recognizer page opened; a handful of signs only, not full sign language",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-053",
@@ -975,7 +1121,12 @@
         "https://www.bemyeyes.com/news/be-my-eyes-and-meta-launch-new-accessibility-functions/?lang=sl"
       ],
       "verification": "opened: Be My Eyes news and Meta May 2026 post",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-005",
+        "SNS-163"
+      ]
     },
     {
       "id": "SNS-054",
@@ -993,7 +1144,9 @@
         "https://www.meta.com/ai-glasses/blind-visually-impaired/"
       ],
       "verification": "opened: Meta blind and low-vision page (marketing claims)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-055",
@@ -1011,7 +1164,9 @@
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
       "verification": "partial: Apple archive opened; accessibility-tree claim is general knowledge",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-056",
@@ -1029,7 +1184,9 @@
         "https://insideevs.com/news/529788/tesla-driver-monitoring-camera-test/about:blank"
       ],
       "verification": "partial: InsideEVs opened; no test numbers",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-057",
@@ -1047,7 +1204,9 @@
         "https://www.notateslaapp.com/news/1452/tesla-guide-number-of-cameras-their-locations-uses-and-how-to-view-them"
       ],
       "verification": "opened: notateslaapp camera guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-058",
@@ -1065,7 +1224,9 @@
         "https://github.com/cfzd/Ultra-Fast-Lane-Detection"
       ],
       "verification": "opened: GitHub README",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-059",
@@ -1083,7 +1244,9 @@
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
       "verification": "opened: Google Research Holistic blog",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-060",
@@ -1101,7 +1264,9 @@
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
       "verification": "partial: Google Holistic blog opened; form judgement is general knowledge",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-061",
@@ -1119,7 +1284,9 @@
         "https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data.md"
       ],
       "verification": "opened: Apple HealthKit docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-062",
@@ -1137,7 +1304,9 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC10836267/"
       ],
       "verification": "opened: PMC review (Annals of Medicine 2023 per the page)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-064",
@@ -1155,7 +1324,9 @@
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
       "verification": "partial: model tag opened in earlier research",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-065",
@@ -1170,8 +1341,10 @@
       "risks_and_safety": "Poisonous plant mistakes; say it is not a safety check.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: The Conversation article",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: The Conversation article",
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-066",
@@ -1189,7 +1362,9 @@
         "https://www.birds.cornell.edu/home/the-magic-of-merlin"
       ],
       "verification": "opened: Cornell Merlin page (accuracy is their claim)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-067",
@@ -1207,7 +1382,9 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC11680081/"
       ],
       "verification": "opened: PMC dog vocalization paper",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-068",
@@ -1225,7 +1402,11 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "partial: Frigate README opened, blur not in it",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-098"
+      ]
     },
     {
       "id": "SNS-069",
@@ -1243,7 +1424,12 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "opened: Frigate README (detection runs only where and when needed)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-098",
+        "SNS-097"
+      ]
     },
     {
       "id": "SNS-070",
@@ -1261,7 +1447,9 @@
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/"
       ],
       "verification": "partial: MacRumors Dec 2026 retrieval",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-071",
@@ -1279,7 +1467,9 @@
         "https://about.fb.com/news/2026/09/new-features-for-meta-ray-ban-display-navigation-hologram/"
       ],
       "verification": "opened: Meta Sept 2026 features post",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-072",
@@ -1297,7 +1487,9 @@
         "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-2"
       ],
       "verification": "opened: dataspace.copernicus.eu Sentinel-2 page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-073",
@@ -1311,9 +1503,13 @@
       "hardware": "Mac disk",
       "risks_and_safety": "Location privacy.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://www.openstreetmap.org/copyright"
+      ],
       "verification": "opened: OpenStreetMap copyright page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-074",
@@ -1331,7 +1527,9 @@
         "https://open-meteo.com/en/terms"
       ],
       "verification": "opened: Open-Meteo terms (radar nowcast not checked)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-075",
@@ -1349,7 +1547,12 @@
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
       "verification": "opened: HA community thread and MacRumors (Aqara)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-033",
+        "SNS-034"
+      ]
     },
     {
       "id": "SNS-076",
@@ -1367,7 +1570,9 @@
         "https://www.cs.unc.edu/~welch/kalman/kalmanIntro.html"
       ],
       "verification": "partial: UNC page opened; equations not read, title and authors confirmed",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-077",
@@ -1385,7 +1590,9 @@
         "https://docs.opencv.org/4.x/dd/d53/tutorial_py_depthmap.html"
       ],
       "verification": "opened: OpenCV depthmap tutorial",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-078",
@@ -1403,7 +1610,9 @@
         "https://arxiv.org/abs/2007.11898"
       ],
       "verification": "opened: ORB-SLAM3 arXiv abstract",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-079",
@@ -1421,7 +1630,9 @@
         "https://arxiv.org/abs/1912.13470"
       ],
       "verification": "opened: GraspNet arXiv abstract",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-080",
@@ -1437,7 +1648,9 @@
       "effort": "M",
       "sources": [],
       "verification": "partial: Robot Report opened; LIDAR cost (thousands of dollars for full 3D) confirmed there, LIDAR-specific rarity not",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "hardware_needed",
+      "related": []
     },
     {
       "id": "SNS-081",
@@ -1455,7 +1668,9 @@
         "https://www.flir.com/adasdataset"
       ],
       "verification": "opened: FLIR ADAS dataset page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-084",
@@ -1473,7 +1688,9 @@
         "https://support.google.com/accessibility/android/answer/10092548"
       ],
       "verification": "opened: Google Sound Notifications support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-085",
@@ -1491,7 +1708,9 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC8156923"
       ],
       "verification": "opened: PMC stress and HRV review",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-086",
@@ -1509,7 +1728,9 @@
         "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1"
       ],
       "verification": "opened: Gemini docs for cloud token costs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-087",
@@ -1527,7 +1748,9 @@
         "https://support.apple.com/HT203184"
       ],
       "verification": "opened: Apple Activity Monitor support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-088",
@@ -1545,7 +1768,9 @@
         "https://github.com/openai/whisper"
       ],
       "verification": "opened: Whisper GitHub README (model sizes, relative speed, MIT licence); absolute latency not given, so the budget is still a design target",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-089",
@@ -1563,7 +1788,11 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "partial: Frigate README opened; multi-camera scale not verified",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-008"
+      ]
     },
     {
       "id": "SNS-090",
@@ -1578,8 +1807,10 @@
       "risks_and_safety": "Wrong calibration gives wrong distances.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: OpenCV Python calibration tutorial",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: OpenCV Python calibration tutorial",
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-091",
@@ -1597,7 +1828,9 @@
         "https://speechprocessingbook.aalto.fi/Enhancement/Multi-channel_speech_enhancement_and_beamforming.html"
       ],
       "verification": "opened: Aalto speech processing book",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-092",
@@ -1615,7 +1848,9 @@
         "https://support.apple.com/102147"
       ],
       "verification": "opened: Apple True Tone support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-093",
@@ -1633,7 +1868,9 @@
         "https://sensirion.com/resource/datasheet/sht4x"
       ],
       "verification": "opened: Sensirion SHT4x datasheet page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-094",
@@ -1649,7 +1886,9 @@
       "effort": "S",
       "sources": [],
       "verification": "partial: GreenBuildingAdvisor opened; CO2 useful, PM2.5 and VOC less accurate per commenters",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-095",
@@ -1667,7 +1906,9 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC6638960/"
       ],
       "verification": "opened: PLoS ONE 2019 study (PMC)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-096",
@@ -1681,9 +1922,14 @@
       "hardware": "Mac Bluetooth",
       "risks_and_safety": "Tracks other people's devices; only with consent.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://github.com/ESPresense/ESPresense",
+        "https://www.home-assistant.io/integrations/mqtt_room/"
+      ],
       "verification": "opened: ESPresense README and HA mqtt_room docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-097",
@@ -1701,7 +1947,12 @@
         "https://support.apple.com/118449"
       ],
       "verification": "opened: Apple privacy indicators page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-098",
+        "SNS-099"
+      ]
     },
     {
       "id": "SNS-098",
@@ -1719,7 +1970,12 @@
         "https://www.edpb.europa.eu/documents/195_en"
       ],
       "verification": "unverified: EDPB guideline PDF could not be fetched (client error); blur claim stays lead",
-      "status": "lead"
+      "status": "lead",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-097",
+        "SNS-068"
+      ]
     },
     {
       "id": "SNS-099",
@@ -1737,7 +1993,9 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "opened: Frigate README (retention features listed)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-101",
@@ -1755,7 +2013,9 @@
         "https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:).md"
       ],
       "verification": "opened: Apple WatchKit docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-102",
@@ -1770,8 +2030,10 @@
       "risks_and_safety": "Privacy of brain data; medical claims.",
       "effort": "L",
       "sources": [],
-      "verification": "opened: PubMed 41456250 abstract summary",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: PubMed 41456250 abstract summary",
+      "status": "partial",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-103",
@@ -1789,7 +2051,9 @@
         "https://www.home-assistant.io/integrations/ecowitt"
       ],
       "verification": "opened: Home Assistant Ecowitt docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-104",
@@ -1804,8 +2068,10 @@
       "risks_and_safety": "Drone obstacle sensing fails in low light, glare, and with wires, glass or snow. LiDAR needs objects wider than about 2.5 cm at over 40% reflectivity. Mahiki must not fly drones.",
       "effort": "L",
       "sources": [],
-      "verification": "opened: Space.com and DroneDJ articles",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: Space.com and DroneDJ articles",
+      "status": "partial",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-105",
@@ -1820,8 +2086,10 @@
       "risks_and_safety": "CMU SEI: many OBD dongles relay radio data to the CAN bus without filtering, and such devices have been shown exploitable. Use read-only apps only and avoid unknown dongles.",
       "effort": "M",
       "sources": [],
-      "verification": "opened: CMU SEI blog on OBD-II dongle risks",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: CMU SEI blog on OBD-II dongle risks",
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-106",
@@ -1839,7 +2107,9 @@
         "https://github.com/blakeblackshear/frigate"
       ],
       "verification": "partial: Frigate README opened",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-107",
@@ -1857,7 +2127,9 @@
         "https://arxiv.org/pdf/1912.06384"
       ],
       "verification": "opened: arXiv 1912.06384 survey",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-108",
@@ -1872,8 +2144,13 @@
       "risks_and_safety": "Unsynced clocks break fusion.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: NIST Mac time sync instructions and Meinberg NTP accuracy",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: NIST Mac time sync instructions and Meinberg NTP accuracy",
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-113",
+        "SNS-125"
+      ]
     },
     {
       "id": "SNS-109",
@@ -1891,7 +2168,9 @@
         "https://www.mouser.com/pdfdocs/Intel_D400_Series_Datasheet.pdf"
       ],
       "verification": "partial: Intel D400 datasheet opened; no depth range or accuracy figures",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-110",
@@ -1909,7 +2188,9 @@
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
       "verification": "opened: Google Holistic blog (33 pose keypoints)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-111",
@@ -1927,7 +2208,9 @@
         "https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones"
       ],
       "verification": "opened: UCI dataset page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-112",
@@ -1945,7 +2228,9 @@
         "https://whitepapers.axis.com/en-us/ir-in-surveillance"
       ],
       "verification": "opened: Axis IR whitepaper",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-113",
@@ -1963,7 +2248,12 @@
         "https://www.nist.gov/publications/practical-limitations-ntp-time-transfer"
       ],
       "verification": "opened: NIST NTP limitations page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-108",
+        "SNS-125"
+      ]
     },
     {
       "id": "SNS-114",
@@ -1978,8 +2268,10 @@
       "risks_and_safety": "Rules must be reviewed.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: arXiv 2510.22909 abstract and summary",
-      "status": "verified"
+      "verification": "partial: page opened earlier, source URL not recorded; re-open to confirm: arXiv 2510.22909 abstract and summary",
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-115",
@@ -1997,7 +2289,9 @@
         "https://www.home-assistant.io/docs/organizing/areas/"
       ],
       "verification": "opened: Home Assistant areas docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-063",
@@ -2015,7 +2309,9 @@
         "https://arxiv.org/abs/2509.07400"
       ],
       "verification": "partial: arXiv abstract opened; no accuracy figures",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-082",
@@ -2031,7 +2327,9 @@
       "effort": "S",
       "sources": [],
       "verification": "unverified: privacy-harm card kept as lead only; no source checked",
-      "status": "lead"
+      "status": "lead",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-083",
@@ -2049,7 +2347,9 @@
         "https://arxiv.org/abs/1708.00922"
       ],
       "verification": "opened: GelSight arXiv abstract",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-100",
@@ -2067,7 +2367,9 @@
         "https://www.mdpi.com/2802928"
       ],
       "verification": "partial: MDPI e-nose review opened; cut off before the conclusions",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "hardware_needed",
+      "related": []
     },
     {
       "id": "SNS-116",
@@ -2085,7 +2387,9 @@
         "https://theconversation.com/13-billion-photos-an-insiders-guide-to-plantnet-the-shazam-for-plants-thats-also-geared-towards-scientists-279394"
       ],
       "verification": "opened: The Conversation article",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-117",
@@ -2103,7 +2407,9 @@
         "https://www.home-assistant.io/integrations/mqtt_room/"
       ],
       "verification": "opened: HA mqtt_room docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-118",
@@ -2121,7 +2427,9 @@
         "https://www.therobotreport.com/why-robots-need-to-see/"
       ],
       "verification": "opened: The Robot Report",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-119",
@@ -2139,7 +2447,9 @@
         "https://dronedj.com/2026/08/24/dji-drone-lidar-fcc-ban/"
       ],
       "verification": "opened: DroneDJ article",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-120",
@@ -2157,7 +2467,9 @@
         "https://asteriskmag.com/issues/13/seeing-like-a-sedan"
       ],
       "verification": "opened: Asterisk essay",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "skip",
+      "related": []
     },
     {
       "id": "SNS-121",
@@ -2175,7 +2487,9 @@
         "https://learn.microsoft.com/windows/client-management/manage-recall"
       ],
       "verification": "opened: Microsoft admin docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-122",
@@ -2193,7 +2507,9 @@
         "https://support.google.com/websearch/answer/7539151?hl=en"
       ],
       "verification": "opened: Google support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-123",
@@ -2211,7 +2527,11 @@
         "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker"
       ],
       "verification": "opened: Google MediaPipe face landmarker docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-026"
+      ]
     },
     {
       "id": "SNS-124",
@@ -2229,7 +2549,9 @@
         "https://www.greenbuildingadvisor.com/article/data-logging-indoor-air-quality-monitors"
       ],
       "verification": "opened: GreenBuildingAdvisor article",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-125",
@@ -2248,7 +2570,11 @@
         "https://www.nist.gov/document/time-synchronization-instructions-macintosh-computerspdf"
       ],
       "verification": "opened: Meinberg KB and NIST instructions",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-108"
+      ]
     },
     {
       "id": "SNS-126",
@@ -2267,7 +2593,9 @@
         "https://github.com/tesseract-ocr/tessdata"
       ],
       "verification": "opened: PaddleOCR GitHub and tessdata repo",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-127",
@@ -2285,7 +2613,9 @@
         "https://github.com/JaidedAI/EasyOCR"
       ],
       "verification": "opened: EasyOCR GitHub",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-128",
@@ -2303,7 +2633,9 @@
         "https://github.com/docling-project/docling"
       ],
       "verification": "opened: Docling GitHub",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-129",
@@ -2321,7 +2653,9 @@
         "https://support.apple.com/guide/mac-help/mchl211c911f"
       ],
       "verification": "opened: Apple Mac user guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-130",
@@ -2339,7 +2673,9 @@
         "https://github.com/tesseract-ocr/tessdata"
       ],
       "verification": "opened: tessdata repo",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-131",
@@ -2357,7 +2693,9 @@
         "https://support.apple.com/guide/mac-help/mchl211c911f"
       ],
       "verification": "opened: Apple Mac user guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-132",
@@ -2375,7 +2713,12 @@
         "https://developer.apple.com/documentation/vision/recognizing-text-in-images.md"
       ],
       "verification": "opened: Apple developer docs (Vision text recognition)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-002",
+        "SNS-014"
+      ]
     },
     {
       "id": "SNS-133",
@@ -2393,7 +2736,11 @@
         "https://developer.apple.com/documentation/coregraphics/cgeventsource.md"
       ],
       "verification": "opened: Apple Core Graphics docs (API exists; permission not confirmed)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-134"
+      ]
     },
     {
       "id": "SNS-134",
@@ -2411,7 +2758,11 @@
         "https://developer.apple.com/documentation/coregraphics/cgeventsource.md"
       ],
       "verification": "partial: idle API opened; rule is design, not a shipped feature",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-133"
+      ]
     },
     {
       "id": "SNS-135",
@@ -2429,7 +2780,9 @@
         "https://developer.apple.com/documentation/vision/recognizing-text-in-images.md"
       ],
       "verification": "opened: Apple Vision docs (customWords)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-136",
@@ -2447,7 +2800,9 @@
         "https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data.md"
       ],
       "verification": "opened: Apple HealthKit docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-137",
@@ -2465,7 +2820,9 @@
         "https://support.apple.com/bn-in/guide/mac-help/mh35873/27/mac/27"
       ],
       "verification": "opened: Apple Mac user guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-138",
@@ -2483,7 +2840,9 @@
         "https://open-meteo.com/en/terms"
       ],
       "verification": "opened: Open-Meteo terms",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-139",
@@ -2501,7 +2860,9 @@
         "https://support.google.com/accessibility/android/answer/10092548"
       ],
       "verification": "opened: Google Sound Notifications support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-140",
@@ -2519,7 +2880,9 @@
         "https://sensirion.com/resource/datasheet/sht4x"
       ],
       "verification": "opened: Sensirion SHT4x datasheet",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-141",
@@ -2537,7 +2900,9 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC8156923"
       ],
       "verification": "opened: PMC stress and HRV review",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-142",
@@ -2555,7 +2920,9 @@
         "https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:).md"
       ],
       "verification": "opened: Apple WatchKit docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "phone_client",
+      "related": []
     },
     {
       "id": "SNS-143",
@@ -2573,7 +2940,9 @@
         "https://www.flir.com/adasdataset"
       ],
       "verification": "opened: FLIR ADAS dataset page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-144",
@@ -2591,7 +2960,9 @@
         "https://www.ioa.org.uk/sites/default/files/A%20Guide%20to%20Sound%20Level%20Meters.pdf"
       ],
       "verification": "partial: IOA guide opened; A-weighting not confirmed",
-      "status": "partial"
+      "status": "partial",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-145",
@@ -2609,7 +2980,9 @@
         "https://www.home-assistant.io/integrations/ecowitt"
       ],
       "verification": "opened: Home Assistant Ecowitt docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-146",
@@ -2627,7 +3000,9 @@
         "https://support.apple.com/HT203184"
       ],
       "verification": "opened: Apple Activity Monitor support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-147",
@@ -2645,7 +3020,11 @@
         "https://support.apple.com/guide/mac-help/mh40584"
       ],
       "verification": "opened: Apple Mac user guide (Dictation)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-017"
+      ]
     },
     {
       "id": "SNS-148",
@@ -2663,7 +3042,9 @@
         "https://support.apple.com/guide/mac-help/mchla0b36db8"
       ],
       "verification": "opened: Apple Mac user guide (Live Captions)",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-149",
@@ -2681,7 +3062,9 @@
         "https://support.apple.com/en-mt/117741"
       ],
       "verification": "opened: Apple Vision Pro gesture guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-150",
@@ -2699,7 +3082,9 @@
         "https://apple.com/newsroom/2026/05/apple-unveils-new-accessibility-features-and-updates-with-apple-intelligence"
       ],
       "verification": "opened: Apple May 2026 accessibility newsroom",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-151",
@@ -2717,7 +3102,9 @@
         "https://apple.com/newsroom/2026/05/apple-unveils-new-accessibility-features-and-updates-with-apple-intelligence"
       ],
       "verification": "opened: Apple May 2026 accessibility newsroom",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-152",
@@ -2735,7 +3122,9 @@
         "https://support.apple.com/111102"
       ],
       "verification": "opened: Apple Center Stage support page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-153",
@@ -2753,7 +3142,9 @@
         "https://support.apple.com/102546"
       ],
       "verification": "opened: Apple Continuity Camera page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-154",
@@ -2771,7 +3162,11 @@
         "https://developer.apple.com/documentation/vision/tracking-the-user-s-face-in-real-time.md"
       ],
       "verification": "opened: Apple Vision face-tracking sample",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-026"
+      ]
     },
     {
       "id": "SNS-155",
@@ -2789,7 +3184,9 @@
         "https://machinelearning.apple.com/research/face-detection"
       ],
       "verification": "opened: Apple ML research page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-156",
@@ -2807,7 +3204,11 @@
         "https://developer.apple.com/documentation/soundanalysis/classifying-sounds-in-an-audio-file.md"
       ],
       "verification": "opened: Apple SoundAnalysis docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-021"
+      ]
     },
     {
       "id": "SNS-157",
@@ -2825,7 +3226,12 @@
         "https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos.md"
       ],
       "verification": "opened: Apple ScreenCaptureKit sample",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-001",
+        "SNS-004"
+      ]
     },
     {
       "id": "SNS-158",
@@ -2843,7 +3249,11 @@
         "https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresonDevicerecognition.md"
       ],
       "verification": "opened: Apple Speech framework docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-017"
+      ]
     },
     {
       "id": "SNS-159",
@@ -2861,7 +3271,9 @@
         "https://developer.apple.com/documentation/vision/vndetectbarcodesrequest.md"
       ],
       "verification": "opened: Apple Vision barcode docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-160",
@@ -2879,7 +3291,9 @@
         "https://developer.apple.com/documentation/vision/vndetecthumanbodyposerequest.md"
       ],
       "verification": "opened: Apple Vision body pose docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-161",
@@ -2897,7 +3311,11 @@
         "https://esphome.io/components/sensor/ld2410.html"
       ],
       "verification": "opened: ESPHome LD2410 docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-033"
+      ]
     },
     {
       "id": "SNS-162",
@@ -2915,7 +3333,9 @@
         "https://www.ultralytics.com/license"
       ],
       "verification": "opened: Ultralytics licence page",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-163",
@@ -2933,7 +3353,12 @@
         "https://docs.ollama.com/capabilities/vision"
       ],
       "verification": "opened: Ollama vision docs",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": [
+        "SNS-005",
+        "SNS-053"
+      ]
     },
     {
       "id": "SNS-164",
@@ -2951,7 +3376,9 @@
         "https://www.matteralpha.com/matter/clusters/occupancy-sensing"
       ],
       "verification": "opened: Matter occupancy-sensing cluster summary",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     },
     {
       "id": "SNS-165",
@@ -2969,7 +3396,9 @@
         "https://documentation.espressif.com/esp-csi/master/README.md"
       ],
       "verification": "opened: Espressif ESP-CSI guide",
-      "status": "verified"
+      "status": "verified",
+      "mahiki_fit": "mac_server",
+      "related": []
     }
   ],
   "status_key": {
