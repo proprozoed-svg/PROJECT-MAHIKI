@@ -188,17 +188,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis tells you your stats without sending anything out",
     "what_it_does": "Computes personal summaries (counts, trends) locally, and any sharing uses noise or aggregates only.",
-    "real_world_today": "Differential privacy used by Apple and in US Census statistics (general knowledge, not opened)",
+    "real_world_today": "Differential privacy (opened https://en.wikipedia.org/wiki/Differential_privacy): adds calibrated noise so one record barely changes output; epsilon sets strength; used by the US Census 2020 and by Apple in iOS 10.",
     "maturity": 2,
     "local_doable": "Yes. Local stats in SQLite. Differential privacy only if you ever share aggregates.",
     "hardware": "Any machine.",
     "risks_and_safety": "Small groups can still be identified. Set a minimum group size.",
     "effort": "M",
     "sources": [
-      "Technique from general knowledge (not opened)"
+      "https://en.wikipedia.org/wiki/Differential_privacy"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M101",
@@ -550,17 +550,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps memory fast without eating your whole RAM",
     "what_it_does": "Caps the in-memory cache and the embedding batch size so the laptop stays responsive.",
-    "real_world_today": "Cache size limits in SQLite and databases (general practice)",
+    "real_world_today": "SQLite cache_size (opened https://sqlite.org/pragma.html): default -2000 (about 2000 KiB) per connection; positive = pages, negative = KiB; resets on reopen.",
     "maturity": 3,
     "local_doable": "Yes. SQLite cache_size pragma and batch limits.",
     "hardware": "16 GB laptop; plan for model plus memory store to stay under about 12 GB (estimate).",
     "risks_and_safety": "Too small a cache slows search. Measure.",
     "effort": "S",
     "sources": [
-      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+      "https://sqlite.org/pragma.html"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M12",
@@ -586,17 +586,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis records that each person agreed to what the family shares",
     "what_it_does": "Logs each person's consent for each shared item, and lets them withdraw it later.",
-    "real_world_today": "Consent management in privacy tools (general practice, not opened)",
+    "real_world_today": "GDPR Article 7 (opened): proof of consent and easy withdrawal; withdrawal does not affect earlier processing, so shared copies must be deleted separately (see M101).",
     "maturity": 2,
     "local_doable": "Yes. Consent table in SQLite (see M79, M80).",
     "hardware": "Laptop as home server.",
     "risks_and_safety": "Withdrawn consent must delete shared copies (see M101).",
     "effort": "S",
     "sources": [
-      "Legal reference from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-7-gdpr/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M121",
@@ -1692,17 +1692,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis tells you where you left the keys",
     "what_it_does": "Links objects with tags or camera sightings and answers where something was last seen.",
-    "real_world_today": "Bluetooth trackers such as AirTag (product, general knowledge); camera-based object search is a research topic",
+    "real_world_today": "Apple AirTag (opened https://www.apple.com/airtag/): Bluetooth tag found via the Find My network; anti-stalking alerts when an unknown tag travels with you; owner-only location.",
     "maturity": 1,
     "local_doable": "Partly. Needs tags or cameras Mahiki does not have. Mahiki can only hold the log.",
     "hardware": "Bluetooth tags and a camera or a phone with a camera.",
-    "risks_and_safety": "Camera and tracker data can be used to track people. Keep it to the owner's own objects.",
+    "risks_and_safety": "Tags can be used to track people. Only for the owners own objects. Keep any camera or tag idea to the owners own items.",
     "effort": "L",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://www.apple.com/airtag/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M44",
@@ -2359,17 +2359,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows the kids have swimming on Tuesdays and asks before sharing it",
     "what_it_does": "Keeps shared family events with a consent record per member for what they agreed to share.",
-    "real_world_today": "Family calendars in Google and Apple (product features, not opened)",
+    "real_world_today": "GDPR Article 7 (opened https://gdpr-info.eu/art-7-gdpr/): controller must prove consent; withdrawal must be as easy as giving it and does not undo earlier processing. Applies to per-member sharing consent.",
     "maturity": 2,
     "local_doable": "Yes. Consent flag per event.",
     "hardware": "Laptop as home server.",
     "risks_and_safety": "Children's data needs extra care. Default to private.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-7-gdpr/"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M81",
