@@ -51,7 +51,9 @@ Rust version can replace one file without touching Core.
 - **Plan-first**: every task gets five tracked steps (read, draft, apply writes, run checks, reply). Each step is `pending`, `running`, `done`, `failed`, or `skipped`, saved in SQLite and shown in the reply.
 - **Model roles** (`mahiki/models.py`): study uses `MAHIKI_CHAT_MODEL` (default `qwen3.5:9b`), coder uses `MAHIKI_CODE_MODEL` (default `qwen2.5-coder:7b`), and both fall back to `MAHIKI_SMALL_MODEL` (default `phi4-mini`). Defaults are unverified against the Ollama registry, so check with `ollama list` after pulling.
 
-Not done: context compaction and on-demand skill loading (the "if time allows" items).
+- **Compaction** (`mahiki/context.py`): recent turns fit in a character budget. Older turns fold into one-line notes, capped separately. Compaction is deterministic, with no model call.
+- **Stable prefix**: the system prompt (rules plus specialist instructions) is identical for every task. History and skills go in the user message, so prompt caching keeps working.
+- **Skills on demand** (`mahiki/skills.py`): the index holds only name, description and triggers. A body is read only when a trigger appears in the goal, with at most 3 per task and 4000 chars each.
 
 ## Not built yet (later phases)
 

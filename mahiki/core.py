@@ -11,9 +11,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from .adapters import ModelAdapter
+from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
+from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
 
@@ -39,12 +41,26 @@ class Core:
         models: ModelAdapter | Mapping[str, ModelAdapter],
         specialists: dict[str, Specialist] | None = None,
         rules: str = "",
+        session: ChatSession | None = None,
+        skills: SkillRegistry | None = None,
     ) -> None:
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
         self.specialists = specialists or SPECIALISTS
         self.rules = rules  # loaded once per session; put first in every prompt
+        self.session = session
+        self.skills = skills
+
+    def _extra(self, text: str) -> str:
+        """Per-task context: compacted chat history and any skills the goal triggers."""
+        parts = []
+        if self.session is not None:
+            parts.append(self.session.render())  # empty string when there is no history yet
+        if self.skills is not None:
+            for skill in self.skills.select(text):
+                parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
+        return "\n\n".join(p for p in parts if p)
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
@@ -101,7 +117,7 @@ class Core:
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules)
+            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -129,11 +145,15 @@ class Core:
         state = "done" if verdict.passed else "failed"
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
+        words = self._words(name, result, verdict)
+        if self.session is not None:
+            self.session.add("user", text)
+            self.session.add("assistant", words)
         return Reply(
             task_id=task_id,
             specialist=name,
             state=state,
-            text=self._words(name, result, verdict),
+            text=words,
             checks=tuple(f"{c.ref} {'pass' if c.passed else 'fail'}: {c.name}" for c in verdict.checks),
             plan=tuple(f"[{s['state']}] {s['title']}" for s in self.store.get_plan(task_id)),
         )
