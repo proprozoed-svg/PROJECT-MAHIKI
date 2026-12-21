@@ -62,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
+    safe_p = sub.add_parser("safe-mode", help="server-wide safe mode: on, off or status")
+    safe_p.add_argument("action", choices=["on", "off", "status"])
     device_p = sub.add_parser("device", help="devices allowed to use the server: add, list, revoke")
     dsub = device_p.add_subparsers(dest="device_cmd", required=True)
     dadd = dsub.add_parser("add", help="register a device for a user; its key is shown once")
@@ -206,6 +208,19 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             else:
                 state = "not seen recently" if d["last_seen"] else "never used"
             print(f"{d['id'][:12]}  {d['user_name']}  \"{d['name']}\"  {state}")
+        return 0
+    if args.cmd == "safe-mode":
+        if args.action == "status":
+            state = service.safe_mode_status()
+            if state["problem"]:
+                print(f"Safe mode: ON (fail closed): {state['problem']}")
+            else:
+                print("Safe mode: " + ("ON. Only read tools run for everyone; background tasks are paused."
+                                       if state["engaged"] else "off."))
+            return 0
+        state = service.safe_mode_set(args.action == "on", "owner command line")
+        print("Safe mode is now " + ("ON: only read tools run; background tasks are paused."
+                                     if state["engaged"] else "off."))
         return 0
     if args.cmd == "users":
         users = service.list_users()

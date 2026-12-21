@@ -77,6 +77,8 @@ class ToolGateway:
         self.stop_check: Callable[[], bool] | None = None
         # Optional lock shared by everything that writes one user's sandbox (chat and background).
         self.file_lock: threading.Lock | None = None
+        # The owner's policy (policy.json): deny or ask rules, checked before the tier and any approval.
+        self.policy: Any = None
         # Tools that need an approval of the exact action even though their tier is not 3. Set per run,
         # for example app.open when desktop dry run is off.
         self.require_approval: frozenset[str] = frozenset()
@@ -128,14 +130,23 @@ class ToolGateway:
             raise Denied("not on this task's allow-list")
         self._run_hooks(task_id, tool, args)
         tier = self._tiers[tool]
+        verdict, reason = self.policy.decide(tool, tier, task_id) if self.policy is not None else ("allow", "")
+        if verdict == "deny":
+            raise Denied(reason)
         if tier == 2 and tool not in self._handlers:
             raise Denied("network tools are not enabled yet")
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
-        if tier == 3 or tool in self.require_approval:
+        if tier == 3 or verdict == "ask" or tool in self.require_approval:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
-                raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
+                if tier == 3:
+                    raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
+                raise NeedsApproval("the owner's policy needs an explicit approval; no answer means deny")
+            if self.policy is not None:
+                again, why = self.policy.decide(tool, tier, task_id)  # the policy may have changed while we waited
+                if again == "deny":
+                    raise Denied(why)
             approved = True
         try:
             value = self._run(tool, args)

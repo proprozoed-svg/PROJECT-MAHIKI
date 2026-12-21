@@ -26,6 +26,7 @@ from .guardrails import default_hooks
 from .history import History
 from .journal import Journal
 from .memory import Memory
+from .policy import PolicyEngine
 from .rules import RulesError, validate_rules
 from .skills import SkillRegistry
 from .store import TaskStore
@@ -89,12 +90,14 @@ class Settings:
 
 
 class Workspace:
-    def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue) -> None:
+    def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
+                 server_safe=None) -> None:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
         self.journal = journal
         self.approvals = approvals
         self.settings = Settings(folder / "settings.json")
+        self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
         self.gateway = ToolGateway(
             folder / "sandbox",
             audit_path=folder / "audit.jsonl",
@@ -103,6 +106,7 @@ class Workspace:
             on_commit=approvals.commit,
             on_release=approvals.release,
         )
+        self.gateway.policy = self.policy
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")
         self.core = Core(
@@ -130,8 +134,9 @@ class Workspaces:
     the caller's per-user lock, and no shared lock is held then.
     """
 
-    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S) -> None:
+    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S, home: Path | None = None) -> None:
         self.root = Path(root)
+        self.home = Path(home) if home is not None else self.root.parent  # where safe_mode.json lives
         self.models = models
         self.approval_ttl = approval_ttl
         self._lock = threading.Lock()  # guards the dicts below, briefly
@@ -158,6 +163,11 @@ class Workspaces:
             )
             self._state[user_id] = (journal, approvals)
         return self._state[user_id]
+
+    def safe_mode_engaged(self) -> bool:
+        """Server-wide safe mode: tier 0 only for everyone, and background tasks paused. Fails closed."""
+        from . import safe_mode
+        return safe_mode.engaged(self.home)
 
     def approvals_for(self, user_id: str) -> ApprovalQueue:
         """Approvals need no open workspace, so listing or deciding never opens files."""
@@ -235,7 +245,8 @@ class Workspaces:
             ws = self._open.get(user_id)
             if ws is None:
                 journal, approvals = self._state_for(user_id)
-                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals)
+                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals,
+                               server_safe=self.safe_mode_engaged)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
             self._open.move_to_end(user_id)

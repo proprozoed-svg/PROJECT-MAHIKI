@@ -265,9 +265,10 @@ Approving needs the user's key again, in `key`, even with a valid session: a sto
 cannot approve on its own. Denying needs no key. A wrong key gets `403` and counts toward the
 same lock as logins. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
 
-`action_hash` (optional) is the hex SHA-256 (UTF-8) of the exact `action` text the server showed.
-If the action waiting now does not hash to it, the answer is `409` and nothing is approved. The
-desktop app sends it. A malformed hash gets `400`.
+`action_hash` is the hex SHA-256 (UTF-8) of the exact `action` text the server showed. It is
+**required for tier 2 and tier 3** (`400` without it, and nothing is approved). If the action waiting
+now does not hash to it, the answer is `409` and nothing is approved. A malformed hash gets `400`.
+Tier 1 approvals (a policy `ask` on a write, for example) do not need it.
 
 Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in the
 window is denied (journal event `approval_expired`). The window is five minutes by default, or
@@ -328,7 +329,8 @@ Cancels an active task. A step already running finishes first. 404 when not acti
 Body: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or `{"decision": "deny"}`.
 Only for `needs_approval`. Approve allows that one exact action once; the task then runs it. Approving
 needs the user's key again (`403` without a right key, the same rule as `/approvals/{id}`), and
-`action_hash` works the same way (`409` if the action changed). Deny cancels the task.
+`action_hash` works the same way: required for tier 2 and 3 (`400`), and `409` if the action changed.
+Deny cancels the task.
 An approval not answered in the window is denied: the task is cancelled and the action never runs.
 Answering late gets `409`. The approval is bound to its task, so one approval never covers the same
 action in another task. A waiting task's `pending_approval` has `expires_in` too.
@@ -342,8 +344,10 @@ Signed-in user only, read-only. This user's own policy in plain words:
 ```
 
 `state` is `ok` (a valid `policy.json` is present), `none` (no file, so the default rules are
-shown) or `invalid` (`problem` says why, and `rules` is empty, so nothing is shown as allowed).
-`PUT` and `POST` get 405. Policy files are written by the owner on the server, not over the API.
+shown) or `invalid` (`problem` says why, and `rules` is empty). These rules are enforced: a `deny_tools`
+entry is refused before the tier check; an `ask_tools` or `ask_tiers` entry waits for approval; an
+invalid file refuses every tool above tier 0 until it is fixed. `PUT` and `POST` get 405. The owner
+writes `policy.json` in the user's folder on the server; no route can change it.
 
 ### `GET /audit/summary`
 
@@ -356,7 +360,8 @@ prompts, paths or keys:
 ```
 
 `chain_ok` is `false` when the journal's hash chain is broken (a record was edited, removed or
-reordered). `safe_mode` is always `false` on this build: safe mode is not built yet.
+reordered). `safe_mode` is the server's real safe-mode state: when `true`, only tier 0 tools run for
+everyone and background tasks are paused.
 
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 

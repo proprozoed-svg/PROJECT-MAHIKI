@@ -21,7 +21,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .approvals import ActionChanged, no_answer_seconds
+from .approvals import ActionChanged, HashRequired, no_answer_seconds
 from .audit_summary import summarize
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
@@ -75,8 +75,9 @@ class Service:
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
-        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl)
+        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root)
         self.admin_keys = AdminKeys(root)
+        self._home = root
         self.devices = DeviceStore(self.users.db)  # device keys, in the users database
         self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.monotonic)  # live: who is active now
         self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
@@ -430,11 +431,14 @@ class Service:
             for r in queue.pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None) -> bool:
+    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None,
+               require_hash: bool = False) -> bool:
         try:
-            return self.workspaces.approvals_for(user.id).decide(request_id, approve, action_hash)
+            return self.workspaces.approvals_for(user.id).decide(request_id, approve, action_hash, require_hash)
         except ActionChanged as exc:
             raise ApiError(409, str(exc)) from None
+        except HashRequired as exc:
+            raise ApiError(400, str(exc)) from None
 
     # --- policy and audit summary (read-only, this user's own files) ----
 
@@ -454,7 +458,21 @@ class Service:
         with self.workspaces.locked(user.id) as ws:
             folder = ws.folder
             background = self.background.approval_events(user.id)
-        return summarize(folder, background)
+        summary = summarize(folder, background)
+        summary["safe_mode"] = self.safe_mode_status()["engaged"]  # the real state, not a guess
+        return summary
+
+    def safe_mode_status(self) -> dict[str, Any]:
+        from . import safe_mode
+        return safe_mode.read(self._home)
+
+    def safe_mode_set(self, on: bool, by: str) -> dict[str, Any]:
+        """Server-wide safe mode: tier 0 only for every user, and background tasks paused. Survives
+        restarts. Owner command line only. Journaled."""
+        from . import safe_mode
+        safe_mode.write(self._home, on, by, clock=self._clock)
+        self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
+        return self.safe_mode_status()
 
     # --- settings -------------------------------------------------------
 
@@ -494,13 +512,16 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
+    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None,
+                    require_hash: bool = False) -> bool:
         try:
-            return self.background.decide(user.id, task_id, approve, action_hash)
+            return self.background.decide(user.id, task_id, approve, action_hash, require_hash)
         except ApprovalExpired as exc:
             raise ApiError(409, str(exc)) from None
         except ActionChanged as exc:
             raise ApiError(409, str(exc)) from None
+        except HashRequired as exc:
+            raise ApiError(400, str(exc)) from None
 
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""

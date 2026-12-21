@@ -83,9 +83,24 @@ class TaskApprovalHash(_Base):
                               {"decision": "approve", "key": self.key, "action_hash": "not-a-hash"})
         self.assertEqual(status, 400)
 
-    def test_the_hash_is_optional_when_not_sent(self):
+    def test_a_tier_three_approval_without_the_hash_is_refused(self):
         tid = self.waiting_task()
-        status, _ = self.call("POST", f"/api/v1/tasks/{tid}/decide", {"decision": "approve", "key": self.key})
+        status, body = self.call("POST", f"/api/v1/tasks/{tid}/decide", {"decision": "approve", "key": self.key})
+        self.assertEqual(status, 400)
+        self.assertIn("action_hash", body["error"])
+        self.assertEqual(self.svc.get_task(self.ann, tid)["state"], "needs_approval")
+
+    def test_a_chat_tier_three_approval_without_the_hash_is_refused(self):
+        queue = self.svc.workspaces.approvals_for(self.ann.id)
+        queue.approver("t1", "fs.delete", {"path": "b.txt"})
+        rid = queue.pending()[0].id
+        status, _ = self.call("POST", f"/api/v1/approvals/{rid}", {"decision": "approve", "key": self.key})
+        self.assertEqual(status, 400)
+        self.assertEqual(len(queue.pending()), 1)
+
+    def test_a_deny_needs_no_hash(self):
+        tid = self.waiting_task()
+        status, _ = self.call("POST", f"/api/v1/tasks/{tid}/decide", {"decision": "deny"})
         self.assertEqual(status, 200)
 
     def test_waiting_tasks_show_expires_in(self):

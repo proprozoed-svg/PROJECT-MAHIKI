@@ -60,6 +60,10 @@ class ActionChanged(Exception):
     """The action waiting for an answer is not the one the person was shown."""
 
 
+class HashRequired(Exception):
+    """A tier 2 or tier 3 approval must say which action it approves (its action_hash)."""
+
+
 def fingerprint(tool: str, args: dict[str, Any], task_id: str = "") -> str:
     """One action. A background task passes its id, so an approval given to one task never covers
     the same action in another task. Chat approvals pass no id: a chat retry is a new task."""
@@ -149,7 +153,8 @@ class ApprovalQueue:
             self._expire_old()
             return [r for r in self._requests.values() if r.status == "pending"]
 
-    def decide(self, request_id: int, approve: bool, expect_hash: str | None = None) -> bool:
+    def decide(self, request_id: int, approve: bool, expect_hash: str | None = None,
+               require_hash: bool = False) -> bool:
         """Answer a waiting request. With expect_hash, an approval is refused (ActionChanged) unless the
         action still hashes to it, so nothing is approved that was not shown."""
         with self._lock:
@@ -157,6 +162,8 @@ class ApprovalQueue:
             req = self._requests.get(request_id)
             if req is None or req.status != "pending":
                 return False
+            if approve and require_hash and expect_hash is None and req.tier >= 2:
+                raise HashRequired("this approval needs the action_hash of the action shown")
             if approve and expect_hash is not None and action_hash(req.action) != expect_hash:
                 raise ActionChanged("the action changed since it was shown; nothing was approved")
             req.status = "approved" if approve else "denied"

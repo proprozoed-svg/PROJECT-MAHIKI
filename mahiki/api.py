@@ -348,7 +348,9 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "decision must be approve or deny")
         if decision == "approve":  # approving needs the key again, not just the session
             self.service.step_up(user, body.get("key"), self._source())
-        if not self.service.decide_task(user, found.group(1), decision == "approve", _action_hash(body)):
+        # The HTTP approve routes require the hash of the shown action for tier 2 and 3 (400 without it).
+        if not self.service.decide_task(user, found.group(1), decision == "approve", _action_hash(body),
+                                        require_hash=True):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 
@@ -436,7 +438,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "decision must be approve or deny")
         if decision == "approve":
             self.service.step_up(user, body.get("key"), self._source())
-        if not self.service.decide(user, int(found.group(1)), decision == "approve", _action_hash(body)):
+        if not self.service.decide(user, int(found.group(1)), decision == "approve", _action_hash(body),
+                                   require_hash=True):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
 

@@ -29,7 +29,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, action_hash, fingerprint
+from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, HashRequired, action_hash, fingerprint
+from .policy import PolicyEngine
 from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .guardrails import default_hooks
@@ -325,13 +326,17 @@ class BackgroundStore:
             self.db.commit()
             return True
 
-    def decide(self, owner: str, task_id: str, approve: bool, expect_hash: str | None = None) -> bool:
+    def decide(self, owner: str, task_id: str, approve: bool, expect_hash: str | None = None,
+               require_hash: bool = False) -> bool:
         """Answer a pending approval. Approving allows the one exact action, once. With expect_hash,
-        approving is refused (ActionChanged) unless the waiting action still hashes to it."""
+        approving is refused (ActionChanged) unless the waiting action still hashes to it. A tier 2 or
+        tier 3 approval must carry that hash (HashRequired)."""
         with self._lock:
             row = self._row(task_id)
             if row is None or row["owner"] != owner or row["state"] != "needs_approval":
                 return False
+            if approve and require_hash and expect_hash is None and RISK_TIER.get(json.loads(row["pending"])["tool"], 3) >= 2:
+                raise HashRequired("this approval needs the action_hash of the action shown")
             if approve and self._expired(row):
                 self._expire(task_id)
                 self.db.commit()
@@ -392,6 +397,10 @@ class BackgroundStore:
             return len(ids)
 
     # --- worker side ----------------------------------------------------
+
+    def queued_owners(self) -> list[str]:
+        with self._lock:
+            return [r[0] for r in self.db.execute("SELECT DISTINCT owner FROM bg_tasks WHERE state = 'queued'")]
 
     def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
         """The oldest queued task, skipping users in `exclude` (their earlier step is still running)."""
@@ -597,6 +606,7 @@ class BackgroundWorker:
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
         self._locks_guard = threading.Lock()
+        self._engines: dict[str, PolicyEngine] = {}
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         # Recovery is not run here: a CLI command that builds a Service must not touch a live server's tasks.
@@ -606,12 +616,14 @@ class BackgroundWorker:
         return self.store.recover()
 
     def run_once(self) -> bool:
-        """Run one step of the oldest queued task. Returns False when nothing ran."""
-        if self.store.kill_engaged():
+        """Run one step of the oldest queued task. Returns False when nothing ran.
+        Server safe mode pauses everything. Quiet hours, or an invalid policy file, pause only that owner."""
+        if self.store.kill_engaged() or self.workspaces.safe_mode_engaged():
             return False
         self.store.expire_approvals()
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
-        row = self.store.next_queued(busy)
+        paused = frozenset(o for o in self.store.queued_owners() if o not in busy and self._owner_paused(o))
+        row = self.store.next_queued(busy | paused)
         if row is None:
             return False
         self._run_step(row)
@@ -685,6 +697,7 @@ class BackgroundWorker:
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
+                gateway.policy = self._engine(owner)  # the owner's policy.json, checked before any tier
                 # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
                 gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
                 try:
@@ -727,6 +740,24 @@ class BackgroundWorker:
             self.store.finish(task_id, "failed", f"refused: {reason}")
         elif outcome == "error":
             self.store.step_error(task_id, reason, row["max_retries"], elapsed)
+
+    def _engine(self, owner: str) -> PolicyEngine:
+        """One policy engine per owner, kept for the life of the worker, so a change of quiet state is
+        journaled once and not on every pass."""
+        with self._locks_guard:
+            engine = self._engines.get(owner)
+            if engine is None:
+                engine = PolicyEngine(self.workspaces.root / owner, self.workspaces.journal_for(owner), owner,
+                                      server_safe=self.workspaces.safe_mode_engaged)
+                self._engines[owner] = engine
+            return engine
+
+    def _owner_paused(self, owner: str) -> bool:
+        """Quiet hours, an invalid policy, or a deleted account: this owner's steps do not run."""
+        try:
+            return self._engine(owner).quiet_now()
+        except Exception:  # fail closed: if the owner's policy cannot be read, their steps do not run
+            return True
 
     def _user_lock(self, owner: str) -> threading.Lock:
         with self._locks_guard:

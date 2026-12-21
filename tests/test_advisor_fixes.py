@@ -204,7 +204,10 @@ class W4Approvals(_Base):
         self.assertEqual(self._post(port, path, {"decision": "approve"}, token), 403)
         self.assertEqual(self._post(port, path, {"decision": "approve", "key": "wrong"}, token), 403)
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
-        self.assertEqual(self._post(port, path, {"decision": "approve", "key": self.alice_key}, token), 200)
+        shown = self.svc.get_task(self.alice, t["id"])["pending_approval"]["action"]
+        from mahiki.approvals import action_hash
+        self.assertEqual(self._post(port, path, {"decision": "approve", "key": self.alice_key,
+                                                  "action_hash": action_hash(shown)}, token), 200)
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "queued")
 
     def test_a_denial_needs_no_key(self) -> None:

@@ -270,6 +270,17 @@ The server reads the choice when it starts, so restart it after a change.
 The circuit states that `models` prints are from a fresh start. The live state of a running server is
 in `GET /api/v1/status` (after you log in), which also shows the last error per route.
 
+## Safe mode and policy
+
+- `mahiki safe-mode on|off|status`: server-wide safe mode. On: only read tools (tier 0) run for every
+  user, and background tasks do not start. It survives restarts and is journaled. A missing file means
+  off; an unreadable file means on, so a damaged file fails closed.
+- Each user's `policy.json` (in their folder on the server) is enforced on every tool call, chat and
+  background alike, before the tier check. The `/policy` route shows the rules in force. A quiet-hours
+  window or an invalid file pauses that user's background tasks only; other users are not affected.
+- The `policy` command line (`policy check`, `policy explain`) from the app branch is not on this
+  branch. Edit `policy.json` by hand and check it with `GET /policy`.
+
 ## Devices and the device limit
 
 Every client needs a device key (see API.md, "Devices"):
