@@ -53,7 +53,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
-    ("PUT", API + "/kill-switch", "kill_put", True),
+    ("PUT", API + "/kill-switch", "kill_put", False),  # the admin key is the gate, not a session
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("GET", API + "/status", "status", True),

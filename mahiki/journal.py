@@ -42,18 +42,17 @@ class Journal:
         self._prev, self._seq = self._tail()
 
     def _tail(self) -> tuple[str, int]:
-        if not self.path.is_file():
+        """The chain position at the end of the file. Read from the file each time, because another
+        process (the server, or a CLI command) may have appended since this object was made."""
+        line = _last_line(self.path)
+        if line is None:
             return GENESIS, 0
-        last = None
-        for line in self.path.read_text(encoding="utf-8").splitlines():
-            if line:
-                last = line
-        if last is None:
-            return GENESIS, 0
-        return _digest(last), json.loads(last)["seq"]
+        text = line.decode("utf-8")
+        return _digest(text), json.loads(text)["seq"]
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
+        self._prev, self._seq = self._tail()
         self._seq += 1
         record = {
             "seq": self._seq,
@@ -69,6 +68,25 @@ class Journal:
         self._prev = _digest(line)
         _write_head(self.path, record["seq"], self._prev)
         return record
+
+
+def _last_line(path: Path) -> bytes | None:
+    """The last non-empty line of a file, read from its end. None when the file is missing or empty."""
+    if not path.is_file():
+        return None
+    with path.open("rb") as fh:
+        fh.seek(0, os.SEEK_END)
+        pos = fh.tell()
+        buf = b""
+        while pos > 0:
+            step = min(4096, pos)
+            pos -= step
+            fh.seek(pos)
+            buf = fh.read(step) + buf
+            body = buf.rstrip(b"\r\n")
+            if b"\n" in body:
+                return body.rsplit(b"\n", 1)[1] or None
+        return buf.rstrip(b"\r\n") or None
 
 
 def head_path(path: str | Path) -> Path:
