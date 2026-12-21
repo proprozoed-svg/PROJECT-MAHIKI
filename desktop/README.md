@@ -51,6 +51,21 @@ The first sign-in opens a welcome dialog that lists what works now and what is n
 - Each approval alerts once. The system tray icon (where the OS has one) has a menu with Show and Quit.
 - Checks run every 5 seconds. While the server is unreachable, the checks slow down, up to once a minute. Checks stop on sign-out.
 
+Each waiting card shows a countdown. When it runs out, the card says "Denied (no answer). Nothing ran.",
+its buttons turn off, and the server denies it too: a request with no answer in five minutes cannot be
+approved any more (`docs/API.md`, Approvals; the window is `MAHIKI_APPROVAL_NO_ANSWER_S` on the server).
+Settings shows approvals today: how many came up, how many you approved or denied, and how many ran out.
+The app has no edit step, so every approval covers the exact action shown; "approved without change" is
+therefore the same as "approved". The counter stays on this computer and resets each day.
+
+## Stop hotkeys
+
+- **Ctrl+Shift+K** stops all your own tasks from any screen of the window (no confirmation).
+- **Optional, system-wide.** Settings has a checkbox to stop your tasks from any window with the same
+  keys. It is off by default and needs the optional `pynput` package (`pip install pynput`). Without it
+  the checkbox says so and nothing is watched. `pynput` is not in `requirements.txt`; the reason is in
+  ARCHITECTURE.md. The key press reaches the app through a signal, so the stop runs on the screen thread.
+
 ## Chats
 
 - The left panel of the Chat screen lists your chats. New chat, open one, or delete one (asks first).
@@ -113,6 +128,8 @@ Things this slice does not do yet:
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `POST /api/v1/login` is confirmed in `docs/API.md`. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Voice engine.** The Voice screen and the `SpeechBackend` interface exist. The optional faster-whisper engine (`pip install faster-whisper sounddevice`, chosen in Settings) is written but not in `requirements.txt`, and it is off by default. Not tested here with a real microphone or a downloaded model. Nothing is recorded unless the engine is installed and you hold the talk button.
+- **Approval deadline on background tasks.** The five-minute deadline covers approvals on chat (the cards). A background task waiting for approval stays in `needs_approval` until someone answers or stops it.
+- **System-wide hotkey on real desktops.** The pynput backend is tested with a stand-in module. It was not run on Windows, macOS or Linux desktops, and macOS may need Accessibility permission for it.
 - **Companion.** A static placeholder drawn with shapes (`views/companion.py`), with four states. No animation, no avatar art. Real avatar work is not started.
 - **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
 - **Audit against an old server.** The Audit screen needs `GET /api/v1/audit/summary` (PR #16). An older server shows "this server is too old". The live audit test expects the route, so it fails against a server without it.

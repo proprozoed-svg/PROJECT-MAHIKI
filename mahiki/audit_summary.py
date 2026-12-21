@@ -45,7 +45,7 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
 
     asked = events["approval_requested"] + bg["approval_requested"]
     approved = decided["approve"] + bg["approval_granted"]
-    denied = decided["deny"] + bg["approval_denied"]
+    denied = decided["deny"] + bg["approval_denied"] + events["approval_expired"]  # no answer counts as a denial
 
     tools: Counter = Counter()
     refused: Counter = Counter()

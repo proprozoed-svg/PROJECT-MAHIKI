@@ -1,7 +1,7 @@
 """The one window. Starts on sign-in, then shows the navigation and five screens."""
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMenu,
                                QMessageBox, QPushButton, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout,
@@ -29,6 +29,8 @@ from .views.policy_view import PolicyView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
+from .fatigue import FatigueCounter, fatigue_lines
+from .hotkey import build_global_hotkey
 from .views.chat import ChatView
 from .views.memory_view import MemoryView
 from .views.models_view import ModelsView
@@ -57,6 +59,12 @@ def build_probe(settings: Settings, mock: bool) -> Probe:
 
 def models_from(settings: Settings) -> dict[str, str]:
     return {"chat": settings.chat_model, "code": settings.code_model, "small": settings.small_model}
+
+
+class _HotkeyBridge(QObject):
+    """A system-wide key press arrives on another thread. This signal hands it to the Qt thread."""
+
+    fired = Signal()
 
 
 class MainWindow(QMainWindow):
@@ -164,6 +172,12 @@ class MainWindow(QMainWindow):
         self.tray = self._make_tray()
 
         self._add_shortcuts()
+        self.fatigue = FatigueCounter(qs)
+        self.approvals.expired.connect(self._approval_expired)
+        self._hotkey_bridge = _HotkeyBridge()
+        self._hotkey_bridge.fired.connect(self._stop_if_signed_in)
+        self.global_hotkey_backend = build_global_hotkey(True)  # the setting decides whether it runs
+        self._apply_global_hotkey()
         # Always start on sign-in: the key is never saved, so a saved name alone cannot log in.
         self.sign_in.prefill(self.settings.user_name)
         self.root.setCurrentIndex(0)
@@ -175,6 +189,27 @@ class MainWindow(QMainWindow):
             act.setShortcut(QKeySequence(f"Ctrl+{i + 1}"))
             act.triggered.connect(lambda _=False, row=i: self.nav.setCurrentRow(row))
             self.addAction(act)
+        stop = QAction(self)  # Stop all my tasks, from any screen of this window
+        stop.setShortcut(QKeySequence("Ctrl+Shift+K"))
+        stop.triggered.connect(self._stop_if_signed_in)
+        self.addAction(stop)
+
+    def _stop_if_signed_in(self) -> None:
+        if self.root.currentIndex() == 1:  # the main screens; the sign-in screen has no tasks to stop
+            self.stop_my_tasks()
+
+    def _apply_global_hotkey(self) -> None:
+        """Starts or stops the optional system-wide key, as the Settings toggle says."""
+        backend = self.global_hotkey_backend
+        backend.stop()
+        if not self.settings.global_hotkey:
+            note = "Off. Turn it on to stop your tasks from any window. It needs the optional pynput package."
+        elif not backend.available():
+            note = backend.unavailable_reason()
+        else:
+            backend.start(self._hotkey_bridge.fired.emit)
+            note = backend.unavailable_reason()
+        self.settings_view.show_hotkey_note(note)
 
     def _show_section(self, row: int) -> None:
         if row < 0:
@@ -194,6 +229,7 @@ class MainWindow(QMainWindow):
             self.refresh_policy()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
+            self.settings_view.show_fatigue(fatigue_lines(self.fatigue.today()))
             self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
 
     def _enter_app(self) -> None:
@@ -301,6 +337,7 @@ class MainWindow(QMainWindow):
         save_settings(self.qs, new)
         self.probe = build_probe(new, self.mock)
         self.chat.companion.setVisible(new.show_companion)
+        self._apply_global_hotkey()
         self.voice_backend = build_voice_backend(new.speech_engine, new.speech_model, self.mock)
         self.voice_view.set_backend(self.voice_backend)
         if not self.mock:
@@ -336,11 +373,18 @@ class MainWindow(QMainWindow):
                                self._failed("Plan"))
         self.refresh_approvals()
 
+    def _approval_expired(self, approval_id: int) -> None:
+        """The card ran out of time. The server denies it too, so nothing ran."""
+        self.fatigue.outcome(approval_id, "expired")
+        self.statusBar().showMessage("An approval ran out of time and was denied. Nothing ran.", 8000)
+
     def refresh_approvals(self) -> None:
         self.runner.submit(self.api.pending, self._approvals_loaded, self._approvals_failed)
 
     def _approvals_loaded(self, items) -> None:
         self.timer.setInterval(self.backoff.succeeded())
+        for approval in items:
+            self.fatigue.saw(approval.id)
         self.approvals.show_pending(items)
         self.nav.item(NAV.index("Approvals")).setText(f"Approvals ({len(items)})" if items else "Approvals")
         self._set_tray_tooltip(len(items))
@@ -468,12 +512,14 @@ class MainWindow(QMainWindow):
 
     def _decide(self, approval_id: int, approve: bool) -> None:
         self.runner.submit(lambda: self.api.decide(approval_id, approve),
-                           lambda ok: self._decided(ok, approve),
+                           lambda ok: self._decided(ok, approve, approval_id),
                            self._failed("Decision"))
 
-    def _decided(self, ok: bool, approve: bool) -> None:
+    def _decided(self, ok: bool, approve: bool, approval_id: int | None = None) -> None:
         if ok:
             self.statusBar().showMessage("Approved" if approve else "Denied", 3000)
+            if approval_id is not None:
+                self.fatigue.outcome(approval_id, "approved" if approve else "denied")
         self.refresh_approvals()
 
     def _save_rules(self, text: str) -> None:

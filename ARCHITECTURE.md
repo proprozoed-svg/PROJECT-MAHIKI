@@ -91,3 +91,11 @@ Rust version can replace one file without touching Core.
 - **Optional, not installed:** both packages are imported only when the user picks faster-whisper in Settings. They are not in `desktop/requirements.txt`. The app works without them, and the Voice screen names the exact install command when one is missing.
 - **Off by default.** The default engine is "none".
 
+## Desktop: optional system-wide hotkey (pynput)
+
+Reason: a stop key that works while another window has focus is a safety control, and no standard-library
+API can watch the keyboard globally. `pynput` is the usual cross-platform choice. It is imported only when
+the user turns the hotkey on in Settings, is not in `desktop/requirements.txt`, and the app runs without it.
+The interface is `desktop/mahiki_desktop/hotkey.py`. It stops nothing else: the key only sends the same
+"Stop all my tasks" request the button sends, for the signed-in user's own tasks.
+

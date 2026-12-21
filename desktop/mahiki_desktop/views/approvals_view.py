@@ -3,15 +3,26 @@ from __future__ import annotations
 
 from ..text import plain_label
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ..api import Approval
 
 
+EXPIRED_TEXT = "Denied (no answer). Nothing ran."
+
+
 class _Card(QFrame):
-    def __init__(self, approval: Approval, on_decide) -> None:
+    """One waiting action. The server denies it when the time runs out; the card shows that too."""
+
+    def __init__(self, approval: Approval, on_decide, on_expired=None) -> None:
         super().__init__()
+        self._approval = approval
+        self._on_expired = on_expired or (lambda _id: None)
+        self._left = approval.expires_in  # None when the server does not say
+        self._timer = QTimer(self)
+        self._timer.setInterval(1000)
+        self._timer.timeout.connect(self.tick)
         self.setProperty("role", "card")
         head = plain_label(f"Approval needed  ·  tier {approval.tier}  ·  tool {approval.tool}")
         head.setProperty("role", "warn")
@@ -34,6 +45,11 @@ class _Card(QFrame):
         deny.setAccessibleName(f"Deny: {approval.action}")
         approve.clicked.connect(lambda: on_decide(approval.id, True))
         deny.clicked.connect(lambda: on_decide(approval.id, False))
+        self._approve, self._deny = approve, deny
+        self.countdown = plain_label("")
+        self.countdown.setProperty("role", "warn")
+        self.countdown.setWordWrap(True)
+        self.countdown.setAccessibleName("Time left to answer")
         row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(deny)
@@ -43,11 +59,44 @@ class _Card(QFrame):
         col.addWidget(what)
         col.addWidget(exact)
         col.addWidget(consequence)
+        col.addWidget(self.countdown)
         col.addLayout(row)
+        if self._left is not None and self._left <= 0:
+            self._expire()
+        elif self._left is not None:
+            self._show_left()
+            self._timer.start()
+
+    def _show_left(self) -> None:
+        minutes, seconds = divmod(self._left, 60)
+        self.countdown.setText(f"Answer within {minutes}:{seconds:02d}, or it is denied for no answer.")
+
+    def tick(self) -> None:
+        """One second passed. Public so tests can run the clock without waiting."""
+        if self._left is None or self._timer is None or not self._timer.isActive():
+            return
+        self._left -= 1
+        if self._left <= 0:
+            self._expire()
+        else:
+            self._show_left()
+
+    def _expire(self) -> None:
+        self._timer.stop()
+        self._left = 0
+        self.countdown.setText(EXPIRED_TEXT)
+        self._approve.setEnabled(False)
+        self._deny.setEnabled(False)
+        self._on_expired(self._approval.id)
+
+    @property
+    def expired(self) -> bool:
+        return self._left == 0 and not self._timer.isActive()
 
 
 class ApprovalsView(QWidget):
     decided = Signal(int, bool)
+    expired = Signal(int)  # the card ran out of time: denied for no answer
 
     def __init__(self) -> None:
         super().__init__()
@@ -74,6 +123,7 @@ class ApprovalsView(QWidget):
                 widget.setParent(None)  # leaves the layout at once; deleteLater runs later
                 widget.deleteLater()
         for approval in approvals:
-            self._cards.insertWidget(self._cards.count() - 1, _Card(approval, self.decided.emit))
+            self._cards.insertWidget(self._cards.count() - 1,
+                                     _Card(approval, self.decided.emit, self.expired.emit))
         self.status.setText(f"{len(approvals)} action(s) waiting for you." if approvals
                             else "Nothing waiting for you.")

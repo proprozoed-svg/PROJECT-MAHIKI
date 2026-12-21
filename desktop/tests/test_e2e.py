@@ -214,6 +214,62 @@ class LiveServerTest(unittest.TestCase):
             dead.facts()
 
 
+@unittest.skipUnless(BACKEND and os.path.isdir(BACKEND), "set MAHIKI_BACKEND_DIR to run the live test")
+class LiveApprovalTimeoutTest(unittest.TestCase):
+    """A server with a 2-second no-answer window: a pending approval left alone is denied, and nothing runs."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-timeout-")
+        env = dict(os.environ, MAHIKI_HOME=cls.home, MAHIKI_APPROVAL_NO_ANSWER_S="2")
+        out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", "Asha"], cwd=BACKEND, env=env,
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+        cls.key = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
+        cls.port = free_port()
+        cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
+                                    cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        deadline = time.time() + 20
+        while True:
+            try:
+                with urllib.request.urlopen(cls.base + "/api/v1/health", timeout=2):
+                    break
+            except OSError:
+                if time.time() > deadline or cls.proc.poll() is not None:
+                    cls.proc.kill()
+                    raise RuntimeError("the MAHIKI server did not start")
+                time.sleep(0.2)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        try:
+            cls.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            cls.proc.kill()
+
+    def test_an_unanswered_delete_is_denied_after_the_window_and_never_runs(self):
+        asha = HttpApi(self.base)
+        self.assertTrue(asha.login("Asha", self.key))
+        user_id = asha._request("GET", "/me")["user"]["id"]
+        box = os.path.join(self.home, "users", user_id, "sandbox")
+        os.makedirs(box, exist_ok=True)
+        target = os.path.join(box, "e2e_timeout.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        self.assertEqual(asha.chat("delete e2e_timeout.txt").state, "needs_approval")
+        [waiting] = [a for a in asha.pending() if "e2e_timeout" in a.action]
+        self.assertIsNotNone(waiting.expires_in)
+        self.assertLessEqual(waiting.expires_in, 2)
+        time.sleep(3)  # longer than the two-second window, with no answer
+        self.assertEqual([a for a in asha.pending() if "e2e_timeout" in a.action], [], "denied for no answer")
+        self.assertFalse(asha.decide(waiting.id, True), "a late approve is refused")
+        self.assertTrue(os.path.exists(target), "nothing runs when no one answers in time")
+        again = asha.chat("delete e2e_timeout.txt")
+        self.assertNotEqual(again.state, "done", "sending the command again asks again; it does not run")
+        self.assertTrue(os.path.exists(target))
+
+
 if __name__ == "__main__":
     unittest.main()
 

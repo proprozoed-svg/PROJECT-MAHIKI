@@ -219,8 +219,13 @@ Response 200:
 
 ```json
 {"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
-              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+              "action": "shell.run {\"argv\": [\"ls\"]}", "expires_in": 287}]}
 ```
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in five
+minutes is denied by the server (journal event `approval_expired`, counted as a denial in the audit
+summary). An expired request can no longer be approved, so nothing runs. The owner can shorten the
+window with `MAHIKI_APPROVAL_NO_ANSWER_S` (the live tests use 2 seconds).
 
 ### `POST /approvals/{id}`
 

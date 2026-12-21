@@ -35,6 +35,16 @@ class SettingsView(QWidget):
         self.speech_engine.setAccessibleName("Speech engine")
         self.show_companion = QCheckBox("Show the Mahiki companion on the Chat screen")
         self.show_companion.setAccessibleName("Show the Mahiki companion")
+        self.global_hotkey = QCheckBox("Stop all my tasks with Ctrl+Shift+K from any window (optional)")
+        self.global_hotkey.setAccessibleName("Stop all my tasks from any window")
+        self.hotkey_note = plain_label("")
+        self.hotkey_note.setProperty("role", "muted")
+        self.hotkey_note.setWordWrap(True)
+        self.hotkey_note.setAccessibleName("Hotkey status")
+        self.fatigue = plain_label("")
+        self.fatigue.setProperty("role", "muted")
+        self.fatigue.setWordWrap(True)
+        self.fatigue.setAccessibleName("Approvals today")
         self.speech_model = QLineEdit()
         self.speech_model.setAccessibleName("Speech model")
         self.speech_model.setPlaceholderText("base, small or medium")
@@ -71,6 +81,9 @@ class SettingsView(QWidget):
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
         form.addRow("Small model", self.small_model)
+        form.addRow("Hotkey", self.global_hotkey)
+        form.addRow("", self.hotkey_note)
+        form.addRow("Approvals today", self.fatigue)
         self.rules = QPlainTextEdit()
         self.rules.setPlaceholderText("Rules for Mahiki, for example: Answer in short bullets. Up to 200 lines.")
         self.rules.setAccessibleName("Rules")
@@ -140,6 +153,7 @@ class SettingsView(QWidget):
         self.speech_engine.setCurrentIndex(max(index, 0))
         self.speech_model.setText(s.speech_model)
         self.show_companion.setChecked(s.show_companion)
+        self.global_hotkey.setChecked(s.global_hotkey)
         self.route.blockSignals(True)  # set the route first, so it does not overwrite the saved address
         self.route.setCurrentIndex(0 if s.ollama_url == Settings().ollama_url else 1)
         self.route.blockSignals(False)
@@ -162,6 +176,12 @@ class SettingsView(QWidget):
         return (self.server.text().strip(), self.ollama.text().strip(),
                 {"chat": self.chat_model.text().strip(), "code": self.code_model.text().strip(),
                  "small": self.small_model.text().strip()})
+
+    def show_hotkey_note(self, text: str) -> None:
+        self.hotkey_note.setText(text)
+
+    def show_fatigue(self, lines: list[str]) -> None:
+        self.fatigue.setText("\n".join(lines))
 
     def show_report_result(self, text: str) -> None:
         self.report_result.setText(text)
@@ -197,7 +217,8 @@ class SettingsView(QWidget):
                        user_name=base.user_name,
                        speech_engine=str(self.speech_engine.currentData() or "none"),
                        speech_model=self.speech_model.text().strip() or "base",
-                       show_companion=self.show_companion.isChecked(), extra=dict(base.extra))
+                       show_companion=self.show_companion.isChecked(),
+                       global_hotkey=self.global_hotkey.isChecked(), extra=dict(base.extra))
         self.error.setText("")
         self._current = new
         self.saved.emit(new)

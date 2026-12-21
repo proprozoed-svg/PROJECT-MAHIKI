@@ -169,6 +169,7 @@ class Approval:
     tool: str
     tier: int
     action: str  # the exact action, shown to the user before Approve or Deny
+    expires_in: int | None = None  # whole seconds until the server denies it for no answer; None if not reported
 
 
 class MahikiApi(Protocol):
@@ -378,7 +379,7 @@ class MockApi:
         if "write" in text.lower():
             self._approvals.append(Approval(
                 self._next_approval, task_id, "fs.write", 3,
-                "write notes/todo.md (12 bytes) inside the sandbox",
+                "write notes/todo.md (12 bytes) inside the sandbox", expires_in=300,
             ))
             self._next_approval += 1
             self._plans[task_id][2] = PlanStep("Apply writes", "pending")
@@ -628,7 +629,8 @@ class HttpApi:
 
     def pending(self) -> list[Approval]:
         d = self._request("GET", "/approvals")
-        return [Approval(int(a["id"]), str(a["task_id"]), str(a["tool"]), int(a["tier"]), str(a["action"]))
+        return [Approval(int(a["id"]), str(a["task_id"]), str(a["tool"]), int(a["tier"]), str(a["action"]),
+                         _count(a.get("expires_in")))
                 for a in d.get("pending", [])]
 
     def decide(self, approval_id: int, approve: bool) -> bool:
@@ -693,4 +695,5 @@ class Settings:
     speech_engine: str = "none"  # "none" (default, off) or "faster-whisper" (optional package)
     speech_model: str = "base"  # the faster-whisper model name, for example base, small, medium
     show_companion: bool = True  # the Mahiki companion on the Chat screen
+    global_hotkey: bool = False  # the optional system-wide Stop hotkey; off by default
     extra: dict[str, Any] = field(default_factory=dict)

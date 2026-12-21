@@ -30,6 +30,7 @@ def load_settings(qs: QSettings) -> Settings:
     d.speech_engine = engine if engine in SPEECH_ENGINES else "none"
     d.speech_model = str(qs.value("speech/model", d.speech_model)).strip() or "base"
     d.show_companion = bool(qs.value("ui/companion", True, type=bool))
+    d.global_hotkey = bool(qs.value("ui/global_hotkey", False, type=bool))
     return d
 
 
@@ -53,6 +54,7 @@ def save_settings(qs: QSettings, s: Settings) -> None:
     qs.setValue("speech/engine", s.speech_engine)
     qs.setValue("speech/model", s.speech_model)
     qs.setValue("ui/companion", s.show_companion)
+    qs.setValue("ui/global_hotkey", s.global_hotkey)
     qs.sync()
 
 
