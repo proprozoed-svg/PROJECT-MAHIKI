@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 124 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 130 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
@@ -40,3 +40,13 @@ control must pass. Without the control, a verifier that rejects everything would
 ## Checking the models on your Mac
 
 Run `python3 scripts/check_models.py` from the repo root with Ollama running. It checks the server and sends one prompt to each role's model. A model that is not installed gets its exact `ollama pull` command printed.
+
+## Eval set (separate from the code tests)
+
+`evals/cases.json` holds hand-checkable cases for answers from real models. The code tests never run them. Run them on your Mac with Ollama up and the models pulled:
+
+```
+python3 evals/run_evals.py --show
+```
+
+Each case has a plain check, and `--show` prints every answer so you can read it. The word checks catch many misses, not all. The runner itself is tested offline in `tests/test_evals_harness.py`.
