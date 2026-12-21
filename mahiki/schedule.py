@@ -27,10 +27,20 @@ def _backup_args(dest: str, keep: int) -> list[str]:
     return ["-m", "mahiki", "backup", "--to", dest, "--keep", str(keep)]
 
 
-def render_cron(python: str, repo: str, dest: str, keep: int, hour: int, minute: int, every: str) -> str:
+UNSAFE_FOR_CMD = set('&|^%"<>')
+
+
+def _cron_text(text: str) -> str:
+    """cron reads a bare % as a newline; escape it. Quote everything else for the shell."""
+    return shlex.quote(text).replace("%", "\\%")
+
+
+def render_cron(python: str, repo: str, dest: str, keep: int, hour: int, minute: int, every: str,
+                home: str | None = None) -> str:
     weekday = "*" if every == "daily" else "0"  # cron: 0 is Sunday
-    command = " ".join(shlex.quote(a) for a in [python, *_backup_args(dest, keep)])
-    return f"{minute} {hour} * * {weekday} cd {shlex.quote(repo)} && {command}"
+    env = f"MAHIKI_HOME={_cron_text(home)} " if home else ""
+    command = " ".join(_cron_text(a) for a in [python, *_backup_args(dest, keep)])
+    return f"{minute} {hour} * * {weekday} cd {_cron_text(repo)} && {env}{command}"
 
 
 def render_launchd(python: str, repo: str, dest: str, keep: int, hour: int, minute: int, every: str,
@@ -61,6 +71,10 @@ def render_launchd(python: str, repo: str, dest: str, keep: int, hour: int, minu
 
 def render_schtasks(python: str, repo: str, dest: str, keep: int, hour: int, minute: int, every: str,
                     home: str | None = None) -> str:
+    for label, value in (("python", python), ("repo", repo), ("backup folder", dest), ("MAHIKI_HOME", home or "")):
+        if UNSAFE_FOR_CMD & set(value):
+            raise ValueError(f"the {label} path has a character Windows cmd would misread "
+                             f"(& | ^ % \" < >); move it to a plain path for this entry")
     schedule = "/SC DAILY" if every == "daily" else "/SC WEEKLY /D SUN"
     set_home = f'set MAHIKI_HOME={home} && ' if home else ""
     inner = (f'cd /d \\"{repo}\\" && {set_home}\\"{python}\\" -m mahiki backup '
@@ -73,12 +87,14 @@ def render_all(python: str, repo: Path, dest: str, keep: int, time_text: str, ev
                home: str | None = None) -> dict[str, str]:
     if every not in EVERY:
         raise ValueError("every must be daily or weekly")
+    if any(c in dest for c in "\n\r") or (home and any(c in home for c in "\n\r")):
+        raise ValueError("paths must not contain line breaks")
     if keep < 1:
         raise ValueError("keep must be at least 1")
     hour, minute = parse_time(time_text)
     repo_path = str(repo)
     return {
-        "cron (Linux, or macOS with cron)": render_cron(python, repo_path, dest, keep, hour, minute, every),
+        "cron (Linux, or macOS with cron)": render_cron(python, repo_path, dest, keep, hour, minute, every, home),
         "launchd (macOS): save as ~/Library/LaunchAgents/com.mahiki.backup.plist, then load it":
             render_launchd(python, repo_path, dest, keep, hour, minute, every, home),
         "Windows Task Scheduler (run in a Command Prompt)":

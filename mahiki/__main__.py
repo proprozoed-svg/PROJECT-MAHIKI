@@ -154,13 +154,16 @@ def _run_backup(args: argparse.Namespace) -> int:
                 print("Give --to FOLDER to make a backup, or 'verify PATH' to check one.")
                 return 2
             passphrase = _passphrase(confirm=True) if args.encrypt else None
-            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase)
+            notes: list[str] = []
+            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase, report=notes)
+            for note in notes:
+                print(f"Note: {note}")
             print(f"Backup written and verified: {out}")
             if args.offsite:
                 from .backup import copy_offsite
 
                 try:
-                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase)
+                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase, home=home)
                 except BackupError as exc:
                     print(f"Offsite copy failed; the local backup is kept. {exc}")
                     return 1

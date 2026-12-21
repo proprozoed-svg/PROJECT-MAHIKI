@@ -30,7 +30,9 @@ import shutil
 import sqlite3
 import tempfile
 import time
+import unicodedata
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -165,23 +167,54 @@ def _stamp(clock) -> str:
 
 # --- snapshot -----------------------------------------------------------
 
-def _snapshot(home: Path, out: Path, skip: Path | None) -> dict[str, dict[str, Any]]:
-    """Copy the data folder into `out`. Returns {relative path: {sha256, bytes}}."""
+SQLITE_MAGIC = b"SQLite format 3\x00"
+
+
+def _is_sqlite(path: Path) -> bool:
+    with path.open("rb") as fh:
+        return fh.read(16) == SQLITE_MAGIC
+
+
+def _snapshot(home: Path, out: Path, skip: Path | None,
+              report: list[str] | None = None) -> dict[str, dict[str, Any]]:
+    """Copy the data folder into `out`. Returns {relative path: {sha256, bytes}}.
+
+    Skipped items are named in `report` (symlinks, hard links to files elsewhere). A file named *.db
+    that is not SQLite (a user's own file) is copied as bytes, so it cannot break the backup.
+    """
     entries: dict[str, dict[str, Any]] = {}
     for dirpath, dirnames, filenames in os.walk(home, followlinks=False):
         here = Path(dirpath)
         if skip is not None and here.resolve() == skip:
             dirnames[:] = []
             continue
+        for name in list(dirnames):
+            if (here / name).is_symlink():  # a symlinked folder is listed here, not in filenames
+                dirnames.remove(name)
+                if report is not None:
+                    report.append("skipped symlink (not followed, not copied): "
+                                  f"{(here / name).relative_to(home).as_posix()}")
         for name in filenames:
             src = here / name
-            if src.is_symlink() or name.endswith(SKIP_SUFFIXES):
-                continue
             rel = src.relative_to(home).as_posix()
+            if src.is_symlink():
+                if report is not None:
+                    report.append(f"skipped symlink (not followed, not copied): {rel}")
+                continue
+            if name.endswith(SKIP_SUFFIXES):
+                if report is not None and not name.endswith(".head"):
+                    report.append(f"not copied (temporary or journal-sidecar name): {rel}")
+                continue
+            if src.stat().st_nlink > 1:
+                if report is not None:
+                    report.append(f"skipped file with more than one hard link (not copied): {rel}")
+                continue
             dst = out / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
-            if name.endswith(".db"):
-                source = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+            if name.endswith(".db") and not _is_sqlite(src):
+                shutil.copyfile(src, dst)  # not a database: copied as the bytes it is
+            elif name.endswith(".db"):
+                source = sqlite3.connect(f"file:{src}?mode=ro", uri=True, timeout=5)  # never hang on a lock
                 try:
                     target = sqlite3.connect(str(dst))
                     try:
@@ -248,6 +281,8 @@ def _check_live_journal(journal: Path, cut: bytes, live_head: dict[str, Any] | N
     if not ok:
         raise BackupError(f"{journal.name} hash chain is broken; nothing kept")
     if live_head is None:
+        if cut_seq > 0:
+            raise BackupError(f"{journal.name} has lines but no head file; a deleted head is refused, nothing kept")
         return
     if live_head["seq"] > cut_seq:
         raise BackupError(f"{journal.name} lost its last lines (its head says {live_head['seq']}, "
@@ -304,7 +339,7 @@ def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
             raise BackupError(f"file changed since the backup was made: {rel}")
     for rel in files:
         path = data / rel
-        if rel.endswith(".db"):
+        if rel.endswith(".db") and _is_sqlite(path):
             db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
             try:
                 result = db.execute("PRAGMA integrity_check").fetchone()[0]
@@ -332,6 +367,15 @@ def _read_limited(zf: zipfile.ZipFile, info, limit: int) -> bytes:
 
 
 def _extract(raw: bytes, root: Path) -> Path:
+    try:
+        return _extract_checked(raw, root)
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError) as exc:
+        raise BackupError(f"archive is damaged or unreadable: {exc}") from None
+    except OSError as exc:
+        raise BackupError(f"could not write the restore or check folder: {exc}") from None
+
+
+def _extract_checked(raw: bytes, root: Path) -> Path:
     """Extract a zip into root/data after checking every member. Returns the data folder.
 
     Refused: absolute, drive-letter, backslash or ".." names; symlinks; duplicate names; anything
@@ -351,6 +395,12 @@ def _extract(raw: bytes, root: Path) -> Path:
             raise BackupError("archive has a duplicate entry")
         files = {n for n, i in zip(names, infos) if not i.is_dir() and n != "manifest.json"}
         folders = {n.rstrip("/") for n, i in zip(names, infos) if i.is_dir()}
+        seen: dict[str, str] = {}
+        for n in files | folders:
+            key = unicodedata.normalize("NFC", n).casefold()
+            if key in seen and seen[key] != n:
+                raise BackupError(f"names collide on some systems: {seen[key]} and {n}; nothing written")
+            seen[key] = n
         if files & folders:
             raise BackupError(f"names collide: {sorted(files & folders)[0]} is both a file and a folder")
         for n in files:
@@ -404,13 +454,15 @@ def _read_archive(path: Path, passphrase: str | None) -> bytes:
         return decrypt(blob, passphrase)
     if path.name.endswith(ENCRYPTED_SUFFIX):
         raise BackupError("this file is named as encrypted but is not; refusing it")
+    if passphrase:
+        raise BackupError("a passphrase was given, but this backup is not encrypted; refusing it")
     return blob
 
 
 # --- backup ---------------------------------------------------------------
 
 def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
-                  passphrase: str | None = None, clock=time.time) -> Path:
+                  passphrase: str | None = None, clock=time.time, report: list[str] | None = None) -> Path:
     home, dest = Path(home), Path(dest)
     if not home.is_dir() or not any(home.iterdir()):
         raise BackupError(f"nothing to back up: {home} is empty or missing")
@@ -422,8 +474,13 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
     home_real, dest_real = home.resolve(), dest.resolve()
     if dest_real == home_real or home_real in dest_real.parents:
         raise BackupError("the backup folder must not be the data folder or inside it; nothing written")
+    if dest.exists() and not dest.is_dir():
+        raise BackupError(f"{dest} is a file, not a folder; nothing written")
     created = not dest.exists()
-    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        dest.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise BackupError(f"cannot create the backup folder: {exc}") from None
     if created:
         os.chmod(dest, 0o700)
     skip = dest_real
@@ -435,7 +492,10 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
     final = dest / name
     with tempfile.TemporaryDirectory(prefix="mahiki-backup-stage-") as stage_name:
         stage = Path(stage_name)
-        entries = _snapshot(home, stage / "data", skip)
+        try:
+            entries = _snapshot(home, stage / "data", skip, report)
+        except (OSError, sqlite3.Error) as exc:
+            raise BackupError(f"could not read the data folder: {exc}; nothing kept") from None
         if not entries:
             raise BackupError("nothing to back up: no files were found in the data folder")
         raw = _zip(_manifest(entries, clock), stage / "data")
@@ -449,14 +509,18 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
         if passphrase and decrypt(blob, passphrase) != raw:
             raise BackupError("encrypted backup failed its round-trip check, nothing kept")
     partial = dest / _partial_name(final.name)
-    _write_private(partial, blob)
-    os.replace(partial, final)
+    try:
+        _write_private(partial, blob)
+        os.replace(partial, final)
+    except OSError as exc:
+        partial.unlink(missing_ok=True)  # no half-written file is left behind
+        raise BackupError(f"could not write the backup (disk full or no permission?): {exc}; nothing kept") from None
     if keep is not None:
-        apply_retention(dest, keep, now=clock())
+        apply_retention(dest, keep, now=clock(), protect=final)  # the file just written is never deleted
     return final
 
 
-FUTURE_SLACK_S = 86_400
+FUTURE_SLACK_S = 300  # a clock may run a little ahead; a day is too much to trust
 
 
 def _name_time(name: str) -> float | None:
@@ -477,7 +541,8 @@ def _looks_like_backup(path: Path) -> bool:
     return zipfile.is_zipfile(path)
 
 
-def apply_retention(dest: str | Path, keep: int, now: float | None = None) -> list[Path]:
+def apply_retention(dest: str | Path, keep: int, now: float | None = None,
+                    protect: Path | None = None) -> list[Path]:
     """Delete all but the newest `keep` real backups with this module's names. Returns what was deleted.
 
     Only files that look like backups count. A name dated later than `now` (plus a day) is ignored,
@@ -495,7 +560,16 @@ def apply_retention(dest: str | Path, keep: int, now: float | None = None) -> li
             continue
         counted.append((when, path.name, path))
     counted.sort()
-    doomed = [path for _, _, path in counted[:-keep]] if len(counted) > keep else []
+    protected = [c for c in counted if c[2] == protect]
+    others = [c for c in counted if c[2] != protect]
+    room = max(keep - len(protected), 0)  # the protected file counts toward keep
+    if len(others) <= room:
+        doomed_entries = []
+    elif room == 0:
+        doomed_entries = others
+    else:
+        doomed_entries = others[:-room]
+    doomed = [path for _, _, path in doomed_entries]
     for path in doomed:
         path.unlink()
     return doomed
@@ -591,7 +665,7 @@ def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tupl
 # --- offsite copy ---------------------------------------------------------
 
 def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = None,
-                 passphrase: str | None = None, now: float | None = None) -> Path:
+                 passphrase: str | None = None, now: float | None = None, home: str | Path | None = None) -> Path:
     """Copy a finished backup into a second folder (for example a mounted drive) and check the copy.
 
     - The folder must already exist. If a drive is not mounted, the path is an empty folder on the
@@ -604,6 +678,9 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
     now = time.time() if now is None else now
     if not target_dir.is_dir():
         raise BackupError(f"offsite folder does not exist (is the drive mounted?): {target_dir}")
+    if home is not None and (target_dir.resolve() == Path(home).resolve()
+                             or Path(home).resolve() in target_dir.resolve().parents):
+        raise BackupError("the offsite folder must not be the data folder or inside it")
     if target_dir.resolve() == source.parent.resolve():
         raise BackupError("the offsite folder must be a different folder from the local backup folder")
     target = target_dir / source.name
@@ -618,9 +695,12 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
         if failed:
             raise BackupError(f"offsite copy failed verification: {failed[0]}")
         os.replace(partial, target)
+    except OSError as exc:
+        partial.unlink(missing_ok=True)
+        raise BackupError(f"could not write the offsite copy (disk full or no permission?): {exc}") from None
     except BaseException:
         partial.unlink(missing_ok=True)
         raise
     if keep is not None:
-        apply_retention(target_dir, keep, now=now)
+        apply_retention(target_dir, keep, now=now, protect=target)
     return target
