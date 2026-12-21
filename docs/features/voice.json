@@ -2,7 +2,7 @@
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
   "count": 103,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet.",
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run.",
   "cards": [
     {
       "id": "VC-01",
@@ -249,8 +249,8 @@
       "sources": [
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india"
       ],
-      "verified": "partly: blog opened",
-      "license": ""
+      "verified": "opened HF blog and model card page",
+      "license": "Apache-2.0 (model card; per HF page)"
     },
     {
       "id": "VC-107",
@@ -748,14 +748,17 @@
       "area": "privacy",
       "jarvis_version": "You always see when it listens.",
       "what_it_does": "OS-level mic indicator plus app mute.",
-      "real_world_today": "Android and macOS show mic indicators (OS feature; not sourced here).",
+      "real_world_today": "Android shows a green dot when the mic or camera is in use (Android Privacy indicators, source.android.com; Samsung support page on the green dot).",
       "maturity": 4,
       "local_doable": "Yes.",
       "hardware": "Any.",
       "risks_and_safety": "Must not be bypassable by voice.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: OS indicator claim not sourced; verify",
+      "sources": [
+        "https://source.android.com/docs/core/permissions/privacy-indicators",
+        "https://www.samsung.com/hk_en/support/mobile-devices/know-what-the-green-dot-at-the-top-of-your-screen-means/"
+      ],
+      "verified": "partly: Android privacy indicator doc and Samsung support page seen in search; not read in full",
       "license": ""
     },
     {
