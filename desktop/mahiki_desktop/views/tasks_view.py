@@ -46,6 +46,11 @@ def parse_grants(text: str) -> list[str]:
     return [g.strip() for g in text.replace(";", ",").split(",") if g.strip()]
 
 
+def dry_run_output(log) -> list[str]:
+    """What a dry run wrote: one line per step, saying what it would run. Empty for a live task."""
+    return [line.detail or line.event for line in log if line.event == "dry_run"]
+
+
 def dry_run_banner(dry_run: bool) -> str:
     if dry_run:
         return "DRY RUN: nothing runs. Each step is only written in the log."
@@ -141,6 +146,9 @@ class TasksView(QWidget):
         actions.addWidget(self.deny)
         actions.addStretch(1)
         actions.addWidget(self.cancel)
+        self.dry_output = QListWidget()
+        self.dry_output.setWordWrap(True)
+        self.dry_output.setAccessibleName("Dry-run output")
         self.log = QListWidget()
         self.log.setWordWrap(True)
         self.log.setAccessibleName("Activity log")
@@ -152,7 +160,9 @@ class TasksView(QWidget):
         rc.addWidget(self.state)
         rc.addWidget(self.pending)
         rc.addLayout(actions)
-        rc.addWidget(plain_label("Activity log"))
+        rc.addWidget(plain_label("Dry-run output (what each step would do)"))
+        rc.addWidget(self.dry_output, 1)
+        rc.addWidget(plain_label("Journal lines for this task"))
         rc.addWidget(self.log, 1)
 
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -224,6 +234,7 @@ class TasksView(QWidget):
             self.state.setText("")
             self.pending.setText("")
             self.log.clear()
+            self.dry_output.clear()
             for button in (self.approve, self.deny, self.cancel):
                 button.setEnabled(False)
             return
@@ -239,6 +250,10 @@ class TasksView(QWidget):
         self.log.clear()
         for line in task.log:
             self.log.addItem(QListWidgetItem(f"{line.time}  {line.event}  {line.detail}".rstrip()))
+        self.dry_output.clear()
+        dry = dry_run_output(task.log)
+        for text in dry or ["No dry-run output for this task."]:
+            self.dry_output.addItem(QListWidgetItem(text))
 
     # --- actions -----------------------------------------------------------------
     def _decide(self, approve: bool) -> None:
