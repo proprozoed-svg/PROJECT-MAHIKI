@@ -614,8 +614,8 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found: Apple Screen Time page did not describe child settings",
-      "closest_source": "",
+      "closest_real_pattern": "Google Family Link (opened): supervised child devices with app approval and limits; no guest-only mode checked",
+      "closest_source": "https://support.google.com/families/answer/7101025",
       "check": "kept"
     },
     {
@@ -1260,7 +1260,7 @@
       "area": "family",
       "jarvis_version": "Jarvis is quiet at bedtime for the kids.",
       "what_it_does": "Each profile has allowed hours; outside them, the assistant answers only in safe mode.",
-      "real_world_today": "Parental control apps on phones and consoles; general.",
+      "real_world_today": "Google Family Link (opened): a parent sets a bedtime or daily screen limit on a supervised device and checks time per app.",
       "maturity": 4,
       "local_doable": "Yes. Time rules in the profile file.",
       "hardware": "Any",
@@ -1268,10 +1268,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found: Apple Screen Time page did not describe schedules",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Google Family Link (opened): bedtime and daily screen-time limits on supervised devices; Apple Screen Time page did not load",
+      "closest_source": "https://support.google.com/families/answer/7101025",
+      "check": "corrected"
     },
     {
       "id": "S-069",
@@ -1279,7 +1279,7 @@
       "area": "family",
       "jarvis_version": "A grown-up checks what the kids asked Jarvis to do.",
       "what_it_does": "Actions by a child profile go to a review list for a parent to approve or deny.",
-      "real_world_today": "Parental control dashboards; general.",
+      "real_world_today": "Apple Ask to Buy (opened): child's request for an app or in-app purchase goes to the organizer; approve or decline; unanswered requests expire after 24 hours and must be sent again.",
       "maturity": 3,
       "local_doable": "Yes. Same approval queue with a second user.",
       "hardware": "Any",
@@ -1287,10 +1287,10 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "partial (tier-3 approvals per user)",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Apple Ask to Buy (opened): a child's app download or purchase request goes to the parent, who approves or declines it",
+      "closest_source": "https://support.apple.com/en-us/HT201089",
+      "check": "corrected"
     },
     {
       "id": "S-070",
@@ -3315,6 +3315,82 @@
         "https://github.com/linux-audit/audit-userspace"
       ],
       "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-179",
+      "name": "Child asks, parent decides, for every new app or purchase",
+      "area": "household profiles",
+      "jarvis_version": "A child who wants a new app or add-on has to ask you first, and you say yes or no.",
+      "what_it_does": "A child profile's download or purchase request goes to the organizer, who approves it or declines it; nothing is bought until the parent says yes.",
+      "real_world_today": "Apple Ask to Buy (opened): requests go to the parent, who approves with a sign-in or Face ID, or declines.",
+      "maturity": 4,
+      "local_doable": "Yes; a request queue in the approval inbox.",
+      "hardware": "Any",
+      "risks_and_safety": "Parents who approve everything defeat the point; show what the item does.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/en-us/HT201089"
+      ],
+      "mahiki_status": "partial: tier-3 approvals exist per user (README)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-180",
+      "name": "Requests expire after 24 hours",
+      "area": "household profiles",
+      "jarvis_version": "An old request from a child does not stay open forever.",
+      "what_it_does": "Unanswered purchase requests expire after 24 hours and the child must send them again.",
+      "real_world_today": "Apple Ask to Buy (opened): requests not answered within 24 hours must be sent again.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Expiry annoys if the parent is busy; keep the length a setting.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/en-us/HT201089"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-181",
+      "name": "Parent sets bedtime and daily limits on a child's device",
+      "area": "parental controls",
+      "jarvis_version": "Jarvis is off after bedtime for the kids, and has a daily cap.",
+      "what_it_does": "A parent sets a bedtime window and a daily time limit for a supervised child device, and sees time used per app.",
+      "real_world_today": "Google Family Link (opened): bedtime and daily screen limits, per-app time, app approval and permissions on supervised devices.",
+      "maturity": 4,
+      "local_doable": "Yes; time windows in the profile file (see S-068).",
+      "hardware": "Any",
+      "risks_and_safety": "Clock and time zone errors; use the device's local time.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/families/answer/7101025"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-182",
+      "name": "Child accounts sit in a family group with an organizer",
+      "area": "household profiles",
+      "jarvis_version": "Every child profile has a grown-up who manages it.",
+      "what_it_does": "A child's account belongs to a family group, and an organizer sets the parental controls and approves requests.",
+      "real_world_today": "Apple Family Sharing (opened): the child's account must be in the group; an organizer sets controls and approves requests. Role assignment not detailed on the page.",
+      "maturity": 3,
+      "local_doable": "Yes, as a profile field with one organizer.",
+      "hardware": "Any",
+      "risks_and_safety": "The child must not share the account with anyone; enforce one owner per profile.",
+      "effort": "M",
+      "sources": [
+        "https://support.apple.com/en-us/HT201304"
+      ],
+      "mahiki_status": "partial: per-user folders (README)",
       "verification": "opened",
       "check": "verified"
     }
