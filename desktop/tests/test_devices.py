@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QLineEdit
 
 from mahiki_desktop import api as api_module
-from mahiki_desktop.api import (DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, Approval, ApiError,
+from mahiki_desktop.api import (action_hash, DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, Approval, ApiError,
                                 HttpApi, is_device_problem)
 from tests.test_ui import make_window
 
@@ -138,25 +138,27 @@ class StepUpTests(unittest.TestCase):
         opener = FakeOpener(body={"ok": True})
         api_module._OPENER = opener
         api = client(opener)
-        api.decide(7, True, "k_user_key")
+        api.decide(7, True, "k_user_key", action_hash("fs.delete a.txt"))
         api.decide(8, False)
         approve_body = json.loads(opener.requests[0].data)
         deny_body = json.loads(opener.requests[1].data)
-        self.assertEqual(approve_body, {"decision": "approve", "key": "k_user_key"})
+        self.assertEqual(approve_body, {"decision": "approve", "key": "k_user_key",
+                                        "action_hash": action_hash("fs.delete a.txt")})
         self.assertEqual(deny_body, {"decision": "deny"})
         self.assertIn("/approvals/7", opener.requests[0].full_url)
 
     def test_a_wrong_key_on_approve_approves_nothing(self):
         api_module._OPENER = FakeOpener(403, "approving an action needs your key again")
         with self.assertRaises(ApiError) as ctx:
-            client(api_module._OPENER).decide(7, True, "k_wrong")
+            client(api_module._OPENER).decide(7, True, "k_wrong", action_hash("fs.delete a.txt"))
         self.assertEqual(str(ctx.exception), WRONG_KEY_FOR_APPROVAL)
 
     def test_a_task_approval_sends_the_key_the_same_way(self):
         opener = FakeOpener(body={"ok": True})
         api_module._OPENER = opener
-        client(opener).decide_task("t1", True, "k_user_key")
-        self.assertEqual(json.loads(opener.requests[0].data), {"decision": "approve", "key": "k_user_key"})
+        client(opener).decide_task("t1", True, "k_user_key", action_hash("fs.delete ~/x"))
+        self.assertEqual(json.loads(opener.requests[0].data),
+                         {"decision": "approve", "key": "k_user_key", "action_hash": action_hash("fs.delete ~/x")})
         self.assertIn("/tasks/t1/decide", opener.requests[0].full_url)
 
     def test_the_mock_refuses_an_approval_with_no_key(self):
@@ -165,7 +167,8 @@ class StepUpTests(unittest.TestCase):
         mock.chat("please write the todo file", "")
         [req] = mock.pending()
         self.assertFalse(mock.decide(req.id, True))
-        self.assertTrue(mock.decide(req.id, True, "k_user_key"))
+        self.assertFalse(mock.decide(req.id, True, "k_user_key", "not-the-hash"), "a changed action is refused")
+        self.assertTrue(mock.decide(req.id, True, "k_user_key", action_hash(req.action)))
 
 
 class WindowKeyTests(unittest.TestCase):
@@ -176,7 +179,7 @@ class WindowKeyTests(unittest.TestCase):
             win.approvals.show_pending([shown])  # the card is on screen
             win.api.pending = lambda: [shown]  # and the server still means the same action
             sent = []
-            win.api.decide = lambda approval_id, approve, key="": sent.append((approval_id, approve, key)) or True
+            win.api.decide = lambda approval_id, approve, key="", shown_hash="": sent.append((approval_id, approve, key)) or True
             asked = []
             win.key_prompt = lambda: asked.append(1) or "k_user_key"
             win._decide(7, True)
@@ -190,7 +193,7 @@ class WindowKeyTests(unittest.TestCase):
             win = make_window(tmp, "Asha")
             win.approvals.show_pending([approval(300, 7)])
             sent = []
-            win.api.decide = lambda approval_id, approve, key="": sent.append(key) or True
+            win.api.decide = lambda approval_id, approve, key="", shown_hash="": sent.append(key) or True
             win.key_prompt = lambda: ""
             win._decide(7, True)
             self.assertEqual(sent, [])
@@ -202,7 +205,7 @@ class WindowKeyTests(unittest.TestCase):
             asked = []
             sent = []
             win.key_prompt = lambda: asked.append(1) or ""
-            win.api.decide = lambda approval_id, approve, key="": sent.append((approve, key)) or True
+            win.api.decide = lambda approval_id, approve, key="", shown_hash="": sent.append((approve, key)) or True
             win._decide(7, False)
             self.assertEqual(asked, [])
             self.assertEqual(sent, [(False, "")])
@@ -217,7 +220,7 @@ class WindowKeyTests(unittest.TestCase):
             win.tasks_view.show_task(waiting)
             win.api.get_task = lambda task_id: waiting
             sent = []
-            win.api.decide_task = lambda task_id, approve, key="": sent.append((task_id, key)) or True
+            win.api.decide_task = lambda task_id, approve, key="", shown_hash="": sent.append((task_id, key)) or True
             win.key_prompt = lambda: "k_user_key"
             win._decide_task("t1", True)
             self.assertEqual(sent, [("t1", "k_user_key")])

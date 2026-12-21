@@ -28,6 +28,7 @@ app = QApplication.instance() or QApplication([])
 
 ROUTES = {}  # path -> (status, body bytes, headers)
 SEEN = []  # "METHOD path" as the server received it
+LAST_BODY = []  # the last request bodies, as text
 
 
 class Hostile(BaseHTTPRequestHandler):
@@ -35,7 +36,7 @@ class Hostile(BaseHTTPRequestHandler):
         SEEN.append(f"{self.command} {self.path}")
         length = int(self.headers.get("Content-Length") or 0)
         if length:
-            self.rfile.read(length)
+            LAST_BODY.append(self.rfile.read(length).decode("utf-8"))
         code, body, headers = ROUTES.get(self.path.split("?")[0], (404, b"{}", {}))
         self.send_response(code)
         for k, v in headers.items():
@@ -314,6 +315,92 @@ class ApprovalExpiryShownTests(unittest.TestCase):
         view = ApprovalsView()
         view.show_pending([approval(9, "fs.write a.md", expires_in=120)])
         self.assertIsNotNone(view._by_id[9])
+
+
+class ActionHashTests(unittest.TestCase):
+    def test_approve_sends_the_hash_of_the_shown_text(self):
+        from mahiki_desktop.api import action_hash
+        route("/approvals/7", {"ok": True})
+        SEEN.clear()
+        self.assertTrue(client().decide(7, True, "k_test_user_key", action_hash("fs.delete a.txt")))
+        sent = json.loads(LAST_BODY[-1])
+        self.assertEqual(sent["action_hash"], action_hash("fs.delete a.txt"))
+        self.assertEqual(sent["key"], "k_test_user_key")
+
+    def test_an_approve_without_a_hash_is_not_sent(self):
+        route("/approvals/7", {"ok": True})
+        SEEN.clear()
+        with self.assertRaises(ApiError):
+            client().decide(7, True, "k_test_user_key", "")
+        self.assertFalse(any(s.startswith("POST /api/v1/approvals/7") for s in SEEN))
+
+    def test_the_hash_is_sha256_of_the_text(self):
+        from mahiki_desktop.api import action_hash
+        self.assertEqual(action_hash("x"), "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881")
+        self.assertNotEqual(action_hash("fs.delete a.txt"), action_hash("fs.delete ~/"))
+
+
+class SpeakerLabelTests(unittest.TestCase):
+    def test_a_specialist_cannot_be_called_you(self):
+        from mahiki_desktop.api import speaker
+        for name in ("you", "You", " USER ", "me"):
+            self.assertEqual(speaker(name), "Specialist")
+
+    def test_normal_names_and_empty_names(self):
+        from mahiki_desktop.api import speaker
+        self.assertEqual(speaker("study"), "Study")
+        self.assertEqual(speaker(""), "Mahiki")
+
+
+class KeyStoreTests(unittest.TestCase):
+    def test_without_the_keyring_package_the_key_stays_in_memory(self):
+        from mahiki_desktop.keystore import DeviceKeyStore
+
+        def missing(name):
+            raise ImportError(name)
+
+        store = DeviceKeyStore(import_module=missing)
+        self.assertFalse(store.in_keyring)
+        self.assertFalse(store.save("dk_one"))
+        self.assertEqual(store.load(), "dk_one")
+        store.forget()
+        self.assertEqual(store.load(), "")
+
+    def test_a_keyring_that_fails_falls_back_to_memory(self):
+        from mahiki_desktop.keystore import DeviceKeyStore
+
+        class Broken:
+            def set_password(self, *_a):
+                raise RuntimeError("no secret service")
+
+            def get_password(self, *_a):
+                raise RuntimeError("no secret service")
+
+        store = DeviceKeyStore(import_module=lambda name: Broken())
+        self.assertFalse(store.save("dk_two"))
+        self.assertEqual(store.load(), "dk_two")
+
+    def test_a_keyring_that_works_is_used(self):
+        from mahiki_desktop.keystore import ACCOUNT, SERVICE, DeviceKeyStore
+
+        class Fake:
+            def __init__(self):
+                self.kept = {}
+
+            def set_password(self, service, account, value):
+                self.kept[(service, account)] = value
+
+            def get_password(self, service, account):
+                return self.kept.get((service, account))
+
+            def delete_password(self, service, account):
+                self.kept.pop((service, account), None)
+
+        fake = Fake()
+        store = DeviceKeyStore(import_module=lambda name: fake)
+        self.assertTrue(store.save("dk_three"))
+        self.assertEqual(fake.kept[(SERVICE, ACCOUNT)], "dk_three")
+        self.assertEqual(DeviceKeyStore(import_module=lambda name: fake).load(), "dk_three")
 
 
 def tearDownModule():

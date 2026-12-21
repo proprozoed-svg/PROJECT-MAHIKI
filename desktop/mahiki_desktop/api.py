@@ -7,6 +7,7 @@ Two implementations:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -181,7 +182,7 @@ class MahikiApi(Protocol):
     def get_task(self, task_id: str) -> Task: ...
     def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task: ...
     def cancel_task(self, task_id: str) -> bool: ...
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool: ...
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool: ...
     def set_device_key(self, device_key: str) -> None: ...
     def kill_switch(self) -> KillSwitch: ...
     def stop_my_tasks(self) -> int: ...
@@ -193,7 +194,7 @@ class MahikiApi(Protocol):
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
     def pending(self) -> list[Approval]: ...
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool: ...
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool: ...
     def plan(self, task_id: str) -> list[PlanStep]: ...
     def get_rules(self) -> str: ...
     def set_rules(self, rules: str) -> None: ...
@@ -296,12 +297,14 @@ class MockApi:
     def set_device_key(self, device_key: str) -> None:
         return None  # the mock needs no device
 
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool:
         if approve and not key:  # the mock refuses an approval without the user's key, like the server
             return False
         self._ensure_tasks()
         t = self._tasks.get(task_id)
         if t is None or t["state"] != "needs_approval":
+            return False
+        if approve and shown_hash != action_hash(t["pending"]):  # the action changed: nothing runs
             return False
         if approve:
             t["state"] = "done"
@@ -364,7 +367,7 @@ class MockApi:
         if conv is None:
             raise ApiError("not found", status=404)
         conv["lines"].append(ChatLine("You", text))
-        conv["lines"].append(ChatLine(reply.specialist or "Mahiki", reply.text))
+        conv["lines"].append(ChatLine(speaker(reply.specialist), reply.text))
         if conv["title"] == "New chat":
             conv["title"] = text[:40]
         self._current = cid
@@ -406,9 +409,11 @@ class MockApi:
     def pending(self) -> list[Approval]:
         return [a for a in self._approvals if a.tier >= 3]
 
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool:
         if approve and not key:  # the mock refuses an approval without the user's key, like the server
             return False
+        if approve and any(a.id == approval_id and shown_hash != action_hash(a.action) for a in self._approvals):
+            return False  # the action changed since it was shown: nothing runs
         before = len(self._approvals)
         self._approvals = [a for a in self._approvals if a.id != approval_id]
         return len(self._approvals) < before
@@ -450,9 +455,33 @@ def _seg(value: object) -> str:
     return urllib.parse.quote(str(value), safe="")
 
 
+def action_hash(action: str) -> str:
+    """SHA-256 of the exact action text the user was shown. The server checks it before an approval runs."""
+    return hashlib.sha256(action.encode("utf-8")).hexdigest()
+
+
+RESERVED_SPEAKERS = frozenset({"you", "user", "me"})  # names that belong to the user's own messages
+
+
+def speaker(name: str) -> str:
+    """The label for a specialist's message. A specialist cannot take the user's label ("You")."""
+    text = (name or "").strip()[:40]
+    if not text:
+        return "Mahiki"
+    if text.lower() in RESERVED_SPEAKERS:
+        return "Specialist"
+    return text.capitalize()
+
+
 def is_device_problem(message: str) -> bool:
     """True for the two device messages: this computer is not paired, or too many devices are in use."""
     return message == DEVICE_NOT_PAIRED or message.startswith(DEVICE_LIMIT_PREFIX)
+
+
+def _approve_body(key: str, shown_hash: str) -> dict[str, str]:
+    if not shown_hash:  # the server would refuse it anyway; say so here, before anything is sent
+        raise ApiError(APPROVAL_CHANGED)
+    return {"decision": "approve", "key": key, "action_hash": shown_hash}
 
 
 def _error_text(exc: urllib.error.HTTPError) -> str:
@@ -481,7 +510,7 @@ class HttpApi:
         self._device_key = device_key.strip()  # this computer's key, also memory only
 
     def set_device_key(self, device_key: str) -> None:
-        """Typed at sign-in and kept in memory only, like the user's key."""
+        """The device key for this computer. It is sent on every request; the window keeps it in the keyring or in memory."""
         self._device_key = device_key.strip()
 
     def _headers(self, auth: bool = True) -> dict[str, str]:
@@ -604,8 +633,8 @@ class HttpApi:
                 return False  # not active, or not this user's
             raise
 
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
-        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool:
+        body = _approve_body(key, shown_hash) if approve else {"decision": "deny"}
         try:
             return bool(self._request("POST", f"/tasks/{_seg(task_id)}/decide", body).get("ok", True))
         except ApiError as exc:
@@ -683,9 +712,10 @@ class HttpApi:
                          _count(a.get("expires_in")))
                 for a in d.get("pending", [])]
 
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
-        """Approving needs the user's key again. It is sent once and never kept. Deny needs no key."""
-        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool:
+        """Approving needs the user's key again, and the hash of the action text shown. The key is sent once and
+        never kept. Deny needs neither."""
+        body = _approve_body(key, shown_hash) if approve else {"decision": "deny"}
         try:
             return bool(self._request("POST", f"/approvals/{int(approval_id)}", body).get("ok"))
         except ApiError as exc:

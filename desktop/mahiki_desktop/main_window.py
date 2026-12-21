@@ -10,7 +10,8 @@ from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
 from .api import (APPROVAL_CHANGED, DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi,
-                  MahikiApi, MockApi, Settings, is_device_problem)
+                  MahikiApi, MockApi, Settings, action_hash, is_device_problem, speaker)
+from .keystore import DeviceKeyStore
 from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report,
                      health_notice,
@@ -80,6 +81,9 @@ class MainWindow(QMainWindow):
         self.runner = runner or ThreadRunner()
         self.settings = load_settings(qs)
         self.api = build_api(self.settings, mock)
+        self.device_keys = DeviceKeyStore()  # the OS keyring when available, else memory for this run
+        self._pending_device = ""  # the device key typed at sign-in, kept once the sign-in works
+        self._apply_device_key()
         self._mock_api = self.api if mock else None
         self._draft = ""  # a message not yet answered; kept across a session that expired
         self._cid = ""  # the open conversation; "" means the server picks one on the next send
@@ -249,12 +253,17 @@ class MainWindow(QMainWindow):
         self.refresh_kill()
 
     # --- sign in and settings --------------------------------------------
+    def _apply_device_key(self) -> None:
+        if not self.mock:
+            self.api.set_device_key(self.device_keys.load())
+
     def _signed_in(self, name: str, key: str) -> None:
-        device = self.sign_in.device.text().strip()
+        device = self.sign_in.device.text().strip() or self.device_keys.load()
         if not device and not self.mock:
-            self.sign_in.show_error(DEVICE_NOT_PAIRED)  # the device key is typed each time, never saved
+            self.sign_in.show_error(DEVICE_NOT_PAIRED)  # first run on this computer: the key is pasted once
             return
-        self.api.set_device_key(device)  # memory only, like the user's key
+        self.api.set_device_key(device)
+        self._pending_device = device  # kept in the keyring only after the sign-in works
         self.sign_in.device.clear()
         self.statusBar().showMessage("Signing in...")
         self.sign_in.set_busy(True)
@@ -268,7 +277,10 @@ class MainWindow(QMainWindow):
             self.sign_in.show_error("That name and key do not match. Check the key and try again.")
             self.statusBar().showMessage("Sign-in refused", 5000)
             return
-        save_user(self.qs, name)  # the name only; the key is never saved
+        if self._pending_device and not self.mock:
+            self.device_keys.save(self._pending_device)  # this computer's device key, not the user's key
+        self._pending_device = ""
+        save_user(self.qs, name)  # the name only; the user's key is never saved
         self.settings.user_name = name
         self.statusBar().showMessage("Signed in", 3000)
         self._enter_app()
@@ -332,6 +344,7 @@ class MainWindow(QMainWindow):
         self.backoff.reset()
         self._set_tray_tooltip(0)
         self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
+        self._apply_device_key()
         self._cid = ""
         self.chat.clear_transcript()
         self.chat.panel.show_list([], "")
@@ -354,6 +367,7 @@ class MainWindow(QMainWindow):
             # A new server address needs a new login. The old session ends on the old server first.
             self.runner.submit_urgent(old_api.logout, lambda _r: None, lambda _m: None)
             self.api = build_api(new, False)
+            self._apply_device_key()
         self.check_health()
         self.statusBar().showMessage("Settings saved", 4000)
 
@@ -373,7 +387,7 @@ class MainWindow(QMainWindow):
         self.chat.set_busy(False)
         self.chat.companion.speak_then_settle()
         detail = " · ".join(reply.checks) if reply.checks else ""
-        who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
+        who = speaker(reply.specialist)
         self.chat.add_message(who, reply.text or "(no text)", detail)
         self.statusBar().showMessage("Ready", 3000)
         if reply.state == "failed" and "model error" in reply.text.lower():
@@ -510,7 +524,7 @@ class MainWindow(QMainWindow):
         if approve:  # the task must still wait for the action that is shown, or nothing is approved
             if self.api.get_task(task_id).pending_approval != shown:
                 raise ApiError(APPROVAL_CHANGED)
-        return self.api.decide_task(task_id, approve, key)
+        return self.api.decide_task(task_id, approve, key, action_hash(shown) if approve else "")
 
     def _cancel_task(self, task_id: str) -> None:
         self.runner.submit(lambda: self.api.cancel_task(task_id),
@@ -566,7 +580,7 @@ class MainWindow(QMainWindow):
         now = {a.id: a.action for a in self.api.pending()}
         if now.get(approval_id) != shown:
             raise ApiError(APPROVAL_CHANGED)
-        return self.api.decide(approval_id, True, key)
+        return self.api.decide(approval_id, True, key, action_hash(shown))
 
     def _ask_user_key(self) -> str:
         """Asks for the user's key before one approval. Empty means the user cancelled."""

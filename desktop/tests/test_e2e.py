@@ -19,7 +19,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from mahiki_desktop.api import (DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, ApiError,  # noqa: E402
+from mahiki_desktop.api import (action_hash, DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, ApiError,  # noqa: E402
                                 HttpApi, is_device_problem)
 
 BACKEND = os.environ.get("MAHIKI_BACKEND_DIR", "")
@@ -126,10 +126,10 @@ class LiveServerTest(unittest.TestCase):
 
         # A second user cannot see or decide Asha's approval.
         self.assertEqual(ben.pending(), [])
-        self.assertFalse(ben.decide(pending[0].id, True, self.keys["Ben"]))  # Ben's key, not Asha's approval
+        self.assertFalse(ben.decide(pending[0].id, True, self.keys["Ben"], action_hash(pending[0].action)))  # Ben's key, not Asha's approval
         self.assertTrue(os.path.exists(target), "Ben must not be able to approve Asha's delete")
 
-        self.assertTrue(asha.decide(pending[0].id, True, self.keys["Asha"]))
+        self.assertTrue(asha.decide(pending[0].id, True, self.keys["Asha"], action_hash(pending[0].action)))
         self.assertEqual(asha.pending(), [])
         done = asha.chat("delete e2e_approve.txt")
         self.assertEqual(done.state, "done")
@@ -233,7 +233,7 @@ class LiveServerTest(unittest.TestCase):
 
         # approvals: nothing pending here, and an unknown id is refused cleanly
         self.assertEqual(api.pending(), [])
-        self.assertFalse(api.decide(999999, True, self.key))  # no such approval: nothing to approve
+        self.assertFalse(api.decide(999999, True, self.key, action_hash("nothing")))  # no such approval: nothing to approve
 
         # rules: read, write, read back
         api.set_rules("Answer in short bullets.")
@@ -296,7 +296,7 @@ class LiveApprovalTimeoutTest(unittest.TestCase):
         self.assertLessEqual(waiting.expires_in, 2)
         time.sleep(3)  # longer than the two-second window, with no answer
         self.assertEqual([a for a in asha.pending() if "e2e_timeout" in a.action], [], "denied for no answer")
-        self.assertFalse(asha.decide(waiting.id, True, self.key), "a late approve is refused")
+        self.assertFalse(asha.decide(waiting.id, True, self.key, action_hash(waiting.action)), "a late approve is refused")
         self.assertTrue(os.path.exists(target), "nothing runs when no one answers in time")
         again = asha.chat("delete e2e_timeout.txt")
         self.assertNotEqual(again.state, "done", "sending the command again asks again; it does not run")
@@ -350,11 +350,11 @@ class LiveDeviceTest(unittest.TestCase):
         self.assertEqual(asha.chat("delete e2e_step_up.txt").state, "needs_approval")
         [waiting] = [a for a in asha.pending() if "e2e_step_up" in a.action]
         with self.assertRaises(ApiError) as ctx:
-            asha.decide(waiting.id, True, "k_not_the_key")
+            asha.decide(waiting.id, True, "k_not_the_key", action_hash(waiting.action))
         self.assertEqual(str(ctx.exception), WRONG_KEY_FOR_APPROVAL)
         self.assertTrue(os.path.exists(target), "a wrong key approves nothing")
         self.assertIn(waiting.id, [a.id for a in asha.pending()], "still waiting after a wrong key")
-        self.assertTrue(asha.decide(waiting.id, True, self.key))
+        self.assertTrue(asha.decide(waiting.id, True, self.key, action_hash(waiting.action)))
         self.assertTrue(os.path.exists(target), "approving does not run it; sending the command again does")
         again = asha.chat("delete e2e_step_up.txt")
         self.assertEqual(again.state, "done")
@@ -504,7 +504,7 @@ class LiveTasksTest(unittest.TestCase):
                                 ["fs.delete"], dry_run=False)
         self._wait_state(asha, task.id, ("needs_approval",))
         self.assertTrue(os.path.exists(target), "nothing runs before approval")
-        self.assertTrue(asha.decide_task(task.id, True, self.keys["Asha"]))
+        self.assertTrue(asha.decide_task(task.id, True, self.keys["Asha"], action_hash(asha.get_task(task.id).pending_approval)))
         self.assertEqual(self._wait_state(asha, task.id, ("done", "failed")).state, "done")
         self.assertFalse(os.path.exists(target))
 
