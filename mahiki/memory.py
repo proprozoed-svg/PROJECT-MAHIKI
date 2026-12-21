@@ -52,7 +52,7 @@ def _norm(text: str) -> str:
 
 class Memory:
     def __init__(self, path: str = ":memory:", clock=time.time) -> None:
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, check_same_thread=False)  # callers serialize access with a lock
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.clock = clock
@@ -138,6 +138,10 @@ class Memory:
 
     def candidates(self) -> list[Entry]:
         rows = self.db.execute("SELECT * FROM memory WHERE status = 'candidate' ORDER BY id").fetchall()
+        return [Entry(r["id"], r["text"], r["source"], r["author"], r["status"]) for r in rows]
+
+    def accepted_all(self) -> list[Entry]:
+        rows = self.db.execute("SELECT * FROM memory WHERE status = 'accepted' ORDER BY id").fetchall()
         return [Entry(r["id"], r["text"], r["source"], r["author"], r["status"]) for r in rows]
 
     def count(self) -> int:

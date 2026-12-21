@@ -42,7 +42,7 @@ UNFINISHED = ("created", "running", "evaluating")
 
 class TaskStore:
     def __init__(self, path: str | Path = ":memory:") -> None:
-        self.db = sqlite3.connect(str(path))
+        self.db = sqlite3.connect(str(path), check_same_thread=False)  # callers serialize access with a lock
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA + CREATE_PLAN)
 
