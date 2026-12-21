@@ -7,7 +7,7 @@
     python -m mahiki users                   list users and whether they are disabled
     python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
     python -m mahiki enable NAME             admin: user can log in again
-    python -m mahiki delete-user NAME        admin: delete the user and all their data (asks you to type the name)
+    python -m mahiki delete-user NAME [--finish]   admin: delete a user and their data (asks you to type the name)
     python -m mahiki serve                   API server at http://127.0.0.1:8765
     python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
@@ -51,9 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
     for cmd, text in (("disable", "stop a user logging in; their sessions end now; data kept"),
-                      ("enable", "let a disabled user log in again"),
-                      ("delete-user", "delete a user and all their data (asks you to type the name)")):
+                      ("enable", "let a disabled user log in again")):
         sub.add_parser(cmd, help=text).add_argument("name")
+    delete = sub.add_parser("delete-user", help="delete a user and all their data (asks you to type the name)")
+    delete.add_argument("name")
+    delete.add_argument("--finish", action="store_true",
+                        help="finish a delete that stopped part way (a leftover folder)")
     sub.add_parser("rotate-admin-key", help="admin: new admin key; the old one stops working at once")
     init = sub.add_parser("init", help="first-run check: first user, Ollama, next steps")
     init.add_argument("--name", help="name for the first user (asked for if omitted)")
@@ -106,7 +109,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             raise ApiError(400, str(exc)) from None
         if user is None:
             raise ApiError(404, "no such user")
-        print(f"This deletes {user.name}'s account and every file they have. It cannot be undone.")
+        if args.finish:
+            print(f"This finishes deleting {user.name}: it removes the files that were left behind. It cannot be undone.")
+        else:
+            print(f"This deletes {user.name}'s account and every file they have. It cannot be undone.")
         try:
             typed = input(f"Type {user.name} to confirm: ")
         except EOFError:
@@ -114,7 +120,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         if typed != user.name:
             print("Not deleted.")
             return 1
-        done = service.delete_user(user.name, typed)
+        done = service.delete_user(user.name, typed, finish=args.finish)
         print(f"Deleted {user.name} and {done['files']} file(s).")
         return 0
     if args.cmd == "rotate-admin-key":

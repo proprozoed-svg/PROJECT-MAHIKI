@@ -136,15 +136,23 @@ class Service:
             self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled")
             return {"user": {"id": user.id, "name": user.name, "disabled": disabled}}
 
-    def delete_user(self, name: object, confirm: object) -> dict[str, Any]:
+    def delete_user(self, name: object, confirm: object, finish: bool = False) -> dict[str, Any]:
         """Delete a user and every file they have. The caller must type the exact name again as
-        `confirm`. The account goes first, so nobody can log in during the wipe. The journal records
-        the deletion and a file count, never the name."""
+        `confirm`. Step one disables the account and ends its sessions, so nobody can log in during
+        the wipe. Step two removes the folder. Step three removes the account row. If step two fails,
+        the account stays in a deleting state, and `finish=True` retries it by name. The journal
+        records the deletion and a file count, never the name."""
         with self._users_lock:
             user = self._find_user(name)
+            deleting = self.users.is_deleting(user.id)
+            if finish and not deleting:
+                raise ApiError(409, "this account is not half-deleted; use delete without finish")
+            if not finish and deleting:
+                raise ApiError(409, "the last delete did not finish; run it again with finish")
             if not isinstance(confirm, str) or confirm != user.name:
                 raise ApiError(400, "type the user's exact name to confirm the delete")
-            self.users.delete_row(user.id, user.name)
+            if not deleting:
+                self.users.mark_deleting(user.id)
         self.workspaces.forget(user.id)  # waits for any chat already running for them
         folder = self.workspaces.root / user.id
         files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
@@ -153,8 +161,10 @@ class Service:
                 shutil.rmtree(folder, onerror=_clear_readonly)
         except OSError:
             self.auth_journal.append("server", "user_delete_incomplete", count=files)
-            raise ApiError(500, "the account is removed, but some of its files could not be deleted; "
-                                "remove the user's folder by hand") from None
+            raise ApiError(500, "some of the user's files could not be deleted; run "
+                                "'python -m mahiki delete-user NAME --finish' once they are free") from None
+        with self._users_lock:
+            self.users.delete_row(user.id, user.name)
         self.auth_journal.append("server", "user_deleted", count=files)
         return {"deleted": True, "files": files}
 

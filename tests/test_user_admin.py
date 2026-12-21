@@ -209,8 +209,55 @@ class Lifecycle(unittest.TestCase):
             with self.assertRaises(ApiError) as err:
                 self.svc.delete_user("Ann", "Ann")
         self.assertEqual(err.exception.status, 500)
+        self.assertIn("--finish", err.exception.message)
         self.assertIn("user_delete_incomplete", self.journal())
-        self.assertIsNone(self.svc.users.find("Ann"))  # the account is still gone: no login
+        # The account is disabled and marked as deleting: nobody can log in, and the row stays.
+        self.assertTrue(self.svc.users.is_deleting(self.ann_user.id))
+        self.assertIsNone(self.svc.user_for_token(self.ann_s["token"]))
+        with self.assertRaises(ApiError):
+            self.svc.login("Ann", self.ann["key"])
+
+    def test_a_half_deleted_account_is_listed_as_deleting(self):
+        with mock.patch("mahiki.service.shutil.rmtree", side_effect=OSError("file in use")):
+            with self.assertRaises(ApiError):
+                self.svc.delete_user("Ann", "Ann")
+        row = {u["name"]: u for u in self.svc.list_users()}["Ann"]
+        self.assertTrue(row["deleting"])
+
+    def test_plain_delete_refuses_a_half_deleted_account_and_says_to_finish(self):
+        with mock.patch("mahiki.service.shutil.rmtree", side_effect=OSError("file in use")):
+            with self.assertRaises(ApiError):
+                self.svc.delete_user("Ann", "Ann")
+        with self.assertRaises(ApiError) as err:
+            self.svc.delete_user("Ann", "Ann")
+        self.assertEqual(err.exception.status, 409)
+
+    def test_finish_removes_the_leftover_folder_and_the_account(self):
+        folder = Path(self.root) / "users" / self.ann_user.id
+        with mock.patch("mahiki.service.shutil.rmtree", side_effect=OSError("file in use")):
+            with self.assertRaises(ApiError):
+                self.svc.delete_user("Ann", "Ann")
+        self.assertTrue(folder.exists())
+        done = self.svc.delete_user("Ann", "Ann", finish=True)
+        self.assertTrue(done["deleted"])
+        self.assertFalse(folder.exists())
+        self.assertIsNone(self.svc.users.find("Ann"))
+        self.assertIsNotNone(self.svc.users.find(DISTINCT))
+
+    def test_finish_refuses_an_account_that_was_not_half_deleted(self):
+        with self.assertRaises(ApiError) as err:
+            self.svc.delete_user("Ann", "Ann", finish=True)
+        self.assertEqual(err.exception.status, 409)
+        self.assertIsNotNone(self.svc.users.find("Ann"))
+
+    def test_finish_still_needs_the_typed_name(self):
+        with mock.patch("mahiki.service.shutil.rmtree", side_effect=OSError("file in use")):
+            with self.assertRaises(ApiError):
+                self.svc.delete_user("Ann", "Ann")
+        with self.assertRaises(ApiError) as err:
+            self.svc.delete_user("Ann", "ann", finish=True)
+        self.assertEqual(err.exception.status, 400)
+        self.assertIsNotNone(self.svc.users.find("Ann"))
 
     def test_delete_from_the_cli_asks_for_the_name_and_stops_on_a_mismatch(self):
         out = io.StringIO()
@@ -344,6 +391,17 @@ class AdminRoutes(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(data["deleted"])
         self.assertIsNone(self.svc.users.find("Dee"))
+
+    def test_finish_over_the_api_finishes_a_half_deleted_account(self):
+        eve = self.svc.create_user("Eve")
+        self.svc.chat(self.svc.users.find("Eve"), "hello from Eve")  # creates her folder
+        self.assertIsNotNone(eve)
+        with mock.patch("mahiki.service.shutil.rmtree", side_effect=OSError("file in use")):
+            self.assertEqual(self.call("POST", "/admin/users/delete", {"name": "Eve", "confirm": "Eve"})[0], 500)
+        self.assertEqual(self.call("POST", "/admin/users/delete", {"name": "Eve", "confirm": "Eve"})[0], 409)
+        status, data = self.call("POST", "/admin/users/delete", {"name": "Eve", "confirm": "Eve", "finish": True})
+        self.assertEqual(status, 200)
+        self.assertIsNone(self.svc.users.find("Eve"))
 
     def test_an_unknown_name_is_a_404_for_admin_calls(self):
         self.assertEqual(self.call("POST", "/admin/users/disable", {"name": "Nobody"})[0], 404)

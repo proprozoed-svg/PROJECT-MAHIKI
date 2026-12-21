@@ -273,7 +273,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _h_admin_delete(self, user, body, found):
         self._check_admin_key("user management needs the admin key")
-        return 200, self.service.delete_user(body.get("name"), body.get("confirm"))
+        finish = body.get("finish") is True  # finishes a delete that stopped part way
+        return 200, self.service.delete_user(body.get("name"), body.get("confirm"), finish=finish)
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"))

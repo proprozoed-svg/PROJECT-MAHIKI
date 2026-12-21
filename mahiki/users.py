@@ -88,7 +88,8 @@ class Users:
                 key_hash TEXT NOT NULL,
                 created REAL NOT NULL,
                 session_gen INTEGER NOT NULL DEFAULT 0,
-                disabled INTEGER NOT NULL DEFAULT 0
+                disabled INTEGER NOT NULL DEFAULT 0,
+                deleting INTEGER NOT NULL DEFAULT 0
             );
             """
         )
@@ -109,6 +110,9 @@ class Users:
             self.db.commit()
         if "disabled" not in columns:
             self.db.execute("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
+        if "deleting" not in columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN deleting INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     # --- accounts -----------------------------------------------------------
@@ -153,9 +157,24 @@ class Users:
         return User(row["id"], row["name"]) if row else None
 
     def list_users(self) -> list[dict[str, Any]]:
-        rows = self.db.execute("SELECT id, name, disabled, created FROM users ORDER BY name_key").fetchall()
-        return [{"id": r["id"], "name": r["name"], "disabled": bool(r["disabled"]), "created": r["created"]}
-                for r in rows]
+        rows = self.db.execute(
+            "SELECT id, name, disabled, deleting, created FROM users ORDER BY name_key").fetchall()
+        return [{"id": r["id"], "name": r["name"], "disabled": bool(r["disabled"]),
+                 "deleting": bool(r["deleting"]), "created": r["created"]} for r in rows]
+
+    def mark_deleting(self, user_id: str) -> None:
+        """First step of a delete: the account is disabled and its sessions end. The row stays until
+        the data folder is gone, so a delete that fails part way can be finished by name."""
+        self.db.execute(
+            "UPDATE users SET disabled = 1, deleting = 1, session_gen = session_gen + 1 WHERE id = ?",
+            (user_id,),
+        )
+        self.db.commit()
+        self.revoke_user(user_id)
+
+    def is_deleting(self, user_id: str) -> bool:
+        row = self.db.execute("SELECT deleting FROM users WHERE id = ?", (user_id,)).fetchone()
+        return bool(row and row["deleting"])
 
     def set_disabled(self, user_id: str, disabled: bool) -> None:
         """A disabled user cannot log in, and every session they hold ends now. Data is kept."""
