@@ -11,7 +11,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
 - **Tasks**: background tasks with a goal and a fixed list of steps. See Tasks below.
 - **Models**: which local models are installed, with copy-command buttons for missing ones.
-- **Settings**: server address, chat / code / small model names, sign out.
+- **Settings**: server address, local model route (this computer, or another Ollama address), chat / code / small model names, Test connection, sign out. Test connection checks the addresses as typed, shows a plain result, and saves nothing. Chat still goes through the Mahiki server.
 
 Shortcuts: Ctrl+1 to Ctrl+7 switch sections.
 

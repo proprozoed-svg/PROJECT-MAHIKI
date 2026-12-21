@@ -5,7 +5,7 @@ from ..text import plain_label
 
 from .. import theme
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
 from ..api import Settings
@@ -14,6 +14,7 @@ from ..urls import check_url
 
 class SettingsView(QWidget):
     saved = Signal(object)
+    test_requested = Signal()
     rules_saved = Signal(str)
     sign_out = Signal()
 
@@ -27,6 +28,16 @@ class SettingsView(QWidget):
         self.server = QLineEdit()
         self.ollama = QLineEdit()
         self.ollama.setAccessibleName("Ollama address")
+        self.route = QComboBox()
+        self.route.addItems(["This computer (default port)", "Another address"])
+        self.route.setAccessibleName("Local model route")
+        self.route.currentIndexChanged.connect(self._route_changed)
+        self.test_button = QPushButton("Test connection")
+        self.test_button.setAccessibleName("Test connection")
+        self.test_button.clicked.connect(lambda _=False: self.test_requested.emit())
+        self.test_result = plain_label("")
+        self.test_result.setProperty("role", "muted")
+        self.test_result.setWordWrap(True)
         self.chat_model = QLineEdit()
         self.code_model = QLineEdit()
         self.small_model = QLineEdit()
@@ -36,6 +47,7 @@ class SettingsView(QWidget):
         form = QFormLayout()
         form.addRow("Signed in as", self.user)
         form.addRow("Server address", self.server)
+        form.addRow("Local model route", self.route)
         form.addRow("Ollama address", self.ollama)
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
@@ -75,6 +87,11 @@ class SettingsView(QWidget):
         rules_row.addStretch(1)
         rules_row.addWidget(self.rules_save)
         col.addLayout(rules_row)
+        test_row = QHBoxLayout()
+        test_row.addStretch(1)
+        test_row.addWidget(self.test_button)
+        col.addLayout(test_row)
+        col.addWidget(self.test_result)
         col.addWidget(self.warning)
         col.addWidget(self.error)
         col.addStretch(1)
@@ -95,11 +112,31 @@ class SettingsView(QWidget):
         self._current = s
         self.user.setText(s.user_name or "(nobody)")
         self.server.setText(s.server_url)
+        self.route.blockSignals(True)  # set the route first, so it does not overwrite the saved address
+        self.route.setCurrentIndex(0 if s.ollama_url == Settings().ollama_url else 1)
+        self.route.blockSignals(False)
+        self.ollama.setEnabled(self.route.currentIndex() == 1)
         self.ollama.setText(s.ollama_url)
+        self.test_result.setText("")
         self.chat_model.setText(s.chat_model)
         self.code_model.setText(s.code_model)
         self.small_model.setText(s.small_model)
         self.error.setText("")
+
+    def _route_changed(self, index: int) -> None:
+        local = index == 0
+        if local:
+            self.ollama.setText(Settings().ollama_url)
+        self.ollama.setEnabled(not local)
+
+    def connection_inputs(self) -> tuple[str, str, dict[str, str]]:
+        """The addresses and model names as typed now, not as saved."""
+        return (self.server.text().strip(), self.ollama.text().strip(),
+                {"chat": self.chat_model.text().strip(), "code": self.code_model.text().strip(),
+                 "small": self.small_model.text().strip()})
+
+    def show_test_result(self, text: str) -> None:
+        self.test_result.setText(text)
 
     def show_rules(self, text: str) -> None:
         self.rules.setPlainText(text)
