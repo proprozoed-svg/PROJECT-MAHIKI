@@ -95,10 +95,10 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 
 Things this round does not do, and what would be needed.
 
-- **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
-  backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
-  tiers, setup and what is not built. Not built: Windows, macOS, Wayland, typing and clicks,
-  screenshots.
+- **Desktop control, beyond Linux X11.** `screen.list_windows` (tier 0) and `app.open` (tier 2)
+  exist behind the gateway. Real backend: Linux X11 (`wmctrl`) only, off until `desktop.json`
+  enables it; the default refuses every call. Not built: Windows, macOS, Wayland, typing and clicks,
+  screenshots. See docs/DESKTOP_CONTROL.md.
 - **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.

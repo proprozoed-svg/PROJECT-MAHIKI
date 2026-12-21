@@ -289,8 +289,8 @@ Desktop tools (tier 0 and 2, behind the gateway):
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
 - `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
   server's desktop tools are switched from dry run to real. Each open is one journal line:
-  `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
-  until one is added (see README).
+  `dry_run`, `opened` or `failed`. With the default `NoBackend`, a real open is refused; the X11
+  backend is used only when `desktop.json` enables it on Linux.
 
 A running task holds a lease that its process renews while the step runs. Only the server
 recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
@@ -360,12 +360,15 @@ The code defines four tiers (`RISK_TIER` in `mahiki/gateway.py`):
 
 | Tier | Meaning | Tools today |
 |---|---|---|
-| 0 | read | `fs.read` |
+| 0 | read | `fs.read`, `screen.list_windows` |
 | 1 | write inside the user's sandbox | `fs.write` |
-| 2 | network | `net.fetch` |
+| 2 | network or desktop action | `net.fetch`, `app.open` |
 | 3 | irreversible | `shell.run`, `pkg.install`, `fs.delete`, `email.send`, `secret.read` |
 
-Desktop actions are not a tier-2 tool in the code yet. Desktop control is in the README's NOT_BUILT list.
+Desktop actions exist behind the same gateway. `screen.list_windows` (tier 0) and `app.open` (tier 2)
+run only through a server-side backend: `NoBackend` (the default) refuses every call, `FakeBackend`
+is used by tests only, and `X11Backend` (`wmctrl`) runs only when `desktop.json` enables it. See
+docs/DESKTOP_CONTROL.md.
 
 A tier-2 tool runs only when every one of these holds, checked in this order:
 
