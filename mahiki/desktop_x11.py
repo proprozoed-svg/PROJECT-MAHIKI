@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from .desktop import APP_RE, REDACTED, SENSITIVE_ROLE, DesktopBackend, DesktopUnavailable, NoBackend
+from . import winjob
 from .desktop import CONTROL
 
 MAX_ATSPI_CHILDREN = 200  # children read per accessibility node: bounds the work of one read
@@ -127,6 +128,10 @@ def _terminate_tree(proc) -> None:
     still running after KILL_GRACE_S is killed with SIGKILL."""
     token = getattr(proc, "mahiki_token", None)
     token = token if isinstance(token, str) else ""
+    job = getattr(proc, "mahiki_job", None)
+    if winjob.available() and job is not None:  # Windows: the job object ends the whole tree at once (see winjob.py, not run here)
+        winjob.terminate_job(job)
+        return
     term = signal.SIGTERM
     kill = getattr(signal, "SIGKILL", signal.SIGTERM)
     if proc.poll() is None:
@@ -188,6 +193,7 @@ class SubprocessRunner:
                                 stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True,
                                 env=env, cwd=app_folder())
         proc.mahiki_token = token
+        proc.mahiki_job = winjob.create_job(proc.pid) if winjob.available() else None
         return proc
 
 

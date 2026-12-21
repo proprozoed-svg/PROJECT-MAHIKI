@@ -196,18 +196,56 @@ def validate_new_task(body: object) -> dict[str, Any]:
     }
 
 
-def _owner_alive(lease_owner: str | None) -> bool:
-    """True when the lease names a process id that is running on this machine."""
-    pid_text = (lease_owner or "").split("-", 1)[0]
-    if not pid_text.isdigit() or int(pid_text) <= 0:
-        return False
+def _boot_tag() -> str:
+    """A tag for this boot of the machine. A pid is reused after a reboot, so the owner name carries this too."""
     try:
-        os.kill(int(pid_text), 0)
+        raw = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="ascii").strip()
+    except OSError:
+        return "noboot"  # no boot id here (Windows, macOS): liveness is checked by pid alone
+    return raw.replace("-", "")[:16]
+
+
+def _owner_parts(lease_owner: str | None) -> tuple[int | None, str | None]:
+    """Owner names look like `pid-boot-uuid` (new) or `pid-uuid` (older). Returns (pid, boot) or (None, None)."""
+    parts = (lease_owner or "").split("-")
+    pid_text = parts[0]
+    if not pid_text.isdigit() or int(pid_text) <= 0:
+        return None, None
+    boot = parts[1] if len(parts) >= 3 else None
+    return int(pid_text), boot
+
+
+def _pid_running(pid: int) -> bool:
+    if os.name == "nt":  # os.kill(pid, 0) on Windows sends a Ctrl+C event, so ask the OS instead (not run here)
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = wintypes.DWORD()
+            kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
     except ProcessLookupError:
         return False
     except PermissionError:
         return True
     return True
+
+
+def _owner_alive(lease_owner: str | None) -> bool:
+    """True when the lease names a process that is running on this machine, in this boot."""
+    pid, boot = _owner_parts(lease_owner)
+    if pid is None:
+        return False
+    if boot is not None and boot != _boot_tag() and _boot_tag() != "noboot":
+        return False  # the pid belongs to an earlier boot, so its owner is gone
+    return _pid_running(pid)
 
 
 def _load_task_key(path: Path) -> bytes:
@@ -609,13 +647,17 @@ class BackgroundStore:
         attempt, and any approval it held is dropped, so the action must be approved again."""
         count = 0
         with self._lock:
-            rows = self.db.execute(
-                "SELECT * FROM bg_tasks WHERE state = 'running' AND lease_until < ?", (self.clock(),)
-            ).fetchall()
+            rows = self.db.execute("SELECT * FROM bg_tasks WHERE state = 'running'").fetchall()
             for row in rows:
                 row = dict(row)
-                if _owner_alive(row["lease_owner"]):
-                    continue  # a live process still holds it (for example after a clock jump): not reclaimed
+                pid, _boot = _owner_parts(row["lease_owner"])
+                if pid is not None:
+                    # The owner can be checked: a live process (this boot) keeps its task, whatever the clock says.
+                    # A dead owner's task is reclaimed at once, without waiting for the lease.
+                    if _owner_alive(row["lease_owner"]):
+                        continue
+                elif row["lease_until"] >= self.clock():
+                    continue  # no pid to check (older or foreign owner name): only the lease can decide
                 attempts = row["attempts"] + 1
                 if attempts > row["max_retries"]:
                     self._update_if(row["id"], ("running",), state="failed", in_flight=0, lease_owner=None,
@@ -676,7 +718,7 @@ class BackgroundWorker:
         self.workspaces = workspaces
         self.clock = clock
         self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
-        self.owner_id = f"{os.getpid()}-{uuid.uuid4().hex}"  # process id first: a live owner's lease is not reclaimed
+        self.owner_id = f"{os.getpid()}-{_boot_tag()}-{uuid.uuid4().hex}"  # pid and boot first: a live owner is not reclaimed
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
         self._locks_guard = threading.Lock()
         self._attempts: list[threading.Thread] = []  # step threads, alive or hung: they count against the cap
@@ -694,6 +736,7 @@ class BackgroundWorker:
         the step is finished before this returns. The background loop uses wait=False. Returns False when
         nothing was started."""
         self._expire_approvals()
+        self.store.recover()  # #55: a dead owner's task is reclaimed on every pass, not only in the loop
         if self.store.kill_engaged():
             self.desktop.stop_spawned()  # apps opened by this server are stopped while the switch is on
             return False

@@ -114,17 +114,19 @@ Fixed in the second-factor round:
 - **#3** task rows carry an HMAC over their decisive fields. The key is in its own file, not the database. A
   row edited in the database is refused before any step runs.
 - **#56** an app's whole process tree is found by a token in its environment and stopped (SIGTERM, then SIGKILL
-  after the grace period). Linux only. Windows (Job Object) is not built.
+  after the grace period). Linux. On Windows each app goes in a Job Object that is killed as one tree
+  (`mahiki/winjob.py`). The Windows path is written but NOT RUN: it was built on Linux.
+- **#55** a dead owner's task is reclaimed on every pass (`run_once` calls `recover`), without waiting for the
+  lease. Owners are `pid-boot-uuid`, so a pid reused after a reboot does not count as alive.
 - **#34** the journal line is written before the task row. A crash leaves a journal line for a task that does
   not exist, never a task without a line.
 
 Still open (expectedFailure in the regression file):
 - **#25** a backend call that hangs by itself can still finish its action after the task failed. Killing a
   hung in-process call needs the call in a subprocess. The real X11 open is instant, so the window is small.
-- **#24** a wall-clock jump can reclaim a live step when the lease owner does not carry a process id (the
-  attack's owner names do not). Current owners do carry one, and a live pid is not reclaimed.
-- **#55** a dead server's task is reclaimed only when a recover pass runs after the lease expires. Same owner
-  check as #24.
+- **#24** a wall-clock jump can reclaim a step whose owner name has no process id (the attack's names). The
+  worker always writes pid and boot, so this only matters for rows made by other code. A live pid is never reclaimed.
+  The DB lease stamp is wall-clock because it must survive a restart; the in-process timers use the monotonic clock.
 - **#47** a chat approval for one task can be used by another task with the same action. Chat turns do not
   share one task id, so binding it needs a change in the chat path.
 - No cgroup scope is used. The tree is found by token, so a process that clears its environment escapes.

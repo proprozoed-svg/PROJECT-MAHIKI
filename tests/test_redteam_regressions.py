@@ -22,7 +22,7 @@ import atk_g_k_rest  # noqa: E402,F401
 
 # Still open after the fix round: 25 (a backend call that hangs by itself), 24 and 55 (lease timing, low),
 # 47 (chat approvals are not bound to a task, low).
-KNOWN_OPEN = {"24", "25", "47", "55"}
+KNOWN_OPEN = {"24", "25", "47"}
 
 
 def _make(attack):
