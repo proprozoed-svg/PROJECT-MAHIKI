@@ -4,6 +4,7 @@ Pipeline tests with a fake clock and a scripted model. No real model, no network
 """
 import tempfile
 import unittest
+from tests.conv_helper import chat_in_conversation
 from pathlib import Path
 
 from mahiki.adapters import ScriptedModel
@@ -12,6 +13,7 @@ from mahiki.journal import Journal, verify
 from mahiki.service import ApiError, Service
 from mahiki.users import IDLE_TTL_S, LOCK_S, MAX_FAILS, TOKEN_TTL_S, Users
 from tests.support import good_responder
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 class Clock:
@@ -46,12 +48,12 @@ class LoginLimits(unittest.TestCase):
         self.assertEqual(statuses, [401] * MAX_FAILS)
         self.assertEqual(self.wrong(), 429)
 
-    def test_lockout_blocks_the_right_key_too(self):
+    def test_lockout_refuses_wrong_keys_but_not_the_right_key(self):
+        # Changed in PR #14 review: a lock only refuses guesses, so the owner's correct key always gets in.
         for _ in range(MAX_FAILS):
             self.wrong()
-        with self.assertRaises(ApiError) as err:
-            self.svc.login("Asha", self.made["key"])
-        self.assertEqual(err.exception.status, 429)
+        self.assertEqual(self.wrong(), 429)
+        self.assertEqual(self.svc.login("Asha", self.made["key"])["user"]["name"], "Asha")
 
     def test_lockout_lifts_after_fifteen_minutes(self):
         for _ in range(MAX_FAILS):
@@ -204,10 +206,10 @@ class Journaling(unittest.TestCase):
     def test_tier3_request_decision_and_use_carry_the_approval_id(self):
         ws = self.svc.workspaces.for_user(self.user.id)
         (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
-        self.svc.chat(self.user, "delete old.txt")
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         req = self.svc.approvals(self.user)[0]["id"]
         self.svc.decide(self.user, req, True)
-        self.svc.chat(self.user, "delete old.txt")
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         lines = self.journal().read_text(encoding="utf-8").splitlines()
         self.assertTrue(any('"event": "approval_requested"' in ln and f'"approval_id": {req}' in ln for ln in lines))
         self.assertTrue(any('"event": "approval_decided"' in ln and '"decision": "approve"' in ln for ln in lines))

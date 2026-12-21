@@ -131,6 +131,7 @@ class Workspaces:
         self.models = models
         self._lock = threading.Lock()  # guards the dicts below, briefly
         self._user_locks: dict[str, threading.Lock] = {}
+        self._file_locks: dict[str, threading.Lock] = {}
         self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
         self._open: OrderedDict[str, Workspace] = OrderedDict()
 
@@ -164,12 +165,27 @@ class Workspaces:
         with user_lock:
             yield self._open_ws(user_id)
 
+    def journal_for(self, user_id: str) -> Journal:
+        """The user's journal, without opening their workspace."""
+        self._check(user_id)
+        with self._lock:
+            return self._state_for(user_id)[0]
+
+    def file_lock(self, user_id: str) -> threading.Lock:
+        """One lock per user for writes and deletes in that user's sandbox. Chat and background steps
+        both take it, so they never change the same file at once. It is held only for the moment of a
+        write or delete, never for a whole step."""
+        self._check(user_id)
+        with self._lock:
+            return self._file_locks.setdefault(user_id, threading.Lock())
+
     def _open_ws(self, user_id: str) -> Workspace:
         with self._lock:
             ws = self._open.get(user_id)
             if ws is None:
                 journal, approvals = self._state_for(user_id)
                 ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals)
+                ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
             self._open.move_to_end(user_id)
             for victim in [u for u in self._open if u != user_id]:

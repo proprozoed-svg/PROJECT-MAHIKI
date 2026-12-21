@@ -41,8 +41,9 @@ ignoring case and extra spaces.
 
 Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
 the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
-or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
-minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
+or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
+lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right
+key is always accepted, even from a locked address. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -60,8 +61,10 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
-Response 429 when the name is locked: 5 wrong logins within 10 minutes lock it for 15 minutes.
-The lock also applies to names that do not exist, and it blocks the right key too.
+Locks, counted only on wrong keys: 5 wrong logins for one name within 10 minutes lock that name
+for 15 minutes, and 20 wrong logins from one source address within 10 minutes lock that address
+for 15 minutes, across all names. A locked name or address gets `429` for a wrong key.
+**A correct key always logs in**, even while locked, so nobody can lock the owner out by guessing.
 
 Sessions end after 30 minutes without a request (`expires_in` is 1800 seconds, and each request
 resets it). They also end 12 hours after login, whatever the activity. Tokens live in server
@@ -213,14 +216,27 @@ Response 200:
 
 ```json
 {"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
-              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+              "action": "shell.run {\"argv\": [\"ls\"]}", "expires_in": 287}]}
 ```
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in five
+minutes is denied by the server (journal event `approval_expired`, counted as a denial in the audit
+summary). An expired request can no longer be approved, so nothing runs. The owner can shorten the
+window with `MAHIKI_APPROVAL_NO_ANSWER_S` (the live tests use 2 seconds).
 
 ### `POST /approvals/{id}`
 
 Request: `{"decision": "approve"}` or `{"decision": "deny"}`
 
 Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+
+Approving a tier-3 action (for example `fs.delete`, `shell.run`, `email.send`) also needs the user's key in the
+body: `{"decision": "approve", "key": "..."}`. Without the right key the answer is 403. Denying needs no key.
+The same applies to `POST /approvals/{id}` for tier-3 requests.
+
+An approval with no answer is denied after `MAHIKI_APPROVAL_NO_ANSWER_S` seconds (default 300, 10 s to
+24 h). A late approve is refused and the task fails with "approval expired". Background tasks waiting for
+approval follow the same rule, and each expiry is journaled.
 
 ## Settings
 
@@ -239,6 +255,102 @@ Request: `{"rules": "Answer in short bullets."}`
 
 Response 200: the saved settings. Response 400 for an unknown key or too many lines.
 
+## Background tasks
+
+A background task is a short goal plus a fixed list of steps. Only a signed-in user can create one,
+and only that user can see or change it. Tasks run one at a time in the server process.
+
+Fields when creating a task (`POST /tasks`):
+
+| Field | Default | Rule |
+|---|---|---|
+| `goal` | required | text, 1 to 200 characters |
+| `steps` | required | 1 to 50 steps, each `{"tool": "...", "args": {...}}`, at most 8 KB in all |
+| `grants` | `[]` | tools the task may use. Every step's tool must be in here. Known tools only. |
+| `app_scope` | `[]` | app names `app.open` may open in this task (up to 20). Each `app.open` step must name one of them. |
+| `dry_run` | `true` | when true, each step is logged as "would run" and no tool is called |
+| `max_steps` | 10 | 1 to 50, and at least the number of steps |
+| `max_seconds` | 300 | 1 to 3600 of active run time (waiting for approval does not count) |
+| `max_retries` | 2 | 0 to 5 retries for a step that raised an error |
+
+Unknown fields are refused. Grants cannot be changed after creation: there is no route that edits a
+task (PUT and PATCH on a task answer 405).
+
+### `POST /tasks`
+Creates a task. 201 with the task. 400 for bad input, 409 while the kill switch is on.
+
+### `GET /tasks`
+Your tasks, newest first, without logs.
+
+### `GET /tasks/{task_id}`
+One task with its activity log (`log`: time, event, short detail). 404 for another user's task.
+`pending_approval` shows the exact action when the state is `needs_approval`.
+
+### `POST /tasks/{task_id}/cancel`
+Cancels an active task. A step already running finishes first. 404 when not active or not yours.
+
+### `POST /tasks/{task_id}/decide`
+Body: `{"decision": "approve"}` or `{"decision": "deny"}`. Only for `needs_approval`.
+Approve allows that one exact action once; the task then runs it. Deny cancels the task.
+
+Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
+
+Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
+
+Risk tiers (every tool call goes through the gateway, which checks its tier):
+
+| Tier | Meaning | Rule |
+|---|---|---|
+| 0 | read only (for example `fs.read`, `screen.list_windows`) | runs when granted |
+| 1 | write inside the user's sandbox folder (`fs.write`) | runs when granted, logged, reversible |
+| 2 | network, or a desktop action (`net.fetch`, `app.open`) | runs only when granted and enabled; a real desktop action also needs approval |
+| 3 | irreversible (`fs.delete`, `shell.run`, `pkg.install`, `email.send`, `secret.read`) | always stops at `needs_approval` |
+
+Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
+
+- `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
+- Never-grant windows and apps (see docs/DESKTOP_CONTROL.md) are refused by every desktop tool.
+- Plans with three identical steps in a row are refused when the task is created.
+- `screen.focused_window`: tier 0, no arguments, returns `app`, `title`, `pid` of the foreground window, marked untrusted.
+- `screen.read_tree`: tier 0, `{"window": "Editor", "depth": 3, "max_nodes": 200}`, returns the accessibility tree of one window, marked untrusted. Off unless `desktop.json` sets `"accessibility": true`.
+- `app.open`: tier 2, `{"name": "Calc"}` (no other keys; the approval shows the command from desktop.json). Needs its grant and the app in `app_scope`. Runs only when the
+  server's desktop tools are switched from dry run to real. Each open is one journal line:
+  `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
+  until one is added (see README).
+
+A running task holds a lease that its process renews while the step runs. Only the server
+recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
+touches a live task.
+
+### `POST /tasks/stop`
+Cancels **your** active tasks only. Other users' tasks are not touched. Returns `{"stopped": n}`.
+Use this to stop your own work from the app.
+
+### `GET /kill-switch`
+The global switch: `{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
+
+### `PUT /kill-switch`
+The global switch. Needs the admin key in the `X-Admin-Key` header, the same key that creates users.
+Without it, or with a wrong one, the answer is 403. Body: `{"engaged": true}` or `{"engaged": false}`.
+Signed-in users alone cannot turn it on, so one user cannot stop everyone else's tasks.
+
+Turning it on cancels every active task on the server and refuses new tasks with 409. Turning it
+off over HTTP is refused with 403 ("only from the server's command line"). Only the local command line
+can turn it off:
+
+```
+python -m mahiki kill on|off|status
+```
+
+### When a stop takes effect
+
+- A stop, a cancel or the kill switch takes effect **after the current step**. The worker checks
+  before each action. A step that is already past that check runs to its end.
+- A step that already holds its approval finishes. Its approval is spent when it runs.
+- A step that runs past the task's `max_seconds` is marked failed at the limit. A step cannot be
+  stopped part-way, so it may still finish in the background. It is not retried.
+- The worker checks for stops at least every half second while idle.
+
 ## Status codes used
 
 | Code | Meaning |
@@ -247,10 +359,10 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
-| 403 | bad Host header or missing `X-Requested-With` |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
+| 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
-| 409 | name taken |
+| 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
 | 413 | body over 16 KB |
 
 ## Binding

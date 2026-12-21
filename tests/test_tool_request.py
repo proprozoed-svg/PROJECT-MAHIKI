@@ -11,6 +11,7 @@ import unittest
 from mahiki.adapters import ScriptedModel
 from mahiki.service import Service
 from tests.support import task_id_from
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 def ask(user, tool_request, status="ok", **extra):
@@ -58,7 +59,12 @@ class ToolRequestTests(unittest.TestCase):
         return self.svc.approvals(user)
 
     def send(self, user, goal="python: clean up the note"):
-        return self.svc.chat(user, goal)
+        # One conversation per user, as in the app: an approval is only usable again inside its conversation (#47).
+        if not hasattr(self, "_conv"):
+            self._conv = {}
+        if user.id not in self._conv:
+            self._conv[user.id] = self.svc.new_conversation(user)["id"]
+        return self.svc.chat(user, goal, conversation=self._conv[user.id])
 
     # --- valid request ------------------------------------------------------
 
