@@ -60,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
+    sub.add_parser("selftest", help="run 20 safety probes in temporary folders; PASS or FAIL each")
     safe = sub.add_parser("safe-mode", help="server-wide: on = tier 0 only for everyone, background paused")
     safe.add_argument("state", choices=["on", "off", "status"])
     egress = sub.add_parser("egress", help="owner: remote-call allow-list for one user")
@@ -91,6 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    if args.cmd == "selftest":  # runs in its own temporary folders, before any real data is opened
+        from .selftest import run as run_selftest
+        return run_selftest()
     if args.cmd is None:
         build_parser().print_help()
         return 0

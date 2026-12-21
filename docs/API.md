@@ -386,6 +386,13 @@ A tier-2 tool runs only when every one of these holds, checked in this order:
 
 Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
 
+## Self-check (owner command line only)
+
+`python -m mahiki selftest` runs 20 quick safety probes in temporary folders (never the real data): deny by
+default, unknown tools, tier-3 approval and daily total, tool minute limit, cloud token cap, egress (empty list,
+https only, IP literal, private DNS), policy fail closed, deny and ask rules, quiet hours, safe mode, kill switch,
+per-user isolation, skill scanner and journal tamper detection. Each prints PASS or FAIL. Exit code 0 only when all pass.
+
 ## Safe mode (server-wide, owner command line only)
 
 `python -m mahiki safe-mode on|off|status`. On: every user is limited to tier-0 tools (reads), and background
