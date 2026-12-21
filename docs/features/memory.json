@@ -24,7 +24,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a short working memory and a deep archive, and moves things between them",
     "what_it_does": "The agent keeps a small always-visible core memory, a searchable recall log, and a large archive. It decides by itself what to promote or drop.",
-    "real_world_today": "MemGPT paper https://arxiv.org/pdf/2310.08560v1.pdf ; Letta agent memory docs https://docs.letta.com/guides/agents/architectures/memgpt",
+    "real_world_today": "MemGPT (opened https://sky.cs.berkeley.edu/project/memgpt/ and linked paper arXiv 2310.08560): virtual context management, paging between storage tiers. The page gives no numbers and no paging detail; check the paper before building.",
     "maturity": 2,
     "local_doable": "Yes. Three SQLite tables plus a token budget check. The local model edits core memory through tool calls. Small models (7B to 9B) make more tool-call mistakes, so add validation.",
     "hardware": "16 GB laptop. Works on CPU, slower.",
@@ -34,8 +34,8 @@
       "https://sky.cs.berkeley.edu/project/memgpt/",
       "https://docs.letta.com/guides/agents/architectures/memgpt"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M03",
@@ -43,17 +43,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis only remembers what matters, not every word",
     "what_it_does": "Before saving, a gate checks each candidate fact: is it new, stable, useful and allowed to store. It answers ADD, UPDATE, DELETE or SKIP.",
-    "real_world_today": "Mem0 extraction with ADD/UPDATE/DELETE operations (see https://pypi.org/project/mem0ai/ search result, not opened); Letta memory editing",
+    "real_world_today": "Mem0 (opened https://github.com/mem0ai/mem0): memory.add and memory.search; newest algorithm is single-pass ADD-only extraction, nothing overwritten. The page does not describe update or delete. Apache 2.0.",
     "maturity": 2,
     "local_doable": "Yes. Use the local model with a strict JSON schema, plus rules (no secrets, no passwords, no health or money data without consent).",
     "hardware": "16 GB laptop.",
-    "risks_and_safety": "A gate that is too loose stores private data. Too strict and it forgets. Default to ask-first for sensitive categories.",
+    "risks_and_safety": "Mem0 chose ADD-only, so update and delete rules must be designed here, not copied. Gate sensitive categories (see M108).",
     "effort": "S",
     "sources": [
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M04",
@@ -152,19 +152,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds that file from last spring by what it was about",
     "what_it_does": "Turns files into embeddings so you can search by meaning, not just by name or keyword.",
-    "real_world_today": "Khoj https://github.com/khoj-ai/khoj ; paperless-ngx full-text search https://github.com/paperless-ngx/paperless-ngx (search result only)",
+    "real_world_today": "Khoj (opened https://github.com/khoj-ai/khoj): semantic search over PDF, Markdown and Word files, self-hosted, AGPL-3.0.",
     "maturity": 3,
     "local_doable": "Yes. Embeddings with nomic-embed-text or bge-m3 through Ollama (verify the tags in research-local-models.md), stored in sqlite-vec.",
     "hardware": "16 GB laptop. Indexing a large folder takes time. Phone cannot index.",
     "risks_and_safety": "Index only folders the user picks. Skip password managers, keychains and browser profiles.",
     "effort": "M",
     "sources": [
-      "https://github.com/khoj-ai/khoj (search result)",
-      "https://insiderllm.com/guides/embedding-models-rag/",
-      "https://github.com/asg017/sqlite-vec"
+      "https://github.com/khoj-ai/khoj"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M10",
@@ -372,18 +370,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis reads every paper you ever scanned and files it",
     "what_it_does": "Scans, OCRs and tags documents by date, sender and topic, then makes them searchable.",
-    "real_world_today": "paperless-ngx (self-hosted document manager with OCR; repo URL not opened) ; paperless-gpt https://github.com/icereed/paperless-gpt (search result, not opened)",
+    "real_world_today": "paperless-ngx (opened https://github.com/paperless-ngx/paperless-ngx): scan, index and archive documents; GPL-3.0. The repo page does not name the OCR engine or describe tags; check the docs.",
     "maturity": 3,
     "local_doable": "Yes. Tesseract OCR and ocrmypdf, plus a local model for tags.",
     "hardware": "16 GB laptop, scanner or phone photos.",
     "risks_and_safety": "Documents hold IDs, bank and health data. Encrypt at rest and keep off cloud LLMs.",
     "effort": "M",
     "sources": [
-      "https://github.com/icereed/paperless-gpt (search result)",
-      "https://dev.to/signal-weekly/self-host-paperless-ngx-with-local-ai-private-documents-better-search-zero-cloud-3mim (search result)"
+      "https://github.com/paperless-ngx/paperless-ngx"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M110",
@@ -1173,17 +1170,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis writes down everything you dictate, offline",
     "what_it_does": "Converts audio to text on your device, with timestamps and speaker turns if the tool supports them.",
-    "real_world_today": "whisper.cpp https://github.com/ggml-org/whisper.cpp ; OpenAI Whisper model family (open weights)",
+    "real_world_today": "whisper.cpp (opened https://github.com/ggml-org/whisper.cpp): CPU-only C/C++ Whisper port, MIT; model disk sizes tiny 75 MiB, base 142 MiB, small 466 MiB, medium 1.5 GiB, large 2.9 GiB; runs on Linux, Windows, macOS, Android and Raspberry Pi.",
     "maturity": 3,
     "local_doable": "Yes. Base and small Whisper models run on CPU. Speaker separation needs extra tools (unverified for Mahiki).",
     "hardware": "Any 16 GB laptop. Phone too slow for large models.",
     "risks_and_safety": "Transcripts hold private speech. Delete raw audio after transcribing unless the user keeps it.",
     "effort": "S",
     "sources": [
-      "https://github.com/ggml-org/whisper.cpp (search result)"
+      "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M150",
@@ -1227,18 +1224,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis quizzes you on the exact day you would forget",
     "what_it_does": "Predicts how well you remember each card and schedules the next review to hit a target recall rate.",
-    "real_world_today": "Anki with FSRS https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md ; FSRS4Anki https://github.com/open-spaced-repetition/fsrs4anki",
+    "real_world_today": "FSRS4Anki (opened https://github.com/open-spaced-repetition/fsrs4anki): scheduler that fits parameters from your own review history with an optimizer; MIT. Parameter names not on page.",
     "maturity": 3,
     "local_doable": "Yes. The FSRS formula is small and open. Implement it in Python with a card table in SQLite.",
     "hardware": "Any machine, including the Galaxy J6 for review.",
     "risks_and_safety": "Parameters trained on few reviews are noisy. Use default weights until there is enough data.",
     "effort": "S",
     "sources": [
-      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md",
       "https://github.com/open-spaced-repetition/fsrs4anki"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M18",
@@ -1390,18 +1386,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis reads your whole notebook and answers from it",
     "what_it_does": "Connects a markdown notes folder to a chat assistant that cites the note it used.",
-    "real_world_today": "Khoj with its Obsidian plugin https://community.obsidian.md/plugins/khoj (search result) ; Smart Connections plugin (name from general knowledge)",
+    "real_world_today": "Khoj (opened https://github.com/khoj-ai/khoj): chats over PDF, Markdown, Notion, Word and org files with semantic search; self-hostable; AGPL-3.0. The repo page lists Obsidian access but does not name a plugin.",
     "maturity": 3,
     "local_doable": "Yes. Index a markdown folder with embeddings in sqlite-vec and answer with a local model.",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Notes may hold secrets. Skip files tagged private.",
     "effort": "M",
     "sources": [
-      "https://community.obsidian.md/plugins/khoj",
-      "https://dev.to/jovan_chan_9500711396d4e6/khoj-review-2026-your-self-hosted-ai-second-brain-28mi (search result)"
+      "https://github.com/khoj-ai/khoj"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M27",
@@ -1481,7 +1476,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices you moved cities and updates where you live",
     "what_it_does": "Detects when a new fact conflicts with an old one, then updates, asks, or keeps both with dates.",
-    "real_world_today": "Graphiti (opened https://github.com/getzep/graphiti, Apache-2.0): old facts are invalidated, not deleted, when they change ; Mem0 UPDATE operation (search result)",
+    "real_world_today": "Mem0 (opened): its newest design is ADD-only, so it does not resolve contradictions. Graphiti (opened): invalidates old facts instead of deleting them.",
     "maturity": 1,
     "local_doable": "Yes for simple slots (address, job). Harder for free text. Ask the user for ambiguous cases.",
     "hardware": "16 GB laptop.",
@@ -1491,7 +1486,7 @@
       "https://github.com/getzep/graphiti",
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
-    "verification": "opened",
+    "verification": "corrected",
     "tier": "verified"
   },
   {
@@ -2601,17 +2596,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis checks its top search hits again before answering",
     "what_it_does": "Takes the top 20 search hits and re-scores them with a stronger model, keeping the best 3 to 5 for the answer.",
-    "real_world_today": "Cross-encoder rerankers in RAG pipelines (general technique, not opened)",
+    "real_world_today": "bge-reranker-v2-m3 (opened https://huggingface.co/BAAI/bge-reranker-v2-m3): multilingual, 0.6B params, outputs a relevance score per query-passage pair; Apache-2.0. Built on bge-m3.",
     "maturity": 3,
     "local_doable": "Yes, slower. A small reranker on CPU for 20 passages is fine (speed to measure).",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Adds latency. Skip it for simple exact lookups.",
     "effort": "S",
     "sources": [
-      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+      "https://huggingface.co/BAAI/bge-reranker-v2-m3"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M94",
