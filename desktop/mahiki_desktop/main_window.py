@@ -17,6 +17,12 @@ from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_
 from .store import load_settings, save_settings, save_user
 from .urls import check_url
 from .views.welcome import WelcomeDialog
+from .report import build_report
+from .views.notice import copy_report
+from collections import deque
+import platform
+import PySide6
+from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
 from .voice import build_voice_backend
@@ -111,6 +117,8 @@ class MainWindow(QMainWindow):
         self.root.addWidget(self.sign_in)
         self.root.addWidget(main)
         self.setCentralWidget(self.root)
+        self._status_lines: deque[str] = deque(maxlen=50)  # the last 50 status lines, for "Report a problem"
+        self.statusBar().messageChanged.connect(self._status_lines.append)
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
 
@@ -120,6 +128,7 @@ class MainWindow(QMainWindow):
         self.approvals.decided.connect(self._decide)
         self.settings_view.saved.connect(self._save_settings)
         self.settings_view.test_requested.connect(self._test_connection)
+        self.settings_view.report_requested.connect(self._report_problem)
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
         self.models_view.refresh_requested.connect(self.check_health)
@@ -236,6 +245,18 @@ class MainWindow(QMainWindow):
         self.settings_view.show_test_result("Testing...")
         self.runner.submit(lambda: connection_report(probe, server, ollama, models),
                            self.settings_view.show_test_result, self._failed("Test"))
+
+    def _report_problem(self) -> None:
+        """Builds the report and copies it. Keys and tokens the app holds are removed before the text is made."""
+        secrets = [self.sign_in.key.text(), getattr(self.api, "_token", "")]
+        text = build_report(app_version=__version__, python_version=platform.python_version(),
+                            platform_text=platform.platform(), qt_version=PySide6.__version__,
+                            server_url=self.settings.server_url, server_api="v1",
+                            status_lines=list(self._status_lines), secrets=[s for s in secrets if s])
+        if copy_report(text):
+            self.settings_view.show_report_result("Report copied to the clipboard. Paste it into your message.")
+        else:
+            self.settings_view.show_report_result("Nothing to copy yet.")
 
     def _sign_out(self, keep_draft: bool = False) -> None:
         old = self.api

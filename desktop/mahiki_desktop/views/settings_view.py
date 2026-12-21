@@ -15,6 +15,7 @@ from ..urls import check_url
 class SettingsView(QWidget):
     saved = Signal(object)
     test_requested = Signal()
+    report_requested = Signal()
     rules_saved = Signal(str)
     sign_out = Signal()
 
@@ -42,6 +43,12 @@ class SettingsView(QWidget):
         self.test_button = QPushButton("Test connection")
         self.test_button.setAccessibleName("Test connection")
         self.test_button.clicked.connect(lambda _=False: self.test_requested.emit())
+        self.report = QPushButton("Report a problem")
+        self.report.setAccessibleName("Report a problem")
+        self.report.clicked.connect(lambda _=False: self.report_requested.emit())
+        self.report_result = plain_label("")
+        self.report_result.setProperty("role", "muted")
+        self.report_result.setWordWrap(True)
         self.test_result = plain_label("")
         self.test_result.setProperty("role", "muted")
         self.test_result.setWordWrap(True)
@@ -101,6 +108,11 @@ class SettingsView(QWidget):
         test_row.addWidget(self.test_button)
         col.addLayout(test_row)
         col.addWidget(self.test_result)
+        report_row = QHBoxLayout()
+        report_row.addStretch(1)
+        report_row.addWidget(self.report)
+        col.addLayout(report_row)
+        col.addWidget(self.report_result)
         col.addWidget(self.warning)
         col.addWidget(self.error)
         col.addStretch(1)
@@ -146,6 +158,9 @@ class SettingsView(QWidget):
         return (self.server.text().strip(), self.ollama.text().strip(),
                 {"chat": self.chat_model.text().strip(), "code": self.code_model.text().strip(),
                  "small": self.small_model.text().strip()})
+
+    def show_report_result(self, text: str) -> None:
+        self.report_result.setText(text)
 
     def show_test_result(self, text: str) -> None:
         self.test_result.setText(text)
