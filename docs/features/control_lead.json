@@ -33,7 +33,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-54",
@@ -54,7 +54,7 @@
     "verified": "listing",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; Tasker user guide page refused (robots); no page opened"
   },
   {
     "id": "CTRL-58",
@@ -72,7 +72,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-59",
@@ -90,7 +90,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-60",
@@ -108,7 +108,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-61",
@@ -144,7 +144,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; Android NotificationListenerService page had no content"
   },
   {
     "id": "CTRL-70",
@@ -162,7 +162,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; NSPasteboard page was JavaScript-only"
   },
   {
     "id": "CTRL-75",
@@ -180,7 +180,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "replaced by remote desktop cards (RDP and RFB/VNC) in main file"
   },
   {
     "id": "CTRL-81",
@@ -198,7 +198,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-82",
@@ -216,7 +216,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "partly sourced: Apple Continuity page lists copy-paste, AirDrop and iPhone control from Mac, but not Handoff requirements"
   },
   {
     "id": "CTRL-91",
@@ -234,7 +234,7 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; no page opened"
   },
   {
     "id": "CTRL-97",
@@ -252,6 +252,6 @@
     "verified": "none",
     "tier": "lead",
     "lead_reason": "Cut in round 3: no page opened that backs it. Kept for breadth; re-check before use.",
-    "status": "not re-sourced this round; no page opened"
+    "status": "not re-sourced; Stream Deck pages refused in this round"
   }
 ]

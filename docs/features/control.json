@@ -1635,7 +1635,7 @@
     "risks_and_safety": "Keys can fire by accident; add confirm on destructive keys.",
     "effort": "S",
     "sources": [],
-    "verified": "none (vendor page failed to open)"
+    "verified": "none (Stream Deck pages refused in rounds 3 to 6)"
   },
   {
     "id": "CTRL-112",
@@ -2821,6 +2821,176 @@
     "effort": "S",
     "sources": [
       "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-181",
+    "name": "Mac bridge to Apple frameworks (PyObjC)",
+    "area": "macOS control",
+    "jarvis_version": "Lets Python drive macOS apps and system frameworks directly.",
+    "what_it_does": "PyObjC bridges Python and Objective-C, with pyobjc-framework packages wrapping individual Apple frameworks. It is tested on Python 3.9 and later; the page did not show macOS versions or licence.",
+    "real_world_today": "PyObjC (GitHub project page, opened; licence not shown)",
+    "maturity": 4,
+    "local_doable": "Yes. Python on Mac; no model needed.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Bridge gives full framework access; keep the surface small.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ronaldoussoren/pyobjc"
+    ],
+    "verified": "opened (licence and macOS versions not shown)"
+  },
+  {
+    "id": "CTRL-182",
+    "name": "Post keyboard and mouse events on macOS",
+    "area": "macOS input",
+    "jarvis_version": "Types and clicks on a Mac as if the user did it.",
+    "what_it_does": "CGEvent creates keyboard and mouse events, which are posted into the event stream with post(tap:) or sent to a process with postToPid. The page gives the constructors and posting calls but not the permission needed.",
+    "real_world_today": "Core Graphics CGEvent (Apple developer docs, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Events go to whatever app has focus; check the target first. Permission not confirmed from this page.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/documentation/coregraphics/cgevent.md"
+    ],
+    "verified": "opened (permission not stated)"
+  },
+  {
+    "id": "CTRL-183",
+    "name": "Observe input with CGEvent taps",
+    "area": "macOS input",
+    "jarvis_version": "Notices when the user takes over the mouse or keyboard, so the agent can pause.",
+    "what_it_does": "CGEvent.tapCreate creates an event tap on the event stream, which tapEnable and tapIsEnabled control. Taps see live input, so they can detect that the user has taken over.",
+    "real_world_today": "Core Graphics CGEvent taps (Apple developer docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. App logic.",
+    "hardware": "Mac.",
+    "risks_and_safety": "A tap reads keystrokes; it can capture passwords. Use only to detect activity, never to log keys.",
+    "effort": "M",
+    "sources": [
+      "https://developer.apple.com/documentation/coregraphics/cgevent.md"
+    ],
+    "verified": "opened (permission not stated)"
+  },
+  {
+    "id": "CTRL-184",
+    "name": "Shortcuts from the Action button and Control Center",
+    "area": "mobile control",
+    "jarvis_version": "A phone button starts the routine the user picks.",
+    "what_it_does": "Shortcuts can run from the Home Screen, a widget, Control Center, the Action button and Apple Watch, and can be started by voice with Siri.",
+    "real_world_today": "Apple Shortcuts user guide (support.apple.com, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "Routines run with the same permissions as the apps they touch; review each action.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/welcome/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-185",
+    "name": "Chain several apps in one iOS shortcut",
+    "area": "mobile control",
+    "jarvis_version": "One tap runs a plan that touches several apps and the web.",
+    "what_it_does": "Shortcuts combines actions that work with apps and content on the device and services on the internet, so one routine can check a value, call a service and open a list.",
+    "real_world_today": "Apple Shortcuts user guide (opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "Data can leave the device through web actions; check destinations.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/welcome/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-186",
+    "name": "Voice-start a shortcut with Siri",
+    "area": "mobile control",
+    "jarvis_version": "Say the routine's name and it runs.",
+    "what_it_does": "Siri can start a shortcut by voice on iPhone and iPad, using the name the user gave it.",
+    "real_world_today": "Apple Shortcuts user guide (opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Built into iOS.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "Spoken triggers can be heard nearby; confirm sensitive routines.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/welcome/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-187",
+    "name": "Control Center and widget triggers for shortcuts",
+    "area": "mobile control",
+    "jarvis_version": "A shortcut sits on the Home Screen or in Control Center.",
+    "what_it_does": "Shortcuts can be added to the Home Screen, a widget, Control Center or the Action button, so the user starts routines without opening the app.",
+    "real_world_today": "Apple Shortcuts user guide (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "One tap can run a costly action by mistake; keep destructive routines out of these slots.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/welcome/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-188",
+    "name": "Remote desktop client matrix",
+    "area": "remote desktop",
+    "jarvis_version": "Pick the right client for each phone, laptop or browser.",
+    "what_it_does": "Microsoft's Windows App runs on macOS, iOS, iPadOS and Android, while the Remote Desktop client also runs on Windows and in a browser through the web client. Windows App is meant to replace the older client but does not yet cover every platform.",
+    "real_world_today": "Remote Desktop clients (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client apps; server is Windows Remote Desktop Services.",
+    "hardware": "Windows Remote Desktop host plus client device.",
+    "risks_and_safety": "Remote sessions expose the whole desktop; require sign-in and session timeouts.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-189",
+    "name": "RDP device redirection and multi-monitor",
+    "area": "remote desktop",
+    "jarvis_version": "A remote session feels local: printers, storage, webcams and monitors work.",
+    "what_it_does": "Remote Desktop sessions support multiple monitors with custom and dynamic resolutions, device redirection for webcams, audio, storage and printers, and single sign-on. The protocol itself is not named or defined on the page.",
+    "real_world_today": "Remote Desktop clients (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Windows host and client.",
+    "risks_and_safety": "Redirected storage can expose local files to the remote machine; limit redirection.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-190",
+    "name": "VNC framebuffer control (RFB)",
+    "area": "remote desktop",
+    "jarvis_version": "The assistant views and controls another computer's screen over an open protocol.",
+    "what_it_does": "RFB (VNC) negotiates a version and security type, then the client requests framebuffer updates and sends pointer and key events. Keys are identified by X keysym values, and the server must not send unsolicited updates.",
+    "real_world_today": "RFC 6143, The RFB Protocol (RFC Editor, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client and server run locally.",
+    "hardware": "Any laptop with a VNC server.",
+    "risks_and_safety": "Pointer and key events can change anything on the remote screen; require approval per session.",
+    "effort": "M",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6143"
     ],
     "verified": "opened"
   }
