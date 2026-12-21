@@ -2733,9 +2733,9 @@
       "risks_and_safety": "Reads only timing, not what was typed; permission needs were not confirmed on the page.",
       "effort": "S",
       "sources": [
-        "https://developer.apple.com/documentation/coregraphics/cgeventsource.md"
+        "https://developer.apple.com/documentation/coregraphics/cgeventsource/secondssincelasteventtype(_:eventtype:)"
       ],
-      "verification": "opened: Apple Core Graphics docs (API exists; permission not confirmed)",
+      "verification": "opened: Apple CGEventSource secondsSinceLastEventType reference (returns seconds since last input event; macOS 10.4+; no permission note on the page)",
       "status": "verified",
       "mahiki_fit": "mac_server",
       "related": [
