@@ -5,7 +5,7 @@ from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QInputDialog, QLineEdit, QListWidget, QListWidgetItem,
                                QMainWindow, QMenu, QMessageBox, QPushButton, QStackedWidget, QStyle,
-                               QSystemTrayIcon, QVBoxLayout, QWidget)
+                               QLabel, QSystemTrayIcon, QVBoxLayout, QWidget)
 from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
@@ -28,6 +28,7 @@ import PySide6
 from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
+from .views.credit_view import CreditScreen
 from .views.policy_view import PolicyView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
@@ -42,7 +43,9 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy", "Credit")
+HEAT_TEXT = {"normal": "Heat: normal", "warm": "Heat: warm", "hot": "Heat: hot, smaller work",
+             "critical": "Heat: critical, background work paused"}
 SAFE_MODE_TEXT = "Safe mode is ON, read only. Only read tools run, and background tasks wait."
 STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
@@ -117,8 +120,10 @@ class MainWindow(QMainWindow):
         self.audit_view.refresh.clicked.connect(self.refresh_audit)
         self.policy_view = PolicyView()
         self.policy_view.refresh.clicked.connect(self.refresh_policy)
+        self.credit_screen = CreditScreen()
+        self.credit_screen.refresh.clicked.connect(self.refresh_credit)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
-                       self.settings_view, self.voice_view, self.audit_view, self.policy_view):
+                       self.settings_view, self.voice_view, self.audit_view, self.policy_view, self.credit_screen):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -147,6 +152,10 @@ class MainWindow(QMainWindow):
         self._status_lines: deque[str] = deque(maxlen=50)  # the last 50 status lines, for "Report a problem"
         self._server_version: str | None = None  # from GET /status, for "Report a problem"
         self.statusBar().messageChanged.connect(self._status_lines.append)
+        self.heat_badge = QLabel("")  # the thermal limiter's level, read from GET /status; hidden when not reported
+        self.heat_badge.setAccessibleName("Heat level")
+        self.heat_badge.setVisible(False)
+        self.statusBar().addPermanentWidget(self.heat_badge)
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
 
@@ -234,6 +243,8 @@ class MainWindow(QMainWindow):
             self.refresh_audit()
         elif NAV[row] == "Policy":
             self.refresh_policy()
+        elif NAV[row] == "Credit":
+            self.refresh_credit()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.settings_view.show_fatigue(fatigue_lines(self.fatigue.today()))
@@ -623,6 +634,9 @@ class MainWindow(QMainWindow):
         self._set_safe_mode(summary.safe_mode is True)
         self.audit_view.show_summary(summary)
 
+    def refresh_credit(self) -> None:
+        self.runner.submit(self.api.credit, self.credit_screen.show_credit, self.credit_screen.show_error)
+
     def refresh_policy(self) -> None:
         self.runner.submit(self.api.policy, self.policy_view.show_policy, self.policy_view.show_error)
 
@@ -630,6 +644,15 @@ class MainWindow(QMainWindow):
         """Keeps the safe mode banner and the server version in step with GET /status."""
         self._server_version = status.version
         self._set_safe_mode(status.safe_mode)
+        self._set_heat(status.heat)
+
+    def _set_heat(self, level: str) -> None:
+        """Read-only: shows the limiter's level. It changes nothing on the server."""
+        self.heat_badge.setText(HEAT_TEXT.get(level, ""))
+        self.heat_badge.setProperty("role", "warn" if level in ("hot", "critical") else "muted")
+        self.heat_badge.style().unpolish(self.heat_badge)
+        self.heat_badge.style().polish(self.heat_badge)
+        self.heat_badge.setVisible(level in HEAT_TEXT)
 
     def _set_safe_mode(self, on: bool) -> None:
         self.safe_bar.setVisible(bool(on))

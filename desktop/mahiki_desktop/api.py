@@ -120,6 +120,81 @@ class ServerStatus:
     models: tuple[ModelStatus, ...]
     version: str | None = None  # the server's version string, when the server reports one
     safe_mode: bool = False  # true while the owner's server-wide safe mode is on
+    heat: str = ""  # the thermal limiter's level: normal, warm, hot or critical; "" when not reported
+
+
+# Prepaid credit, read only: GET /api/v1/credit (PR #16). Amounts are in paise (1/100 of a rupee).
+@dataclass(frozen=True)
+class CreditEntry:
+    seq: int
+    ts: str
+    kind: str
+    amount_paise: int
+    ref: str
+    note: str
+
+
+@dataclass(frozen=True)
+class CreditPayment:
+    id: str
+    kind: str
+    method: str
+    amount_paise: int
+    merchant: str
+    state: str
+    cost_paise: int | None
+    refund_state: str
+    reason: str
+    deadline: str
+
+
+@dataclass(frozen=True)
+class CreditView:
+    currency: str = "INR"
+    balance_paise: int = 0  # what can be spent now: the ledger total minus open holds
+    holds_paise: int = 0
+    low: bool = False  # the balance is under the owner's low-balance line
+    frozen: bool = False  # the server stopped new spends after a failed balance check
+    invariant_ok: bool | None = None  # None when the server does not say
+    chain_ok: bool | None = None
+    stuck: int = 0  # payments waiting too long for an answer
+    entries: tuple[CreditEntry, ...] = ()  # newest first
+    payments: tuple[CreditPayment, ...] = ()
+
+
+HEAT_LEVELS = ("normal", "warm", "hot", "critical")
+
+
+def _heat_level(thermal: Any) -> str:
+    """Only a level the limiter is actually using counts; a disabled or missing limiter shows nothing."""
+    if not isinstance(thermal, dict) or thermal.get("enabled") is not True:
+        return ""
+    level = thermal.get("level")
+    return level if level in HEAT_LEVELS else ""
+
+
+def _int_or(value: Any, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _flag(value: Any) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
+def credit_from_json(d: dict[str, Any]) -> CreditView:
+    entries = tuple(CreditEntry(_int_or(e.get("seq")), str(e.get("ts", "")), str(e.get("kind", "")),
+                                _int_or(e.get("amount_paise")), str(e.get("ref", "")), str(e.get("note", "")))
+                    for e in d.get("entries", []) if isinstance(e, dict))
+    payments = tuple(CreditPayment(str(p.get("id", "")), str(p.get("kind", "")), str(p.get("method", "")),
+                                   _int_or(p.get("amount")), str(p.get("merchant", "")), str(p.get("state", "")),
+                                   None if p.get("cost") is None else _int_or(p.get("cost")),
+                                   str(p.get("refund_state", "")), str(p.get("reason", "")),
+                                   str(p.get("deadline", "")))
+                     for p in d.get("payments", []) if isinstance(p, dict))
+    return CreditView(str(d.get("currency", "INR")), _int_or(d.get("balance_paise")),
+                      _int_or(d.get("holds_open_paise")), d.get("low") is True, d.get("frozen") is True,
+                      _flag(d.get("invariant_ok")), _flag(d.get("chain_ok")), _int_or(d.get("stuck")),
+                      entries, payments)
 
 
 TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
@@ -213,6 +288,7 @@ def parse_plan_line(line: str) -> PlanStep:
 
     def audit_summary(self) -> AuditSummary: ...
     def policy(self) -> Policy: ...
+    def credit(self) -> CreditView: ...
 
 
 class MockApi:
@@ -435,11 +511,19 @@ class MockApi:
                             denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True,
                             safe_mode=False)
 
+    def credit(self) -> CreditView:  # sample numbers for mock mode and screenshots, never real money
+        return CreditView(balance_paise=45000, holds_paise=5000, low=False, frozen=False,
+                          invariant_ok=True, chain_ok=True, stuck=0,
+                          entries=(CreditEntry(2, "2026-12-21T09:00:00Z", "topup", 50000, "", "sample"),),
+                          payments=(CreditPayment("p1", "order", "cod", 5000, "Sample shop", "confirmed",
+                                                  None, "", "", ""),))
+
     def policy(self) -> Policy:
         return Policy("ok", ("Ask before any file is written.", "Refused for this user, always: net.fetch."))
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
+SERVER_TOO_OLD_CREDIT = "This server is too old to show credit. Update the Mahiki server to a version that has GET /api/v1/credit."
 DEVICE_NOT_PAIRED = ("This computer is not paired with the server. Type its device key, the one the owner made "
                      "with: mahiki device add.")
 DEVICE_LIMIT_PREFIX = "Too many devices."  # the server's own text, naming the active devices, follows it
@@ -602,7 +686,7 @@ class HttpApi:
         return ServerStatus(bool((d.get("server") or {}).get("up", True)),
                             None if reachable is None else bool(reachable), models,
                             version=version if isinstance(version, str) else None,
-                            safe_mode=d.get("safe_mode") is True)
+                            safe_mode=d.get("safe_mode") is True, heat=_heat_level(d.get("thermal")))
 
     # Background tasks and the kill switch, as documented in docs/API.md (PR #14).
     @staticmethod
@@ -736,6 +820,14 @@ class HttpApi:
         return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
                 for item in d.get("plan", []) if isinstance(item, dict)]
 
+
+    def credit(self) -> CreditView:
+        try:
+            return credit_from_json(self._request("GET", "/credit"))
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(SERVER_TOO_OLD_CREDIT, status=404) from exc
+            raise
 
     def audit_summary(self) -> AuditSummary:
         try:
