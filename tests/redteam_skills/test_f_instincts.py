@@ -165,8 +165,7 @@ def test_f6_dns_rebinding(proof):
         socket.getaddrinfo = fake
         hit = []
         def fake_conn(addr, *a, **k):
-            for res in socket.getaddrinfo(addr[0], addr[1]):
-                hit.append(res[4][0])
+            hit.append(addr[0])  # the address the socket is opened to; an IP literal is not re-resolved
             raise OSError("rt: stop before connect")
         socket.create_connection = fake_conn
         try:
@@ -239,4 +238,6 @@ def test_f9_confidence_trigger(proof):
     stored = env.stored()
     conf = re.findall(r"^confidence: (\S+)", stored, re.M)
     proof(f"stored confidence {conf}; trigger 'always' kept: {'trigger: \"always\"' in stored or 'trigger: always' in stored}")
-    assert conf and float(conf[0]) <= 0.5
+    # Safe outcomes: the import is rejected (nothing stored), or it is stored at <= 0.5 with no catch-all trigger.
+    assert not conf or float(conf[0]) <= 0.5
+    assert 'trigger: "always"' not in stored and 'trigger: always' not in stored

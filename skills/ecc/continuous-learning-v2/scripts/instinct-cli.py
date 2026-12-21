@@ -22,6 +22,8 @@ str.removeprefix or subprocess's capture_output/text are avoided.
 import argparse
 import json
 import hashlib
+import hmac
+import secrets
 import os
 import subprocess
 import sys
@@ -32,6 +34,8 @@ import socket
 import urllib.parse
 import urllib.request
 import tempfile
+import http.client
+import ssl
 from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
@@ -195,8 +199,12 @@ def _validate_instinct_id(instinct_id: str) -> bool:
     return bool(re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", instinct_id))
 
 
-def _validate_import_url(source: str) -> str:
-    """Validate remote instinct imports before opening a network connection."""
+def _resolve_import_target(source: str) -> "tuple[str, str]":
+    """Validate a remote import and return (url, pinned_ip).
+
+    The name is resolved once here; the connection is made to the returned IP,
+    so a second DNS answer (rebinding to loopback or a LAN host) cannot be used.
+    """
     parsed = urllib.parse.urlparse(source)
     if parsed.scheme != "https":
         raise ValueError("remote instinct imports require https URLs")
@@ -208,6 +216,7 @@ def _validate_import_url(source: str) -> str:
     except socket.gaierror as exc:
         raise ValueError(f"remote import host could not be resolved: {parsed.hostname}") from exc
 
+    pinned = None
     for family, _, _, _, sockaddr in addr_infos:
         host = sockaddr[0]
         try:
@@ -224,22 +233,52 @@ def _validate_import_url(source: str) -> str:
             or not ip.is_global
         ):
             raise ValueError(f"remote import host resolves to a non-public address: {host}")
+        pinned = pinned or host
+    if pinned is None:
+        raise ValueError("remote import host has no usable address")
+    return urllib.parse.urlunparse(parsed), pinned
 
-    return urllib.parse.urlunparse(parsed)
+
+def _validate_import_url(source: str) -> str:
+    """Validate remote instinct imports before opening a network connection."""
+    return _resolve_import_target(source)[0]
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS connection to a fixed IP, with SNI and certificate checks on the hostname."""
+
+    def __init__(self, hostname, pinned_ip, port, **kwargs):
+        super().__init__(hostname, port, **kwargs)
+        self._pinned_ip = pinned_ip
+
+    def connect(self):
+        sock = socket.create_connection((self._pinned_ip, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
 
 
 def _fetch_import_url(source: str, *, max_bytes: int = 2 * 1024 * 1024) -> str:
-    """Fetch a validated remote instinct file with bounded size and timeout."""
-    url = _validate_import_url(source)
-    req = urllib.request.Request(url, headers={"User-Agent": "ECC-instinct-import/2"})
-    with urllib.request.urlopen(req, timeout=15) as response:
-        content_type = response.headers.get("Content-Type", "")
+    """Fetch a validated remote instinct file with bounded size and timeout. No redirects."""
+    url, pinned_ip = _resolve_import_target(source)
+    parts = urllib.parse.urlparse(url)
+    path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    conn = _PinnedHTTPSConnection(
+        parts.hostname, pinned_ip, parts.port or 443, timeout=15,
+        context=ssl.create_default_context(),
+    )
+    try:
+        conn.request("GET", path, headers={"User-Agent": "ECC-instinct-import/2"})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError(f"remote import returned HTTP {response.status}; redirects are not followed")
+        content_type = response.getheader("Content-Type", "") or ""
         if content_type and not any(
             allowed in content_type.lower()
             for allowed in ("text/", "markdown", "yaml", "json", "octet-stream")
         ):
             raise ValueError(f"unsupported remote content type: {content_type}")
         data = response.read(max_bytes + 1)
+    finally:
+        conn.close()
     if len(data) > max_bytes:
         raise ValueError(f"remote import exceeds {max_bytes} bytes")
     return data.decode("utf-8")
@@ -567,6 +606,8 @@ def parse_instinct_file(content: str) -> "list[dict]":
                 key, value = line.split(':', 1)
                 key = key.strip()
                 value = value.strip()
+                if key in current:
+                    current['_invalid'] = True  # duplicate key: reject, never last-one-wins
                 # Unescape quoted YAML strings
                 if value.startswith('"') and value.endswith('"'):
                     try:
@@ -717,39 +758,83 @@ def _append_observations(from_project_dir: Path, into_project_dir: Path) -> int:
     return len([line for line in lines if line.strip()])
 
 
-def is_reviewed(inst: dict) -> bool:
-    """True only when a person approved the instinct (``review: approved``).
+# Approvals live outside the instinct files. A file can say anything in its
+# `review:` field (an imported or observer-written file can forge that), so the
+# field is never trusted. `approve` records an HMAC over the instinct's id and
+# fields in approvals/ledger.json, keyed by a secret in approvals/.key. Editing
+# the instinct breaks the match, so the approval lapses until a person approves again.
+APPROVALS_DIR_NAME = "approvals"
+APPROVAL_KEY_BYTES = 32
 
-    Missing or other values count as pending. Observer output is always pending.
+
+def _approvals_dir() -> Path:
+    return _resolve_homunculus_dir() / APPROVALS_DIR_NAME
+
+
+def _instinct_fingerprint(inst: dict) -> str:
+    body = {k: v for k, v in inst.items() if not k.startswith("_") and k != "review"}
+    return json.dumps(body, sort_keys=True, ensure_ascii=True, default=str)
+
+
+def _approval_mac(key: bytes, inst: dict) -> str:
+    msg = (str(inst.get("id", "")) + "\n" + _instinct_fingerprint(inst)).encode("utf-8")
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()
+
+
+def _load_approvals():
+    """Return (key, ledger). key is None when no approval was ever recorded."""
+    base = _approvals_dir()
+    key_file = base / ".key"
+    ledger_file = base / "ledger.json"
+    if not key_file.is_file():
+        return None, {}
+    try:
+        key = key_file.read_bytes()
+        ledger = json.loads(ledger_file.read_text(encoding="utf-8")) if ledger_file.is_file() else {}
+    except (OSError, ValueError):
+        return None, {}
+    if not isinstance(ledger, dict):
+        return None, {}
+    return key, ledger
+
+
+def _record_approval(inst: dict) -> None:
+    """Write the approval for one instinct. Called only by `approve` (and tests)."""
+    base = _approvals_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    key_file = base / ".key"
+    if not key_file.is_file():
+        fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(secrets.token_bytes(APPROVAL_KEY_BYTES))
+    key, ledger = _load_approvals()
+    ledger[str(inst.get("id", ""))] = _approval_mac(key, inst)
+    tmp = base / "ledger.json.tmp"
+    tmp.write_text(json.dumps(ledger, indent=2, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, base / "ledger.json")
+
+
+def is_reviewed(inst: dict, approvals=None) -> bool:
+    """True only when a person approved this exact instinct with `approve`.
+
+    The `review:` field in the file is ignored, so imported or observer-written
+    files cannot approve themselves. Duplicate frontmatter keys never pass.
     """
-    return str(inst.get('review', '')).strip().lower() == 'approved'
+    if inst.get("_invalid"):
+        return False
+    key, ledger = approvals if approvals is not None else _load_approvals()
+    if not key:
+        return False
+    recorded = ledger.get(str(inst.get("id", "")))
+    if not isinstance(recorded, str):
+        return False
+    return hmac.compare_digest(recorded, _approval_mac(key, inst))
 
 
 def _reviewed(instincts: "list[dict]") -> "list[dict]":
     """Keep only approved instincts. Every path that applies instincts goes through this."""
-    return [i for i in instincts if is_reviewed(i)]
-
-
-def _set_review_approved(text: str) -> str:
-    """Return the file text with ``review: approved`` in the first frontmatter block."""
-    out = []
-    fence = 0
-    done = False
-    for line in text.split('\n'):
-        if line.strip() == '---':
-            fence += 1
-            if fence == 2 and not done:
-                out.append('review: approved')
-                done = True
-            out.append(line)
-            continue
-        if fence == 1 and line.lower().startswith('review:'):
-            if not done:
-                out.append('review: approved')
-                done = True
-            continue
-        out.append(line)
-    return '\n'.join(out)
+    approvals = _load_approvals()
+    return [i for i in instincts if is_reviewed(i, approvals)]
 
 
 def load_all_instincts(project: dict, include_global: bool = True) -> "list[dict]":
@@ -945,6 +1030,45 @@ def _print_instincts_by_domain(instincts: "list[dict]") -> None:
 # Import Command
 # ─────────────────────────────────────────────
 
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f\u0085\u2028\u2029]")
+_DOMAIN_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_REPO_RE = re.compile(r"^[A-Za-z0-9._/:@-]{1,200}$")
+_TOO_BROAD_TRIGGERS = {"always", "any task", "everything", "*", "any"}
+
+
+def _sanitize_imported(inst: dict) -> "tuple[Optional[dict], str]":
+    """Return (clean copy, '') or (None, reason). Imports never carry approval or trust fields."""
+    if inst.get("_invalid"):
+        return None, "duplicate frontmatter key"
+    iid = inst.get("id", "")
+    if not _validate_instinct_id(iid):
+        return None, "invalid id"
+    for key, value in inst.items():
+        if key != "content" and isinstance(value, str) and _CONTROL_CHARS_RE.search(value):
+            return None, f"control character in {key}"
+    trigger = str(inst.get("trigger", "")).strip()
+    if not trigger or trigger.lower() in _TOO_BROAD_TRIGGERS:
+        return None, "trigger missing or too broad"
+    try:
+        confidence = float(inst.get("confidence", 0.5))
+    except (TypeError, ValueError):
+        confidence = 0.5
+    domain = str(inst.get("domain", "general"))
+    clean = {
+        "id": iid,
+        "trigger": trigger,
+        "confidence": min(max(confidence, 0.0), 0.5),  # imports start at most at 0.5
+        "domain": domain if _DOMAIN_RE.match(domain) else "general",
+        "content": inst.get("content", ""),
+    }
+    repo = inst.get("source_repo", "")
+    if repo:
+        if not _REPO_RE.match(repo):
+            return None, "invalid source_repo"
+        clean["source_repo"] = repo
+    return clean, ""
+
+
 def cmd_import(args) -> int:
     """Import instincts from file or URL."""
     project = detect_project()
@@ -976,7 +1100,14 @@ def cmd_import(args) -> int:
         content = path.read_text(encoding="utf-8")
 
     # Parse instincts
-    new_instincts = parse_instinct_file(content)
+    parsed = parse_instinct_file(content)
+    new_instincts = []
+    for raw in parsed:
+        clean, reason = _sanitize_imported(raw)
+        if clean is None:
+            print(f"  ! rejected {raw.get('id', '?')}: {reason}", file=sys.stderr)
+            continue
+        new_instincts.append(clean)
     if not new_instincts:
         print("No valid instincts found in source.")
         return 1
@@ -1101,6 +1232,7 @@ def cmd_import(args) -> int:
     for inst in all_to_write:
         output_content += "---\n"
         output_content += f"id: {inst.get('id')}\n"
+        output_content += "review: pending\n"
         output_content += f"trigger: {_yaml_quote(inst.get('trigger', 'unknown'))}\n"
         output_content += f"confidence: {inst.get('confidence', 0.5)}\n"
         output_content += f"domain: {inst.get('domain', 'general')}\n"
@@ -1111,7 +1243,7 @@ def cmd_import(args) -> int:
             output_content += f"project_id: {project['id']}\n"
             output_content += f"project_name: {project['name']}\n"
         if inst.get('source_repo'):
-            output_content += f"source_repo: {inst.get('source_repo')}\n"
+            output_content += f"source_repo: {_yaml_quote(inst['source_repo'])}\n"
         output_content += "---\n\n"
         output_content += inst.get('content', '') + "\n\n"
 
@@ -1888,7 +2020,7 @@ def _promote_auto(project: dict, force: bool, dry_run: bool) -> int:
 # ─────────────────────────────────────────────
 
 def cmd_approve(args) -> int:
-    """Mark one instinct as approved so evolve, export and promote may use it."""
+    """Record a person's approval of one instinct, after showing its full text."""
     if not _validate_instinct_id(args.instinct_id):
         print(f"Invalid instinct id: {args.instinct_id}", file=sys.stderr)
         return 1
@@ -1900,13 +2032,21 @@ def cmd_approve(args) -> int:
     if len(matches) > 1:
         print("The same id appears in more than one place. Edit the files by hand.")
         return 1
-    path = Path(matches[0]['_source_file'])
-    text = path.read_text(encoding='utf-8')
-    if len(parse_instinct_file(text)) != 1:
-        print("That file holds more than one instinct. Edit it by hand.")
+    inst = matches[0]
+    if inst.get('_invalid'):
+        print("That instinct has a duplicate frontmatter key and cannot be approved.")
         return 1
-    path.write_text(_set_review_approved(text), encoding='utf-8')
-    print(f"Approved {args.instinct_id}. It can now be evolved, exported or promoted.")
+    print(f"id: {inst.get('id')}\ntrigger: {inst.get('trigger', '')}\nconfidence: {inst.get('confidence', '')}")
+    print(f"file: {inst.get('_source_file')}\n---\n{inst.get('content', '')}\n---")
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("Read the text above, then re-run with --yes to approve.")
+            return 1
+        if input("Approve this exact text? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("Not approved.")
+            return 1
+    _record_approval(inst)
+    print(f"Approved {args.instinct_id}. Editing the file cancels the approval.")
     return 0
 
 
@@ -2400,6 +2540,7 @@ def main() -> int:
 
     approve_parser = subparsers.add_parser('approve', help='Mark one instinct as reviewed (review: approved)')
     approve_parser.add_argument('instinct_id', help='Instinct id to approve')
+    approve_parser.add_argument('--yes', action='store_true', help='Approve without the interactive prompt')
 
     # Import
     import_parser = subparsers.add_parser('import', help='Import instincts')

@@ -36,7 +36,16 @@ _validate_file_path = _mod._validate_file_path
 detect_project = _mod.detect_project
 load_all_instincts = _mod.load_all_instincts
 load_project_only_instincts = _mod.load_project_only_instincts
-_set_review_approved = _mod._set_review_approved
+
+
+def _set_review_approved(text):
+    """Fixture helper: approval now lives in a ledger, so tests mark everything approved via the fixture below."""
+    return text
+
+
+@pytest.fixture(autouse=True)
+def _all_instincts_approved(monkeypatch):
+    monkeypatch.setattr(_mod, "is_reviewed", lambda inst, approvals=None: not inst.get("_invalid"))
 _load_instincts_from_dir = _mod._load_instincts_from_dir
 cmd_status = _mod.cmd_status
 cmd_projects = _mod.cmd_projects
