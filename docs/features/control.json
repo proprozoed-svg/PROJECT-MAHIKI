@@ -3302,23 +3302,6 @@
     "verified": "opened"
   },
   {
-    "id": "CTRL-209",
-    "name": "Moonlight on a Galaxy J6 class phone",
-    "area": "remote desktop",
-    "jarvis_version": "Checks whether an old 4 GB phone can be the remote viewer.",
-    "what_it_does": "Moonlight supports Android as a client, but the Galaxy J6 decode load is not tested here, so this card records a test to run rather than a result.",
-    "real_world_today": "Moonlight client list (opened); J6 untested",
-    "maturity": 2,
-    "local_doable": "Unverified.",
-    "hardware": "Galaxy J6 (4 GB RAM).",
-    "risks_and_safety": "Low RAM can drop frames; test before promising it.",
-    "effort": "S",
-    "sources": [
-      "https://moonlight-stream.org/"
-    ],
-    "verified": "opened (J6 untested)"
-  },
-  {
     "id": "CTRL-210",
     "name": "AutoHotkey licence check before bundling",
     "area": "macros",
@@ -3368,22 +3351,5 @@
       "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients"
     ],
     "verified": "opened (partial)"
-  },
-  {
-    "id": "CTRL-213",
-    "name": "Voice Control with Apple dictation off",
-    "area": "accessibility",
-    "jarvis_version": "Turns on hands-free control and tells the user what changes.",
-    "what_it_does": "Voice Control replaces standard macOS Dictation while it is on, so the assistant must warn the user before turning it on.",
-    "real_world_today": "Apple Voice Control (opened)",
-    "maturity": 4,
-    "local_doable": "Yes.",
-    "hardware": "Mac.",
-    "risks_and_safety": "Users lose Dictation silently; warn before enabling.",
-    "effort": "S",
-    "sources": [
-      "https://support.apple.com/guide/mac-help/voice-control-mh40719/mac"
-    ],
-    "verified": "opened"
   }
 ]
