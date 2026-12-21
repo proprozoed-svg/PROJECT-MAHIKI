@@ -2204,6 +2204,312 @@
         "https://github.com/jsvine/pdfplumber"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "IMG-05",
+      "name": "Offline image generator with 4 GB GPU (Fooocus)",
+      "area": "creation",
+      "jarvis_version": "Jarvis paints the poster on my own PC, no cloud.",
+      "what_it_does": "Free, offline, open-source image generator built on Gradio.",
+      "real_world_today": "Fooocus (GitHub lllyasviel, opened; GPL-3.0).",
+      "maturity": 4,
+      "local_doable": "Yes with an Nvidia GPU of 4 GB or more. CPU only works with 32 GB RAM and is much slower (opened page).",
+      "hardware": "Windows PC with Nvidia 4 GB+, or 32 GB RAM for CPU.",
+      "risks_and_safety": "Model licences vary. Check each checkpoint.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/lllyasviel/Fooocus"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "IMG-06",
+      "name": "Local creative engine with web UI (InvokeAI)",
+      "area": "creation",
+      "jarvis_version": "Jarvis edits my image in a layered local studio.",
+      "what_it_does": "Creative engine for generating and editing visual media, with a locally hosted web UI.",
+      "real_world_today": "InvokeAI (GitHub, opened; Apache-2.0 and other licences).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on the machine.",
+      "hardware": "Mac or Windows PC; GPU speeds it up.",
+      "risks_and_safety": "Check model licences separately.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/invoke-ai/InvokeAI"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MUSIC-04",
+      "name": "Audio to MIDI transcription (basic-pitch)",
+      "area": "creation",
+      "jarvis_version": "Jarvis turns my hummed melody into a MIDI track.",
+      "what_it_does": "Lightweight Python library that converts audio into MIDI with pitch bends.",
+      "real_world_today": "basic-pitch (GitHub spotify, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Python library runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Noisy recordings transcribe poorly.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/spotify/basic-pitch"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MUSIC-05",
+      "name": "Music ML research models (Magenta)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes a melody with a model I can inspect.",
+      "what_it_does": "Research project with deep learning and reinforcement learning models for music and art.",
+      "real_world_today": "Magenta (GitHub magenta, opened; repo archived and read-only).",
+      "maturity": 2,
+      "local_doable": "Possible but old. Repo is archived, so pin versions.",
+      "hardware": "Any laptop with Python.",
+      "risks_and_safety": "Archived code may break on new Python versions.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/magenta/magenta"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MUSIC-06",
+      "name": "Open-source DAW (Ardour)",
+      "area": "creation",
+      "jarvis_version": "Jarvis records my band in a free studio app.",
+      "what_it_does": "Digital audio workstation for recording, editing and mixing; GPL v2.",
+      "real_world_today": "Ardour (ardour.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Plugin setup can take time.",
+      "effort": "M",
+      "sources": [
+        "https://ardour.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MUSIC-07",
+      "name": "Open-source music maker (LMMS)",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds a beat with free synths and samples.",
+      "what_it_does": "Free, cross-platform digital audio workstation for making music.",
+      "real_world_today": "LMMS (lmms.io, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Sample licences vary.",
+      "effort": "S",
+      "sources": [
+        "https://lmms.io"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "3D-01",
+      "name": "3D scene from a photo set (COLMAP)",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds the room in 3D from my phone photos.",
+      "what_it_does": "Rebuilds 3D scenes from photos: camera poses, sparse structure, dense point clouds and meshes.",
+      "real_world_today": "COLMAP (colmap.github.io, opened; free and open source).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a PC; dense steps are slow without a GPU.",
+      "hardware": "Mac or Windows PC; GPU helps.",
+      "risks_and_safety": "Poor photos give holes in the mesh.",
+      "effort": "M",
+      "sources": [
+        "https://colmap.github.io"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "3D-02",
+      "name": "Train a neural 3D scene (Nerfstudio)",
+      "area": "creation",
+      "jarvis_version": "Jarvis trains a 3D view of the room from a video.",
+      "what_it_does": "Framework for building, training and testing neural radiance fields.",
+      "real_world_today": "Nerfstudio (GitHub, opened; open source).",
+      "maturity": 3,
+      "local_doable": "Partly. Training needs a GPU; not on a 16 GB laptop without one.",
+      "hardware": "Nvidia GPU PC.",
+      "risks_and_safety": "Long training. Check GPU memory.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/nerfstudio-project/nerfstudio"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "3D-03",
+      "name": "Mesh cleanup and repair (MeshLab)",
+      "area": "creation",
+      "jarvis_version": "Jarvis fixes the holes in my scanned 3D model.",
+      "what_it_does": "Open-source system for processing and editing 3D triangle meshes.",
+      "real_world_today": "MeshLab (meshlab.net, opened; GPL-3.0 sources; free-of-charge not stated on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Changing meshes can break scale. Keep originals.",
+      "effort": "M",
+      "sources": [
+        "https://www.meshlab.net"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CAD-03",
+      "name": "Parametric 3D modeller (FreeCAD)",
+      "area": "creation",
+      "jarvis_version": "Jarvis designs a phone stand I can edit later.",
+      "what_it_does": "Open-source parametric 3D modeller for real-life objects.",
+      "real_world_today": "FreeCAD (freecad.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Recompute errors after edits. Check the tree.",
+      "effort": "M",
+      "sources": [
+        "https://www.freecad.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CAD-04",
+      "name": "CAD as Python code (build123d)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the bracket as code I can rerun with new sizes.",
+      "what_it_does": "Python framework for parametric 2D and 3D CAD built on Open Cascade.",
+      "real_world_today": "build123d (GitHub gumyr, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Python library runs locally; a 7B model writes the code.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Model may write wrong dimensions. Check in a viewer.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/gumyr/build123d"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SLIDE-01",
+      "name": "Markdown to slides (Marp)",
+      "area": "creation",
+      "jarvis_version": "Jarvis turns my outline into a deck in one command.",
+      "what_it_does": "Turns Markdown into slide decks exported as HTML, PDF or PowerPoint.",
+      "real_world_today": "Marp (marp.app, opened; open source).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; a local model can write the Markdown.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Export to PowerPoint may lose layout.",
+      "effort": "S",
+      "sources": [
+        "https://marp.app"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SLIDE-02",
+      "name": "HTML presentations (reveal.js)",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes an interactive slide page for my talk.",
+      "what_it_does": "HTML presentation framework that runs in any browser.",
+      "real_world_today": "reveal.js (GitHub, opened; MIT).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally in a browser.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Needs some web skills to customize.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/hakimel/reveal.js"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SLIDE-03",
+      "name": "Notebook to report and slides (Quarto)",
+      "area": "creation",
+      "jarvis_version": "Jarvis turns my analysis notebook into a report and slides.",
+      "what_it_does": "Open-source publishing system that turns notebooks or Markdown into articles, sites, books and slides.",
+      "real_world_today": "Quarto (quarto.org, opened; free and open source).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Code output must be re-run to refresh.",
+      "effort": "M",
+      "sources": [
+        "https://quarto.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SHEET-01",
+      "name": "Terminal spreadsheet explorer (VisiData)",
+      "area": "research",
+      "jarvis_version": "Jarvis lets me sort and filter a 2 GB CSV in the terminal.",
+      "what_it_does": "Command-line tool for exploring tabular data in CSV, Excel, JSON, SQLite and more.",
+      "real_world_today": "VisiData (visidata.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Large files may be slow.",
+      "effort": "S",
+      "sources": [
+        "https://www.visidata.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SHEET-02",
+      "name": "Local SQL on tables (DuckDB)",
+      "area": "research",
+      "jarvis_version": "Jarvis runs SQL on my CSV files with no server.",
+      "what_it_does": "Analytical SQL database that runs in-process.",
+      "real_world_today": "DuckDB (duckdb.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "SQL written by a model needs review.",
+      "effort": "S",
+      "sources": [
+        "https://duckdb.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SHEET-03",
+      "name": "Fast dataframe engine (Polars)",
+      "area": "research",
+      "jarvis_version": "Jarvis processes a big table faster than pandas.",
+      "what_it_does": "Open-source data processing engine for dataframes, with Python and SQL.",
+      "real_world_today": "Polars (pola.rs, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "API differs from pandas. Check code.",
+      "effort": "S",
+      "sources": [
+        "https://pola.rs"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SHEET-04",
+      "name": "Tabular data in Python (pandas)",
+      "area": "research",
+      "jarvis_version": "Jarvis cleans and joins my spreadsheets in a script.",
+      "what_it_does": "Python library for labeled tabular data, BSD-3-Clause.",
+      "real_world_today": "pandas (GitHub pandas-dev, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; a 7B model writes code.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Silent type changes. Check dtypes.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/pandas-dev/pandas"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
