@@ -1,27 +1,37 @@
-"""Per-user workspace. Each user gets their own folder: memory, tasks, settings, skills,
-sandbox, audit log and approval queue. No object here is shared between users, except the
+"""Per-user workspace. Each user gets their own folder: memory, conversations, settings, skills,
+sandbox, audit log, journal and approval queue. Nothing here is shared between users, except the
 model stack, which holds no user data.
+
+Two kinds of state are kept apart:
+- UserState (journal, approval queue): small, no open files, kept for the life of the server, so a
+  pending approval survives the workspace being closed.
+- Workspace (SQLite files and gateway): opened on demand, and at most MAX_OPEN stay open at once.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import threading
+from collections import OrderedDict
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from .approvals import ApprovalQueue
-from .journal import Journal
 from .context import ChatSession
 from .core import Core
 from .gateway import RISK_TIER, ToolGateway
+from .guardrails import default_hooks
 from .history import History
+from .journal import Journal
 from .memory import Memory
 from .rules import RulesError, validate_rules
 from .skills import SkillRegistry
 from .store import TaskStore
 
 USER_DIR = re.compile(r"[0-9a-f]{32}")
+MAX_OPEN = 8
 
 
 class SettingsError(ValueError):
@@ -75,17 +85,19 @@ class Settings:
 
 
 class Workspace:
-    def __init__(self, folder: Path, models, user_id: str = "") -> None:
+    def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue) -> None:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
-        self.journal = Journal(folder / "journal.jsonl")  # append-only: who, what, why, approval id
+        self.journal = journal
+        self.approvals = approvals
         self.settings = Settings(folder / "settings.json")
-        self.approvals = ApprovalQueue(
-            tiers=dict(RISK_TIER),
-            on_event=lambda event, fields: self.journal.append(user_id, event, **fields),
-        )
         self.gateway = ToolGateway(
-            folder / "sandbox", audit_path=folder / "audit.jsonl", approver=self.approvals.approver
+            folder / "sandbox",
+            audit_path=folder / "audit.jsonl",
+            approver=approvals.approver,
+            hooks=default_hooks(),
+            on_commit=approvals.commit,
+            on_release=approvals.release,
         )
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")
@@ -107,23 +119,82 @@ class Workspace:
 
 
 class Workspaces:
-    """One workspace per user id, created on first use and kept for the life of the server."""
+    """Per-user state for the life of the server, and per-user workspaces opened on demand.
+
+    Each user has one lock. Work for one user runs under that lock only, so other users are not held up.
+    The lock is never held by this class while a model call runs: Core makes the model call inside
+    the caller's per-user lock, and no shared lock is held then.
+    """
 
     def __init__(self, root: Path, models) -> None:
         self.root = Path(root)
         self.models = models
-        self._items: dict[str, Workspace] = {}
+        self._lock = threading.Lock()  # guards the dicts below, briefly
+        self._user_locks: dict[str, threading.Lock] = {}
+        self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
+        self._open: OrderedDict[str, Workspace] = OrderedDict()
 
-    def for_user(self, user_id: str) -> Workspace:
+    @staticmethod
+    def _check(user_id: str) -> None:
         if not USER_DIR.fullmatch(user_id):
             raise ValueError("bad user id")  # ids come from the user table, never from a request
-        ws = self._items.get(user_id)
-        if ws is None:
-            ws = Workspace(self.root / user_id, self.models, user_id)
-            self._items[user_id] = ws
-        return ws
+
+    def _state_for(self, user_id: str) -> tuple[Journal, ApprovalQueue]:
+        if user_id not in self._state:
+            journal = Journal(self.root / user_id / "journal.jsonl")
+            approvals = ApprovalQueue(
+                tiers=dict(RISK_TIER),
+                on_event=lambda event, fields: journal.append(user_id, event, **fields),
+            )
+            self._state[user_id] = (journal, approvals)
+        return self._state[user_id]
+
+    def approvals_for(self, user_id: str) -> ApprovalQueue:
+        """Approvals need no open workspace, so listing or deciding never opens files."""
+        self._check(user_id)
+        with self._lock:
+            return self._state_for(user_id)[1]
+
+    @contextmanager
+    def locked(self, user_id: str) -> Iterator[Workspace]:
+        """Hold this user's lock and yield their workspace. Idle workspaces beyond MAX_OPEN are closed."""
+        self._check(user_id)
+        with self._lock:
+            user_lock = self._user_locks.setdefault(user_id, threading.Lock())
+        with user_lock:
+            yield self._open_ws(user_id)
+
+    def _open_ws(self, user_id: str) -> Workspace:
+        with self._lock:
+            ws = self._open.get(user_id)
+            if ws is None:
+                journal, approvals = self._state_for(user_id)
+                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals)
+                self._open[user_id] = ws
+            self._open.move_to_end(user_id)
+            for victim in [u for u in self._open if u != user_id]:
+                if len(self._open) <= MAX_OPEN:
+                    break
+                victim_lock = self._user_locks[victim]
+                if not victim_lock.acquire(blocking=False):
+                    continue  # busy right now: it stays open a little longer
+                try:
+                    self._open.pop(victim).close()
+                finally:
+                    victim_lock.release()
+            return ws
+
+    def for_user(self, user_id: str) -> Workspace:
+        """The user's open workspace. For tests and tools: real calls go through locked()."""
+        with self.locked(user_id) as ws:
+            return ws
+
+    def open_count(self) -> int:
+        with self._lock:
+            return len(self._open)
 
     def close(self) -> None:
-        for ws in self._items.values():
-            ws.close()
-        self._items.clear()
+        with self._lock:
+            for ws in self._open.values():
+                ws.close()
+            self._open.clear()

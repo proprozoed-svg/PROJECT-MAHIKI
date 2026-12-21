@@ -26,6 +26,7 @@ IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
 MAX_FAILS = 5
 FAIL_WINDOW_S = 10 * 60
 LOCK_S = 15 * 60
+MAX_TRACKED = 10_000  # login-failure records and live tokens kept in memory, at most
 
 
 class UserError(ValueError):
@@ -80,12 +81,14 @@ class Users:
                 name TEXT NOT NULL,
                 name_key TEXT NOT NULL UNIQUE,
                 key_hash TEXT NOT NULL,
-                created REAL NOT NULL
+                created REAL NOT NULL,
+                session_gen INTEGER NOT NULL DEFAULT 0
             );
             """
         )
         self.clock = clock
-        self._tokens: dict[str, tuple[str, float, float]] = {}  # hash(token) -> (user id, absolute end, idle end)
+        # hash(token) -> (user id, session generation, absolute end, idle end)
+        self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
 
     def close(self) -> None:
@@ -114,7 +117,10 @@ class Users:
         if row is None:
             raise NoSuchUser("no such user")
         key = "k_" + secrets.token_urlsafe(24)
-        self.db.execute("UPDATE users SET key_hash = ? WHERE id = ?", (_hash(key), row["id"]))
+        # The generation lives in the database, so a reset from another process ends sessions here too.
+        self.db.execute(
+            "UPDATE users SET key_hash = ?, session_gen = session_gen + 1 WHERE id = ?", (_hash(key), row["id"])
+        )
         self.db.commit()
         self.revoke_user(row["id"])
         self._fails.pop(name.casefold(), None)
@@ -140,6 +146,8 @@ class Users:
         if rec[0] >= MAX_FAILS:
             rec = [0, now, now + LOCK_S]
         self._fails[key] = rec
+        if len(self._fails) > MAX_TRACKED:
+            self._prune_fails(now)
 
     def login(self, raw_name: object, key: object) -> tuple[str, User]:
         try:
@@ -148,7 +156,9 @@ class Users:
             raise LoginFailed("wrong name or key") from None
         lock_key = name.casefold()
         self._check_lock(lock_key)
-        row = self.db.execute("SELECT id, name, key_hash FROM users WHERE name_key = ?", (lock_key,)).fetchone()
+        row = self.db.execute(
+            "SELECT id, name, key_hash, session_gen FROM users WHERE name_key = ?", (lock_key,)
+        ).fetchone()
         given = _hash(key if isinstance(key, str) else "")
         stored = row["key_hash"] if row is not None else _hash("")  # same work either way
         if row is None or not isinstance(key, str) or not hmac.compare_digest(stored, given):
@@ -156,33 +166,54 @@ class Users:
             raise LoginFailed("wrong name or key")
         self._fails.pop(lock_key, None)
         user = User(row["id"], row["name"])
-        return self._issue(user), user
+        return self._issue(user, row["session_gen"]), user
 
     # --- sessions -----------------------------------------------------------
 
-    def _issue(self, user: User) -> str:
+    def _issue(self, user: User, generation: int) -> str:
         token = "t_" + secrets.token_urlsafe(32)
         now = self.clock()
-        self._tokens[_hash(token)] = (user.id, now + TOKEN_TTL_S, now + IDLE_TTL_S)
+        if len(self._tokens) >= MAX_TRACKED:
+            self._prune_tokens(now)
+        self._tokens[_hash(token)] = (user.id, generation, now + TOKEN_TTL_S, now + IDLE_TTL_S)
         return token
 
     def verify(self, token: str) -> User | None:
-        """The user for a live session, or None. Each good call resets the idle timer."""
+        """The user for a live session, or None. Each good call resets the idle timer.
+
+        A session dies when its user's key is reset, even if the reset happened in another process,
+        because the generation it was issued under no longer matches the database.
+        """
         h = _hash(token)
         entry = self._tokens.get(h)
         if entry is None:
             return None
-        user_id, absolute_end, idle_end = entry
+        user_id, generation, absolute_end, idle_end = entry
         now = self.clock()
-        if now > absolute_end or now > idle_end:
+        row = self.db.execute("SELECT session_gen FROM users WHERE id = ?", (user_id,)).fetchone()
+        if now > absolute_end or now > idle_end or row is None or row["session_gen"] != generation:
             del self._tokens[h]
             return None
-        self._tokens[h] = (user_id, absolute_end, now + IDLE_TTL_S)
+        self._tokens[h] = (user_id, generation, absolute_end, now + IDLE_TTL_S)
         return self.get(user_id)
 
     def logout(self, token: str) -> None:
         self._tokens.pop(_hash(token), None)
 
     def revoke_user(self, user_id: str) -> None:
-        for h in [h for h, (uid, _, _) in self._tokens.items() if uid == user_id]:
+        for h in [h for h, entry in self._tokens.items() if entry[0] == user_id]:
             del self._tokens[h]
+
+    def _prune_tokens(self, now: float) -> None:
+        for h in [h for h, entry in self._tokens.items() if now > entry[2] or now > entry[3]]:
+            del self._tokens[h]
+        while len(self._tokens) >= MAX_TRACKED:  # still full: drop the sessions that will end soonest
+            oldest = min(self._tokens, key=lambda h: self._tokens[h][3])
+            del self._tokens[oldest]
+
+    def _prune_fails(self, now: float) -> None:
+        for key in [k for k, r in self._fails.items() if r[2] <= now and now - r[1] > FAIL_WINDOW_S]:
+            del self._fails[key]
+        while len(self._fails) > MAX_TRACKED:  # still full: forget the oldest windows first
+            oldest = min(self._fails, key=lambda k: self._fails[k][1])
+            del self._fails[oldest]

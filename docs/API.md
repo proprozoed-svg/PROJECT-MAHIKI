@@ -30,19 +30,26 @@ identify a user. Anyone who can reach the local port could otherwise log in as a
 | 409 | name already taken |
 
 Key reset is admin only: `python -m mahiki reset-key NAME` on the server's machine. It is not
-an API route. It prints a new key once, ends that user's sessions, and clears their pending
-approvals.
+an API route. It prints a new key once. The reset is stored in the database, so a server running
+in another process refuses that user's old sessions on their next request. It also clears their
+pending approvals.
 
 Name rules: 1 to 40 characters, letters, digits, space, `.`, `'`, `-`, `_`. Names are unique
 ignoring case and extra spaces.
 
 ### `POST /users`
 
-Create a user. The key is returned **once**. Store it in the app's secure storage.
+Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
+the request carries `X-Admin-Key` with that same value. Without a valid admin key, the answer is
+the same `403` for every name, so the route cannot be used to find out which names exist. With
+the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
-Request: `{"name": "Prozoe"}`
+Users can also be made on the server machine with `python -m mahiki adduser NAME`.
+
+Request: `{"name": "Prozoe"}`, with header `X-Admin-Key: <admin key>`
 
 Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
+Response 403: `{"error": "user creation needs the admin key"}`
 
 ### `POST /login`
 

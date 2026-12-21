@@ -26,7 +26,7 @@ class Request:
     tier: int
     action: str  # exact text shown to you
     fingerprint: str
-    status: str  # pending | approved | denied | used
+    status: str  # pending | approved | reserved | denied | used
     created: float
 
 
@@ -49,16 +49,38 @@ class ApprovalQueue:
             self.on_event(event, fields)
 
     def approver(self, task_id: str, tool: str, args: dict[str, Any]) -> bool:
-        """Matches the gateway Approver signature. Returns True only for a fingerprint you approved, once."""
+        """Matches the gateway Approver signature. Returns True only for a fingerprint you approved.
+
+        The approval is reserved, not spent. The gateway calls commit() after the action succeeds,
+        or release() if it fails, so a failed action does not use up the approval.
+        """
         fp = fingerprint(tool, args)
         with self._lock:
             for req in self._requests.values():
                 if req.fingerprint == fp and req.status == "approved":
-                    req.status = "used"
-                    self._emit("approval_used", approval_id=req.id, tool=tool, task_id=task_id)
+                    req.status = "reserved"
                     return True
             self._add(task_id, tool, args, fp)
         return False
+
+    def commit(self, task_id: str, tool: str, args: dict[str, Any]) -> None:
+        """The reserved action ran. The approval is now used up."""
+        fp = fingerprint(tool, args)
+        with self._lock:
+            for req in self._requests.values():
+                if req.fingerprint == fp and req.status == "reserved":
+                    req.status = "used"
+                    self._emit("approval_used", approval_id=req.id, tool=tool, task_id=task_id)
+                    return
+
+    def release(self, task_id: str, tool: str, args: dict[str, Any]) -> None:
+        """The reserved action failed. The approval goes back to approved, unspent."""
+        fp = fingerprint(tool, args)
+        with self._lock:
+            for req in self._requests.values():
+                if req.fingerprint == fp and req.status == "reserved":
+                    req.status = "approved"
+                    return
 
     def _add(self, task_id: str, tool: str, args: dict[str, Any], fp: str) -> Request:
         # Skip a duplicate pending request for the same action.
@@ -86,8 +108,8 @@ class ApprovalQueue:
             return True
 
     def revoke_all(self) -> None:
-        """Drop every pending and approved request. Used when a user's key is reset."""
+        """Drop every pending, approved and reserved request. Used when a user's key is reset."""
         with self._lock:
             for req in self._requests.values():
-                if req.status in ("pending", "approved"):
+                if req.status in ("pending", "approved", "reserved"):
                     req.status = "denied"

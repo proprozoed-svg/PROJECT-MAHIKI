@@ -1,6 +1,11 @@
 """The service: every API call goes through here. Each method takes the acting user first,
 and only touches that user's workspace. Ids of another user's data look like ids that do not exist.
 
+Locking:
+- Accounts and sessions (users.db) share one short lock.
+- Each user's work runs under that user's own lock. A slow model call holds only that user's lock.
+- Approvals are read and decided without opening the user's files.
+
 Auth events (logins, lockouts, key resets, logouts) go to auth.jsonl. Each user's actions go to
 that user's own journal.jsonl. Neither holds message text, keys, tokens or rules.
 """
@@ -39,23 +44,17 @@ class Service:
     def __init__(self, root: str | Path, models, clock=time.time) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
-        self.lock = threading.Lock()  # one lock: Core and SQLite are used one call at a time
         self.models = models
+        self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
 
-    def _ws(self, user: User):
-        return self.workspaces.for_user(user.id)
-
-    def status(self) -> dict[str, Any]:
-        # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
-        return build_status(self.models)
-
     # --- users and sessions ----------------------------------------------
 
     def create_user(self, name: object) -> dict[str, Any]:
-        with self.lock:
+        """Called from the local command line, or from the API by an admin with the admin key."""
+        with self._users_lock:
             try:
                 user, key = self.users.create(name)
             except NameTaken as exc:
@@ -66,7 +65,7 @@ class Service:
             return {"user": asdict(user), "key": key}
 
     def login(self, name: object, key: object) -> dict[str, Any]:
-        with self.lock:
+        with self._users_lock:
             try:
                 token, user = self.users.login(name, key)
             except LockedOut:
@@ -79,7 +78,7 @@ class Service:
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
 
     def logout(self, token: str | None) -> None:
-        with self.lock:
+        with self._users_lock:
             user = self.users.verify(token) if token else None
             if user is None:
                 raise ApiError(401, "log in first")
@@ -87,8 +86,12 @@ class Service:
             self.auth_journal.append(user.id, "logout")
 
     def reset_key(self, name: object) -> dict[str, Any]:
-        """Admin only: called from the local command line, never from the API."""
-        with self.lock:
+        """Admin only: called from the local command line, never from the API.
+
+        The reset is stored in the database, so a server running in another process sees it on the
+        next request and refuses the old sessions.
+        """
+        with self._users_lock:
             try:
                 user, key = self.users.reset_key(name)
             except NoSuchUser:
@@ -96,28 +99,31 @@ class Service:
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
-            self._ws(user).approvals.revoke_all()
+            self.workspaces.approvals_for(user.id).revoke_all()
             return {"user": asdict(user), "key": key}
 
     def user_for_token(self, token: str | None) -> User | None:
         if not token:
             return None
-        with self.lock:
+        with self._users_lock:
             return self.users.verify(token)
+
+    def status(self) -> dict[str, Any]:
+        # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
+        return build_status(self.models)
 
     # --- chat, plan -----------------------------------------------------
 
     def chat(self, user: User, message: object, conversation: str | None = None) -> dict[str, Any]:
         if not isinstance(message, str) or len(message) > MAX_MESSAGE:
             raise ApiError(400, f"message must be text up to {MAX_MESSAGE} characters")
-        with self.lock:
-            ws = self._ws(user)
+        with self.workspaces.locked(user.id) as ws:
             session = ChatSession()  # a message with no conversation is a one-off: nothing is kept
             if conversation is not None:
                 if not ws.history.exists(conversation):
                     raise ApiError(404, "no such conversation")
                 session = self._session_for(ws, conversation)
-            reply = ws.core.handle(message, session=session)
+            reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
             if conversation is not None:
                 ws.history.append(conversation, message, reply.text)
             ws.journal.append(
@@ -134,15 +140,21 @@ class Service:
             session.add(turn.role, turn.text)
         return session
 
+    def plan(self, user: User, task_id: str) -> list[dict[str, Any]] | None:
+        with self.workspaces.locked(user.id) as ws:
+            store = ws.core.store
+            if store.get(task_id) is None:
+                return None
+            return store.get_plan(task_id)
+
     # --- conversations --------------------------------------------------
 
     def list_conversations(self, user: User) -> list[dict[str, Any]]:
-        with self.lock:
-            return self._ws(user).history.list()
+        with self.workspaces.locked(user.id) as ws:
+            return ws.history.list()
 
     def new_conversation(self, user: User) -> dict[str, Any]:
-        with self.lock:
-            ws = self._ws(user)
+        with self.workspaces.locked(user.id) as ws:
             try:
                 cid = ws.history.create()
             except ConversationLimit as exc:
@@ -151,36 +163,27 @@ class Service:
             return {"id": cid, "title": "", "turns": 0}
 
     def get_conversation(self, user: User, cid: str) -> dict[str, Any] | None:
-        with self.lock:
-            return self._ws(user).history.get(cid)
+        with self.workspaces.locked(user.id) as ws:
+            return ws.history.get(cid)
 
     def delete_conversation(self, user: User, cid: str) -> bool:
-        with self.lock:
-            ws = self._ws(user)
+        with self.workspaces.locked(user.id) as ws:
             if not ws.history.delete(cid):
                 return False
             ws.journal.append(user.id, "conversation_deleted", conversation=cid)
             return True
 
-    def plan(self, user: User, task_id: str) -> list[dict[str, Any]] | None:
-        with self.lock:
-            store = self._ws(user).core.store
-            if store.get(task_id) is None:
-                return None
-            return store.get_plan(task_id)
-
     # --- memory ---------------------------------------------------------
 
     def facts(self, user: User) -> list[dict[str, Any]]:
-        with self.lock:
+        with self.workspaces.locked(user.id) as ws:
             return [
                 {"id": e.id, "text": e.text, "source": e.source}
-                for e in self._ws(user).memory.accepted_all()
+                for e in ws.memory.accepted_all()
             ]
 
     def forget(self, user: User, entry_id: int) -> bool:
-        with self.lock:
-            ws = self._ws(user)
+        with self.workspaces.locked(user.id) as ws:
             gone = ws.memory.forget(entry_id)
             if gone:
                 ws.journal.append(user.id, "memory_forgotten", item=entry_id)
@@ -189,25 +192,22 @@ class Service:
     # --- approvals ------------------------------------------------------
 
     def approvals(self, user: User) -> list[dict[str, Any]]:
-        with self.lock:
-            return [
-                {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action}
-                for r in self._ws(user).approvals.pending()
-            ]
+        return [
+            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action}
+            for r in self.workspaces.approvals_for(user.id).pending()
+        ]
 
     def decide(self, user: User, request_id: int, approve: bool) -> bool:
-        with self.lock:
-            return self._ws(user).approvals.decide(request_id, approve)
+        return self.workspaces.approvals_for(user.id).decide(request_id, approve)
 
     # --- settings -------------------------------------------------------
 
     def get_settings(self, user: User) -> dict[str, Any]:
-        with self.lock:
-            return self._ws(user).settings.get()
+        with self.workspaces.locked(user.id) as ws:
+            return ws.settings.get()
 
     def put_settings(self, user: User, patch: object) -> dict[str, Any]:
-        with self.lock:
-            ws = self._ws(user)
+        with self.workspaces.locked(user.id) as ws:
             try:
                 saved = ws.settings.update(patch)
             except SettingsError as exc:
@@ -217,6 +217,6 @@ class Service:
             return saved
 
     def close(self) -> None:
-        with self.lock:
-            self.workspaces.close()
+        self.workspaces.close()
+        with self._users_lock:
             self.users.close()

@@ -40,7 +40,12 @@ CREATE INDEX IF NOT EXISTS turns_by_conv ON turns (conv, seq);
 """
 
 SECRET_TOKEN = re.compile(r"\b(?:k|t)_[A-Za-z0-9_\-]{16,}|\bsk-[A-Za-z0-9_\-]{12,}")
-SECRET_PAIR = re.compile(r"(?i)\b(password|passwd|pin|secret|api[ _-]?key|token|key)\s*(?:is|=|:)\s*\S+")
+# A secret word, optionally with up to two words before it ("gate code", "wifi password", "api key"),
+# then "is", "=" or ":", then the value.
+SECRET_PAIR = re.compile(
+    r"(?i)\b((?:[a-z0-9_-]+\s+){0,2}(?:password|passwd|passcode|passphrase|pin|secret|code|otp|cvv|token|key))"
+    r"\s*(?:is|=|:)\s*\S+"
+)
 
 
 class HistoryError(ValueError):
@@ -53,7 +58,7 @@ class ConversationLimit(HistoryError):
 
 def redact(text: str) -> str:
     text = SECRET_TOKEN.sub("[redacted]", text)
-    return SECRET_PAIR.sub(lambda m: f"{m.group(1)} [redacted]", text)
+    return SECRET_PAIR.sub(lambda m: f"{m.group(1)} [redacted]", text)  # keeps the label, drops the value
 
 
 def _cap(text: str) -> str:

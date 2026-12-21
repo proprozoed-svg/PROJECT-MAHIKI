@@ -59,6 +59,17 @@ to `auth.jsonl` with the reason, so the choice is on record.
 
 A TLS file that does not exist refuses to start, with the path in the message.
 
+## Creating users over HTTP
+
+Off by default. To allow it, start the server with an admin key in the environment:
+
+```
+MAHIKI_ADMIN_KEY=<a long random string> python3 -m mahiki serve
+```
+
+A request to `POST /api/v1/users` then needs the header `X-Admin-Key` with that value. Without it,
+every request gets the same `403`. Users can always be made on the machine with `adduser`.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.

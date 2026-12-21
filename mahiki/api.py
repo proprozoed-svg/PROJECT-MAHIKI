@@ -12,6 +12,8 @@ Safety:
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
 import json
 import os
@@ -34,7 +36,7 @@ HEX32_RE = re.compile(HEX32)
 ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", "/", "index", False),
     ("GET", API + "/health", "health", False),
-    ("POST", API + "/users", "create_user", False),
+    ("POST", API + "/users", "create_user", False),  # admin key header, see docs/API.md
     ("POST", API + "/login", "login", False),
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
@@ -187,6 +189,12 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"ok": True, "api": "v1", "server": "mahiki"}
 
     def _h_create_user(self, user, body, found):
+        # Off unless the server was started with an admin key. The same answer for every name,
+        # so the route cannot be used to find out which names exist.
+        admin = self.server.admin_key  # type: ignore[attr-defined]
+        given = self.headers.get("X-Admin-Key") or ""
+        if not admin or not hmac.compare_digest(_digest(given), _digest(admin)):
+            raise ApiError(403, "user creation needs the admin key")
         return 201, self.service.create_user(body.get("name"))
 
     def _h_login(self, user, body, found):
@@ -257,6 +265,10 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.put_settings(user, body)
 
 
+def _digest(value: str) -> bytes:
+    return hashlib.sha256(value.encode("utf-8")).digest()
+
+
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -275,8 +287,12 @@ def plain_http_warning(host: str, tls: bool) -> str | None:
 
 
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
-                tls: tuple[str, str] | None = None, accept_plain_http: bool = False) -> ThreadingHTTPServer:
-    """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True."""
+                tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
+                admin_key: str | None = None) -> ThreadingHTTPServer:
+    """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
+
+    admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
+    """
     if not is_loopback(host) and tls is None and not accept_plain_http:
         raise ValueError(
             "binding to a non-loopback address needs TLS (tls_cert and tls_key) "
@@ -299,4 +315,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     if not is_loopback(host):
         allowed.add(host.lower())
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
+    server.admin_key = admin_key  # type: ignore[attr-defined]
     return server

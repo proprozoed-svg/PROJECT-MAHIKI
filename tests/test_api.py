@@ -20,7 +20,7 @@ class ApiTests(unittest.TestCase):
         cls.server = make_server(cls.svc, port=0)
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        made = cls.call_json("POST", "/api/v1/users", {"name": "Asha"})[1]
+        made = cls.svc.create_user("Asha")  # users are made locally; HTTP creation is off by default
         cls.key = made["key"]
         cls.token = cls.call_json("POST", "/api/v1/login", {"name": "Asha", "key": cls.key})[1]["token"]
 
@@ -118,9 +118,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call_json("GET", "/api/v1/me")[0], 401)
         self.assertEqual(self.call_json("GET", "/api/v1/memory", token="t_fake")[0], 401)
 
-    def test_create_user_conflict_and_bad_name(self):
-        self.assertEqual(self.call_json("POST", "/api/v1/users", {"name": "asha"})[0], 409)
-        self.assertEqual(self.call_json("POST", "/api/v1/users", {"name": "a/b"})[0], 400)
+    def test_http_user_creation_is_off_by_default_and_answers_the_same_for_every_name(self):
+        taken = self.call_json("POST", "/api/v1/users", {"name": "Asha"})
+        new = self.call_json("POST", "/api/v1/users", {"name": "Zed"})
+        bad = self.call_json("POST", "/api/v1/users", {"name": "a/b"})
+        self.assertEqual(taken, new)
+        self.assertEqual(bad, new)
+        self.assertEqual(new[0], 403)
 
     # --- security checks ----------------------------------------------------
 

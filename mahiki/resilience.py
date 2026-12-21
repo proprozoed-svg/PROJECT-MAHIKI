@@ -4,6 +4,7 @@ A dead route is skipped fast, and a failing route never blocks a healthy one.
 """
 from __future__ import annotations
 
+import threading
 import time
 from typing import Callable
 
@@ -75,37 +76,47 @@ class RoutedModel:
         ]
         self._health: dict[str, tuple[bool, float]] = {}
         self.last_route: str | None = None
+        # Guards the breaker and health state only. A model call never runs under this lock,
+        # so one slow model call cannot hold up another user's call.
+        self._lock = threading.Lock()
 
     def route_states(self) -> dict[str, str]:
-        return {name: breaker.state for name, _, breaker in self.routes}
+        with self._lock:
+            return {name: breaker.state for name, _, breaker in self.routes}
 
     def _healthy(self, name: str, adapter: ModelAdapter) -> bool:
-        now = self.clock()
-        cached = self._health.get(name)
-        if cached is not None and now - cached[1] < self.health_ttl_s:
-            return cached[0]
+        with self._lock:
+            cached = self._health.get(name)
+            if cached is not None and self.clock() - cached[1] < self.health_ttl_s:
+                return cached[0]
         check = getattr(adapter, "healthy", None)
-        ok = bool(check()) if callable(check) else True
-        self._health[name] = (ok, now)
+        ok = bool(check()) if callable(check) else True  # network probe, outside the lock
+        with self._lock:
+            self._health[name] = (ok, self.clock())
         return ok
 
     def complete(self, system: str, user: str, max_tokens: int) -> str:
         errors: list[str] = []
         for name, adapter, breaker in self.routes:
-            if not breaker.allow():
+            with self._lock:
+                allowed = breaker.allow()
+            if not allowed:
                 errors.append(f"{name}: circuit open")
                 continue
             if not self._healthy(name, adapter):
-                breaker.record_failure()
+                with self._lock:
+                    breaker.record_failure()
                 errors.append(f"{name}: unhealthy")
                 continue
             try:
-                text = adapter.complete(system, user, max_tokens)
+                text = adapter.complete(system, user, max_tokens)  # outside the lock
             except Exception as exc:  # any route failure moves to the next route
-                breaker.record_failure()
+                with self._lock:
+                    breaker.record_failure()
                 errors.append(f"{name}: {type(exc).__name__}")
                 continue
-            breaker.record_success()
-            self.last_route = name
+            with self._lock:
+                breaker.record_success()
+                self.last_route = name
             return text
         raise ModelError("all routes failed: " + "; ".join(errors))

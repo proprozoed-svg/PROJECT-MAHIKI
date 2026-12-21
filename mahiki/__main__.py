@@ -77,8 +77,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print("Give both --tls-cert and --tls-key, or neither.")
             return 2
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
+        admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
         try:
-            server = make_server(service, args.host, args.port, tls=tls, accept_plain_http=args.accept_plain_http)
+            server = make_server(service, args.host, args.port, tls=tls,
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
@@ -91,6 +93,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print(warning)
             print("=" * 72)
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
+        print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
         try:
             server.serve_forever()
         except KeyboardInterrupt:

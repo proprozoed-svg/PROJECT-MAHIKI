@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 235 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 254 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -63,19 +63,27 @@ Things this round does not do, and what would be needed.
   Not yet tried from a phone or another computer on a home network. Self-signed only: no
   certificate renewal, no client certificates, no HSTS. See docs/SERVER.md.
 - **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
-  Needs a per-address limit at the server.
+  Needs a per-address limit at the server. Failed-login records are capped at 10,000, oldest first.
+- **Policy hooks.** Two default guardrails run on every call: an argument size cap, and a block on
+  hidden paths. Richer policy (per-tool rules, per-user limits) needs the owner's rules.
+- **One server process.** Per-user locks and the session check assume one server process. Two
+  server processes on the same data folder are not supported.
+- **Guardrail hooks against the model.** Specialists still have no tools. Their only route to a tool
+  is a `tool_request`, checked by the gateway. Nothing checks the content of a model's reply.
 - **Journal signing.** The journal chain shows edits and deletions, but someone who rewrites the
   whole file can hide them. Needs a signature or an off-machine copy of the last hash.
 - **Conversation encryption.** Chat history is plain text in each user's `conversations.db`. Needs
   encryption at rest with a key the user holds.
 - **Conversation search and export.** Not built. History is listed and opened by id only.
-- **Redaction is pattern-based.** It catches key-shaped tokens and `password is X` pairs. Other
-  secrets typed in chat (for example "my gate code is 9911") are stored as typed.
+- **Redaction is pattern-based.** It catches key-shaped tokens, and words such as password, pin,
+  code, otp, cvv, token or key followed by "is", "=" or ":". Other secrets are stored as typed. A
+  plain word like "code" in ordinary text is also redacted, so some normal text is over-redacted.
 - **Status for cloud routes.** `GET /status` checks Ollama only. It does not test the cloud route's key or reachability.
 - **Model pulls.** `/status` gives the `ollama pull` command. The server does not run pulls itself.
 - **Token persistence.** Sessions end on restart. Needs hashed tokens in SQLite if wanted.
 - **Key reset over the network.** Only on the server machine, by design. A remote admin path needs
-  its own login and its own limits.
+  its own login and its own limits. HTTP user creation needs the admin key, and that key is one
+  shared secret with no rotation yet.
 - **Migration.** The old single-user data at the top of `MAHIKI_HOME` (`memory.db`, `tasks.db`,
   `RULES.md`, `sandbox/`) is not moved into a user folder. Re-add facts after `adduser`.
 - **Real local model.** Not run here: no Ollama in this container. Run `python3 scripts/check_models.py`
