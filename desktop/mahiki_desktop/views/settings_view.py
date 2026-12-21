@@ -1,9 +1,10 @@
 """Settings: the server address and the local model names. Saved on this computer only."""
 from __future__ import annotations
 
+from .. import theme
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+                               QScrollArea, QVBoxLayout, QWidget)
 
 from ..api import Settings
 
@@ -18,6 +19,7 @@ class SettingsView(QWidget):
         self.setObjectName("settings")
         head = QLabel("Settings")
         head.setProperty("role", "title")
+        theme.style_title(head)
         self.user = QLabel("")
         self.server = QLineEdit()
         self.ollama = QLineEdit()
@@ -49,11 +51,13 @@ class SettingsView(QWidget):
         out = QPushButton("Sign out")
         out.setProperty("role", "danger")
         out.clicked.connect(self.sign_out.emit)
+        self.rules_save.setAccessibleName("Save rules")
         row = QHBoxLayout()
         row.addWidget(out)
         row.addStretch(1)
         row.addWidget(save)
-        col = QVBoxLayout(self)
+        body = QWidget()
+        col = QVBoxLayout(body)
         col.addWidget(head)
         col.addLayout(form)
         rules_head = QLabel("Rules (read first in every answer, on the server)")
@@ -67,6 +71,16 @@ class SettingsView(QWidget):
         col.addWidget(self.error)
         col.addStretch(1)
         col.addLayout(row)
+        scroll = QScrollArea()  # a long form still fits a short window, at any font size
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(body)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scroll)
+        # Keyboard order: rules, then Save, then Sign out. Set after the widgets are in the window.
+        self.setTabOrder(self.rules_save, save)
+        self.setTabOrder(save, out)
         self._current: Settings | None = None
 
     def load(self, s: Settings) -> None:

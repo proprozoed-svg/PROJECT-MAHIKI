@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtGui import QFont  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from mahiki_desktop import theme  # noqa: E402
@@ -56,6 +57,18 @@ def main(out):
     win.root.setCurrentIndex(0)
     app.processEvents()
     win.grab().save(os.path.join(out, "09-sign-in-server-down.png"))
+    # Smallest window the app allows, with the system text 1.5x bigger, to check layout and clipping.
+    big = QFont(app.font())
+    big.setPointSizeF(app.font().pointSizeF() * 1.5)
+    app.setFont(big)
+    small = MainWindow(make_qsettings(os.path.join(tmp, "big.ini")), runner=SyncRunner(), mock=True)
+    small.resize(760, 520)
+    small.show()
+    small._enter_app()
+    for i, name in enumerate(NAV):
+        small.nav.setCurrentRow(i)
+        app.processEvents()
+        small.grab().save(os.path.join(out, f"10-narrow-large-font-{name.lower()}.png"))
     print("wrote", sorted(os.listdir(out)))
 
 

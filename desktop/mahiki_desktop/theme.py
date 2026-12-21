@@ -1,9 +1,12 @@
-"""Dark theme. Contrast is at least 4.5:1 for body text. Font sizes are 14 px and up for readability."""
+"""Dark theme. Body text contrast is at least 4.5:1 and control edges at least 3:1 (WCAG 2.1 AA).
+
+Text sizes come from the system font, not from this file, so a larger system text size is respected.
+"""
 
 BG = "#0f1218"
 SURFACE = "#171c25"
 SURFACE_2 = "#1f2632"
-BORDER = "#2c3546"
+BORDER = "#66748c"  # 3.6:1 on the surface: control edges meet WCAG 1.4.11 (3:1)
 TEXT = "#e6e9ef"
 MUTED = "#a3adbd"
 ACCENT = "#6ea8fe"
@@ -12,10 +15,10 @@ WARN = "#f0b429"
 DANGER = "#ff7b72"
 
 QSS = f"""
-* {{ font-size: 14px; color: {TEXT}; }}
+* {{ color: {TEXT}; }}
 QWidget {{ background: {BG}; }}
 QLabel[role="muted"] {{ color: {MUTED}; }}
-QLabel[role="title"] {{ font-size: 20px; font-weight: 600; }}
+QLabel[role="title"] {{ font-weight: 600; }}  # size is set in style_title, relative to the system font
 QLabel[role="mono"] {{ font-family: monospace; background: {SURFACE_2}; padding: 8px; border-radius: 6px; }}
 QLabel[role="warn"] {{ color: {WARN}; font-weight: 600; }}
 QListWidget, QTextBrowser, QPlainTextEdit, QLineEdit {{
@@ -23,11 +26,13 @@ QListWidget, QTextBrowser, QPlainTextEdit, QLineEdit {{
     selection-background-color: {ACCENT}; selection-color: {BG};
 }}
 QListWidget::item {{ padding: 8px; border-radius: 6px; }}
-QListWidget::item:selected {{ background: {SURFACE_2}; color: {TEXT}; }}
+QListWidget::item:selected, QListWidget::item:selected:active, QListWidget::item:selected:!active {{
+    background: {SURFACE_2}; color: {TEXT};
+}}
 QListWidget#nav {{ background: {SURFACE}; border: none; min-width: 180px; max-width: 220px; }}
 QListWidget#nav::item {{ padding: 12px 14px; }}
 QPushButton {{
-    background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 8px 16px; min-height: 22px;
+    background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 10px 18px;
 }}
 QPushButton:hover {{ border-color: {ACCENT}; }}
 QPushButton:focus {{ border: 2px solid {ACCENT}; }}
@@ -36,10 +41,22 @@ QPushButton[role="primary"] {{ background: {ACCENT}; color: {BG}; font-weight: 6
 QPushButton[role="danger"] {{ border-color: {DANGER}; color: {DANGER}; }}
 QFrame[role="card"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
 QStatusBar {{ background: {SURFACE}; color: {MUTED}; }}
-QLineEdit:focus, QPlainTextEdit:focus {{ border: 2px solid {ACCENT}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QTextBrowser:focus, QListWidget:focus {{ border: 2px solid {ACCENT}; }}
+QScrollArea {{ background: {BG}; }}
 """
 
 
 def apply(app) -> None:
     app.setStyle("Fusion")
     app.setStyleSheet(QSS)
+
+
+def style_title(label) -> None:
+    """Bold and 40% larger than the system text. Relative, so it grows with the system font."""
+    from PySide6.QtWidgets import QApplication
+
+    base = QApplication.font().pointSizeF()
+    font = label.font()
+    font.setBold(True)
+    font.setPointSizeF((base if base > 0 else 10.0) * 1.4)
+    label.setFont(font)

@@ -4,6 +4,7 @@ Built as a grid of plain rows (not a table) so each row can hold its own Copy bu
 """
 from __future__ import annotations
 
+from .. import theme
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout,
                                QWidget)
@@ -23,6 +24,7 @@ class ModelsView(QWidget):
         self.setObjectName("models")
         head = QLabel("Models")
         head.setProperty("role", "title")
+        theme.style_title(head)
         self.summary = QLabel("Checking...")
         self.summary.setProperty("role", "muted")
         self.summary.setWordWrap(True)

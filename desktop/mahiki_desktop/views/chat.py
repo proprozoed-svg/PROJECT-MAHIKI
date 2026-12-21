@@ -31,7 +31,7 @@ class ChatView(QWidget):
         self.input = _Input()
         self.input.setPlaceholderText("Ask Mahiki something. Enter sends, Shift+Enter adds a line.")
         self.input.setAccessibleName("Message")
-        self.input.setFixedHeight(90)
+        self.input.setFixedHeight(self.input.fontMetrics().lineSpacing() * 3 + 20)  # three lines, any font
         self.input.send_requested.connect(self._submit)
         self.button = QPushButton("Send")
         self.button.setProperty("role", "primary")
