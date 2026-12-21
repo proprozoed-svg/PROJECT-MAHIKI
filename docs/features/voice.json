@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 104,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0).",
+  "count": 134,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169.",
   "cards": [
     {
       "id": "VC-01",
@@ -113,7 +113,7 @@
       "area": "voice",
       "jarvis_version": "A calm, natural voice reading answers back immediately.",
       "what_it_does": "A small neural TTS model turns text into audio on CPU.",
-      "real_world_today": "Kokoro (HF model card): Apache-2.0, 82M parameters, 54 voices, 8 languages per release table; Hindi appears only in a voice overview line, not the language table. Piper (rhasspy/piper): MIT, but the repo was archived 6 Oct 2025 and development moved to OHF-Voice/piper1-gpl.",
+      "real_world_today": "Kokoro (HF model card and VOICES.md): Apache-2.0, 82M parameters, 8 languages, 54 voices, including Hindi (4 voices, graded C). Piper (rhasspy/piper): MIT, archived 6 Oct 2025; development moved to OHF-Voice/piper1-gpl.",
       "maturity": 3,
       "local_doable": "Yes. Kokoro and Piper run on a laptop CPU.",
       "hardware": "Any laptop.",
@@ -123,7 +123,7 @@
         "https://huggingface.co/hexgrad/Kokoro-82M",
         "https://github.com/rhasspy/piper"
       ],
-      "verified": "opened HF page and Piper repo"
+      "verified": "opened HF card, VOICES.md, Piper repo"
     },
     {
       "id": "VC-100",
@@ -877,20 +877,20 @@
       "comparison": [
         {
           "component": "whisper.cpp (STT)",
-          "license": "MIT (README)",
+          "license": "MIT. LICENSE first lines: \"MIT License\", \"Copyright (c) 2023-2026 The ggml authors\" (ggml-org/whisper.cpp LICENSE).",
           "commercial_use": "Yes under MIT",
           "model_sizes": "tiny ~75 MiB disk / ~273 MB mem; base ~142 MiB / ~388 MB; small ~466 MiB / ~852 MB; medium ~1.5 GiB / ~2.1 GB; large ~2.9 GiB / ~3.9 GB",
-          "languages_incl_hindi": "Not read on README this round; Hindi not confirmed here",
+          "languages_incl_hindi": "Yes for Whisper models: openai/whisper tokenizer has \"hi\": \"hindi\" (100 entries). whisper.cpp language list not read directly.",
           "cpu_or_gpu": "Runs on CPU; iOS and Android listed as supported; GPU path not read",
           "download_source": "github.com/ggml-org/whisper.cpp (model download step not read)",
           "page_opened": "https://github.com/ggml-org/whisper.cpp"
         },
         {
           "component": "Silero VAD",
-          "license": "MIT per PyPI, but a badge on the page reads CC BY-NC 4.0 (conflict; check LICENSE file)",
-          "commercial_use": "Likely yes if MIT; resolve the badge conflict first",
+          "license": "MIT. LICENSE file first line: \"MIT License\"; next line \"Copyright (c) 2020-present Silero Team\" (snakers4/silero-vad LICENSE). The CC BY-NC 4.0 badge on the PyPI page conflicts with the file.",
+          "commercial_use": "Yes (MIT per LICENSE file)",
           "model_sizes": "About 2 MB JIT model (PyPI)",
-          "languages_incl_hindi": "Not stated on PyPI page (VAD is speech/non-speech)",
+          "languages_incl_hindi": "Not stated; VAD is speech/non-speech (not verified on the page)",
           "cpu_or_gpu": "CPU: modern x86 with AVX/AVX2/AVX-512/AMX; 1 GB+ RAM; 8 kHz and 16 kHz only",
           "download_source": "pypi.org/project/silero-vad (pip install silero-vad)",
           "page_opened": "https://pypi.org/project/silero-vad/"
@@ -910,7 +910,7 @@
           "license": "Apache-2.0 (HF model card)",
           "commercial_use": "Yes under Apache-2.0 (espeak-ng dependency is GPL, per its page)",
           "model_sizes": "82M parameters",
-          "languages_incl_hindi": "Release table: 8 languages; language table lists American and British English, Spanish, French, Italian, Japanese, Mandarin; Hindi only in a voice overview line (unclear)",
+          "languages_incl_hindi": "Yes. VOICES.md (HF) lists Hindi (hf_) with 4 voices: hf_alpha, hf_beta, hm_omega, hm_psi; overall grade C.",
           "cpu_or_gpu": "CPU/GPU requirement not stated on pages opened",
           "download_source": "huggingface.co/hexgrad/Kokoro-82M",
           "page_opened": "https://huggingface.co/hexgrad/Kokoro-82M and https://kokoro-82m.pages.dev/"
@@ -927,8 +927,8 @@
         },
         {
           "component": "Rhubarb Lip Sync (lip sync from audio)",
-          "license": "Not named on page (LICENSE.md linked; text not shown)",
-          "commercial_use": "Not stated; read LICENSE.md before use",
+          "license": "Not read: LICENSE.md fetch failed twice (raw and blob URLs). Read it before use.",
+          "commercial_use": "Unknown until LICENSE.md is read",
           "model_sizes": "Not stated",
           "languages_incl_hindi": "PocketSphinx recognizer is English only; phonetic recognizer is language-independent (use it for non-English)",
           "cpu_or_gpu": "Not stated; creates worker threads per CPU core",
@@ -955,6 +955,185 @@
       "verified": "opened OpenAI VAD doc"
     },
     {
+      "id": "VC-140",
+      "name": "Phone call screening",
+      "area": "calls",
+      "jarvis_version": "Answers unknown calls, asks who is calling, and lets you pick up.",
+      "what_it_does": "Answer, transcribe the caller's first lines, and show a summary.",
+      "real_world_today": "Voice agent pattern (STT, LLM, TTS); carrier call screening exists (not checked here).",
+      "maturity": 2,
+      "local_doable": "Partly. Needs a telephony gateway.",
+      "hardware": "Laptop plus phone line adapter.",
+      "risks_and_safety": "Consent and disclosure that it is an AI.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: whisper.cpp opened; telephony not opened",
+      "license": ""
+    },
+    {
+      "id": "VC-141",
+      "name": "Voicemail summary",
+      "area": "calls",
+      "jarvis_version": "Reads a 30-second voicemail summary in one line.",
+      "what_it_does": "Whisper transcript plus local LLM summary.",
+      "real_world_today": "whisper.cpp README (MIT), memory table opened.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "16 GB laptop; base or small model.",
+      "risks_and_safety": "Voicemail is private; keep local.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: README opened",
+      "license": ""
+    },
+    {
+      "id": "VC-142",
+      "name": "Voice command for the desktop app",
+      "area": "desktop",
+      "jarvis_version": "Says 'open tasks' and the app opens them.",
+      "what_it_does": "Command grammar mapped to app actions.",
+      "real_world_today": "Local command routing is app logic; Vosk (Apache-2.0) offline STT.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Wrong action; confirm read-back.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/alphacep/vosk-api"
+      ],
+      "verified": "partly: Vosk README opened",
+      "license": ""
+    },
+    {
+      "id": "VC-143",
+      "name": "Approval by voice on the approvals screen",
+      "area": "desktop",
+      "jarvis_version": "Says 'approve' and the pending action is confirmed.",
+      "what_it_does": "Reads the pending action aloud, then waits for approve or reject.",
+      "real_world_today": "Mahiki approval gate; voice read-back pattern.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Misheard approve; repeat the target.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: design pattern, no external source",
+      "license": ""
+    },
+    {
+      "id": "VC-144",
+      "name": "Speaker diarization for meetings",
+      "area": "meetings",
+      "jarvis_version": "Shows who said each line in a meeting.",
+      "what_it_does": "Diarization labels speakers; STT transcribes.",
+      "real_world_today": "pyannote speaker-diarization-3.1 (MIT, gated, CPU default) on HF.",
+      "maturity": 3,
+      "local_doable": "Yes; slow on CPU.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Recording consent.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-145",
+      "name": "Wake word false-accept tuning",
+      "area": "wake-word",
+      "jarvis_version": "Stops reacting to the TV while still hearing you.",
+      "what_it_does": "Threshold and verifier tuning per room.",
+      "real_world_today": "openWakeWord README: custom verifier models for specific voices as second-stage filter.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Too strict misses you; too loose wakes falsely.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-146",
+      "name": "Multilingual routing",
+      "area": "listening",
+      "jarvis_version": "Hears Hindi and answers in Hindi.",
+      "what_it_does": "Language ID picks STT and TTS voice.",
+      "real_world_today": "Whisper language list (hi: hindi, 100 entries) and Kokoro Hindi voices (VOICES.md).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Language ID errors on short phrases.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M",
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "opened VOICES.md and tokenizer",
+      "license": ""
+    },
+    {
+      "id": "VC-147",
+      "name": "Correct pronunciation of names",
+      "area": "personality",
+      "jarvis_version": "Says your name right every time.",
+      "what_it_does": "Pronunciation dictionary or phoneme override.",
+      "real_world_today": "Kokoro uses espeak-ng for phonemes (HF card mention, GPL dependency).",
+      "maturity": 3,
+      "local_doable": "Yes; add a dictionary.",
+      "hardware": "Any.",
+      "risks_and_safety": "espeak-ng GPL dependency: check before shipping.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "partly: Kokoro card opened",
+      "license": ""
+    },
+    {
+      "id": "VC-148",
+      "name": "Text normalization for speech",
+      "area": "personality",
+      "jarvis_version": "Reads '₹500' and '3:30pm' the way a person would.",
+      "what_it_does": "Text normalization before TTS (numbers, dates, symbols).",
+      "real_world_today": "Standard TTS preprocessing; Kokoro page mentions espeak-ng phonemes.",
+      "maturity": 4,
+      "local_doable": "Yes, rule-based.",
+      "hardware": "Any.",
+      "risks_and_safety": "Wrong reading of codes or IDs.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "partly: Kokoro page opened",
+      "license": ""
+    },
+    {
+      "id": "VC-149",
+      "name": "Speech speed control",
+      "area": "personality",
+      "jarvis_version": "Talks slower when you ask.",
+      "what_it_does": "Speed parameter on the TTS call.",
+      "real_world_today": "Kokoro speed=1.0 option (HF card).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Very fast speech is hard to follow.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
       "id": "VC-15",
       "name": "Turn-taking and end-of-turn detection",
       "area": "voice",
@@ -970,6 +1149,358 @@
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
       "verified": "opened OpenAI VAD doc"
+    },
+    {
+      "id": "VC-150",
+      "name": "Ducking background audio",
+      "area": "listening",
+      "jarvis_version": "Lowers your music when it speaks, then restores it.",
+      "what_it_does": "Duck gain on system audio during TTS.",
+      "real_world_today": "OS audio ducking is standard (not sourced here).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Needs OS support; check per platform.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: not sourced; OS ducking claim unverified",
+      "license": ""
+    },
+    {
+      "id": "VC-151",
+      "name": "Bluetooth headset routing",
+      "area": "devices",
+      "jarvis_version": "Uses your headset mic and plays through it, without lag.",
+      "what_it_does": "Route mic and speaker to BT headset; handle profile switch.",
+      "real_world_today": "Bluetooth HFP/A2DP switching is a known issue (not sourced here).",
+      "maturity": 3,
+      "local_doable": "Yes with OS setup.",
+      "hardware": "Headset.",
+      "risks_and_safety": "Lower audio quality in call profile; latency.",
+      "effort": "M",
+      "sources": [],
+      "verified": "speculation: headset behavior not sourced",
+      "license": ""
+    },
+    {
+      "id": "VC-152",
+      "name": "Push-to-talk as the safe default",
+      "area": "listening",
+      "jarvis_version": "You press a key to talk, so it never hears by accident.",
+      "what_it_does": "Hold a key to record; release to send.",
+      "real_world_today": "Push-to-talk is standard in voice apps (not sourced here); Silero VAD is an alternative.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Forgetting to press; less hands-free.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/silero-vad/"
+      ],
+      "verified": "partly: Silero page opened; PTT claim unsourced",
+      "license": ""
+    },
+    {
+      "id": "VC-153",
+      "name": "Voice UI for visually impaired users",
+      "area": "accessibility",
+      "jarvis_version": "Speaks each option and confirms each action.",
+      "what_it_does": "Screen-reader style speech with confirm steps.",
+      "real_world_today": "Kokoro TTS; Vosk offline STT (Apache-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Long reads; allow short mode.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M",
+        "https://github.com/alphacep/vosk-api"
+      ],
+      "verified": "partly: pages opened",
+      "license": ""
+    },
+    {
+      "id": "VC-154",
+      "name": "Headset and mute toggle",
+      "area": "devices",
+      "jarvis_version": "One button mutes the mic on any headset.",
+      "what_it_does": "Hook mute events from the headset.",
+      "real_world_today": "OS and headset HID events (not sourced here).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Headset.",
+      "risks_and_safety": "Mute state must be visible.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: HID mute not sourced",
+      "license": ""
+    },
+    {
+      "id": "VC-155",
+      "name": "Voice recording quality check",
+      "area": "listening",
+      "jarvis_version": "Tells you when the mic is too quiet.",
+      "what_it_does": "Level meter and warning.",
+      "real_world_today": "WebRTC APM gain control (Android source tree doc).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "False warnings.",
+      "effort": "S",
+      "sources": [
+        "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
+      ],
+      "verified": "partly: APM doc seen",
+      "license": ""
+    },
+    {
+      "id": "VC-156",
+      "name": "Interrupt with a hand gesture",
+      "area": "turn-taking",
+      "jarvis_version": "Raises a hand to stop it.",
+      "what_it_does": "Camera gesture detector.",
+      "real_world_today": "Gesture recognition exists (not sourced here).",
+      "maturity": 1,
+      "local_doable": "Research.",
+      "hardware": "Webcam.",
+      "risks_and_safety": "Camera privacy.",
+      "effort": "M",
+      "sources": [],
+      "verified": "speculation",
+      "license": ""
+    },
+    {
+      "id": "VC-157",
+      "name": "Semantic end-of-turn for questions",
+      "area": "turn-taking",
+      "jarvis_version": "Knows a question ends with a question mark.",
+      "what_it_does": "Classifier on words decides end of turn.",
+      "real_world_today": "OpenAI semantic VAD (doc opened).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Wait too long on questions.",
+      "effort": "S",
+      "sources": [
+        "https://developers.openai.com/api/docs/guides/realtime-vad"
+      ],
+      "verified": "opened OpenAI doc",
+      "license": ""
+    },
+    {
+      "id": "VC-158",
+      "name": "Commands in Hindi and English",
+      "area": "listening",
+      "jarvis_version": "Accepts 'खोलो' or 'open' for the same command.",
+      "what_it_does": "Multilingual command grammar.",
+      "real_world_today": "Whisper hi language code; Kokoro Hindi voices; command grammar is app logic.",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Mixed script matching.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp",
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "partly: sources opened",
+      "license": ""
+    },
+    {
+      "id": "VC-159",
+      "name": "Price check before using a wake engine",
+      "area": "wake-word",
+      "jarvis_version": "Knows the wake engine cost before a launch.",
+      "what_it_does": "Check pricing for the wake SDK.",
+      "real_world_today": "Picovoice pricing page returned no text (unverified).",
+      "maturity": 4,
+      "local_doable": "Unknown.",
+      "hardware": "Any.",
+      "risks_and_safety": "Hidden costs.",
+      "effort": "S",
+      "sources": [
+        "https://picovoice.ai/pricing"
+      ],
+      "verified": "unverified: pricing page empty",
+      "license": ""
+    },
+    {
+      "id": "VC-160",
+      "name": "Local-only voice setting",
+      "area": "privacy",
+      "jarvis_version": "A switch that forbids any cloud call for voice.",
+      "what_it_does": "Config guard that blocks cloud STT or TTS.",
+      "real_world_today": "Local stacks are open (whisper.cpp, Kokoro, Vosk); app logic.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Forgetting the switch on a new feature.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp",
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "partly: local model pages opened",
+      "license": ""
+    },
+    {
+      "id": "VC-161",
+      "name": "Voice notes stored encrypted",
+      "area": "privacy",
+      "jarvis_version": "Your notes are encrypted and can be deleted with one command.",
+      "what_it_does": "Encrypted store for transcripts and audio.",
+      "real_world_today": "App logic; not sourced here.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Key management.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: encryption design, no source",
+      "license": ""
+    },
+    {
+      "id": "VC-162",
+      "name": "Delete voice data on request",
+      "area": "privacy",
+      "jarvis_version": "Says 'delete everything you heard' and it does.",
+      "what_it_does": "Delete transcripts, embeddings and audio.",
+      "real_world_today": "Voiceprint law (ABA/IAPP articles, VC-123).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Backups must also delete.",
+      "effort": "S",
+      "sources": [
+        "https://www.americanbar.org/groups/litigation/resources/newsletters/class-actions-derivative-suits/voiceprints-ai-bipa-new-trends-biometric-privacy-litigation/"
+      ],
+      "verified": "partly: ABA article title seen",
+      "license": ""
+    },
+    {
+      "id": "VC-163",
+      "name": "Speaker-separated summary",
+      "area": "meetings",
+      "jarvis_version": "Summarizes what each person said.",
+      "what_it_does": "Diarization plus LLM summary per speaker.",
+      "real_world_today": "pyannote (HF) plus whisper.cpp.",
+      "maturity": 3,
+      "local_doable": "Yes; slow.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Recording consent.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/pyannote/speaker-diarization-3.1",
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "opened HF card; README opened",
+      "license": ""
+    },
+    {
+      "id": "VC-164",
+      "name": "Voice tone for bad news",
+      "area": "personality",
+      "jarvis_version": "Softens its voice for bad news.",
+      "what_it_does": "TTS style or speed change keyed to message type.",
+      "real_world_today": "Kokoro speed setting (HF card); style control not documented.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Overdone tone feels fake.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "partly",
+      "license": ""
+    },
+    {
+      "id": "VC-165",
+      "name": "Speech on a lock screen",
+      "area": "devices",
+      "jarvis_version": "Reads a message on the lock screen without unlocking.",
+      "what_it_does": "Lock-state policy for TTS.",
+      "real_world_today": "OS notification policy (not sourced here).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Privacy: default off.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: OS lock behavior not sourced",
+      "license": ""
+    },
+    {
+      "id": "VC-166",
+      "name": "Wake word test harness",
+      "area": "wake-word",
+      "jarvis_version": "A test set that proves the wake word works in your room.",
+      "what_it_does": "Recorded clips with labels; FA and FR rates.",
+      "real_world_today": "openWakeWord training notes mention synthetic and real negatives (README).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Test set needs consent.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-167",
+      "name": "Local Silero gate before wake",
+      "area": "listening",
+      "jarvis_version": "Only speech reaches the wake model, saving CPU.",
+      "what_it_does": "Silero VAD before openWakeWord.",
+      "real_world_today": "Silero VAD (MIT per LICENSE), 2 MB JIT (PyPI).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU with AVX.",
+      "risks_and_safety": "None significant.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/silero-vad/"
+      ],
+      "verified": "opened PyPI and LICENSE",
+      "license": ""
+    },
+    {
+      "id": "VC-168",
+      "name": "Hindi commands on a phone",
+      "area": "devices",
+      "jarvis_version": "Speaks Hindi to a 4 GB phone.",
+      "what_it_does": "whisper.cpp tiny in Hindi on device.",
+      "real_world_today": "whisper.cpp memory table (tiny ~273 MB); Hindi in Whisper list.",
+      "maturity": 2,
+      "local_doable": "Partly; accuracy untested.",
+      "hardware": "4 GB phone.",
+      "risks_and_safety": "Accuracy on phone untested.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: README and language list",
+      "license": ""
+    },
+    {
+      "id": "VC-169",
+      "name": "Voice cloning kill switch",
+      "area": "privacy",
+      "jarvis_version": "A way to revoke a cloned voice in one step.",
+      "what_it_does": "Delete the clone profile and block its use.",
+      "real_world_today": "Pocket TTS consent clause (HF card).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Copies may exist elsewhere.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/kyutai/pocket-tts"
+      ],
+      "verified": "opened HF card",
+      "license": ""
     },
     {
       "id": "VC-17",
@@ -1064,7 +1595,7 @@
       "area": "personality",
       "jarvis_version": "Talks in Hinglish naturally when you do.",
       "what_it_does": "Persona and TTS handle mixed Hindi and English text with correct pronunciation.",
-      "real_world_today": "svara-TTS (HF blog and model card): 19 Indic languages including Hindi and Indian English; model listed as 3B; license Apache-2.0 per its HF model card (VC-106). Kokoro Hindi support unclear (not in its language table). Pocket TTS covers 6 languages, no Hindi.",
+      "real_world_today": "Kokoro has Hindi: 4 voices (hf_alpha, hf_beta, hm_omega, hm_psi), graded C overall (VOICES.md). svara-TTS (HF blog and model card): 19 Indic languages including Hindi; 3B; Apache-2.0 (VC-106). Pocket TTS: 6 languages, no Hindi.",
       "maturity": 2,
       "local_doable": "Unclear. svara is 3B: needs a GPU or a heavy CPU run; test first.",
       "hardware": "Any.",
@@ -1074,7 +1605,7 @@
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india",
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "opened svara blog and HF model card; Kokoro and Pocket TTS pages opened",
+      "verified": "opened VOICES.md, svara blog and model card",
       "license": "svara-TTS: Apache-2.0 (HF model card)"
     },
     {
