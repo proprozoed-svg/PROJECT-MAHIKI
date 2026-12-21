@@ -624,12 +624,14 @@ class BackgroundWorker:
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
                     handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
-                    hooks=[*default_hooks(), self._still_running],
+                    hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
+                # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
+                gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
                 try:
                     result["value"] = gateway.call(task_id, tool, args, grants)
                     result["outcome"] = "ok"
@@ -674,6 +676,15 @@ class BackgroundWorker:
     def _user_lock(self, owner: str) -> threading.Lock:
         with self._locks_guard:
             return self._locks.setdefault(owner, threading.Lock())
+
+    @staticmethod
+    def _scope_hook(scope: frozenset[str]):
+        """Refuses an app.open outside the task's scope before anyone is asked for an approval."""
+        def hook(task_id: str, tool: str, args: dict[str, Any]) -> str | None:
+            if tool == "app.open" and args.get("name") not in scope:
+                return "app is not in this task's scope"
+            return None
+        return hook
 
     def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""

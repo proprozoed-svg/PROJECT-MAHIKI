@@ -16,14 +16,17 @@ What exists, what each tier does, and what is not built. The server ships with d
 | Tool | Tier | What it does | What it needs |
 |---|---|---|---|
 | `screen.list_windows` | 0 (read-only) | returns window titles | the task's grant. Takes no arguments. |
-| `app.open` | 2 (network-level, used here for "touches the desktop") | opens one app | the task's grant, the app in the task's `app_scope`, the app in `desktop.json`, and `dry_run` off in `desktop.json` |
+| `app.open` | 2 (touches the desktop) | opens one app | the task's grant, the app in the task's `app_scope`, the app in `desktop.json`. A real open (`dry_run` off in `desktop.json`) also needs the owner's approval of the exact action. Dry run needs no approval. |
 
 - Deny by default. A tool that is not on a task's grants is refused. A chat turn has no desktop
   tools at all.
 - Grants and `app_scope` are fixed when the task is created. Nothing widens them later.
 - Every `app.open` writes one journal line to the owner's journal: `dry_run`, `opened` or `failed`.
-- Tier 2 normally means "network", and it has no approval step here. `app.open` is allowed to run
-  without approval only because every condition above holds. If you change any of them, review again.
+- A real `app.open` stops at `needs_approval` and shows the exact action, for example
+  `app.open {"name": "Calc"}`. Nothing opens until you approve it. One approval covers one open. Deny
+  cancels the task.
+- Dry run needs no approval. It only writes a journal line.
+- An app outside the task's scope is refused before anyone is asked, so it never reaches an approval.
 
 ## Turning it on
 
@@ -40,8 +43,8 @@ Create `desktop.json` in the server data folder (`MAHIKI_HOME`, default `~/.mahi
 ```
 
 - `enabled`: false by default. Off means every desktop call is refused.
-- `dry_run`: true by default. A dry-run `app.open` only logs what it would do. Set it to false to
-  really open apps.
+- `dry_run`: true by default. A dry-run `app.open` only logs what it would do, and needs no approval.
+  Set it to false to allow real opens. Each real open still waits for your approval.
 - `apps`: the only apps that can open. Each name maps to the one command that runs. A relative
   command is looked up on `PATH` at start-up, and the server refuses to start if it is missing.
 
