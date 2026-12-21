@@ -50,7 +50,7 @@ Note: plugin hooks.json files are still not installed. Only SKILL.md frontmatter
 Goal: one skill per job, and no two skills that answer the same "when to use" question without a reason.
 Rule used: a skill was dropped only if no other kept skill links to it by name, so no internal chain breaks. Everything dropped is still in git history on this branch.
 
-**Dropped (22)**
+**Dropped (23)**
 
 | Dropped | Kept instead | Why |
 |---|---|---|
@@ -76,6 +76,7 @@ Rule used: a skill was dropped only if no other kept skill links to it by name, 
 | ecc/tasteforge-video | ecc/taste-distillation + ecc/taste-application | same taste-to-video job |
 | mattpocock/diagnosing-bugs | superpowers/systematic-debugging | same bug-diagnosis trigger |
 | gstack/spec | addy/spec-driven-development + mattpocock/to-spec | same "turn intent into a spec" trigger, no inbound links |
+| openmontage/video-edit | openmontage/ffmpeg | same local ffmpeg edit job, no inbound links |
 
 Reference edits made so the kept skills still point to something real:
 - mattpocock/ask-matt: routes bugs to superpowers systematic-debugging now.
@@ -94,8 +95,7 @@ Reference edits made so the kept skills still point to something real:
 - Video: several overlapping Remotion, ffmpeg, video-editing skills.
 - Deprecated but kept: ecc/continuous-learning (marked deprecated; 5 inbound links).
 
-**Descriptions not checked (no description text, or a folded `>` block that my scan could not read)**
-- Empty description (cannot be triggered until one is written): openmontage/ai-video-gen, avatar-video, create-video, faceswap, heygen, manim-composer, manimce-best-practices, manimgl-best-practices, text-to-speech, video-download, video-edit, video-translate, video-understand, visual-style, vercel-composition-patterns, humanizer/humanizer, agent-reach/skill, gstack/complexity-killer, gstack/port, anthropic/claude-api (`|-`).
-- Folded `>` description: about 40 caveman, ecc, ponytail, taste and pptmaster skills.
+**Descriptions checked by parsing the frontmatter:** every SKILL.md has a description, and only one pair shares a trigger prefix (bmad/bmod-core-tools and bmad/bmod-method, both internal "never invoke" metadata skills).
+- Deprecated but kept: openmontage/heygen (marked [DEPRECATED]; the name also appears as a provider name in many other skills, so I did not drop it).
 
 Still open after this pass: about 650 skills. Pack-by-pack trigger rewrites for the kept skills are not done. This pass removed only the clear duplicates.
