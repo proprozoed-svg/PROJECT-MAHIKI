@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS memory (
 """
 
 
+MAX_MEMORY_ENTRIES = 2_000  # per user, candidates and accepted together
+
+
+class MemoryFull(ValueError):
+    """The user's memory is at its cap. Forget something first."""
+
+
 @dataclass(frozen=True)
 class Entry:
     id: int
@@ -65,6 +72,8 @@ class Memory:
         text = text.strip()
         if not text:
             raise ValueError("empty memory")
+        if self.count() >= MAX_MEMORY_ENTRIES:
+            raise MemoryFull(f"memory is full ({MAX_MEMORY_ENTRIES} facts); forget some first")
         status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
         cur = self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources) VALUES (?, ?, ?, ?, ?, ?, ?)",

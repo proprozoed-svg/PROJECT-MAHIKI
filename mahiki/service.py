@@ -21,7 +21,10 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
+from .desktop import DesktopTools
+from .perms import restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
@@ -51,15 +54,24 @@ def _clear_readonly(func, path, _exc) -> None:
 
 
 class Service:
-    def __init__(self, root: str | Path, models, clock=time.time) -> None:
+    def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
+                 desktop_dry_run: bool = True) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
+        restrict_process()  # files created from here on are owner-only
         self.models = models
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
         self.admin_keys = AdminKeys(root)
+        self.background = BackgroundStore(root / "background.db")
+        self.worker = BackgroundWorker(self.background, self.workspaces,
+                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+        # Fix anything another account could read or write, and remember what was fixed for the log.
+        self.startup_report = secure_tree(root)
+        if self.startup_report["fixed"]:
+            self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
 
     # --- users and sessions ----------------------------------------------
 
@@ -75,10 +87,15 @@ class Service:
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
-    def login(self, name: object, key: object) -> dict[str, Any]:
+    def find_user(self, name: object) -> User | None:
+        """Used by the local command line only. Login still needs the key."""
+        with self._users_lock:
+            return self.users.find_by_name(name)
+
+    def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
         with self._users_lock:
             try:
-                token, user = self.users.login(name, key)
+                token, user = self.users.login(name, key, source)
             except LockedOut:
                 self.auth_journal.append(_anon(name), "login_locked", reason="too many attempts")
                 raise ApiError(429, "too many attempts; wait and try again") from None
@@ -99,13 +116,6 @@ class Service:
             self.users.logout(token)
             self.auth_journal.append(user.id, "logout")
 
-    def rotate_admin_key(self) -> str:
-        """Admin only: called from the local command line. Returns the new key once; the old one
-        (stored, or from the admin key file or environment) stops working at once, with no restart."""
-        key = self.admin_keys.rotate()
-        self.auth_journal.append("server", "admin_key_rotated")
-        return key
-
     def reset_key(self, name: object) -> dict[str, Any]:
         """Admin only: called from the local command line, never from the API.
 
@@ -122,6 +132,13 @@ class Service:
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             return {"user": asdict(user), "key": key}
+
+    def rotate_admin_key(self) -> str:
+        """Admin only: called from the local command line. Returns the new key once; the old one
+        (stored, or from the admin key file or environment) stops working at once, with no restart."""
+        key = self.admin_keys.rotate()
+        self.auth_journal.append("server", "admin_key_rotated")
+        return key
 
     # --- user management (admin only: CLI, or the API with the admin key) ----
 
@@ -291,7 +308,52 @@ class Service:
             ws.journal.append(user.id, "settings_changed", reason="settings updated")
             return saved
 
+    # --- background tasks -----------------------------------------------
+
+    def create_task(self, user: User, body: object) -> dict[str, Any]:
+        try:
+            fields = validate_new_task(body)
+            task_id = self.background.create(user.id, fields)
+        except TaskError as exc:
+            conflict = "kill switch" in str(exc) or "too many" in str(exc)
+            raise ApiError(409 if conflict else 400, str(exc)) from None
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
+        return self.background.get(user.id, task_id)
+
+    def list_tasks(self, user: User) -> list[dict[str, Any]]:
+        return self.background.list(user.id)
+
+    def get_task(self, user: User, task_id: str) -> dict[str, Any] | None:
+        return self.background.get(user.id, task_id)
+
+    def cancel_task(self, user: User, task_id: str) -> bool:
+        return self.background.cancel(user.id, task_id)
+
+    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
+        return self.background.decide(user.id, task_id, approve)
+
+    def stop_my_tasks(self, user: User) -> int:
+        """Cancel this user's active tasks only. Other users' tasks are not touched."""
+        stopped = self.background.stop_owner(user.id)
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "tasks_stopped", count=stopped)
+        return stopped
+
+    def kill_status(self) -> dict[str, Any]:
+        return self.background.kill_status()
+
+    def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
+        """The global switch. Reached only from the local command line or with the admin key.
+        On: every active task on the server is cancelled and new tasks are refused."""
+        cancelled = self.background.set_kill(engaged, by)
+        self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
+                                 reason=f"{cancelled} tasks cancelled")
+        return {**self.background.kill_status(), "cancelled": cancelled}
+
     def close(self) -> None:
+        self.worker.stop()
+        self.background.close()
         self.workspaces.close()
         with self._users_lock:
             self.users.close()

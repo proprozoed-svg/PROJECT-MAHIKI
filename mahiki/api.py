@@ -9,6 +9,7 @@ Safety:
 - Every route except health, create-user and login needs a bearer token from login.
 - No CORS headers are sent, so a browser page from another site cannot read responses.
 - Bodies are capped at 16 KB. Logs never record request bodies.
+- Background tasks: see docs/API.md. Only the owner can see or change a task. Grants cannot be changed.
 """
 from __future__ import annotations
 
@@ -45,6 +46,14 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/admin/users/disable", "admin_disable", False),
     ("POST", API + "/admin/users/enable", "admin_enable", False),
     ("POST", API + "/admin/users/delete", "admin_delete", False),
+    ("POST", API + "/tasks", "task_create", True),
+    ("GET", API + "/tasks", "task_list", True),
+    ("GET", API + "/tasks/" + HEX32, "task_get", True),
+    ("POST", API + "/tasks/" + HEX32 + "/cancel", "task_cancel", True),
+    ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
+    ("POST", API + "/tasks/stop", "task_stop_mine", True),
+    ("GET", API + "/kill-switch", "kill_get", True),
+    ("PUT", API + "/kill-switch", "kill_put", True),
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("GET", API + "/status", "status", True),
@@ -244,11 +253,14 @@ class Handler(BaseHTTPRequestHandler):
         env_key = self.server.admin_key  # type: ignore[attr-defined]
         return digest(env_key) if env_key else None
 
+    def _source(self) -> str:
+        return source_address(self.client_address[0], self.headers.get("X-Forwarded-For"),
+                              getattr(self.server, "trusted_proxies", frozenset()))
+
     def _check_admin_key(self, refusal: str) -> None:
         """The correct key is always accepted; wrong keys are limited per source address."""
         gate = self.server.admin_gate  # type: ignore[attr-defined]
-        address = source_address(self.client_address[0], self.headers.get("X-Forwarded-For"),
-                                 getattr(self.server, "trusted_proxies", frozenset()))
+        address = self._source()
         expected = self._admin_digest()
         given = digest(self.headers.get("X-Admin-Key") or "")
         if expected and hmac.compare_digest(given, expected):
@@ -276,8 +288,48 @@ class Handler(BaseHTTPRequestHandler):
         finish = body.get("finish") is True  # finishes a delete that stopped part way
         return 200, self.service.delete_user(body.get("name"), body.get("confirm"), finish=finish)
 
+    def _h_task_create(self, user, body, found):
+        return 201, self.service.create_task(user, body)
+
+    def _h_task_list(self, user, body, found):
+        return 200, {"tasks": self.service.list_tasks(user)}
+
+    def _h_task_get(self, user, body, found):
+        task = self.service.get_task(user, found.group(1))
+        if task is None:
+            raise ApiError(404, "no such task")
+        return 200, task
+
+    def _h_task_cancel(self, user, body, found):
+        if not self.service.cancel_task(user, found.group(1)):
+            raise ApiError(404, "no such active task")
+        return 200, {"ok": True}
+
+    def _h_task_decide(self, user, body, found):
+        decision = body.get("decision")
+        if decision not in ("approve", "deny"):
+            raise ApiError(400, "decision must be approve or deny")
+        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+            raise ApiError(404, "no such task waiting for approval")
+        return 200, {"ok": True}
+
+    def _h_task_stop_mine(self, user, body, found):
+        # Stops only the caller's own active tasks. Other users' tasks are not touched.
+        return 200, {"stopped": self.service.stop_my_tasks(user)}
+
+    def _h_kill_get(self, user, body, found):
+        return 200, self.service.kill_status()
+
+    def _h_kill_put(self, user, body, found):
+        # The global switch needs the admin key, the same gate as user creation. Signed-in users cannot use it.
+        self._check_admin_key("the global kill switch needs the admin key")
+        engaged = body.get("engaged")
+        if not isinstance(engaged, bool):
+            raise ApiError(400, "engaged must be true or false")
+        return 200, self.service.kill_set_global(engaged, "admin key")
+
     def _h_login(self, user, body, found):
-        return 200, self.service.login(body.get("name"), body.get("key"))
+        return 200, self.service.login(body.get("name"), body.get("key"), self._source())
 
     def _h_logout(self, user, body, found):
         self.service.logout(self._bearer())

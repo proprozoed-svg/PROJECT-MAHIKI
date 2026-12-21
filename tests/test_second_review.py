@@ -189,6 +189,16 @@ class AdminLimits(unittest.TestCase):
             gate.failed(f"10.1.{i // 256}.{i % 256}")
         self.assertLessEqual(len(gate._recs), ADMIN_MAX_ADDRESSES)
 
+    def test_admin_gate_locks_one_address_and_not_another(self):
+        now = [0.0]
+        gate = AdminGate(clock=lambda: now[0])
+        for _ in range(5):
+            gate.failed("10.0.0.5")
+        self.assertTrue(gate.locked("10.0.0.5"))
+        self.assertFalse(gate.locked("10.0.0.9"))
+        gate.succeeded("10.0.0.5")
+        self.assertFalse(gate.locked("10.0.0.5"))
+
     def test_admin_gate_counts_failures_only_within_its_window(self):
         now = [0.0]
         gate = AdminGate(clock=lambda: now[0])

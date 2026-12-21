@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -66,11 +67,28 @@ class Journal:
         with self.path.open("a", encoding="utf-8") as fh:  # append only
             fh.write(line + "\n")
         self._prev = _digest(line)
+        _write_head(self.path, record["seq"], self._prev)
         return record
 
 
+def head_path(path: str | Path) -> Path:
+    p = Path(path)
+    return p.with_name(p.name + ".head")
+
+
+def _write_head(path: str | Path, seq: int, digest: str) -> None:
+    """The head (last seq and its hash) lives in its own file, replaced atomically on every append.
+    A line dropped from the end of the journal then no longer matches it, and verify() reports that."""
+    head = head_path(path)
+    tmp = head.with_name(head.name + ".tmp")
+    tmp.write_text(json.dumps({"seq": seq, "hash": digest}), encoding="utf-8")
+    os.replace(tmp, head)
+
+
 def verify(path: str | Path) -> tuple[bool, int]:
-    """(True, records) when the chain is intact. (False, last good seq) at the first bad line."""
+    """(True, records) when the chain and the separate head agree. (False, last good seq) otherwise.
+
+    A journal with no head file (written before heads existed) is checked by its chain alone."""
     p = Path(path)
     if not p.is_file():
         return True, 0
@@ -84,4 +102,12 @@ def verify(path: str | Path) -> tuple[bool, int]:
             return False, seq
         seq += 1
         prev = _digest(line)
+    head = head_path(p)
+    if head.is_file():
+        try:
+            saved = json.loads(head.read_text(encoding="utf-8"))
+        except ValueError:
+            return False, seq
+        if saved.get("seq") != seq or saved.get("hash") != prev:
+            return False, seq  # the file lost lines from its end, or was rewritten behind the head
     return True, seq

@@ -15,6 +15,9 @@
     python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
+    python -m mahiki kill on|off|status      global background kill switch (local command line only)
+    python -m mahiki task templates          ready-made tasks, no JSON needed
+    python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -28,6 +31,7 @@ import time
 from pathlib import Path
 
 from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
+from .desktop_x11 import ConfigError, build_desktop
 from .models import build_models
 from .service import ApiError, Service
 from .users import UserError
@@ -77,6 +81,16 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--name", help="name for the first user (asked for if omitted)")
     init.add_argument("--guided", action="store_true", help="walk through the setup in plain questions")
     init.add_argument("--dry-run", action="store_true", help="with --guided: print what would happen, change nothing")
+    task = sub.add_parser("task", help="background tasks from ready-made templates")
+    tsub = task.add_subparsers(dest="task_cmd")
+    tsub.add_parser("templates", help="list the templates")
+    tnew = tsub.add_parser("new", help="create a task from a template")
+    tnew.add_argument("template")
+    tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
+    tnew.add_argument("--app", help="the app name, as mapped in desktop.json")
+    tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
+    kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
+    kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -119,7 +133,13 @@ def main(argv: list[str] | None = None) -> int:
     except ModelConfigError as exc:
         print(f"Refusing to start: {exc}.")
         return 2
-    service = Service(home, build_models(os.environ, config))
+    try:
+        backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+    except ConfigError as exc:
+        print(f"Refusing to start: {exc}.")
+        return 2
+    service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run)
+    service.desktop_reason = desktop_reason
     try:
         return _run(service, args)
     except ApiError as exc:
@@ -198,6 +218,19 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
         print(done["key"])
         return 0
+    if args.cmd == "task":
+        return _task(service, args)
+    if args.cmd == "kill":
+        if args.state == "on":
+            status = service.kill_set_global(True, "local command line")
+            print(f"Kill switch ON. {status.get('cancelled', 0)} active tasks cancelled.")
+        elif args.state == "off":
+            service.kill_set_global(False, "local command line")
+            print("Kill switch OFF. Cancelled tasks stay cancelled; new tasks can be created.")
+        else:
+            status = service.kill_status()
+            print("Kill switch " + ("ON" if status["engaged"] else "off"))
+        return 0
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 
@@ -241,11 +274,16 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         scheme = "https" if tls else "http"
         reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
         service.auth_journal.append("server", "server_started", reason=reason)
+        recovered = service.worker.recover()  # only the server recovers tasks, and only expired leases
+        if recovered:
+            print(f"Recovered {recovered} background task step(s) left by an earlier run.")
+        service.worker.start()
         warning = plain_http_warning(args.host, tls is not None)
         if warning:
             print("=" * 72)
             print(warning)
             print("=" * 72)
+        print(f"Desktop tools: {service.desktop_reason}")
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
         if proxies:
             print("Trusted proxies (X-Forwarded-For read only from these): " + ", ".join(sorted(set(proxies))))
@@ -260,6 +298,37 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server.server_close()
         return 0
     return _chat(service, args.user)
+
+
+def _task(service: Service, args: argparse.Namespace) -> int:
+    from .templates import TEMPLATES, build_body
+
+    if args.task_cmd in (None, "templates"):
+        for name, info in TEMPLATES.items():
+            print(f"{name:20} {info['about']}")
+        print("\nExample: python -m mahiki task new --user NAME open-app-and-list --app Editor")
+        return 0
+    try:
+        body = build_body(args.template, args.app, args.real)
+    except (KeyError, ValueError) as exc:
+        print(str(exc.args[0]) if exc.args else str(exc))
+        return 2
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    try:
+        task = service.create_task(user, body)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    mode = "real run" if not task["dry_run"] else "dry run (nothing is opened)"
+    print(f"Task {task['id']} created: {task['goal']} [{mode}]")
+    print("Check it with the API: GET /api/v1/tasks/" + task["id"])
+    return 0
 
 
 def _chat(service: Service, name: str) -> int:

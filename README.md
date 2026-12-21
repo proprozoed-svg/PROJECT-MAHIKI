@@ -47,7 +47,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 420 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 538 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -55,16 +55,92 @@ Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key ru
 
 ---
 
+## What was tested
+
+Each item names the test file that checks it. Run `python3 -m unittest` for all of them.
+
+- **Background queue rules:** dry run writes nothing; grants cannot widen; tier-3 waits for one exact
+  approval; kill switch cancels and refuses; restart recovery; step, time and retry limits; another
+  user cannot see or stop a task. `tests/test_background.py`
+- **Lease and recovery:** a live process's task is never reclaimed; an expired lease is; the owner
+  renews its own lease. `tests/test_review_round3.py`
+- **Stops inside a write:** a stop before the file is replaced leaves the old file and no temp file.
+  `tests/test_review_round3.py`
+- **Time limit:** counts failed tries too; a stuck step fails at the limit and is not retried.
+  `tests/test_review_round3.py`, `tests/test_background.py`
+- **Chat and background share one file lock:** neither write gets in while the other holds it.
+  `tests/test_round4.py`
+- **Mixed load:** 50 tasks (writes, reads, dry runs, stops, a kill switch) run in parallel with the
+  worker. Completed writes are exact, no file is half-written, no temp files are left, and each
+  user's journal chain verifies. `tests/test_round4.py`
+- **Admin key and login locks:** wrong guesses are refused per address and per name, and the right
+  key always gets in, including the kill switch. `tests/test_review_round3.py`,
+  `tests/test_second_review.py`, `tests/test_hardening.py`
+- **Owner-only data:** new files are 0600 and folders 0700; the startup check fixes loose modes and
+  reports symlinks. POSIX only. `tests/test_review_round3.py`
+- **Caps:** active and stored tasks per user, memory facts per user. `tests/test_review_round3.py`
+- **Journal:** a dropped last line or a rewritten line is detected. `tests/test_review_round3.py`
+- **Desktop tools:** deny by default, grant and app scope, dry run by default, no backend refuses,
+  kill switch and stop block an open, each open journaled. Fake backend only. `tests/test_desktop.py`
+- **Red team of the desktop tools:** injection through app names (options, shell characters, long and
+  non-ASCII names) and window titles (control characters, instructions); a step changed to an app
+  outside scope; an open after the kill switch; desktop.json edited mid-run. Each one is refused or
+  treated as data. Also the task templates and the `task new` command. `tests/test_red_team_desktop.py`
+- **X11 backend:** argument lists only, safe app names, output and time caps, a fixed app map,
+  off by default, bad config refuses to start. Fake runner, plus a real-subprocess cap and time-limit
+  test, plus a real `wmctrl` smoke test that skips where the tool is missing. `tests/test_desktop_x11.py`
+
+---
+
 ## NOT_BUILT
 
 Things this round does not do, and what would be needed.
 
+- **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
+  backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
+  tiers, setup and what is not built. Not built: Windows, macOS, Wayland, typing and clicks,
+  screenshots. Windows has read-only window listing (no app opening). macOS and Wayland are designed
+  in docs/BACKENDS.md, not built.
+- **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
+  Models do not plan or create tasks.
+- **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.
+  No push, email or desktop alert.
+- **Background restart.** A running task is owned by one process through a 30-second lease,
+  renewed every 10 seconds while its step runs. The server reclaims a task only after its lease has run out, so a
+  crash is recovered at the next `serve`. A reclaimed step counts as one failed attempt and may run
+  again. Writes in the sandbox overwrite, so a repeat is harmless; any future step with an outside
+  effect needs its own idempotency key first.
+- **Stops take effect after the current step.** A cancel or the kill switch is checked before each
+  action, so a step already past that check finishes. A step holding its approval finishes too.
+  A step that outlives `max_seconds` is marked failed but cannot be stopped part-way, so it may
+  finish in the background.
+- **Multi-process use.** The lease is in place, but the server is still meant to run as one process
+  on one data folder. Two servers on one folder are not tested.
+- **Background approvals.** An approval covers one exact action and is spent once it runs. Pending
+  approvals and given approvals are stored in the database and survive a restart. An approval is
+  dropped if its step was in flight at a crash, so that action must be approved again.
+- **Background worker.** One worker thread per server process, started by `serve`. Not a separate
+  service. Tasks do not run while the server is off. Only `serve` recovers tasks.
 - **Desktop app.** Built by another thread against docs/API.md.
 - **Real-network TLS.** TLS is built and tested with a throwaway certificate (tests/test_tls.py).
   Not yet tried from a phone or another computer on a home network. Self-signed only: no
   certificate renewal, no client certificates, no HSTS. See docs/SERVER.md.
-- **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
-  Needs a per-address limit at the server. Failed-login records are capped at 10,000, oldest first.
+- **Lockouts refuse wrong keys only.** A name is locked after 5 wrong logins and an address after 20,
+  both for 15 minutes. A correct key always gets in, so the lock slows guessing without locking the
+  owner out. Records are swept when stale and capped at 10,000. Needs a network-level limit as well
+  for an attacker spread across many addresses.
+- **Shared sandbox.** Background steps and chat write the same user sandbox folder without a shared
+  lock, so two writes to one file at the same moment can race. The chat's own tools already have
+  this window.
+- **Stops inside a write.** `fs.write` and `fs.delete` honour a stop until the moment the file is
+  replaced or removed. Writes go to a temporary file first, so a stopped write leaves the old file
+  in place. Any future tool with a long outside effect (network, shell) needs its own stop point.
+- **File permissions on Windows.** Modes are not enforced there, so the startup check only warns.
+  Keep the data folder private yourself.
+- **Caps.** Per user: 20 active background tasks, 500 stored tasks (oldest finished are dropped),
+  2,000 memory facts. Other limits are not set yet.
+- **Journal truncation.** The head (last sequence number and hash) is in its own file, so a dropped
+  last line is found. Someone who deletes both files and rewrites the journal is not found.
 - **Lockout records.** A locked name keeps its lock: a flood of other names cannot clear it. When
   every record slot holds a locked name, new names are refused with 429 until a lock expires.
 - **Policy hooks.** Two default guardrails run on every call: an argument size cap, and a block on
