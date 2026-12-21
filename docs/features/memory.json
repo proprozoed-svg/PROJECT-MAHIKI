@@ -621,6 +621,153 @@
     "tier": "lead"
   },
   {
+    "id": "M122",
+    "name": "SQLite WAL mode for the memory store",
+    "area": "memory",
+    "jarvis_version": "Jarvis reads memory while it writes new facts, without freezing",
+    "what_it_does": "Turns on write-ahead logging so readers and one writer work at the same time, each reader seeing a fixed snapshot.",
+    "real_world_today": "SQLite WAL (opened https://sqlite.org/wal.html): readers do not block the writer; only one writer at a time; -wal and -shm files.",
+    "maturity": 4,
+    "local_doable": "Yes. PRAGMA journal_mode=WAL once per database file.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "WAL does not work on network filesystems. Keep the database on the local disk.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/wal.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M123",
+    "name": "Online backup of the memory database",
+    "area": "memory",
+    "jarvis_version": "Jarvis takes a safe copy of your memory while you keep chatting",
+    "what_it_does": "Copies the live database page by page into a backup file, pausing between steps so writes can continue.",
+    "real_world_today": "SQLite online backup API (opened https://sqlite.org/backup.html) and Python sqlite3 Connection.backup (opened https://docs.python.org/3/library/sqlite3.html): copies in steps, sleep between steps, progress callback.",
+    "maturity": 4,
+    "local_doable": "Yes. src.backup(dst, pages=100, progress=...) from Python.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Writes from other connections restart the copy. Retry with a limit so it cannot loop forever.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/backup.html",
+      "https://docs.python.org/3/library/sqlite3.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M124",
+    "name": "Compact backup with VACUUM INTO",
+    "area": "memory",
+    "jarvis_version": "Jarvis makes a tidy copy of your memory before any upgrade",
+    "what_it_does": "Writes a fresh, compact copy of the database to a new file without touching the original.",
+    "real_world_today": "SQLite VACUUM INTO (opened https://sqlite.org/lang_vacuum.html): leaves the original unchanged; target file must not exist or must be empty.",
+    "maturity": 4,
+    "local_doable": "Yes. VACUUM INTO 'backup-2026-12-21.db'.",
+    "hardware": "Needs free disk about the size of the database.",
+    "risks_and_safety": "VACUUM cannot run inside an open transaction. Fail loudly if it does.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/lang_vacuum.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M125",
+    "name": "Real deletion: VACUUM and secure_delete",
+    "area": "memory",
+    "jarvis_version": "Jarvis really erases a deleted memory from the file, not just hides it",
+    "what_it_does": "After a delete, VACUUM rebuilds the file without traces of deleted content; secure_delete overwrites deleted content with zeros.",
+    "real_world_today": "SQLite VACUUM (opened https://sqlite.org/lang_vacuum.html: removes traces of deleted content) and PRAGMA secure_delete (opened https://sqlite.org/pragma.html: normally off, zeroes content when on).",
+    "maturity": 4,
+    "local_doable": "Yes. Turn secure_delete on per connection, and VACUUM after bulk deletes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Backups and vector index copies still hold old data (see M06, M82). Test with a byte search of the file after delete.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/lang_vacuum.html",
+      "https://sqlite.org/pragma.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M126",
+    "name": "Schema migrations with a version number",
+    "area": "memory",
+    "jarvis_version": "Jarvis upgrades its memory format without losing your data",
+    "what_it_does": "Stores a schema version and runs ordered migration steps on startup, after a backup.",
+    "real_world_today": "SQLite user_version pragma is the usual place for this, but its section was not read (only a see-also link was seen). Use a schema_version table if in doubt.",
+    "maturity": 3,
+    "local_doable": "Yes. Plain Python migration list plus VACUUM INTO backup first (M124).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "A failed migration half-applied corrupts data. Run each migration in one transaction.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/pragma.html"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M127",
+    "name": "Enable foreign keys on every connection",
+    "area": "memory",
+    "jarvis_version": "Jarvis will not leave a fact pointing at a deleted person",
+    "what_it_does": "Turns on foreign-key checks per connection so deleting a person also deletes or blocks their linked memories.",
+    "real_world_today": "SQLite foreign_keys pragma (opened https://sqlite.org/pragma.html): default OFF, must be set per connection, no-op inside a transaction.",
+    "maturity": 4,
+    "local_doable": "Yes. PRAGMA foreign_keys=ON right after connect.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "The default may change in future, so set it explicitly. Test it.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/pragma.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M128",
+    "name": "Vector KNN search with sqlite-vec",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the 5 closest memories in milliseconds",
+    "what_it_does": "Stores embeddings in a vec0 virtual table and runs nearest-neighbour queries with MATCH and ORDER BY distance.",
+    "real_world_today": "sqlite-vec (opened https://github.com/asg017/sqlite-vec): float, int8 and binary vectors; MATCH plus order by distance and limit; pre-v1, breaking changes expected; Apache-2.0 or MIT.",
+    "maturity": 3,
+    "local_doable": "Yes. Pin the version and test a restore after each upgrade.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Pre-v1 means the format may change. Keep a VACUUM INTO backup before upgrading.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/asg017/sqlite-vec"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M129",
+    "name": "Hybrid keyword and vector query in one file",
+    "area": "memory",
+    "jarvis_version": "Jarvis matches both the exact word and the idea in one search",
+    "what_it_does": "Runs an FTS5 keyword query and a sqlite-vec KNN query on the same database, then merges the two ranked lists.",
+    "real_world_today": "SQLite FTS5 with bm25 ranking (opened https://sqlite.org/fts5.html) plus sqlite-vec (opened https://github.com/asg017/sqlite-vec).",
+    "maturity": 3,
+    "local_doable": "Yes. Reciprocal rank fusion in Python over the two result lists.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Apply the same per-user filter to both queries.",
+    "effort": "M",
+    "sources": [
+      "https://sqlite.org/fts5.html",
+      "https://github.com/asg017/sqlite-vec"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M13",
     "name": "Screen recall (search what was on your screen)",
     "area": "memory",
@@ -635,6 +782,186 @@
     "sources": [
       "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
       "https://github.com/mediar-ai/screenpipe"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M130",
+    "name": "Encrypt the memory database at rest with SQLCipher",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your memory file unreadable without your key",
+    "what_it_does": "Uses SQLCipher to encrypt the whole database file with AES-256, page by page.",
+    "real_world_today": "SQLCipher (opened https://www.zetetic.net/sqlcipher/about/): open source Community Edition, AES-256, vendor claims about 5 to 15 percent overhead (unmeasured here).",
+    "maturity": 3,
+    "local_doable": "Yes. Needs the SQLCipher build of Python sqlite. Measure the overhead on the laptop.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "A lost key means lost memory. Pair with a recovery plan (M84).",
+    "effort": "M",
+    "sources": [
+      "https://www.zetetic.net/sqlcipher/about/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M131",
+    "name": "Encrypt exports and backups with age",
+    "area": "memory",
+    "jarvis_version": "Jarvis locks each backup with a passphrase or a key you hold",
+    "what_it_does": "Encrypts backup and export files to one or more recipients (age keys or SSH keys) or with a passphrase.",
+    "real_world_today": "age (opened https://github.com/FiloSottile/age): simple file encryption tool and format, recipients and passphrase mode, BSD-3-Clause; format spec at age-encryption.org/v1.",
+    "maturity": 4,
+    "local_doable": "Yes. Call the age binary or a library on each backup file.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Passphrase mode depends on passphrase strength. Keep the recovery key apart from the backup.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/FiloSottile/age"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M132",
+    "name": "Store keys in the OS keychain",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your key in the system vault, not in a file",
+    "what_it_does": "Saves the memory key or API keys in the operating system's secret store and reads them back when needed.",
+    "real_world_today": "Python keyring (opened https://pypi.org/project/keyring/): macOS Keychain, Windows Credential Locker, Linux Secret Service or KWallet.",
+    "maturity": 4,
+    "local_doable": "Yes. keyring.set_password(service, user, secret).",
+    "hardware": "Linux needs a running D-Bus and unlocked keyring; headless servers need a fallback.",
+    "risks_and_safety": "The keyring page says the Linux and Windows backends had no security analysis. See M139.",
+    "effort": "S",
+    "sources": [
+      "https://pypi.org/project/keyring/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M133",
+    "name": "Per-user data folder on Linux (XDG)",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps its memory in the right place on Linux",
+    "what_it_does": "Stores data in XDG_DATA_HOME and config in XDG_CONFIG_HOME, falling back to ~/.local/share and ~/.config.",
+    "real_world_today": "XDG Base Directory spec (opened https://specifications.freedesktop.org/basedir-spec/latest/).",
+    "maturity": 4,
+    "local_doable": "Yes. os.environ.get('XDG_DATA_HOME') with the defaults.",
+    "hardware": "Any Linux.",
+    "risks_and_safety": "Shared machines need per-user folders; see M136.",
+    "effort": "S",
+    "sources": [
+      "https://specifications.freedesktop.org/basedir-spec/latest/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M134",
+    "name": "Per-user data folder on Windows (AppData)",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps its memory in the Windows user's AppData folder",
+    "what_it_does": "Stores data in the per-user AppData folder, using Roaming for small settings and Local for the database.",
+    "real_world_today": "Windows known folders (opened https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid): RoamingAppData at %APPDATA%, LocalAppData at %LOCALAPPDATA%, both PERUSER. The page does not discuss permissions.",
+    "maturity": 4,
+    "local_doable": "Yes. Read the environment variables, then create the folder.",
+    "hardware": "Any Windows machine.",
+    "risks_and_safety": "Roaming copies may sync to other machines. Keep the database in Local.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M135",
+    "name": "Per-user data folder on macOS (Application Support)",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps its memory in the standard Mac app folder",
+    "what_it_does": "Stores app data in ~/Library/Application Support/<app>.",
+    "real_world_today": "Apple FileManager urls(for:in:) docs: page did not load its text (JavaScript only). Application Support location is general knowledge, not confirmed here.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any Mac.",
+    "risks_and_safety": "Time Machine and iCloud Drive may back up or sync this folder; check before storing secrets there.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/documentation/foundation/filemanager/urls(for:in:)"
+    ],
+    "verification": "unverified",
+    "tier": "lead"
+  },
+  {
+    "id": "M136",
+    "name": "Private folder permissions on create",
+    "area": "memory",
+    "jarvis_version": "Jarvis locks its memory folder so other users cannot read it",
+    "what_it_does": "Creates the data folder with mode 0700 and never loosens existing permissions.",
+    "real_world_today": "XDG Base Directory spec (opened): new directories should be created 0700; existing permissions should not change.",
+    "maturity": 4,
+    "local_doable": "Yes. os.makedirs(path, mode=0o700, exist_ok=True) on Linux and Mac.",
+    "hardware": "Linux and Mac. On Windows use ACLs instead (not verified here).",
+    "risks_and_safety": "Umask can still weaken it. Check the result after creating.",
+    "effort": "S",
+    "sources": [
+      "https://specifications.freedesktop.org/basedir-spec/latest/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M137",
+    "name": "Keep WAL databases off network drives",
+    "area": "memory",
+    "jarvis_version": "Jarvis will not put its memory on a shared network drive",
+    "what_it_does": "Refuses to start if the memory database sits on a network filesystem, because WAL needs shared memory on one host.",
+    "real_world_today": "SQLite WAL (opened https://sqlite.org/wal.html): all processes must be on one host; WAL does not work over a network filesystem.",
+    "maturity": 4,
+    "local_doable": "Yes. Check the mount type at startup where the OS allows it.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Detection of network mounts is OS specific and not verified here.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/wal.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M138",
+    "name": "Clean up leftover WAL files after a crash",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks its memory files are healthy when it wakes up",
+    "what_it_does": "On startup, checks for leftover -wal and -shm files and runs an integrity check before use.",
+    "real_world_today": "SQLite WAL (opened): -wal and -shm can remain after a crash; they are normally deleted when the last connection closes.",
+    "maturity": 3,
+    "local_doable": "Yes. PRAGMA integrity_check at startup.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Do not delete -wal by hand while the app runs.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/wal.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M139",
+    "name": "Keychain caveat: any script with the same Python can read secrets",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you which apps can read its key on a Mac",
+    "what_it_does": "Warns that on macOS any app or script running with the same Python can read keyring secrets without a prompt, and removes Python from the allowed list.",
+    "real_world_today": "Python keyring (opened https://pypi.org/project/keyring/): the macOS caveat is stated on the page.",
+    "maturity": 4,
+    "local_doable": "Yes. Document it; use a dedicated app bundle for the memory service.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Shared Python installs widen access. Keep the memory service in its own environment.",
+    "effort": "S",
+    "sources": [
+      "https://pypi.org/project/keyring/"
     ],
     "verification": "opened",
     "tier": "verified"
@@ -659,6 +986,188 @@
     "tier": "verified"
   },
   {
+    "id": "M140",
+    "name": "Local summarizer for memory consolidation (qwen2.5)",
+    "area": "memory",
+    "jarvis_version": "Jarvis tidies old chats into short summaries on your laptop",
+    "what_it_does": "Uses a Qwen 2.5 model served by Ollama to write summaries and consolidated facts.",
+    "real_world_today": "Ollama qwen2.5 (opened https://ollama.com/library/qwen2.5): tags 0.5B to 72B; qwen2.5:latest is 7B at 4.7 GB; 32K context on the library tags; Apache-2.0 except 3B and 72B (Qwen licence).",
+    "maturity": 3,
+    "local_doable": "Yes. qwen2.5:7b on a 16 GB laptop (fits; speed to measure).",
+    "hardware": "16 GB laptop. Galaxy J6 cannot run it.",
+    "risks_and_safety": "Summaries drop details; keep links to the source (see M76).",
+    "effort": "S",
+    "sources": [
+      "https://ollama.com/library/qwen2.5"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M141",
+    "name": "Small fallback model phi4-mini",
+    "area": "memory",
+    "jarvis_version": "Jarvis still answers when the big model is busy",
+    "what_it_does": "Runs a 3.8B model for quick summaries or classification when the main model is busy.",
+    "real_world_today": "Ollama phi4-mini (opened https://ollama.com/library/phi4-mini): 3.8B parameters, 128K context, 2.5 GB; licence not stated on the page (links to the Hugging Face card).",
+    "maturity": 3,
+    "local_doable": "Yes. Good as a fallback for the write gate (M03).",
+    "hardware": "16 GB laptop; probably fits on 8 GB (estimate).",
+    "risks_and_safety": "Licence must be checked on the Hugging Face card before shipping.",
+    "effort": "S",
+    "sources": [
+      "https://ollama.com/library/phi4-mini"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M142",
+    "name": "Embedding benchmark with MTEB",
+    "area": "memory",
+    "jarvis_version": "Jarvis picks its meaning-model by a fair test",
+    "what_it_does": "Runs the chosen embedding model on standard retrieval and clustering tasks and compares scores.",
+    "real_world_today": "MTEB (opened https://github.com/embeddings-benchmark/mteb): pip install mteb; mteb.evaluate; Apache-2.0; covers many tasks and languages.",
+    "maturity": 4,
+    "local_doable": "Yes for small task subsets on CPU; full runs are slow.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Benchmarks can be gamed. Keep your own held-out set (M38).",
+    "effort": "S",
+    "sources": [
+      "https://github.com/embeddings-benchmark/mteb"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M143",
+    "name": "Retrieval benchmark with BEIR",
+    "area": "memory",
+    "jarvis_version": "Jarvis tests how well it finds things across many kinds of text",
+    "what_it_does": "Scores the retrieval step on standard public datasets such as NFCorpus, SciFact and FiQA.",
+    "real_world_today": "BEIR (opened https://github.com/beir-cellar/beir): heterogeneous zero-shot retrieval benchmark; Apache-2.0; some datasets not public; check each dataset licence.",
+    "maturity": 4,
+    "local_doable": "Yes for small datasets such as SciFact.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Public datasets do not test your personal data. Use them only as a sanity check.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/beir-cellar/beir"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M144",
+    "name": "Long-term memory test with LongMemEval",
+    "area": "memory",
+    "jarvis_version": "Jarvis is tested on whether it remembers across many sessions",
+    "what_it_does": "Runs the 500 LongMemEval questions against the memory and scores extraction, reasoning, updates, time and abstention.",
+    "real_world_today": "LongMemEval (opened https://github.com/xiaowu0162/LongMemEval): MIT licence; S variant about 115k tokens, about 40 sessions.",
+    "maturity": 3,
+    "local_doable": "Partly. The S variant with a 7B model is slow but can run overnight (estimate).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Test data is public, not personal; do not mix in real memories.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/xiaowu0162/LongMemEval"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M145",
+    "name": "Embedding model storage budget",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you how much disk its meaning-model takes",
+    "what_it_does": "Lists the disk and memory cost of each embedding model before download.",
+    "real_world_today": "Ollama nomic-embed-text 274 MB and bge-m3 1.2 GB (both opened on ollama.com).",
+    "maturity": 4,
+    "local_doable": "Yes. A small table in the app.",
+    "hardware": "Any laptop; check free disk first.",
+    "risks_and_safety": "None beyond disk space.",
+    "effort": "S",
+    "sources": [
+      "https://ollama.com/library/nomic-embed-text",
+      "https://ollama.com/library/bge-m3"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M146",
+    "name": "Pre-upgrade backup before every migration",
+    "area": "memory",
+    "jarvis_version": "Jarvis makes a safe copy before it changes its own memory format",
+    "what_it_does": "Runs VACUUM INTO to a dated file, verifies it, then runs migrations.",
+    "real_world_today": "VACUUM INTO (opened https://sqlite.org/lang_vacuum.html) and the migration pattern in M126.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Free disk about twice the database size.",
+    "risks_and_safety": "Old backups keep deleted data; apply retention (M06, M125).",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/lang_vacuum.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M147",
+    "name": "Backup progress bar for the user",
+    "area": "memory",
+    "jarvis_version": "Jarvis shows how far its backup has got",
+    "what_it_does": "Shows pages copied out of total on each backup step.",
+    "real_world_today": "Python sqlite3 backup progress callback (opened https://docs.python.org/3/library/sqlite3.html): receives status, remaining and total.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Progress numbers can be a little stale (SQLite note on the backup page).",
+    "effort": "S",
+    "sources": [
+      "https://docs.python.org/3/library/sqlite3.html",
+      "https://sqlite.org/backup.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M148",
+    "name": "Explicit transaction control in Python sqlite3",
+    "area": "memory",
+    "jarvis_version": "Jarvis never half-saves a memory when something fails",
+    "what_it_does": "Sets the connection to explicit transactions so every memory write commits or rolls back as one unit.",
+    "real_world_today": "Python sqlite3 (opened https://docs.python.org/3/library/sqlite3.html): autocommit=False keeps a transaction open and is recommended; the default is the legacy mode and is planned to change.",
+    "maturity": 4,
+    "local_doable": "Yes. Connect with autocommit=False (Python 3.12+).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Long open transactions block the WAL checkpoint (M122); commit promptly.",
+    "effort": "S",
+    "sources": [
+      "https://docs.python.org/3/library/sqlite3.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M149",
+    "name": "Unknown pragmas fail silently: test migrations",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks that its database settings really took effect",
+    "what_it_does": "After connecting, reads each pragma back and fails loudly if it did not change.",
+    "real_world_today": "SQLite pragma page (opened https://sqlite.org/pragma.html): unknown pragmas are ignored; pragmas may be removed or added in future releases.",
+    "maturity": 4,
+    "local_doable": "Yes. Read PRAGMA foreign_keys and journal_mode after connect.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Silent failure can leave foreign keys off and break delete rules.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/pragma.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M15",
     "name": "Local speech-to-text transcription",
     "area": "memory",
@@ -675,6 +1184,24 @@
     ],
     "verification": "not opened",
     "tier": "lead"
+  },
+  {
+    "id": "M150",
+    "name": "Restore drill after every backup",
+    "area": "memory",
+    "jarvis_version": "Jarvis restores its last backup into a test copy each week to prove it works",
+    "what_it_does": "Restores the newest backup into a temporary file, runs an integrity check and a few known queries, then deletes the test copy.",
+    "real_world_today": "Built from SQLite backup (opened https://sqlite.org/backup.html) and integrity checks (pragma page).",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "The test copy holds private data; delete it at the end of the drill.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/backup.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M16",
