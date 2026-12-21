@@ -3,7 +3,7 @@
 Two implementations:
 - MockApi: in memory, scripted. Used by tests and by `--mock` for UI work with no backend.
 - HttpApi: talks to the local Mahiki web server (mahiki/web.py) over HTTP. The same routes
-  will be replaced by docs/API.md once the backend thread lands it. Only this file changes then.
+  matches docs/API.md (API v1, on claude/backend-users). Only this file talks HTTP.
 """
 from __future__ import annotations
 
@@ -18,6 +18,10 @@ from typing import Any, Protocol
 
 class ApiError(Exception):
     """Raised when the backend cannot be reached or answers with an error."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -135,8 +139,17 @@ class MockApi:
         return list(self._plans.get(task_id, []))
 
 
+SESSION_ENDED = "Your session ended. Sign in again."
+
+
 class HttpApi:
-    """Talks to the local Mahiki web server. Every call is a plain HTTP request with a timeout."""
+    """Talks to the Mahiki local server, API v1 (see docs/API.md on claude/backend-users).
+
+    Every request is plain JSON with a timeout. The token from POST /login lives in memory only.
+    A 401 means the token expired or was never valid: the UI then shows sign-in again.
+    """
+
+    API = "/api/v1"
 
     def __init__(self, base_url: str, user_name: str = "", timeout: float = 120.0) -> None:
         self.base_url = base_url.rstrip("/")
@@ -145,20 +158,17 @@ class HttpApi:
         self._token = ""  # kept in memory only; never written to settings or logs
 
     def _headers(self) -> dict[str, str]:
-        headers = {"X-Requested-With": "mahiki"}
+        headers = {"X-Requested-With": "mahiki"}  # required on every state-changing request
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         return headers
 
     def login(self, name: str, key: str) -> bool:
-        """Sends the name and key once. Returns False if the server refuses them.
-
-        PLACEHOLDER route: /api/login until docs/API.md confirms it. The key is only in the body.
-        """
+        """Sends the name and key once. False if the server refuses them. The key is never logged."""
         try:
-            d = self._request("POST", "/api/login", {"name": name, "key": key})
+            d = self._request("POST", "/login", {"name": name, "key": key}, auth=False)
         except ApiError as exc:
-            if "answered 401" in str(exc) or "answered 403" in str(exc):
+            if exc.status == 401:
                 return False
             raise
         token = str(d.get("token", ""))
@@ -168,24 +178,32 @@ class HttpApi:
         self.user_name = name
         return True
 
-    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
+                 auth: bool = True) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        headers = self._headers()
+        headers = self._headers() if auth else {"X-Requested-With": "mahiki"}
         if data is not None:
             headers["Content-Type"] = "application/json"
-        req = urllib.request.Request(self.base_url + path, data=data, method=method, headers=headers)
+        if auth and not self._token:
+            raise ApiError(SESSION_ENDED, status=401)
+        req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return json.loads(resp.read() or b"{}")
         except urllib.error.HTTPError as exc:
-            raise ApiError(f"server answered {exc.code}") from exc
+            if exc.code == 401:
+                self._token = ""
+                raise ApiError(SESSION_ENDED, status=401) from exc
+            if exc.code == 404:
+                raise ApiError("not found", status=404) from exc
+            raise ApiError(f"server answered {exc.code}", status=exc.code) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ApiError("cannot reach the Mahiki server") from exc
         except json.JSONDecodeError as exc:
             raise ApiError("server sent something that is not JSON") from exc
 
     def chat(self, message: str) -> Reply:
-        d = self._request("POST", "/api/chat", {"message": message})
+        d = self._request("POST", "/chat", {"message": message})
         return Reply(
             task_id=str(d.get("task_id", "")),
             specialist=str(d.get("specialist", "")),
@@ -196,30 +214,35 @@ class HttpApi:
         )
 
     def facts(self) -> list[Fact]:
-        d = self._request("GET", "/api/memory")
+        d = self._request("GET", "/memory")
         return [Fact(int(f["id"]), str(f["text"]), str(f.get("source", ""))) for f in d.get("facts", [])]
 
     def forget(self, fact_id: int) -> bool:
-        return bool(self._request("POST", "/api/memory/forget", {"id": fact_id}).get("ok"))
+        try:
+            return bool(self._request("DELETE", f"/memory/{int(fact_id)}").get("ok"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # already gone, or not this user's
+            raise
 
     def pending(self) -> list[Approval]:
-        d = self._request("GET", "/api/approvals")
+        d = self._request("GET", "/approvals")
         return [Approval(int(a["id"]), str(a["task_id"]), str(a["tool"]), int(a["tier"]), str(a["action"]))
                 for a in d.get("pending", [])]
 
     def decide(self, approval_id: int, approve: bool) -> bool:
         decision = "approve" if approve else "deny"
-        return bool(self._request("POST", f"/api/approvals/{approval_id}", {"decision": decision}).get("ok"))
+        try:
+            return bool(self._request("POST", f"/approvals/{int(approval_id)}", {"decision": decision}).get("ok"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # no longer pending for this user
+            raise
 
     def plan(self, task_id: str) -> list[PlanStep]:
-        d = self._request("GET", f"/api/tasks/{task_id}/plan")
-        steps = []
-        for item in d.get("plan", []):
-            if isinstance(item, dict):
-                steps.append(PlanStep(str(item.get("text", "")), str(item.get("status", "pending"))))
-            else:
-                steps.append(parse_plan_line(str(item)))
-        return steps
+        d = self._request("GET", f"/tasks/{task_id}/plan")
+        return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
+                for item in d.get("plan", []) if isinstance(item, dict)]
 
 
 @dataclass

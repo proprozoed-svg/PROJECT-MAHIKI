@@ -4,7 +4,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from mahiki_desktop.api import ApiError, HttpApi, MockApi, parse_plan_line
+from mahiki_desktop.api import SESSION_ENDED, ApiError, HttpApi, MockApi, parse_plan_line
 
 
 class ParsePlanTests(unittest.TestCase):
@@ -41,6 +41,7 @@ class MockApiTests(unittest.TestCase):
 
 
 class _Stub(BaseHTTPRequestHandler):
+    """Speaks API v1 as documented in docs/API.md, so the client is tested against the real shapes."""
     seen = []
 
     def log_message(self, *a):
@@ -54,24 +55,48 @@ class _Stub(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _auth_ok(self):
+        return self.headers.get("Authorization") == "Bearer t_good"
+
     def do_GET(self):
-        _Stub.seen.append(("GET", self.path, self.headers.get("X-Requested-With")))
-        if self.path == "/api/memory":
+        _Stub.seen.append(("GET", self.path, self.headers.get("X-Requested-With"), self.headers.get("Authorization")))
+        if not self._auth_ok():
+            return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/memory":
             return self._json({"facts": [{"id": 4, "text": "Likes maths", "source": "user"}]})
-        if self.path == "/api/approvals":
-            return self._json({"pending": [{"id": 9, "task_id": "t", "tool": "fs.write", "tier": 3, "action": "write a.txt"}]})
-        if self.path.startswith("/api/tasks/") and self.path.endswith("/plan"):
-            return self._json({"plan": [{"text": "Read", "status": "done"}, "[running] Draft"]})
+        if self.path == "/api/v1/approvals":
+            return self._json({"pending": [{"id": 9, "task_id": "t", "tool": "shell.run", "tier": 3, "action": "shell.run {}"}]})
+        if self.path == "/api/v1/tasks/t/plan":
+            return self._json({"plan": [{"idx": 0, "title": "Read the goal", "state": "done"},
+                                        {"idx": 1, "title": "Draft", "state": "running"}]})
         self._json({"error": "not found"}, 404)
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(length) or b"{}")
-        _Stub.seen.append(("POST", self.path, body))
-        if self.path == "/api/chat":
+        _Stub.seen.append(("POST", self.path, self.headers.get("X-Requested-With"), body))
+        if self.path == "/api/v1/login":
+            if body == {"name": "Asha", "key": "good-key"}:
+                return self._json({"token": "t_good", "expires_in": 43200, "user": {"id": "1", "name": "Asha"}})
+            return self._json({"error": "wrong name or key"}, 401)
+        if not self._auth_ok():
+            return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/chat":
             return self._json({"task_id": "t1", "specialist": "study", "state": "done", "text": "hi",
                                "checks": ["ok"], "plan": ["[done] Read"]})
-        self._json({"ok": True})
+        if self.path == "/api/v1/approvals/9":
+            return self._json({"ok": True})
+        if self.path == "/api/v1/approvals/77":
+            return self._json({"error": "not found"}, 404)
+        self._json({"error": "not found"}, 404)
+
+    def do_DELETE(self):
+        _Stub.seen.append(("DELETE", self.path, self.headers.get("X-Requested-With"), self.headers.get("Authorization")))
+        if not self._auth_ok():
+            return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/memory/4":
+            return self._json({"ok": True})
+        self._json({"error": "not found"}, 404)
 
 
 class HttpApiTests(unittest.TestCase):
@@ -80,32 +105,70 @@ class HttpApiTests(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _Stub)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
-        cls.api = HttpApi(f"http://127.0.0.1:{cls.server.server_port}", user_name="Asha")
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
 
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
         cls.server.server_close()
 
+    def logged_in(self):
+        api = HttpApi(self.base)
+        self.assertTrue(api.login("Asha", "good-key"))
+        return api
+
+    def test_login_refused_for_wrong_key(self):
+        self.assertFalse(HttpApi(self.base).login("Asha", "bad"))
+
+    def test_calls_before_login_need_a_session(self):
+        with self.assertRaises(ApiError) as ctx:
+            HttpApi(self.base).facts()
+        self.assertEqual(str(ctx.exception), SESSION_ENDED)
+
+    def test_login_sends_key_only_in_body(self):
+        self.logged_in()
+        login = [s for s in _Stub.seen if s[1] == "/api/v1/login"][-1]
+        self.assertEqual(login[2], "mahiki")
+        self.assertNotIn("good-key", login[1])  # never in the URL
+
     def test_chat_maps_reply(self):
-        reply = self.api.chat("hello")
+        reply = self.logged_in().chat("hello")
         self.assertEqual((reply.task_id, reply.specialist, reply.text), ("t1", "study", "hi"))
         self.assertEqual(reply.checks, ("ok",))
 
-    def test_requests_carry_the_csrf_header(self):
-        self.api.facts()
-        self.assertTrue(all(h == "mahiki" for _, _, h in [s for s in _Stub.seen if s[0] == "GET"]))
+    def test_state_changing_calls_carry_the_csrf_header(self):
+        api = self.logged_in()
+        api.forget(4)
+        api.decide(9, True)
+        for method, _, header, *_ in _Stub.seen[-2:]:
+            self.assertEqual(header, "mahiki", method)
 
-    def test_facts_pending_plan_and_decide(self):
-        self.assertEqual(self.api.facts()[0].text, "Likes maths")
-        self.assertEqual(self.api.pending()[0].id, 9)
-        steps = self.api.plan("t")
-        self.assertEqual([s.status for s in steps], ["done", "running"])
-        self.assertTrue(self.api.decide(9, False))
-        self.assertIn(("POST", "/api/approvals/9", {"decision": "deny"}), _Stub.seen)
+    def test_facts_pending_plan_forget_and_decide(self):
+        api = self.logged_in()
+        self.assertEqual(api.facts()[0].text, "Likes maths")
+        self.assertEqual(api.pending()[0].id, 9)
+        self.assertEqual([(s.text, s.status) for s in api.plan("t")],
+                         [("Read the goal", "done"), ("Draft", "running")])
+        self.assertTrue(api.forget(4))
+        self.assertTrue(api.decide(9, False))
+        self.assertIn(("POST", "/api/v1/approvals/9", "mahiki", {"decision": "deny"}), _Stub.seen)
+
+    def test_gone_ids_return_false_not_errors(self):
+        api = self.logged_in()
+        self.assertFalse(api.forget(999))
+        self.assertFalse(api.decide(77, True))
+
+    def test_expired_token_ends_the_session(self):
+        api = HttpApi(self.base)
+        api._token = "t_old"
+        with self.assertRaises(ApiError) as ctx:
+            api.facts()
+        self.assertEqual(str(ctx.exception), SESSION_ENDED)
+        self.assertEqual(api._token, "")
 
     def test_unreachable_server_gives_friendly_error(self):
         api = HttpApi("http://127.0.0.1:1", timeout=2)
+        api._token = "t_good"
         with self.assertRaises(ApiError) as ctx:
             api.facts()
         self.assertEqual(str(ctx.exception), "cannot reach the Mahiki server")

@@ -6,7 +6,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget,
                                QWidget)
 
-from .api import HttpApi, MahikiApi, MockApi, Settings
+from .api import SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
 from .store import load_settings, save_settings, save_user
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
@@ -198,5 +198,9 @@ class MainWindow(QMainWindow):
     def _failed(self, what: str):
         def show(message: str) -> None:
             self.chat.set_busy(False)
+            if message == SESSION_ENDED and self.root.currentIndex() == 1:
+                self.sign_in.show_error(message)
+                self._sign_out()
+                return
             self.statusBar().showMessage(f"{what} failed: {message}", 8000)
         return show
