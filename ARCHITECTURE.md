@@ -55,6 +55,14 @@ Rust version can replace one file without touching Core.
 - **Stable prefix**: the system prompt (rules plus specialist instructions) is identical for every task. History and skills go in the user message, so prompt caching keeps working.
 - **Skills on demand** (`mahiki/skills.py`): the index holds only name, description and triggers. A body is read only when a trigger appears in the goal, with at most 3 per task and 4000 chars each.
 
+## Memory (added in this round, not yet wired into Core)
+
+- `mahiki/memory.py`: every entry keeps text, source, author, time and status.
+- **Write gate**: user and core writes are accepted at once. Anything from a web page or specialist is a candidate, and it is recalled only after your OK or the same fact from two different sources.
+- **Recall** returns accepted entries only, needs at least half the query words to match, and returns nothing when there is no match.
+- **Delete** removes the row. Gate 4 tests cover 25 recalls, 5 deletions, and 5 planted false facts.
+- Residual risk: a planted fact repeated from two separate sources would be accepted.
+
 ## Not built yet (later phases)
 
 - Local model adapter (Qwen): needs the machine and a chosen model.
