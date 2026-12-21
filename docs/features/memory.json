@@ -137,7 +137,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis answers big questions across years of your files, such as what themes ran through my notes",
     "what_it_does": "Groups related text into clusters, writes a summary for each cluster, and answers global questions from those summaries.",
-    "real_world_today": "Microsoft GraphRAG repo (opened https://github.com/microsoft/graphrag): MIT licence, but the project is in maintenance mode (no new features; bug and CVE fixes only), and indexing can be expensive. Blog (opened) describes global questions and community summaries.",
+    "real_world_today": "Microsoft GraphRAG repo (opened https://github.com/microsoft/graphrag): MIT licence, but the project is in maintenance mode (no new features; bug and CVE fixes only), and indexing can be expensive. Blog (opened) describes global questions and community summaries. GraphRAG paper arXiv 2404.16130 (opened abstract): entity graph, communities, map-reduce over community summaries; beats conventional RAG on global questions over about 1M-token corpora (vendor-reported comparison).",
     "maturity": 2,
     "local_doable": "Partly. Indexing makes many LLM calls, so it is slow on a 16 GB laptop. Use a small corpus or a smaller model.",
     "hardware": "16 GB laptop, long overnight index run.",
@@ -145,7 +145,8 @@
     "effort": "L",
     "sources": [
       "https://github.com/microsoft/graphrag",
-      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
+      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
+      "https://arxiv.org/abs/2404.16130"
     ],
     "verification": "corrected",
     "tier": "verified"
@@ -2136,6 +2137,43 @@
     "tier": "verified"
   },
   {
+    "id": "M198",
+    "name": "Retrieval-augmented answers over personal notes (RAG basics)",
+    "area": "memory",
+    "jarvis_version": "Jarvis looks up your notes first, then answers",
+    "what_it_does": "Retrieves passages from a personal index and gives them to a generator as context for the answer.",
+    "real_world_today": "Lewis et al. RAG, arXiv 2005.11401 (opened https://arxiv.org/abs/2005.11401): retriever over a dense index plus a seq2seq generator; reports state of the art on open-domain QA.",
+    "maturity": 4,
+    "local_doable": "Yes. sqlite-vec index plus local generator (see M36).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Retrieved text is data, not instructions (see M184).",
+    "effort": "M",
+    "sources": [
+      "https://arxiv.org/abs/2005.11401"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M199",
+    "name": "Cheap lexical baseline before any model retrieval",
+    "area": "memory",
+    "jarvis_version": "Jarvis tries the simple keyword search first and only adds meaning search when it helps",
+    "what_it_does": "Uses BM25 keyword ranking as the default search, and adds embeddings or rerankers only where the eval shows gains.",
+    "real_world_today": "BEIR (opened https://arxiv.org/abs/2104.08663): BM25 is a robust zero-shot baseline across 18 datasets; dense and sparse models are cheaper but often underperform out of domain.",
+    "maturity": 4,
+    "local_doable": "Yes. FTS5 bm25 (see M95).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Keyword search leaks exact strings; apply the same access rules (M155).",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2104.08663",
+      "https://sqlite.org/fts5.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M20",
     "name": "Routine learning from behaviour logs",
     "area": "memory",
@@ -2149,6 +2187,25 @@
     "effort": "M",
     "sources": [
       "Product names from general knowledge (not opened)"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M200",
+    "name": "Late-interaction retrieval for long notes (ColBERT idea)",
+    "area": "memory",
+    "jarvis_version": "Jarvis matches a question to every part of a long note, cheaply",
+    "what_it_does": "Stores per-token vectors for each passage and scores by a light interaction step, trading storage for accuracy.",
+    "real_world_today": "ColBERT arXiv 2004.12832 (opened https://arxiv.org/abs/2004.12832): late interaction, precomputed document side, orders of magnitude faster per abstract; BGE-M3 multi-vector mode (opened, see M179) uses the same idea.",
+    "maturity": 3,
+    "local_doable": "Partly. Storage is the cost; start with a small note set.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Index size grows with text length.",
+    "effort": "L",
+    "sources": [
+      "https://arxiv.org/abs/2004.12832",
+      "https://huggingface.co/BAAI/bge-m3"
     ],
     "verification": "corrected",
     "tier": "verified"
