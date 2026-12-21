@@ -558,7 +558,7 @@ _SECRET_VALUE_RE = re.compile(
 # full patterns no longer match. Only applied when the text was actually cut,
 # so a short output that happens to end in "sk-learn" stays readable.
 _CUT_TAIL_RE = re.compile(
-    r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?)\Z"
+    r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?|gh[pousr]_[A-Za-z0-9_]*|github_pat_[A-Za-z0-9_]*|AKIA[A-Z0-9]*|ASIA[A-Z0-9]*|xox[abposr]-[A-Za-z0-9-]*|glpat-[A-Za-z0-9_-]*)\Z"
 )
 
 # Generic fallback for long high-entropy tokens that carry no known prefix.
@@ -567,6 +567,52 @@ _CUT_TAIL_RE = re.compile(
 # one of those checks and stay readable. Base64 payloads, including data-URI
 # image bytes, are checked the same way, so an encoded secret is caught too.
 _GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+
+# Labelled credentials with no known prefix: password, passphrase, pwd, DB_PASS,
+# cookies, session headers, account keys, API keys, CVV and PINs, plus seed
+# phrases, card numbers, PuTTY key files, YAML secret lists and sshpass -p.
+# Values are redacted whole, quoted or not, up to the end of the token.
+_LABELLED_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])"
+    r"([A-Za-z0-9_.-]*?(?:pass(?:word|wd|phrase|phrases)?|pwd|secret|token|cookie|session|key|auth|credential|api|pin|cvv))"
+    r"(\"?'?\s*[:=]\s*)"
+    r"(\"[^\"\n]{1,256}\"|'[^'\n]{1,256}'|[^\s,;&\"'\\]{4,})"
+)
+_LABELLED_BLOCK_RES = [
+    re.compile(r"PuTTY-User-Key-File-\d+:[\s\S]*?(?:\n[ \t]*\n|\Z)"),
+    re.compile(r"(?i)\b(?:pass\w*|secret\w*|token\w*)s\s*:\s*\n(?:[ \t]*-[ \t]*\S[^\n]*\n?)+"),
+    re.compile(r"(?i)\b(?:seed|mnemonic|recovery)(?:[ _-]?(?:phrase|words))?\s*[:=]\s*[^\r\n]{4,}"),
+    re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}\b"),
+    re.compile(r"(?i)\bcvv\s*[:=]?\s*\d{3,4}\b"),
+]
+_SSHPASS_RE = re.compile(r"""(?i)(sshpass\s+-p\s*)('[^'\n]+'|"[^"\n]+"|\S+)""")
+
+# Known prefixes the main patterns miss (GitLab, Google, Stripe-style webhook and
+# Doppler, Telegram, Discord, Hugging Face short tokens).
+_EXTRA_PREFIX_RES = [
+    re.compile(r"glpat-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"ya29\.[A-Za-z0-9_-]{20,}"),
+    re.compile(r"whsec_[A-Za-z0-9+/=_-]{20,}"),
+    re.compile(r"dop_v1_[A-Za-z0-9]{32,}"),
+    re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}"),
+    re.compile(r"[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{27,}"),
+    re.compile(r"hf_[A-Za-z0-9]{16,}"),
+]
+
+def _normalize_for_scan(val):
+    """Fold look-alike and split-token tricks before matching: NFKC (full-width), drop zero-width marks, join JSON-escaped breaks inside a token."""
+    import unicodedata
+    val = unicodedata.normalize("NFKC", val)
+    val = re.sub("[\u200b-\u200d\u2060\ufeff]", "", val)
+    return re.sub(r"(?<=[A-Za-z0-9_-])\\[nrt](?=[A-Za-z0-9_-])", "", val)
+
+def _labelled_sub(val):
+    for rx in _EXTRA_PREFIX_RES:
+        val = rx.sub("[REDACTED]", val)
+    for rx in _LABELLED_BLOCK_RES:
+        val = rx.sub("[REDACTED]", val)
+    val = _SSHPASS_RE.sub(lambda m: m.group(1) + "[REDACTED]", val)
+    return _LABELLED_RE.sub(lambda m: m.group(1) + m.group(2) + "[REDACTED]", val)
 
 def _looks_secret(tok):
     if re.fullmatch(r"[0-9a-fA-F]+", tok):
@@ -588,9 +634,11 @@ def scrub(val):
     val = str(val)
     # Tool I/O is cut to 5000 chars before it reaches this process.
     cut = len(val) >= 5000
+    val = _normalize_for_scan(val)
     val = _PEM_RE.sub("[REDACTED]", val)
     val = _SECRET_RE.sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", val)
     val = _SECRET_VALUE_RE.sub(lambda m: (m.group(2) or "") + "[REDACTED]", val)
+    val = _labelled_sub(val)
     val = _generic_sub(val)
     return _CUT_TAIL_RE.sub("[REDACTED]", val) if cut else val
 
@@ -655,7 +703,7 @@ _SECRET_VALUE_RE = re.compile(
 # full patterns no longer match. Only applied when the text was actually cut,
 # so a short output that happens to end in "sk-learn" stays readable.
 _CUT_TAIL_RE = re.compile(
-    r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?)\Z"
+    r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?|gh[pousr]_[A-Za-z0-9_]*|github_pat_[A-Za-z0-9_]*|AKIA[A-Z0-9]*|ASIA[A-Z0-9]*|xox[abposr]-[A-Za-z0-9-]*|glpat-[A-Za-z0-9_-]*)\Z"
 )
 
 import math
@@ -665,6 +713,52 @@ import math
 # one of those checks and stay readable. Base64 payloads, including data-URI
 # image bytes, are checked the same way, so an encoded secret is caught too.
 _GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+# Labelled credentials with no known prefix: password, passphrase, pwd, DB_PASS,
+# cookies, session headers, account keys, API keys, CVV and PINs, plus seed
+# phrases, card numbers, PuTTY key files, YAML secret lists and sshpass -p.
+# Values are redacted whole, quoted or not, up to the end of the token.
+_LABELLED_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])"
+    r"([A-Za-z0-9_.-]*?(?:pass(?:word|wd|phrase|phrases)?|pwd|secret|token|cookie|session|key|auth|credential|api|pin|cvv))"
+    r"(\"?'?\s*[:=]\s*)"
+    r"(\"[^\"\n]{1,256}\"|'[^'\n]{1,256}'|[^\s,;&\"'\\]{4,})"
+)
+_LABELLED_BLOCK_RES = [
+    re.compile(r"PuTTY-User-Key-File-\d+:[\s\S]*?(?:\n[ \t]*\n|\Z)"),
+    re.compile(r"(?i)\b(?:pass\w*|secret\w*|token\w*)s\s*:\s*\n(?:[ \t]*-[ \t]*\S[^\n]*\n?)+"),
+    re.compile(r"(?i)\b(?:seed|mnemonic|recovery)(?:[ _-]?(?:phrase|words))?\s*[:=]\s*[^\r\n]{4,}"),
+    re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}\b"),
+    re.compile(r"(?i)\bcvv\s*[:=]?\s*\d{3,4}\b"),
+]
+_SSHPASS_RE = re.compile(r"""(?i)(sshpass\s+-p\s*)('[^'\n]+'|"[^"\n]+"|\S+)""")
+
+# Known prefixes the main patterns miss (GitLab, Google, Stripe-style webhook and
+# Doppler, Telegram, Discord, Hugging Face short tokens).
+_EXTRA_PREFIX_RES = [
+    re.compile(r"glpat-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"ya29\.[A-Za-z0-9_-]{20,}"),
+    re.compile(r"whsec_[A-Za-z0-9+/=_-]{20,}"),
+    re.compile(r"dop_v1_[A-Za-z0-9]{32,}"),
+    re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}"),
+    re.compile(r"[MN][A-Za-z\d]{23,}\.[\w-]{6}\.[\w-]{27,}"),
+    re.compile(r"hf_[A-Za-z0-9]{16,}"),
+]
+
+def _normalize_for_scan(val):
+    """Fold look-alike and split-token tricks before matching: NFKC (full-width), drop zero-width marks, join JSON-escaped breaks inside a token."""
+    import unicodedata
+    val = unicodedata.normalize("NFKC", val)
+    val = re.sub("[\u200b-\u200d\u2060\ufeff]", "", val)
+    return re.sub(r"(?<=[A-Za-z0-9_-])\\[nrt](?=[A-Za-z0-9_-])", "", val)
+
+def _labelled_sub(val):
+    for rx in _EXTRA_PREFIX_RES:
+        val = rx.sub("[REDACTED]", val)
+    for rx in _LABELLED_BLOCK_RES:
+        val = rx.sub("[REDACTED]", val)
+    val = _SSHPASS_RE.sub(lambda m: m.group(1) + "[REDACTED]", val)
+    return _LABELLED_RE.sub(lambda m: m.group(1) + m.group(2) + "[REDACTED]", val)
+
 def _looks_secret(tok):
     if re.fullmatch(r"[0-9a-fA-F]+", tok):
         return False
@@ -687,15 +781,9 @@ try:
 except Exception:
     pass
 
+# Metadata only: unparsed input can hold any secret, so its bytes are never stored.
 raw_full = sys.stdin.read()
-raw = raw_full[:2000]
-raw = _PEM_RE.sub("[REDACTED]", raw)
-raw = _SECRET_RE.sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", raw)
-raw = _SECRET_VALUE_RE.sub(lambda m: (m.group(2) or "") + "[REDACTED]", raw)
-raw = _generic_sub(raw)
-if len(raw_full) > 2000:
-    raw = _CUT_TAIL_RE.sub("[REDACTED]", raw)
-print(json.dumps({"timestamp": os.environ["TIMESTAMP"], "event": "parse_error", "raw": raw}))
+print(json.dumps({"timestamp": os.environ["TIMESTAMP"], "event": "parse_error", "bytes": len(raw_full)}))
 ' >> "$OBSERVATIONS_FILE"
   exit 0
 fi

@@ -40,17 +40,18 @@ def _make(block):
     exec("import re, math\n" + block, ns)
     if "scrub" in ns:
         return ns["scrub"]
+    return None  # not a scrubber: the parse-error fallback stores metadata only
 
     def scrub(v):
         v = ns["_PEM_RE"].sub("[REDACTED]", str(v))
         v = ns["_SECRET_RE"].sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", v)
         v = ns["_SECRET_VALUE_RE"].sub(lambda m: (m.group(2) or "") + "[REDACTED]", v)
-        return ns["_generic_sub"](v)
+        return ns["_generic_sub"](ns["_labelled_sub"](v))
     return scrub
 
 
 try:
-    SCRUBBERS = [_make(b) for b in _blocks()]
+    SCRUBBERS = [f for f in (_make(b) for b in _blocks()) if f]
 except Exception as e:  # builder may restructure the hook
     SCRUBBERS = []
     LOAD_ERR = repr(e)

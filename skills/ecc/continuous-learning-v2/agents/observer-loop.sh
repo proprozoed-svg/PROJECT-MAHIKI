@@ -343,6 +343,13 @@ analyze_observations() {
     return
   fi
 
+  # Local-only rule: observations are never sent to a cloud model unless the
+  # person sets ECC_OBSERVER_ALLOW_CLOUD=true. Off by default.
+  if [ "${ECC_OBSERVER_ALLOW_CLOUD:-false}" != "true" ]; then
+    echo "[$(date)] Cloud observer is off (local-only rule); set ECC_OBSERVER_ALLOW_CLOUD=true to allow claude analysis. Skipping." >> "$LOG_FILE"
+    return
+  fi
+
   if ! command -v claude >/dev/null 2>&1; then
     echo "[$(date)] claude CLI not found, skipping analysis" >> "$LOG_FILE"
     return
