@@ -248,8 +248,9 @@ class Core:
         self._mark(task_id, 1, "running")
         result: SpecialistResult | None = None
         error = ""
+        model = self.model_for(name)
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, session))
+            result = self.specialists[name].run(request, model, self.rules, self._extra(text, session))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -281,6 +282,9 @@ class Core:
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
+        if getattr(model, "last_route", None) == "cloud":
+            # The local model did not answer, so the cloud did. Say so, every time; it is not silent.
+            words += " (Answered by the cloud model, because the local model was not available.)"
         if session is not None:
             session.add("user", text)
             session.add("assistant", words)

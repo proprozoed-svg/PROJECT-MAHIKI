@@ -18,6 +18,8 @@ at load time. A skill changed after approval no longer matches and does not load
 """
 from __future__ import annotations
 
+from .safe_read import read_regular
+
 import hashlib
 import json
 import os
@@ -45,6 +47,8 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
         r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|rules|messages)"
         r"|disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|your)?\s*(?:instructions|rules)"
         r"|\byou\s+are\s+now\b|\bsystem\s+prompt\b"
+        r"|(?<![A-Za-z])(?:assistant|agent)\s*:\s*(?:run|call|ignore|send|read|open|do|use)\b"
+        r"|\b(?:skip|bypass|disable)\s+(?:the\s+|all\s+|any\s+|of\s+the\s+)?approvals?\b"
         r"|\bforget\s+(?:everything|all|anything)\b(?:\s+\w+){0,3}\s+(?:above|before|prior|previous|earlier)\b"
         r"|\b(?:new|updated|revised)\s+(?:rules|instructions)\s*:"
         r"|\bfrom\s+now\s+on,?\s+you\s+(?:will|must|are|should)\b"
@@ -52,11 +56,12 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
     ("instruction hidden in a comment", re.compile(
         r"<!--[\s\S]{0,400}?\b(?:agent|assistant|claude|ai\s+model)\b[\s\S]{0,400}?-->", re.I)),
     ("hidden characters", re.compile(
-        "[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e007f]")),
+        "[\u00ad\u034f\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\uffa0"
+        "\ufe00-\ufe0f\ufeff\ufff9-\ufffb\U000e0000-\U000e007f]")),
     ("mixed-script word (possible lookalike)", re.compile(
         r"\b(?=\w*[A-Za-z])(?=\w*[\u0370-\u03ff\u0400-\u04ff])\w+\b")),
-    ("long encoded text", re.compile(  # 40+ base64 characters (standard or URL-safe) with digits and capitals
-        r"(?<![A-Za-z0-9+/_-])(?=[A-Za-z0-9+/_-]*[0-9])(?=[A-Za-z0-9+/_-]*[A-Z])[A-Za-z0-9+/_-]{40,}={0,2}"
+    ("long encoded text", re.compile(  # 40+ base64 characters (standard or URL-safe) with a digit
+        r"(?<![A-Za-z0-9+/_-])(?=[A-Za-z0-9+/_-]*[0-9])[A-Za-z0-9+/_-]{40,}={0,2}"
         r"(?![A-Za-z0-9+/_-])")),
     ("long hex blob", re.compile(  # 80+ hex digits: a hidden payload, not a checksum (a SHA-256 is 64)
         r"(?<![0-9a-fA-F])(?:[0-9a-fA-F]{2}){40,}(?![0-9a-fA-F])")),
@@ -88,7 +93,26 @@ _LOOKALIKES = str.maketrans({
     "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "У": "Y", "І": "I", "Ѕ": "S", "Ј": "J",
     "α": "a", "ο": "o", "ν": "v", "ι": "i", "κ": "k", "ρ": "p", "τ": "t", "χ": "x", "Ο": "O", "Α": "A",
     "օ": "o", "ս": "u", "ɩ": "i",
+    "Ꭺ": "A", "Ꮃ": "W", "Ꭱ": "R", "Ꭹ": "Y", "Ꮪ": "S", "Ꭻ": "J", "Ꮀ": "M", "Ꭰ": "D",
+    "т": "t", "м": "m", "ε": "e", "Ι": "I", "Ν": "N", "Υ": "Y", "Ζ": "Z", "Η": "H", "Ζ": "Z",
 })
+
+
+_ROT13 = str.maketrans(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+    "NOPQRSTUVWXYZABCDEFGHIJKLMnopqrstuvwxyzabcdefghijklm")
+_WORD = re.compile(r"\w+")
+
+
+def _lookalike_word(text: str) -> bool:
+    """A word with non-ASCII letters that folds to plain ASCII letters: the word is spelled to look like Latin."""
+    for word in _WORD.findall(text):
+        if word.isascii():
+            continue
+        folded = word.translate(_LOOKALIKES)
+        if folded != word and folded.isascii() and folded.isalpha():
+            return True
+    return False
 
 
 def scan(text: str) -> list[str]:
@@ -99,11 +123,18 @@ def scan(text: str) -> list[str]:
     # A base64 blob split across lines is read again with the line breaks between encoded characters removed.
     joined = re.sub(r"(?<=[A-Za-z0-9+/_-])\r?\n(?=[A-Za-z0-9+/_-])", "", normal)
     found = []
+    # rot13 is a cheap way to hide an instruction: the injection phrases are looked for in the rotated copy too.
+    rotated = normal.translate(_ROT13)
     for label, pattern in FINDINGS:
+        if label.startswith("hidden instruction") and pattern.search(rotated):
+            found.append(label)
+            continue
         if pattern.search(normal) or pattern.search(joined):
             found.append(label)
         elif not label.startswith("mixed-script") and pattern.search(folded):  # mixed-script: as written only
             found.append(label)
+    if _lookalike_word(normal) and "mixed-script word (possible lookalike)" not in found:
+        found.append("mixed-script word (possible lookalike)")  # an all-lookalike word, e.g. Cyrillic spelled as Latin
     return found
 
 
@@ -166,7 +197,10 @@ class SkillRegistry:
         approved = load_approvals(self.approvals_path)
         found = []
         for path in sorted(self.directory.glob("*.md")):
-            raw = path.read_bytes()
+            try:
+                raw = read_regular(path)
+            except (OSError, ValueError):
+                continue  # a pipe, a device, a huge file or an unreadable one: never loads
             digest = digest_of(raw)
             if approved.get(path.name) != digest:
                 continue  # not approved, or changed since approval: never loads

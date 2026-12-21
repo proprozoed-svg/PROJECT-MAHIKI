@@ -15,6 +15,8 @@ from typing import Any, Iterator
 from .chainlog import verify_log as verify_audit_chain
 from .journal import verify
 
+MAX_HOSTS = 50  # the summary lists at most this many distinct hosts; the rest go to "(other)"
+
 LIMIT_PHRASES = ("rate limit", "daily limit", "daily cap", "token cap")
 
 
@@ -55,16 +57,25 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     limits: Counter = Counter()
     hosts: dict[str, Counter] = {}
     cloud: Counter = Counter()
+    from .egress import load_hosts  # the owner's current list: only names on it are shown as names
+    listed = load_hosts(folder)
     for rec in _records(folder / "audit.jsonl"):
         decision = str(rec.get("decision", ""))
         tool = str(rec.get("tool", ""))
         if "host" in rec:  # an egress or cloud record: one per remote call
             bucket = "allowed" if decision == "allow" else "refused"
-            hosts.setdefault(_host_label(rec.get("host")), Counter())[bucket] += 1
+            label = _host_label(rec.get("host"))
+            if label not in listed and not label.startswith("("):
+                label = "(unlisted host)"  # a name the model or a page chose: never shown as text
+            if label not in hosts and len(hosts) >= MAX_HOSTS:
+                label = "(other)"
+            hosts.setdefault(label, Counter())[bucket] += 1
             if tool == "model.cloud":
                 cloud[bucket] += 1
             if bucket == "refused" and (kind := _limit_kind(decision)):
                 limits[kind] += 1
+            elif bucket == "refused":
+                refused[f"remote host refused: {decision[len('deny: '):][:60] or 'refused'}"] += 1  # counts as a denial
             continue
         if decision == "allow":
             tools[tool] += 1

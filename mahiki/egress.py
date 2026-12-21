@@ -20,6 +20,8 @@ import json
 import os
 import re
 import socket
+import threading
+import contextlib
 import ssl
 import tempfile
 import time
@@ -109,14 +111,19 @@ class _PinnedHTTPS(http.client.HTTPSConnection):
         self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
 
 
-def _read_limited(resp, limit: int, deadline: float) -> bytes:
-    """Read at most limit bytes, and stop with EgressDenied once the total deadline has passed. A server that
-    sends one byte every few seconds holds the socket open; this makes that call end on time."""
+def _read_limited(resp, limit: int, deadline: float, sock=None) -> bytes:
+    """Read at most limit bytes before the deadline. read1 returns whatever has arrived, so a slow server cannot
+    make one blocking read hold the call. Each read's socket timeout is the time left, so no read outlasts the
+    deadline either. A server that drips bytes still hits the deadline."""
     data = bytearray()
     while len(data) < limit:
-        if time.monotonic() > deadline:
+        left = deadline - time.monotonic()
+        if left <= 0:
             raise EgressDenied("the reply took too long")
-        chunk = resp.read(min(4096, limit - len(data)))
+        if sock is not None:
+            sock.settimeout(max(0.05, min(left, TIMEOUT_S)))
+        read = getattr(resp, "read1", resp.read)  # HTTPResponse has read1; a plain file-like falls back to read
+        chunk = read(min(4096, limit - len(data)))
         if not chunk:
             break
         data.extend(chunk)
@@ -125,18 +132,35 @@ def _read_limited(resp, limit: int, deadline: float) -> bytes:
 
 def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_ip: str,
                      headers: dict[str, str] | None = None) -> tuple[int, str | None, bytes]:
-    """One request to the pinned address. No redirects are followed here and no name lookup happens."""
+    """One request to the pinned address. No redirects are followed here and no name lookup happens.
+    Two bounds hold the whole call to REQUEST_DEADLINE_S: a wall-clock watchdog that shuts the socket down at
+    the deadline, and a per-read socket timeout set to the time left."""
     parts = urllib.parse.urlsplit(url)
     path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
     conn = _PinnedHTTPS(parts.hostname or "", pin_ip)
+    deadline = time.monotonic() + REQUEST_DEADLINE_S
+    expired = threading.Event()
+
+    def _expire() -> None:
+        expired.set()
+        sock = conn.sock
+        if sock is not None:
+            with contextlib.suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)  # wakes any blocked read; it then raises
+
+    watchdog = threading.Timer(REQUEST_DEADLINE_S, _expire)
+    watchdog.daemon = True
+    watchdog.start()
     try:
         conn.request(method, path, body=body, headers={"user-agent": "mahiki-egress/1", **(headers or {})})
         resp = conn.getresponse()
-        deadline = time.monotonic() + REQUEST_DEADLINE_S
-        return resp.status, resp.getheader("Location"), _read_limited(resp, limit, deadline)
+        return resp.status, resp.getheader("Location"), _read_limited(resp, limit, deadline, conn.sock)
     except (OSError, http.client.HTTPException, ValueError) as exc:
+        if expired.is_set():
+            raise EgressDenied("the reply took too long") from None
         raise EgressDenied(f"request failed: {type(exc).__name__}") from None
     finally:
+        watchdog.cancel()
         conn.close()
 
 
@@ -246,11 +270,14 @@ class EgressPolicy:
                     raise EgressDenied("redirects are not followed on this route")
                 if hop == MAX_REDIRECTS:
                     raise EgressDenied("too many redirects")
+                previous_host = _hostname(current)
                 current = urllib.parse.urljoin(current, location)
                 host = ""
                 headers = {}  # nothing from the first hop goes to the next one
                 if status in (301, 302, 303):
                     method, body = "GET", None
+                if _hostname(current) != previous_host:
+                    method, body = "GET", None  # a cross-host hop never gets the body, whatever the code
             record({"decision": "allow", "host": host, "bytes_out": len(body or b""),
                     "bytes_in": len(data), "scrubbed": scrubbed})
             return status, data

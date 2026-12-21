@@ -51,20 +51,84 @@ class RateLimits:
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
-        """One write transaction. BEGIN IMMEDIATE takes the write lock now, across processes."""
+        """One write transaction. BEGIN IMMEDIATE takes the write lock now, across processes.
+        A database that is locked, unreadable or corrupt refuses the call (LimitExceeded). Nothing is counted.
+        The day's totals are also kept in a sidecar file, so a deleted database does not give a fresh quota."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(self.path, timeout=BUSY_TIMEOUT_S, isolation_level=None)
+        try:
+            conn = sqlite3.connect(self.path, timeout=BUSY_TIMEOUT_S, isolation_level=None)
+        except sqlite3.Error as exc:
+            raise LimitExceeded(f"limit counters unavailable ({type(exc).__name__}); refused") from None
         try:
             conn.execute("BEGIN IMMEDIATE")
             for stmt in _statements():
                 conn.execute(stmt)  # CREATE ... IF NOT EXISTS, inside the same transaction
+            self._seed_from_sidecar(conn)
             yield conn
             conn.execute("COMMIT")
+            self._write_sidecar(conn)
+        except sqlite3.Error as exc:
+            self._rollback(conn)
+            raise LimitExceeded(f"limit counters unavailable ({type(exc).__name__}); refused") from None
         except BaseException:
-            conn.execute("ROLLBACK")
+            self._rollback(conn)
             raise
         finally:
             conn.close()
+
+    @staticmethod
+    def _rollback(conn: sqlite3.Connection) -> None:
+        if conn.in_transaction:  # only an open transaction is rolled back (a failed BEGIN has none)
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+
+    @property
+    def _sidecar(self) -> Path:
+        return self.path.with_name(self.path.name + ".day.json")
+
+    def _seed_from_sidecar(self, conn: sqlite3.Connection) -> None:
+        """A fresh database (the file was deleted) starts from the last day totals written beside it."""
+        if conn.execute("SELECT 1 FROM meta WHERE key = 'date'").fetchone() is not None:
+            return
+        try:
+            import json
+            data = json.loads(self._sidecar.read_text(encoding="utf-8"))
+            date, counters = str(data["date"]), data["counters"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return
+        conn.execute("INSERT INTO meta (key, val) VALUES ('date', ?)", (date,))
+        for name in DAILY:
+            if name in counters:
+                conn.execute("INSERT OR REPLACE INTO counters (name, value) VALUES (?, ?)",
+                             (name, int(counters[name])))
+
+    def _write_sidecar(self, conn: sqlite3.Connection) -> None:
+        import json
+        row = conn.execute("SELECT val FROM meta WHERE key = 'date'").fetchone()
+        if row is None:
+            return
+        counters = {name: value for name, value in conn.execute(
+            "SELECT name, value FROM counters WHERE name IN (?, ?, ?)", DAILY)}
+        tmp = self._sidecar.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps({"date": row[0], "counters": counters}), encoding="utf-8")
+            import os
+            os.replace(tmp, self._sidecar)
+        except OSError:
+            pass  # the database is still authoritative; the sidecar is the copy kept for a deleted database
+
+    def _now(self, conn: sqlite3.Connection) -> float:
+        """The clock, but never earlier than the latest time this database has seen. A clock moved back does not
+        reopen a day that has already been counted (attack 26a). Forward jumps are not limited here."""
+        now = self.clock()
+        row = conn.execute("SELECT val FROM meta WHERE key = 'high_water'").fetchone()
+        high = float(row[0]) if row else now
+        if now < high:
+            return high
+        conn.execute("INSERT OR REPLACE INTO meta (key, val) VALUES ('high_water', ?)", (repr(now),))
+        return now
 
     @staticmethod
     def _today(conn: sqlite3.Connection, now: float) -> str:
@@ -102,7 +166,7 @@ class RateLimits:
             raise ValueError("stage must be all, request or execute")
         refusal: str | None = None
         with self._tx() as conn:
-            now = self.clock()
+            now = self._now(conn)
             self._today(conn, now)
             conn.execute("DELETE FROM calls WHERE ts <= ?", (now - 60,))
             if stage in ("all", "request"):
@@ -135,7 +199,7 @@ class RateLimits:
         """
         refusal: str | None = None
         with self._tx() as conn:
-            day = self._today(conn, self.clock())
+            day = self._today(conn, self._now(conn))
             used = self._get(conn, "day:tokens")
             if used + estimate > TOKENS_PER_DAY:
                 left = max(0, TOKENS_PER_DAY - used)
@@ -150,14 +214,14 @@ class RateLimits:
     def spend_settle(self, reservation: tuple[str, int], actual: int) -> None:
         """Replace a reservation with the tokens the call really used (or its estimate on failure)."""
         with self._tx() as conn:
-            day = self._today(conn, self.clock())
+            day = self._today(conn, self._now(conn))
             held_date, reserved = reservation
             change = max(0, int(actual)) - (reserved if held_date == day else 0)
             self._add(conn, "day:tokens", change)
 
     def tokens_used_today(self) -> int:
         with self._tx() as conn:
-            self._today(conn, self.clock())
+            self._today(conn, self._now(conn))
             return self._get(conn, "day:tokens")
 
 

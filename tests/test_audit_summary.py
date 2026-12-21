@@ -79,7 +79,8 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(s["tools"], {"fs.write": 2, "fs.read": 1, "net.fetch": 5})
         self.assertEqual(s["limit_refusals"], {"rate limit": 1})
         self.assertEqual(s["egress"]["hosts"]["api.example.com"], {"allowed": 5})
-        self.assertEqual(s["egress"]["hosts"]["evil.example.net"], {"refused": 1})
+        # A name that is not on the owner's allow-list is never shown as text (N12): it counts under a placeholder.
+        self.assertEqual(s["egress"]["hosts"]["(unlisted host)"], {"refused": 1})
         self.assertEqual(s["chat_turns"], 1)
         self.assertEqual(s["approvals"], {"asked": 1, "approved": 1, "denied": 0, "used": 1, "unanswered": 0})
         self.assertTrue(any("tier 3" in r for r in s["refused_calls"]))  # the fs.delete refusal is a plain denial
@@ -94,7 +95,7 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("Approvals: asked 1, approved 1, denied 0, used 1, unanswered 0.", text)
         self.assertIn("Limit refusals: 1. rate limit 1.", text)
         self.assertIn("api.example.com (5 allowed, 0 refused)", text)
-        self.assertIn("evil.example.net (0 allowed, 1 refused)", text)
+        self.assertIn("(unlisted host) (0 allowed, 1 refused)", text)
 
     def test_no_content_from_tool_arguments_or_bodies(self):
         blob = json.dumps(summarize(self.folder)) + "\n".join(render(summarize(self.folder)))

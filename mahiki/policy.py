@@ -6,6 +6,9 @@ Rules, all optional:
   "ask_tools": ["fs.write", ...]        these tools always need the owner's approval first
   "ask_tiers": [2]                      every tool of these tiers (0-3) needs the owner's approval first
   "quiet_hours": {"start": "22:00", "end": "07:00", "timezone": "Europe/London"}
+      Daylight saving: a local time that does not exist (the clocks jump forward across the gap) cannot be
+      reached, so a window that lies only inside the gap pauses nothing that night. This is documented
+      behaviour, not a bug; a window that starts before the gap and ends after it still pauses through it.
       Background tasks for this user start no new step in the window. A window whose start is later
       than its end crosses midnight. Times are local to the named zone, so daylight saving is followed.
 
@@ -17,6 +20,8 @@ quiet hours start or end, or the file is invalid) and policy_invalid (once for e
 A call that no rule touches is not a policy decision, so nothing is written for it.
 """
 from __future__ import annotations
+
+from .safe_read import read_regular
 
 import json
 import re
@@ -141,9 +146,10 @@ def load(folder: str | Path) -> tuple[Policy | None, str | None]:
     if not path.is_file():  # a directory, a broken link or a named pipe: never read it, never allow by default
         return None, "policy.json must be a regular file"
     try:
-        with path.open("rb") as fh:
-            raw = fh.read(MAX_POLICY_BYTES + 1)
+        raw = read_regular(path, MAX_POLICY_BYTES + 1)  # opened without blocking; checked as a regular file
         text = raw.decode("utf-8")
+    except ValueError:
+        return None, "policy.json must be a regular file of a sane size"
     except (OSError, UnicodeDecodeError):
         return None, "policy.json cannot be read"
     try:

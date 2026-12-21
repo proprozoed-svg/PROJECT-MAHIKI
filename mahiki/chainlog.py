@@ -11,8 +11,10 @@ protected: a file that was unchained from the start cannot be told from one whos
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
+import secrets
 import threading
 from pathlib import Path
 from typing import Any
@@ -23,6 +25,14 @@ except ImportError:  # pragma: no cover - Windows
     fcntl = None
 
 GENESIS = "0" * 64
+
+
+class ChainBroken(RuntimeError):
+    """The log does not match its head (deleted, cut, or replaced). The writer refuses to extend it, so a
+    reset has to remove the head and key too, which is a visible act."""
+# The head (last seq and digest) is written beside the log after each append, with an HMAC keyed by a secret
+# stored beside it (mode 0600). Truncation, deletion, or a chain recomputed by someone without the key no longer
+# verifies. Limit: whoever can read the key can forge a head. This protects against casual and partial edits.
 _TAIL_BYTES = 65536
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -36,6 +46,54 @@ def _lock_for(path: Path) -> threading.Lock:
 
 def _digest(body: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _key_path(path: Path) -> Path:
+    return path.with_name(path.name + ".key")
+
+
+def _head_path(path: Path) -> Path:
+    return path.with_name(path.name + ".head")
+
+
+def _load_or_make_key(path: Path) -> bytes:
+    key_file = _key_path(path)
+    if key_file.is_file():
+        return bytes.fromhex(key_file.read_text(encoding="utf-8").strip())
+    key = secrets.token_bytes(32)
+    tmp = key_file.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key.hex())
+    os.replace(tmp, key_file)
+    return key
+
+
+def _mac(key: bytes, seq: int, digest: str) -> str:
+    return hmac.new(key, f"{seq}:{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _write_head(path: Path, seq: int, digest: str) -> None:
+    key = _load_or_make_key(path)
+    head = _head_path(path)
+    tmp = head.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
+    os.replace(tmp, head)
+
+
+def _check_head(path: Path, prev: str, seq: int) -> None:
+    """Refuse to append when a head exists and the log does not reach it (checked under the file lock)."""
+    head_file = _head_path(path)
+    if not head_file.is_file():
+        return
+    try:
+        head = json.loads(head_file.read_text(encoding="utf-8"))
+        key = bytes.fromhex(_key_path(path).read_text(encoding="utf-8").strip())
+        ok_mac = hmac.compare_digest(str(head.get("mac", "")), _mac(key, int(head["seq"]), str(head["digest"])))
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ChainBroken(f"{path.name}: head or key is unreadable; not appending") from None
+    if not ok_mac or head["seq"] != seq or head["digest"] != prev:
+        raise ChainBroken(f"{path.name} does not match its head (cut, deleted or replaced); not appending")
 
 
 def _last_line(fh) -> bytes | None:
@@ -66,12 +124,14 @@ class ChainLog:
                         parsed = json.loads(last.decode("utf-8"))
                         if "digest" in parsed:
                             prev, seq = parsed["digest"], int(parsed["seq"])
+                    _check_head(self.path, prev, seq)
                     body = {**record, "seq": seq + 1, "prev": prev}
                     line = {**body, "digest": _digest(body)}
                     fh.seek(0, os.SEEK_END)
                     fh.write((json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8"))
                     fh.flush()
                     os.fsync(fh.fileno())
+                    _write_head(self.path, line["seq"], line["digest"])
                 finally:
                     if fcntl is not None:
                         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
@@ -79,9 +139,14 @@ class ChainLog:
 
 
 def verify_log(path: str | Path) -> tuple[bool, int]:
-    """(intact, number of chained lines). Recomputes every digest and link."""
+    """(intact, number of chained lines). Recomputes every digest and link, then checks the head: when a head
+    exists, its HMAC must verify and the log must still reach its seq and digest. Missing file, missing key, or
+    a shorter file than the head all fail."""
     path = Path(path)
+    head_file = _head_path(path)
     if not path.is_file():
+        if head_file.is_file():
+            return False, 0  # the log was deleted after it had a head
         return True, 0
     prev, seq, chained = GENESIS, 0, False
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -100,4 +165,19 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
         if rec.get("prev") != prev or rec.get("seq") != seq + 1 or rec["digest"] != _digest(body):
             return False, seq
         prev, seq = rec["digest"], seq + 1
+    if head_file.is_file():
+        try:
+            head = json.loads(head_file.read_text(encoding="utf-8"))
+            key = bytes.fromhex(_key_path(path).read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            return False, seq
+        if not isinstance(head, dict) or not hmac.compare_digest(
+                str(head.get("mac", "")), _mac(key, int(head.get("seq", -1)), str(head.get("digest", "")))):
+            return False, seq  # the head was forged, or its key is gone
+        if head["seq"] > seq:
+            return False, seq  # the tail was cut off
+        if head["seq"] == seq and head["digest"] != prev:
+            return False, seq  # the chain was recomputed or edited at the head
+        if head["seq"] < seq:
+            return False, seq  # lines appended without updating the head (a file edit, not our writer)
     return True, seq

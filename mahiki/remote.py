@@ -81,7 +81,11 @@ class RemoteGate:
         self.limits = limits or RateLimits(self.folder, clock=clock)
         self.engine = engine  # PolicyEngine for this user, or None in tests that do not set rules
         self.server_safe = server_safe
-        self.cloud = cloud_enabled(self.folder) if cloud is None else cloud
+        self._cloud_fixed = cloud  # tests pass a fixed value; the server reads the owner's file on every call
+
+    @property
+    def cloud(self) -> bool:
+        return cloud_enabled(self.folder) if self._cloud_fixed is None else self._cloud_fixed
 
     def _refuse(self, url: str, reason: str) -> None:
         self._audit({"decision": f"deny: {reason}", "host": _label(_hostname(url)), "bytes_out": 0,
@@ -99,12 +103,13 @@ class RemoteGate:
             if verdict != "allow":  # an ask rule would need an approval this route does not have yet
                 self._refuse(url, reason or "policy does not allow the cloud route")
         try:
-            self.limits.admit(TOOL, TIER)  # per-minute and the daily remote cap, shared with net.fetch
+            reservation = self.limits.spend_admit(estimate)  # token cap first: a refused call uses no remote count
         except LimitExceeded as exc:
             self._refuse(url, str(exc))
         try:
-            reservation = self.limits.spend_admit(estimate)
+            self.limits.admit(TOOL, TIER)  # per-minute and the daily remote cap, shared with net.fetch
         except LimitExceeded as exc:
+            self.limits.spend_settle(reservation, 0)  # give back the tokens this refused call reserved
             self._refuse(url, str(exc))
         try:
             status, data = self.policy.request(url, "POST", body, headers, self._audit, follow=False)

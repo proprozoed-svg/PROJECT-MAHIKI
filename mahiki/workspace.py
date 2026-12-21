@@ -152,6 +152,7 @@ class Workspaces:
         self._file_locks: dict[str, threading.Lock] = {}
         self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
         self._open: OrderedDict[str, Workspace] = OrderedDict()
+        self._user_models: dict[str, object] = {}  # per-user breakers; kept for the life of the server
 
     @staticmethod
     def _check(user_id: str) -> None:
@@ -201,12 +202,23 @@ class Workspaces:
         with self._lock:
             return self._file_locks.setdefault(user_id, threading.Lock())
 
+    def _models_for(self, user_id: str):
+        """Each user gets their own routed models, with their own breakers (called under self._lock)."""
+        if user_id not in self._user_models:
+            def own(m):
+                return m.fresh() if hasattr(m, "fresh") else m
+            if isinstance(self.models, dict):
+                self._user_models[user_id] = {k: own(v) for k, v in self.models.items()}
+            else:
+                self._user_models[user_id] = own(self.models)
+        return self._user_models[user_id]
+
     def _open_ws(self, user_id: str) -> Workspace:
         with self._lock:
             ws = self._open.get(user_id)
             if ws is None:
                 journal, approvals = self._state_for(user_id)
-                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals,
+                ws = Workspace(self.root / user_id, self._models_for(user_id), user_id, journal, approvals,
                                server_safe=self.safe_mode_engaged)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
