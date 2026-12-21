@@ -5,6 +5,7 @@
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki rotate-admin-key        admin: new admin key; the old one stops working at once
     python -m mahiki users                   list users and whether they are disabled
+    python -m mahiki doctor                  read-only check of this machine's setup: PASS, WARN, FAIL with fixes
     python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
     python -m mahiki enable NAME             admin: user can log in again
     python -m mahiki delete-user NAME [--finish]   admin: delete a user and their data (asks you to type the name)
@@ -50,6 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
+    doctor = sub.add_parser("doctor", help="read-only check of this machine's setup (no network)")
+    doctor.add_argument("--host", default="127.0.0.1", help="the address you plan to serve on")
+    doctor.add_argument("--port", type=int, default=8765, help="the port you plan to serve on")
+    doctor.add_argument("--accept-plain-http", action="store_true", help="the plan accepts plain HTTP")
     for cmd, text in (("disable", "stop a user logging in; their sessions end now; data kept"),
                       ("enable", "let a disabled user log in again")):
         sub.add_parser(cmd, help=text).add_argument("name")
@@ -70,6 +75,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd is None:
         build_parser().print_help()
         return 0
+    if args.cmd == "doctor":  # read-only: runs before anything creates files or databases
+        from .doctor import render, run_checks
+
+        checks = run_checks(default_home(), os.environ, host=args.host, port=args.port,
+                            accept_plain=args.accept_plain_http)
+        text, code = render(checks)
+        print(text)
+        return code
     service = Service(default_home(), build_models())
     try:
         return _run(service, args)

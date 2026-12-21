@@ -24,6 +24,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 - Sessions end after 30 minutes idle, or 12 hours after login. Logout ends one at once.
 - 5 wrong logins in 10 minutes lock a name for 15 minutes (HTTP 429).
 - Lost key: `python -m mahiki reset-key NAME` on the server machine. New key, shown once.
+- Check the setup: `python -m mahiki doctor` (read-only, no network; each FAIL says the fix). See docs/SERVER.md.
 - Wrong name and wrong key get the same answer.
 - Every user action is written to an append-only journal (see docs/API.md, Journal).
 
@@ -46,7 +47,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 343 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 384 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:

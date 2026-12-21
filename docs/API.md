@@ -65,18 +65,22 @@ as `POST /users`. Without it, the answer is `403`. An unknown name is `404`.
 | `GET /admin/users` | none | `200` `{"users": [{"id", "name", "disabled", "created"}]}` |
 | `POST /admin/users/disable` | `{"name": "..."}` | `200`. The user cannot log in. Every session they hold ends at once. Data is kept. |
 | `POST /admin/users/enable` | `{"name": "..."}` | `200`. The user can log in again with their key. Data is unchanged. |
-| `POST /admin/users/delete` | `{"name": "...", "confirm": "..."}` | `200` `{"deleted": true, "files": N}`. `confirm` must be the user's exact name, typed again, or `400`. |
+| `POST /admin/users/delete` | `{"name": "...", "confirm": "...", "finish": false}` | `200` `{"deleted": true, "files": N}`. `confirm` must be the user's exact name, typed again, or `400`. Set `finish` to `true` to retry a delete that stopped part way; otherwise a half-deleted account gets `409`. |
 
 A disabled user who sends the right key gets `403` `this account is disabled`. A wrong key still
 gets `401`, the same as for any name. Deleting removes the account, its sessions and its whole data
 folder (memory, chats, settings, skills, sandbox, audit log, journal, approvals). Other users are not
 touched. The account goes first, so nobody can log in during the wipe. The auth journal records
-`user_deleted` with a file count and no name. If some files cannot be removed, the answer is `500`,
-the account stays gone, and the journal records `user_delete_incomplete`.
+`user_deleted` with a file count and no name. The delete works in three steps: the account is disabled and its sessions end, then the folder is
+removed, then the account row is removed. If a file cannot be removed (for example, another program
+has it open), the answer is `500`, the account stays disabled and marked as deleting, nobody can log
+in, and the journal records `user_delete_incomplete`. Free the file, then run the delete again with
+`finish` set (or `delete-user NAME --finish` on the command line).
 
 The same actions are on the command line, which needs no admin key because it runs on the server
 machine: `python -m mahiki users`, `disable NAME`, `enable NAME`, and `delete-user NAME`. The last
-one asks you to type the name before it deletes anything. A running server sees a disable or delete
+one asks you to type the name before it deletes anything. `delete-user NAME --finish` finishes a
+half-deleted account the same way. A running server sees a disable or delete
 from the command line on its next request.
 
 ### `POST /login`

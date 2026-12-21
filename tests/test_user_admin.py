@@ -280,6 +280,17 @@ class Lifecycle(unittest.TestCase):
         self.assertIsNone(self.svc.users.find("Ann"))
         self.assertIsNotNone(self.svc.users.find(DISTINCT))
 
+    def test_finish_from_the_cli_on_an_active_account_says_to_use_plain_delete(self):
+        self.svc.close()
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"MAHIKI_HOME": self.root}), \
+                mock.patch("builtins.input", return_value="Ann"), redirect_stdout(out):
+            code = main(["delete-user", "Ann", "--finish"])
+        self.svc = make_service(self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("not half-deleted", out.getvalue())
+        self.assertIsNotNone(self.svc.users.find("Ann"))
+
     def test_users_command_lists_status_from_the_cli(self):
         self.svc.set_user_disabled("Ann", True)
         self.svc.close()

@@ -217,6 +217,27 @@ only the file's path, not the key. Restrict the `D:\mahiki-data` folder to the s
   stops working at once. Keep the file up to date, or the next start will still work only with the
   stored key.
 
+## Checking the setup: `doctor`
+
+`python3 -m mahiki doctor` checks this machine without changing anything and without the network.
+It prints PASS, WARN or FAIL for each check, with the fix for anything that is not PASS, and exits 1
+on any FAIL. It checks:
+
+- Python version
+- the data folder: exists, writable, not readable by other users (POSIX)
+- the admin key file and the stored admin key
+- TLS: both settings, the files exist, the certificate and key match (expiry is not checked; use
+  `openssl x509 -noout -enddate -in CERT`)
+- the bind address and port: a network address needs TLS or an explicit choice of plain HTTP; the
+  port is in range and free
+- trusted proxies: valid addresses
+- optional packages (the desktop app's PySide6)
+- disk space
+- the databases (`PRAGMA integrity_check`, opened read-only) and the audit journals (hash chain)
+
+Pass `--host`, `--port` and `--accept-plain-http` to check the address you plan to use. Ollama is not
+probed here: `mahiki init` and `GET /api/v1/status` do that.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.
