@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 157,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages.",
+  "count": 177,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit).",
   "cards": [
     {
       "id": "VC-01",
@@ -1661,18 +1661,22 @@
     },
     {
       "id": "VC-183",
-      "name": "Desktop audio routing on Windows and Linux",
+      "name": "Desktop audio routing on Windows, Linux, macOS",
       "area": "devices",
       "jarvis_version": "Routes system audio on any OS.",
       "what_it_does": "Virtual audio devices on Windows and Linux.",
-      "real_world_today": "Not checked this round (no page opened).",
-      "maturity": 0,
+      "real_world_today": "Windows: WASAPI loopback captures a render endpoint in shared mode only; DRM-protected streams are not captured (Microsoft Learn). Linux: PipeWire loopback module passes capture to playback unmodified; sink monitor via stream.capture.sink = true. macOS: BlackHole (GPL-3.0) virtual loopback (VC-182).",
+      "maturity": 3,
       "local_doable": "Unknown.",
       "hardware": "Any.",
       "risks_and_safety": "Unverified.",
       "effort": "M",
-      "sources": [],
-      "verified": "not checked: Windows and Linux routing pages not opened",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording",
+        "https://docs.pipewire.org/page_module_loopback.html",
+        "https://github.com/ExistentialAudio/BlackHole"
+      ],
+      "verified": "opened Microsoft Learn, PipeWire loopback page, BlackHole README",
       "license": ""
     },
     {
@@ -1681,15 +1685,17 @@
       "area": "listening",
       "jarvis_version": "Fast Whisper on a Mac using unified memory.",
       "what_it_does": "MLX port of Whisper.",
-      "real_world_today": "Not checked: ml-explore/mlx-examples page blocked by robots rules; not worked around.",
-      "maturity": 0,
-      "local_doable": "Unknown.",
+      "real_world_today": "MLX Whisper (PyPI, MIT): OpenAI Whisper on Apple silicon with MLX; models 39M to 1.5B parameters; 4-bit quantization option; languages not stated on the page; needs ffmpeg and Python 3.8+.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple silicon; memory not stated.",
       "hardware": "Apple Silicon.",
       "risks_and_safety": "Blocked in this sandbox.",
       "effort": "S",
-      "sources": [],
-      "verified": "blocked: robots disallowed fetch",
-      "license": ""
+      "sources": [
+        "https://pypi.org/project/mlx-whisper/"
+      ],
+      "verified": "opened PyPI page (GitHub page was robots-blocked and not used)",
+      "license": "MIT"
     },
     {
       "id": "VC-185",
@@ -1964,6 +1970,373 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-200",
+      "name": "Windows system-audio capture (WASAPI loopback)",
+      "area": "devices",
+      "jarvis_version": "Hears what is playing on the PC.",
+      "what_it_does": "Captures the default render device audio in loopback mode.",
+      "real_world_today": "Microsoft Learn: use eRender and AUDCLNT_STREAMFLAGS_LOOPBACK; shared mode only; DRM content not captured.",
+      "maturity": 4,
+      "local_doable": "Yes on Windows.",
+      "hardware": "Windows PC.",
+      "risks_and_safety": "Captures other people's audio too; needs consent and an indicator.",
+      "effort": "M",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording"
+      ],
+      "verified": "opened Microsoft Learn page",
+      "license": "Windows API"
+    },
+    {
+      "id": "VC-201",
+      "name": "Linux system-audio capture (PipeWire loopback)",
+      "area": "devices",
+      "jarvis_version": "Hears system audio on Linux.",
+      "what_it_does": "Routes a sink monitor into a capture stream with the loopback module.",
+      "real_world_today": "PipeWire docs: loopback passes audio unmodified; capture.props and playback.props; sink monitor via stream.capture.sink = true.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux with PipeWire.",
+      "hardware": "Linux PC.",
+      "risks_and_safety": "Same consent issue as VC-200.",
+      "effort": "M",
+      "sources": [
+        "https://docs.pipewire.org/page_module_loopback.html"
+      ],
+      "verified": "opened PipeWire page; PulseAudio not checked",
+      "license": ""
+    },
+    {
+      "id": "VC-202",
+      "name": "macOS microphone permission flow",
+      "area": "privacy",
+      "jarvis_version": "Asks once, then the system remembers.",
+      "what_it_does": "Requests mic access; the system stores the choice.",
+      "real_world_today": "Apple requestAccess: needs NSMicrophoneUsageDescription or it raises an exception; until granted, silent audio is returned; user can change it in Settings.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac.",
+      "risks_and_safety": "App crashes without the usage description.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:).md"
+      ],
+      "verified": "opened Apple doc",
+      "license": "Apple platform"
+    },
+    {
+      "id": "VC-203",
+      "name": "Core ML Whisper encoder on Apple Neural Engine",
+      "area": "listening",
+      "jarvis_version": "Instant transcripts on a Mac.",
+      "what_it_does": "Runs the Whisper encoder on the Apple Neural Engine via Core ML.",
+      "real_world_today": "whisper.cpp README: encoder on ANE is more than x3 faster than CPU-only; build with -DWHISPER_COREML=1 after generate-coreml-model.sh; first run is slow while ANE compiles.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple silicon.",
+      "hardware": "Apple silicon Mac.",
+      "risks_and_safety": "Setup needs Python tools (coremltools, ane_transformers, openai-whisper).",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "opened whisper.cpp README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-204",
+      "name": "RNNoise noise suppression",
+      "area": "listening",
+      "jarvis_version": "Removes the fan from the mic.",
+      "what_it_does": "RNN-based noise suppression library.",
+      "real_world_today": "RNNoise README: BSD-3-Clause; demo takes 16-bit mono 48 kHz PCM; no latency number on page.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Any CPU with AVX2 or SSE4.1.",
+      "risks_and_safety": "Demo input is 48 kHz; resample first.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/xiph/rnnoise"
+      ],
+      "verified": "opened README",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "VC-205",
+      "name": "DeepFilterNet full-band noise suppression",
+      "area": "listening",
+      "jarvis_version": "Clean voice at full-band quality.",
+      "what_it_does": "Speech enhancement for 48 kHz full-band audio.",
+      "real_world_today": "DeepFilterNet README: code and models MIT or Apache-2.0; binary supports only 48 kHz wav; Linux, macOS, Windows; training tested only on Linux; no CPU benchmark on page.",
+      "maturity": 4,
+      "local_doable": "Yes with 48 kHz input.",
+      "hardware": "CPU; no numbers given.",
+      "risks_and_safety": "Over-suppression can cut soft speech.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Rikorose/DeepFilterNet"
+      ],
+      "verified": "opened README",
+      "license": "MIT or Apache-2.0"
+    },
+    {
+      "id": "VC-206",
+      "name": "Noise suppression choice guide",
+      "area": "listening",
+      "jarvis_version": "Picks the right cleaner for each device.",
+      "what_it_does": "Compare RNNoise and DeepFilterNet by sample rate and license.",
+      "real_world_today": "RNNoise: BSD-3, 48 kHz demo. DeepFilterNet: MIT or Apache-2.0, 48 kHz only. WebRTC APM also does noise suppression (Android source doc).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Both need 48 kHz here.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/xiph/rnnoise",
+        "https://github.com/Rikorose/DeepFilterNet"
+      ],
+      "verified": "opened both READMEs",
+      "license": "mixed"
+    },
+    {
+      "id": "VC-207",
+      "name": "openWakeWord training tool",
+      "area": "wake-word",
+      "jarvis_version": "Trains a new wake phrase on a laptop.",
+      "what_it_does": "Community tool that trains custom openWakeWord models locally.",
+      "real_world_today": "Home Assistant forum post describes openwakeword-train (TTS examples, real mic negatives, ONNX/TFLite export). Repo not read: fetch was rate-limited on retry.",
+      "maturity": 3,
+      "local_doable": "Partly; GPU optional.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Models inherit openWakeWord's CC BY-NC-SA terms if built on its pre-trained bases.",
+      "effort": "M",
+      "sources": [
+        "https://community.home-assistant.io/t/tool-openwakeword-train-train-your-own-wake-words-locally-tts-examples-real-mic-negatives-onnx-tflite-export/1026289"
+      ],
+      "verified": "partly: forum post seen in search; repo not read",
+      "license": "unknown"
+    },
+    {
+      "id": "VC-208",
+      "name": "Text to phoneme with espeak-ng",
+      "area": "personality",
+      "jarvis_version": "Knows how to say any word.",
+      "what_it_does": "Converts text to phonemes for TTS and pronunciation.",
+      "real_world_today": "espeak-ng README: GPL-3.0 or later; more than 100 languages and accents; full list in docs/languages.md (not read, so Hindi unconfirmed here); SAPI5 version for Windows.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Any.",
+      "risks_and_safety": "GPL-3.0: check before linking in a closed app.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/espeak-ng/espeak-ng"
+      ],
+      "verified": "opened README; language list not read",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "VC-209",
+      "name": "Speech dataset license check",
+      "area": "privacy",
+      "jarvis_version": "Trains only on data it may use.",
+      "what_it_does": "Check dataset license before training.",
+      "real_world_today": "Mozilla DeepSpeech archived 19 Jun 2025 and discontinued (MPL-2.0 code). Common Voice page loaded no data (JS-only): license and language count not confirmed.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Unlicensed voices are a legal risk (VC-123, VC-132).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/mozilla/DeepSpeech",
+        "https://commonvoice.mozilla.org/en/datasets"
+      ],
+      "verified": "opened DeepSpeech README; Common Voice not readable",
+      "license": ""
+    },
+    {
+      "id": "VC-210",
+      "name": "Dead speech toolkit check",
+      "area": "listening",
+      "jarvis_version": "Avoids building on a dead project.",
+      "what_it_does": "Check archive status before adopting a toolkit.",
+      "real_world_today": "DeepSpeech archived 19 Jun 2025, read-only; Piper archived 6 Oct 2025; Coqui TTS maintenance unclear.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Security fixes stop.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/mozilla/DeepSpeech",
+        "https://github.com/rhasspy/piper"
+      ],
+      "verified": "opened both pages",
+      "license": ""
+    },
+    {
+      "id": "VC-211",
+      "name": "Latency budget for a voice turn",
+      "area": "turn-taking",
+      "jarvis_version": "Replies feel instant.",
+      "what_it_does": "Budget each stage so the total stays short.",
+      "real_world_today": "Sourced numbers: Moshi 200 ms practical (GPU model card); Kyutai STT 2.5 s delay (README); Distil-Whisper 5.6-6.8x relative latency. Per-stage budget is our estimate.",
+      "maturity": 3,
+      "local_doable": "Partly on laptop CPU.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Budget numbers are estimates, not measurements.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/kyutai/moshiko-pytorch-bf16",
+        "https://github.com/Kyutai-labs/delayed-streams-modeling",
+        "https://github.com/huggingface/distil-whisper"
+      ],
+      "verified": "partly: sourced numbers; budget is an estimate",
+      "license": ""
+    },
+    {
+      "id": "VC-212",
+      "name": "Audio frame size for streaming",
+      "area": "listening",
+      "jarvis_version": "Small chunks, no lag.",
+      "what_it_does": "Picks frame size for VAD and ASR.",
+      "real_world_today": "openWakeWord README mentions 80 ms frames; Silero takes 8 kHz or 16 kHz; chunk size is a design choice.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Small chunks cost CPU.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/silero-vad/",
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "partly: 80 ms frame from openWakeWord README",
+      "license": ""
+    },
+    {
+      "id": "VC-213",
+      "name": "Soft speech: DeepFilterNet vs RNNoise",
+      "area": "listening",
+      "jarvis_version": "Hears a whisper in a library.",
+      "what_it_does": "Pick the cleaner that keeps soft speech.",
+      "real_world_today": "Not measured. Neither README gives quality numbers.",
+      "maturity": 1,
+      "local_doable": "Test needed.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Over-suppression.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/xiph/rnnoise",
+        "https://github.com/Rikorose/DeepFilterNet"
+      ],
+      "verified": "opened READMEs; no quality measured",
+      "license": ""
+    },
+    {
+      "id": "VC-214",
+      "name": "Captions for hearing loss",
+      "area": "accessibility",
+      "jarvis_version": "Clear captions for hearing-aid users.",
+      "what_it_does": "Live captions on screen.",
+      "real_world_today": "Android Live Caption (Google support page) is sourced; hearing-aid audio streaming not checked.",
+      "maturity": 4,
+      "local_doable": "Yes for captions.",
+      "hardware": "Phone or laptop.",
+      "risks_and_safety": "Caption errors.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9350862"
+      ],
+      "verified": "partly: support page seen",
+      "license": ""
+    },
+    {
+      "id": "VC-215",
+      "name": "Speech practice feedback",
+      "area": "accessibility",
+      "jarvis_version": "Helps you practice speech.",
+      "what_it_does": "Compares speech to a target and gives feedback.",
+      "real_world_today": "Phoneme tool (espeak-ng) and STT are sourced; therapy products not checked.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Not medical advice; clinician review.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/espeak-ng/espeak-ng"
+      ],
+      "verified": "partly",
+      "license": ""
+    },
+    {
+      "id": "VC-216",
+      "name": "Reading helper with clear voice",
+      "area": "accessibility",
+      "jarvis_version": "Reads any page aloud in a clear voice.",
+      "what_it_does": "TTS plus highlight.",
+      "real_world_today": "Kokoro TTS (Apache-2.0, 82M, speed setting) from HF card.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "None significant.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-217",
+      "name": "Speaker tracking in a room",
+      "area": "listening",
+      "jarvis_version": "Knows who is moving around the room.",
+      "what_it_does": "Tracks a speaker across a room.",
+      "real_world_today": "Not checked this round.",
+      "maturity": 1,
+      "local_doable": "Research.",
+      "hardware": "Mic array.",
+      "risks_and_safety": "Recording consent.",
+      "effort": "L",
+      "sources": [],
+      "verified": "speculation: not sourced",
+      "license": ""
+    },
+    {
+      "id": "VC-218",
+      "name": "Mac loopback and mic permission",
+      "area": "devices",
+      "jarvis_version": "Hears the call and the mic on a Mac.",
+      "what_it_does": "Virtual loopback plus mic permission.",
+      "real_world_today": "BlackHole (GPL-3.0) and Apple requestAccess, both opened.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac.",
+      "risks_and_safety": "GPL-3.0 caution; permission prompt.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ExistentialAudio/BlackHole",
+        "https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:).md"
+      ],
+      "verified": "opened both",
+      "license": ""
+    },
+    {
+      "id": "VC-219",
+      "name": "Wake word stays on device",
+      "area": "privacy",
+      "jarvis_version": "Only hears the name.",
+      "what_it_does": "Keep the wake model local and drop audio not matching.",
+      "real_world_today": "openWakeWord runs locally (README); Silero runs locally (PyPI).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "None new.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord",
+        "https://pypi.org/project/silero-vad/"
+      ],
+      "verified": "opened both",
       "license": ""
     },
     {
