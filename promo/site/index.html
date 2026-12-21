@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahiki skills promo preview</title>
+<meta name="claude:search" content="Animated 26-second storyboard preview promoting three agent skills: db-pentest, agent-guard and agent-rules. Dark theme, five scenes with timed text, a terminal typing a blocked git command, and an install card. Labelled as a preview, not a final render.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: dark ink stage, amber headlines, cyan labels, green PASS and red BLOCK only.
+   16:9 stage scales with container units (cqw) so it reads on a 390px phone and an iPad. */
+:root{
+  --bg:#0b0d14; --ink:#eceef4; --muted:#98a2b6; --amber:#f2b150; --cyan:#6fd3cf;
+  --pass:#7fd17f; --block:#ff7a6b; --line:#262c3a; --panel:#121620;
+  --display:"Fraunces", Georgia, serif; --body:"IBM Plex Sans", system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body)}
+body{padding:16px;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tag{width:100%;max-width:960px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.tag b{color:var(--amber);font-weight:600}
+.stage{position:relative;width:100%;max-width:960px;aspect-ratio:16/9;container-type:inline-size;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.scene{position:absolute;inset:0;padding:6cqw 7cqw;opacity:0;animation:win 26s linear infinite;animation-fill-mode:both;display:flex;flex-direction:column;justify-content:center;gap:3cqw}
+.s1{animation-delay:0s}.s2{animation-delay:5s}.s3{animation-delay:11s}.s4{animation-delay:17s}.s5{animation-delay:22s}
+@keyframes win{0%{opacity:0}3%{opacity:1}16%{opacity:1}19%{opacity:0}100%{opacity:0}}
+.kicker{font-family:var(--mono);font-size:2.4cqw;color:var(--cyan);letter-spacing:.06em;text-transform:uppercase}
+h1,h2{font-family:var(--display);font-weight:700;color:var(--amber);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:7.2cqw} h2{font-size:5.4cqw}
+p{margin:0;font-size:2.9cqw;color:var(--ink);max-width:48ch;text-wrap:pretty}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:1.6cqw}
+.chip{font-family:var(--mono);font-size:2.3cqw;border:1px solid var(--line);border-radius:999px;padding:.6cqw 1.6cqw;background:#171c28}
+.term{font-family:var(--mono);font-size:2.6cqw;background:#0a0c12;border:1px solid var(--line);border-radius:10px;padding:2.4cqw 3cqw;line-height:1.6}
+.term .p{color:var(--cyan)}
+.type{display:inline-block;overflow:hidden;white-space:nowrap;width:0;animation:type 2.2s steps(30,end) .6s forwards}
+@keyframes type{to{width:100%}}
+.blk{opacity:0;animation:in .4s ease 3s forwards;color:var(--block);font-weight:500}
+@keyframes in{to{opacity:1}}
+.ok{color:var(--pass)}
+.bar{display:grid;grid-template-columns:1fr auto;gap:1cqw 2cqw;font-family:var(--mono);font-size:2.3cqw;max-width:64cqw}
+.bar span:nth-child(2n){text-align:right}
+.foot{position:absolute;left:0;right:0;bottom:2cqw;text-align:center;font-family:var(--mono);font-size:1.9cqw;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){
+  .stage{aspect-ratio:auto}
+  .scene{position:relative;inset:auto;opacity:1;animation:none;min-height:60vw;border-bottom:1px solid var(--line)}
+  .type{width:100%;animation:none}.blk{opacity:1;animation:none}
+}
+@media (max-width:520px){ .scene{padding:6cqw 6cqw} p{font-size:3.6cqw} }
+</style>
+</head>
+<body>
+<div class="tag"><span><b>PREVIEW</b> · animated HTML storyboard, 26 s loop</span><span>Not a final render</span></div>
+
+<section class="stage" aria-label="Promo preview, five scenes">
+
+  <div class="scene s1">
+    <div class="kicker">Mahiki · skills</div>
+    <h1>Skills that check their own work.</h1>
+    <p class="muted">Built and tested on real code, not demo prompts.</p>
+    <div class="row"><span class="chip">11 of 11 gates pass</span><span class="chip">staged 3D example</span></div>
+  </div>
+
+  <div class="scene s2">
+    <div class="kicker">db-pentest</div>
+    <h2>Attack your own database before users do.</h2>
+    <div class="bar">
+      <span>PR #14 redact-coverage</span><span class="ok">FAIL → PASS</span>
+      <span>PR #14 planted-trigger</span><span class="ok">FAIL → PASS</span>
+      <span>PR #14 file-perms</span><span class="ok">FAIL → PASS</span>
+    </div>
+    <p class="muted">22 probes. Your checkout only, never the network. Each fail names the fix.</p>
+  </div>
+
+  <div class="scene s3">
+    <div class="kicker">agent-guard</div>
+    <h2>Stops the command that wipes your work.</h2>
+    <div class="term"><span class="p">$ </span><span class="type">git -C repo reset --hard</span><br><span class="blk">blocked: git-reset-hard · snapshot saved</span></div>
+    <p class="muted">Git options like -C no longer slip past the rules.</p>
+  </div>
+
+  <div class="scene s4">
+    <div class="kicker">agent-rules · agent-handoff</div>
+    <h2>One rules file. Five coding agents.</h2>
+    <div class="row"><span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip">Cursor</span><span class="chip">Gemini CLI</span><span class="chip">Copilot</span></div>
+    <p class="muted">agent-rules sync keeps the copies honest. agent-handoff keeps the goal after compaction.</p>
+  </div>
+
+  <div class="scene s5">
+    <div class="kicker">Install</div>
+    <h2>Pick one. Run it on Monday.</h2>
+    <div class="term"><span class="p">$ </span>pip install -e cross-agent-skills<br><span class="p">$ </span>python -m db_pentest --repo ./your-checkout</div>
+    <p class="muted">Branches: claude/cross-agent-skills, claude/db-pentest-skill. Not on PyPI yet.</p>
+  </div>
+
+  <div class="foot">Preview: fonts and timing may change in the final render.</div>
+</section>
+</body>
+</html>

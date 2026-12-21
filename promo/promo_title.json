@@ -1,0 +1,13 @@
+{
+  "title": "Mahiki skills, title card",
+  "size": [1920, 1080],
+  "fps": 30,
+  "duration_s": 4,
+  "elements": [
+    {"id": "bg", "kind": "background", "place": "full"},
+    {"id": "title", "kind": "text", "place": "top-center", "size": [0.6, 0.14], "text": "Skills that check their own work", "role": "heading"},
+    {"id": "def", "kind": "text", "place": "bottom-center", "size": [0.6, 0.07], "text": "Built and tested on real code", "role": "definition", "rect": [0.2, 0.86, 0.6, 0.07]},
+    {"id": "card", "kind": "card", "place": "center", "size": [0.3, 0.16], "role": "example", "text": "11 of 11 gates pass"}
+  ],
+  "shots": [{"name": "title", "start_s": 0, "end_s": 4, "framing": "medium", "lens_mm": 50, "camera_target": "card"}]
+}
