@@ -6542,6 +6542,28 @@
         "rating": "low",
         "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
       }
+    },
+    {
+      "id": "SEC-20",
+      "name": "Encrypted backup of Mahiki data (restic)",
+      "area": "coding",
+      "jarvis_version": "Jarvis backs up my whole setup every night, encrypted, and restores it on a new Mac.",
+      "what_it_does": "Free command-line backup tool that encrypts data, stores only changed parts, and can verify restores. Works with many storage types, with no server needed.",
+      "real_world_today": "restic (restic.net, opened). Licence: BSD 2-Clause, per its page.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on the Mac server.",
+      "hardware": "Mac, Windows, Linux or BSD; any disk.",
+      "risks_and_safety": "Lose the encryption password and the backup is unreadable. Store the password safely.",
+      "effort": "S",
+      "sources": [
+        "https://restic.net"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
@@ -6720,6 +6742,21 @@
       "id": "GAME-PYGAME",
       "name": "pygame (python game library)",
       "reason": "Opened pygame.org/news; the page did not state what pygame is or its licence. Dropped until a page with the licence is opened."
+    },
+    {
+      "id": "SEC-RCLONE",
+      "name": "rclone (cloud file manager)",
+      "reason": "Opened rclone.org; the page gives no licence name. Dropped until the licence page is opened."
+    },
+    {
+      "id": "RAD-GNURADIO",
+      "name": "GNU Radio (signal processing toolkit)",
+      "reason": "Opened gnuradio.org; the page states no software licence, only a copyright footer. Dropped."
+    },
+    {
+      "id": "ACCESS-SWITCH",
+      "name": "Switch Control on Mac",
+      "reason": "Opened Apple's Switch Control guide; the page only lists the feature and links to another article. Dropped as not explained on the opened page."
     }
   ],
   "merge_log": [
