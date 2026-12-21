@@ -1,0 +1,64 @@
+"""Shared gateway conformance vectors, checked by Python here and by rust/gateway-core in Rust.
+
+Also checks that tests/vectors/gateway_decisions.json is exactly what tests/gateway_vectors.py generates.
+"""
+import json
+import unittest
+from pathlib import Path
+
+from mahiki.gateway_decision import Tool, decide
+from tests.gateway_vectors import VECTOR_FILE, build, call_from_json, registry_from_json, render
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class GatewayVectors(unittest.TestCase):
+    def setUp(self):
+        self.data = json.loads(VECTOR_FILE.read_text(encoding="utf-8"))
+        self.registry = registry_from_json(self.data["registry"])
+
+    def test_file_matches_generator(self):
+        self.assertEqual(VECTOR_FILE.read_text(encoding="utf-8"), render())
+
+    def test_every_vector_passes_python(self):
+        self.assertGreaterEqual(len(self.data["cases"]), 40)
+        for case in self.data["cases"]:
+            with self.subTest(case=case["id"]):
+                got = decide(self.registry, call_from_json(case))
+                self.assertEqual(got.kind, case["expect"]["decision"])
+                self.assertEqual(got.reason, case["expect"]["reason"])
+
+    def test_all_four_decisions_are_covered(self):
+        kinds = {c["expect"]["decision"] for c in self.data["cases"]}
+        self.assertEqual(kinds, {"allow", "dry_run", "ask", "deny"})
+
+    def test_registry_tiers_are_in_range(self):
+        for name, tool in self.registry.items():
+            self.assertIsInstance(tool, Tool)
+            self.assertIn(tool.tier, (0, 1, 2, 3), name)
+
+
+class GatewayDecisionRules(unittest.TestCase):
+    """Small direct checks that do not depend on the vector file."""
+
+    def setUp(self):
+        self.registry = {"fs.read": Tool("fs.read", 0, True), "fs.delete": Tool("fs.delete", 3, True)}
+
+    def test_unknown_tool_is_denied_even_when_granted(self):
+        from mahiki.gateway_decision import Call
+        got = decide(self.registry, Call("nope", frozenset({"nope"})))
+        self.assertEqual((got.kind, got.reason), ("deny", "unknown tool"))
+
+    def test_grant_is_not_widened_by_approval(self):
+        from mahiki.gateway_decision import Call
+        got = decide(self.registry, Call("fs.delete", frozenset({"fs.read"}), approved=True))
+        self.assertEqual(got.kind, "deny")
+
+    def test_tier3_never_allowed_without_approval(self):
+        from mahiki.gateway_decision import Call
+        got = decide(self.registry, Call("fs.delete", frozenset({"fs.delete"})))
+        self.assertEqual(got.kind, "ask")
+
+
+if __name__ == "__main__":
+    unittest.main()

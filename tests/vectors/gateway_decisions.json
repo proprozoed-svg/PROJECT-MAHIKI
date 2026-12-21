@@ -1,0 +1,782 @@
+{
+  "cases": [
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "read-granted",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "not on this task's allow-list"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "read-not-granted",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "not on this task's allow-list"
+      },
+      "grant": [],
+      "id": "empty-grant",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "unknown tool"
+      },
+      "grant": [
+        "shell.exec"
+      ],
+      "id": "unknown-tool",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "shell.exec"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "kill switch is engaged"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "kill-switch-read",
+      "kill_switch": true,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "deny",
+        "reason": "kill switch is engaged"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "kill-switch-beats-dry-run",
+      "kill_switch": true,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "write-granted",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "write-dry-run",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "read-dry-run-still-allowed",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "screen.list_windows"
+      ],
+      "id": "screen-list-read",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "screen.list_windows"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "network tools are not enabled yet"
+      },
+      "grant": [
+        "net.fetch"
+      ],
+      "id": "net-no-handler",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "net.fetch"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "app-open-granted",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "app-open-dry-run",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "this tool needs an explicit approval for this run"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "app-open-require-approval",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [
+        "app.open"
+      ],
+      "tool": "app.open"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "app-open-require-approved",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [
+        "app.open"
+      ],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "app-open-require-dry-run",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [
+        "app.open"
+      ],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "mcp.echo"
+      ],
+      "id": "registered-tool-allowed",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "mcp.echo"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "tier 3 needs an explicit approval"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "delete-needs-approval",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "delete-approved",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "delete-dry-run",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "no handler registered for this tool"
+      },
+      "grant": [
+        "shell.run"
+      ],
+      "id": "shell-no-handler",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "shell.run"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "no handler registered for this tool"
+      },
+      "grant": [
+        "shell.run"
+      ],
+      "id": "shell-no-handler-approved",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "shell.run"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "no handler registered for this tool"
+      },
+      "grant": [
+        "secret.read"
+      ],
+      "id": "secret-no-handler-approved",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "secret.read"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "read-approved-not-needed",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": true,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "tier3-dry-run-approved",
+      "kill_switch": false,
+      "policy": null,
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "policy: fs.write is not allowed for this user"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-deny-write",
+      "kill_switch": false,
+      "policy": {
+        "deny_tools": [
+          "fs.write"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "policy: fs.delete is not allowed for this user"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "policy-deny-beats-approval",
+      "kill_switch": false,
+      "policy": {
+        "deny_tools": [
+          "fs.delete"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "deny",
+        "reason": "policy: fs.write is not allowed for this user"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-deny-beats-dry-run",
+      "kill_switch": false,
+      "policy": {
+        "deny_tools": [
+          "fs.write"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "not on this task's allow-list"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "policy-deny-after-allow-list",
+      "kill_switch": false,
+      "policy": {
+        "deny_tools": [
+          "fs.write"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "policy asks for your approval for this"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-ask-tool",
+      "kill_switch": false,
+      "policy": {
+        "ask_tools": [
+          "fs.write"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-ask-tool-approved",
+      "kill_switch": false,
+      "policy": {
+        "ask_tools": [
+          "fs.write"
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "policy asks for your approval for this"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-ask-tier-1",
+      "kill_switch": false,
+      "policy": {
+        "ask_tiers": [
+          1
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "policy asks for your approval for this"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "policy-ask-tier-2",
+      "kill_switch": false,
+      "policy": {
+        "ask_tiers": [
+          2
+        ]
+      },
+      "require_approval": [],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": true,
+      "expect": {
+        "decision": "dry_run",
+        "reason": "dry run: nothing was executed"
+      },
+      "grant": [
+        "app.open"
+      ],
+      "id": "policy-ask-tier-2-dry-run",
+      "kill_switch": false,
+      "policy": {
+        "ask_tiers": [
+          2
+        ]
+      },
+      "require_approval": [],
+      "tool": "app.open"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "ask",
+        "reason": "policy asks for your approval for this"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "policy-ask-tier-0-read",
+      "kill_switch": false,
+      "policy": {
+        "ask_tiers": [
+          0
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "policy-ask-tier-3-approved",
+      "kill_switch": false,
+      "policy": {
+        "ask_tiers": [
+          3
+        ]
+      },
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "policy-empty-allows",
+      "kill_switch": false,
+      "policy": {},
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "allow",
+        "reason": "allowed"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "invalid-policy-read",
+      "kill_switch": false,
+      "policy": {
+        "invalid": true
+      },
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "policy.json is invalid, so only reads run until it is fixed"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "invalid-policy-write",
+      "kill_switch": false,
+      "policy": {
+        "invalid": true
+      },
+      "require_approval": [],
+      "tool": "fs.write"
+    },
+    {
+      "approved": true,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "policy.json is invalid, so only reads run until it is fixed"
+      },
+      "grant": [
+        "fs.delete"
+      ],
+      "id": "invalid-policy-delete-approved",
+      "kill_switch": false,
+      "policy": {
+        "invalid": true
+      },
+      "require_approval": [],
+      "tool": "fs.delete"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "kill switch is engaged"
+      },
+      "grant": [
+        "fs.read"
+      ],
+      "id": "invalid-policy-kill-read",
+      "kill_switch": true,
+      "policy": {
+        "invalid": true
+      },
+      "require_approval": [],
+      "tool": "fs.read"
+    },
+    {
+      "approved": false,
+      "dry_run": false,
+      "expect": {
+        "decision": "deny",
+        "reason": "not on this task's allow-list"
+      },
+      "grant": [
+        "fs.write"
+      ],
+      "id": "invalid-policy-read-not-granted",
+      "kill_switch": false,
+      "policy": {
+        "invalid": true
+      },
+      "require_approval": [],
+      "tool": "fs.read"
+    }
+  ],
+  "generated_by": "tests/gateway_vectors.py",
+  "registry": {
+    "app.open": {
+      "handler": true,
+      "tier": 2
+    },
+    "email.send": {
+      "handler": false,
+      "tier": 3
+    },
+    "fs.delete": {
+      "handler": true,
+      "tier": 3
+    },
+    "fs.read": {
+      "handler": true,
+      "tier": 0
+    },
+    "fs.write": {
+      "handler": true,
+      "tier": 1
+    },
+    "mcp.echo": {
+      "handler": true,
+      "tier": 2
+    },
+    "net.fetch": {
+      "handler": false,
+      "tier": 2
+    },
+    "pkg.install": {
+      "handler": false,
+      "tier": 3
+    },
+    "screen.list_windows": {
+      "handler": true,
+      "tier": 0
+    },
+    "secret.read": {
+      "handler": false,
+      "tier": 3
+    },
+    "shell.run": {
+      "handler": false,
+      "tier": 3
+    }
+  },
+  "version": 1
+}

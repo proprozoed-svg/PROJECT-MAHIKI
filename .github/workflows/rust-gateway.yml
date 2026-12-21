@@ -1,0 +1,14 @@
+name: rust-gateway
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gateway-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust gateway tests
+        run: cargo test --manifest-path rust/gateway-core/Cargo.toml
