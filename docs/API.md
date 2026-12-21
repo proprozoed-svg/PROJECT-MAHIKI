@@ -85,6 +85,7 @@ and each model route's circuit breaker. It probes Ollama's `/api/tags` with a 2-
 It sends no prompt to any model. It never includes keys, environment values, or any user's data.
 
 The response also has `"version"`: the server's version string (the same value as `mahiki.__version__`).
+The response also has `"safe_mode"`: `true` while server-wide safe mode is on (see the Safe mode section).
 
 Response 200:
 
@@ -384,6 +385,19 @@ A tier-2 tool runs only when every one of these holds, checked in this order:
    public addresses only, and be reached by a pinned https connection (see "Remote calls" above).
 
 Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
+
+## Safe mode (server-wide, owner command line only)
+
+`python -m mahiki safe-mode on|off|status`. On: every user is limited to tier-0 tools (reads), and background
+tasks do not start; queued tasks wait. Off restores each user's normal rules. The state is one file in the
+server's data folder, so it survives restarts. A file that cannot be read counts as ON until it is fixed or
+turned off. Each change is one line in the auth journal (`safe_mode_on`, `safe_mode_off`).
+
+- Not affected by the kill switch: turning the kill switch off does not clear safe mode, and turning safe mode
+  off does not release the kill switch.
+- Shown in `GET /api/v1/status` as `"safe_mode"` and in the audit summary as `"safe_mode"` (a field added to
+  the audit summary contract; the desktop app should accept extra fields).
+- A running step that already passed the check is not stopped in the middle; the next tier-1+ call is refused.
 
 ## Policy view
 

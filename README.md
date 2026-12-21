@@ -186,6 +186,7 @@ Things this round does not do, and what would be needed.
   Edits apply on the next call, with no restart.
 - **Quiet hours pause new steps only.** A step already running finishes. A step that runs for longer than its
   time limit is still marked failed, as before.
+- **Safe mode is all-or-nothing.** `python -m mahiki safe-mode on` limits every user to reads and pauses background tasks; there is no per-user safe mode and no timer. See docs/API.md.
 - **Policy approvals use the tier-3 queue.** `ask` rules add no separate approval screen. The desktop app
   shows them with the other pending approvals.
 - **Limit counters across processes.** Counters are in each user's `limits.db` (SQLite). Each check and

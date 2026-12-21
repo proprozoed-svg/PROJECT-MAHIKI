@@ -60,6 +60,8 @@ def build_parser() -> argparse.ArgumentParser:
     tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
+    safe = sub.add_parser("safe-mode", help="server-wide: on = tier 0 only for everyone, background paused")
+    safe.add_argument("state", choices=["on", "off", "status"])
     egress = sub.add_parser("egress", help="owner: remote-call allow-list for one user")
     egress_sub = egress.add_subparsers(dest="action", required=True)
     egress_sub.add_parser("list", help="show the list").add_argument("--user", required=True)
@@ -132,6 +134,16 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         else:
             status = service.kill_status()
             print("Kill switch " + ("ON" if status["engaged"] else "off"))
+        return 0
+    if args.cmd == "safe-mode":
+        if args.state == "status":
+            status = service.safe_mode_status()
+            print("Safe mode " + ("ON" if status["engaged"] else "off"))
+            if status["problem"]:
+                print(status["problem"] + " (treated as ON until the file is fixed or turned off)")
+            return 0
+        status = service.safe_mode_set(args.state == "on", "local command line")
+        print("Safe mode " + ("ON: tier 0 only, background paused." if status["engaged"] else "off."))
         return 0
     if args.cmd in ("egress", "skill"):
         return _owner_command(service, args)

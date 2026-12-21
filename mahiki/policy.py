@@ -155,11 +155,13 @@ def load(folder: str | Path) -> tuple[Policy | None, str | None]:
 class PolicyEngine:
     """One per user. Writes its decisions through the user's own journal, so the chain covers them."""
 
-    def __init__(self, folder: str | Path, journal, user_id: str, clock: Callable[[], float] = time.time) -> None:
+    def __init__(self, folder: str | Path, journal, user_id: str, clock: Callable[[], float] = time.time,
+                 server_safe: Callable[[], bool] | None = None) -> None:
         self.folder = Path(folder)
         self.journal = journal
         self.user_id = user_id
         self.clock = clock
+        self.server_safe = server_safe  # server-wide safe mode: when on, only tier 0 runs
         self._last_error: str | None = None
         self._quiet_state = False  # a fresh engine starts resumed; only changes are journaled
 
@@ -176,6 +178,9 @@ class PolicyEngine:
 
     def decide(self, tool: str, tier: int, task_id: str = "") -> tuple[str, str]:
         """('allow' | 'ask' | 'deny', reason). Called by the gateway before any tier or approval check."""
+        if tier > 0 and self.server_safe is not None and self.server_safe():
+            self._event("policy_deny", tool=tool, reason="safe_mode")
+            return "deny", "safe mode is on: only reads run until the owner turns it off"
         policy, error = self._current()
         if error is not None:
             if tier > 0:

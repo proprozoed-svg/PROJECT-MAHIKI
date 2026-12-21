@@ -276,7 +276,21 @@ class Service:
         with self.workspaces.locked(user.id) as ws:  # serialises with this user's writers
             folder = ws.folder
             background = self.background.approval_events(user.id)
-        return summarize(folder, background)
+        summary = summarize(folder, background)
+        summary["safe_mode"] = self.safe_mode_status()["engaged"]
+        return summary
+
+    def safe_mode_status(self) -> dict[str, Any]:
+        from . import safe_mode
+        return safe_mode.read(self.workspaces.root)
+
+    def safe_mode_set(self, on: bool, by: str) -> dict[str, Any]:
+        """Server-wide safe mode: tier 0 only for every user, background tasks paused. Survives restarts.
+        Owner command line only. Journaled in the auth journal."""
+        from . import safe_mode
+        safe_mode.write(self.workspaces.root, on, by)
+        self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
+        return self.safe_mode_status()
 
     def policy_view(self, user: User) -> dict[str, Any]:
         """This user's own policy in plain words. Read-only; reads only their folder. An invalid file

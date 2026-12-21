@@ -186,7 +186,7 @@ class IsolationTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertNotIn("other.example.com", data.decode())
             self.assertEqual(set(json.loads(data)), {"tools", "approvals", "denials", "egress_hosts",
-                                                     "limit_refusals", "chain_ok"})
+                                                     "limit_refusals", "chain_ok", "safe_mode"})
             ben_token = self.svc.login("Ben", self.svc.users.reset_key("Ben")[1])["token"]
             status, data = get(ben_token)
             self.assertEqual(status, 200)
