@@ -1,7 +1,7 @@
 {
   "area": "senses and perception",
   "generated": "2026-12-21",
-  "verification_note": "Verification field per card: opened, partial, listing or unverified. Cards with no checkable source were dropped in round 5 (SNS-063, 082, 083, 100).",
+  "verification_note": "Each card has a status: verified, partial, listed or lead. Lead cards are kept as breadth, not facts; check before relying on them.",
   "cards": [
     {
       "id": "SNS-001",
@@ -9,7 +9,7 @@
       "area": "screen understanding",
       "jarvis_version": "JARVIS remembers everything you looked at on screen",
       "what_it_does": "Takes periodic screenshots of the desktop and stores them so the user can search for something they saw earlier. Stored data is the main privacy risk.",
-      "real_world_today": "Microsoft Recall on Windows (Copilot+ PCs), with a support page on privacy and controls.",
+      "real_world_today": "Microsoft Recall: off by default; admins can disable it, cap storage (10 to 150 GB) and age (30 to 180 days), and deny apps or sites (Microsoft admin docs).",
       "maturity": 3,
       "local_doable": "Yes. Capture with OS APIs, index with OCR (see SNS-014) and a local VLM (qwen3-vl:8b) on a 16 GB laptop. Store encrypted, on the Mac only.",
       "hardware": "Mac or 16 GB laptop, disk for screenshots (plan for storage limits)",
@@ -19,7 +19,8 @@
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15",
         "https://learn.microsoft.com/en-us/training/modules/recall-preview/2-what-is-recall"
       ],
-      "verification": "opened: Microsoft Recall support page"
+      "verification": "opened: Microsoft Recall support and admin docs",
+      "status": "verified"
     },
     {
       "id": "SNS-002",
@@ -36,7 +37,8 @@
       "sources": [
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-003",
@@ -54,7 +56,8 @@
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/",
         "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"
       ],
-      "verification": "partial: Apple archive opened, but the AX API and permission details are not on the fetched text; general knowledge"
+      "verification": "partial: Apple archive opened, but the AX API and permission details are not on the fetched text; general knowledge",
+      "status": "partial"
     },
     {
       "id": "SNS-004",
@@ -71,7 +74,8 @@
       "sources": [
         "https://arxiv.org/html/2507.16704v1"
       ],
-      "verification": "opened: arXiv 2507.16704 (first 100k chars)"
+      "verification": "opened: arXiv 2507.16704 (first 100k chars)",
+      "status": "verified"
     },
     {
       "id": "SNS-005",
@@ -89,7 +93,8 @@
         "https://registry.ollama.ai/library/qwen3-vl",
         "https://insiderllm.com/guides/vision-models-locally/"
       ],
-      "verification": "opened: Ollama qwen3-vl:8b page (size and context; no RAM figure)"
+      "verification": "opened: Ollama qwen3-vl:8b page (size and context; no RAM figure)",
+      "status": "verified"
     },
     {
       "id": "SNS-006",
@@ -106,7 +111,8 @@
       "sources": [
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
-      "verification": "partial: Apple archive opened; window-title detail is general knowledge"
+      "verification": "partial: Apple archive opened; window-title detail is general knowledge",
+      "status": "partial"
     },
     {
       "id": "SNS-007",
@@ -124,7 +130,8 @@
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-008",
@@ -142,7 +149,8 @@
         "https://github.com/blakeblackshear/frigate",
         "https://www.webpronews.com/frigate-open-source-nvr-with-local-ai-object-detection-for-ip-cameras"
       ],
-      "verification": "opened: Frigate GitHub README (MIT)"
+      "verification": "opened: Frigate GitHub README (MIT)",
+      "status": "verified"
     },
     {
       "id": "SNS-009",
@@ -159,7 +167,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-010",
@@ -177,7 +186,8 @@
         "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/",
         "https://community.home-assistant.io/t/faceid-trainable-face-recognition-for-frigate-with-a-proper-review-ui-home-assistant-app-standalone/1018333"
       ],
-      "verification": "partial: IDTechWire opened (Frigate 0.16 adds face and plate recognition, no Frigate+ needed, still in development). Not in the Frigate README."
+      "verification": "partial: IDTechWire opened (Frigate 0.16 adds face and plate recognition, no Frigate+ needed, still in development). Not in the Frigate README.",
+      "status": "partial"
     },
     {
       "id": "SNS-011",
@@ -194,7 +204,8 @@
       "sources": [
         "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/"
       ],
-      "verification": "partial: IDTechWire opened. LPR matches plates to a local database; not in the Frigate README."
+      "verification": "partial: IDTechWire opened. LPR matches plates to a local database; not in the Frigate README.",
+      "status": "partial"
     },
     {
       "id": "SNS-012",
@@ -212,7 +223,8 @@
         "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1",
         "https://developers.googleblog.com/id/gemini-2-5-video-understanding"
       ],
-      "verification": "opened: Gemini video understanding docs"
+      "verification": "opened: Gemini video understanding docs",
+      "status": "verified"
     },
     {
       "id": "SNS-013",
@@ -229,7 +241,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-014",
@@ -247,7 +260,8 @@
         "https://www.llamaindex.ai/blog/best-ocr-libraries-for-developers",
         "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"
       ],
-      "verification": "opened: LlamaIndex list"
+      "verification": "opened: LlamaIndex list",
+      "status": "verified"
     },
     {
       "id": "SNS-015",
@@ -265,7 +279,8 @@
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools",
         "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
       ],
-      "verification": "opened: LlamaIndex list and seanpedrick post"
+      "verification": "opened: LlamaIndex list and seanpedrick post",
+      "status": "verified"
     },
     {
       "id": "SNS-016",
@@ -282,7 +297,8 @@
       "sources": [
         "https://seanpedrick-case.github.io/doc_redaction/src/redaction_with_vlm_and_llms.html"
       ],
-      "verification": "opened: seanpedrick-case doc-redaction post (author test, GPU; superseded by a Qwen 3.5 post)"
+      "verification": "opened: seanpedrick-case doc-redaction post (author test, GPU; superseded by a Qwen 3.5 post)",
+      "status": "verified"
     },
     {
       "id": "SNS-017",
@@ -300,7 +316,8 @@
         "https://huggingface.co/openai/whisper-large-v3-turbo",
         "https://medium.com/axinc-ai/whisper-large-v3-turbo-high-accuracy-and-fast-speech-recognition-model-be2f6af77bdc"
       ],
-      "verification": "opened: Hugging Face model card"
+      "verification": "opened: Hugging Face model card",
+      "status": "verified"
     },
     {
       "id": "SNS-018",
@@ -318,7 +335,8 @@
         "https://pypi.org/project/silero-vad/",
         "https://www.fon.hum.uva.nl/praat/manual/Silero_VAD_MIT_License.html"
       ],
-      "verification": "opened: GitHub README and PyPI"
+      "verification": "opened: GitHub README and PyPI",
+      "status": "verified"
     },
     {
       "id": "SNS-019",
@@ -336,7 +354,8 @@
         "https://pypi.org/project/pyannote-audio/4.0.3/",
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verification": "opened: pyannote HF card and 42ailab HF page"
+      "verification": "opened: pyannote HF card and 42ailab HF page",
+      "status": "verified"
     },
     {
       "id": "SNS-020",
@@ -353,7 +372,8 @@
       "sources": [
         "https://huggingface.co/42ailab/Speaker-Diarization-Models"
       ],
-      "verification": "opened: 42ailab HF page"
+      "verification": "opened: 42ailab HF page",
+      "status": "verified"
     },
     {
       "id": "SNS-021",
@@ -368,7 +388,8 @@
       "risks_and_safety": "False alarms; do not treat it as a safety device.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: name from memory, no page opened"
+      "verification": "unverified: name from memory, no page opened",
+      "status": "lead"
     },
     {
       "id": "SNS-022",
@@ -386,7 +407,8 @@
         "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/",
         "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
       ],
-      "verification": "opened: MacRumors 2025-04-23 article and Meta page"
+      "verification": "opened: MacRumors 2025-04-23 article and Meta page",
+      "status": "verified"
     },
     {
       "id": "SNS-023",
@@ -404,7 +426,8 @@
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
         "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
       ],
-      "verification": "opened: MacRumors 2024-12-16"
+      "verification": "opened: MacRumors 2024-12-16",
+      "status": "verified"
     },
     {
       "id": "SNS-024",
@@ -421,7 +444,8 @@
       "sources": [
         "https://pypi.org/project/silero-vad/"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-025",
@@ -438,7 +462,8 @@
       "sources": [
         "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
       ],
-      "verification": "opened: Google MediaPipe docs"
+      "verification": "opened: Google MediaPipe docs",
+      "status": "verified"
     },
     {
       "id": "SNS-026",
@@ -455,7 +480,8 @@
       "sources": [
         "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
       ],
-      "verification": "opened: Google Research blog (21 landmarks; no latency numbers)"
+      "verification": "opened: Google Research blog (21 landmarks; no latency numbers)",
+      "status": "verified"
     },
     {
       "id": "SNS-027",
@@ -473,7 +499,8 @@
         "https://webgazer.cs.brown.edu/data",
         "https://arxiv.org/pdf/2611.04946"
       ],
-      "verification": "opened: arXiv 2611.04946"
+      "verification": "opened: arXiv 2611.04946",
+      "status": "verified"
     },
     {
       "id": "SNS-028",
@@ -491,7 +518,8 @@
         "https://apple.com/gw/newsroom/2024/05/apple-announces-new-accessibility-features-including-eye-tracking",
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
-      "verification": "opened: Apple May 2024 newsroom"
+      "verification": "opened: Apple May 2024 newsroom",
+      "status": "verified"
     },
     {
       "id": "SNS-029",
@@ -506,7 +534,8 @@
       "risks_and_safety": "Camera always on is intrusive; keep it opt-in and dim the frame.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: the cited hand-tracking blog does not cover head pose"
+      "verification": "unverified: the cited hand-tracking blog does not cover head pose",
+      "status": "lead"
     },
     {
       "id": "SNS-030",
@@ -523,7 +552,8 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "partial: Apple May 2026 page opened; fall detection not on it"
+      "verification": "partial: Apple May 2026 page opened; fall detection not on it",
+      "status": "partial"
     },
     {
       "id": "SNS-031",
@@ -540,7 +570,8 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "opened: Apple May 2026 newsroom page"
+      "verification": "opened: Apple May 2026 newsroom page",
+      "status": "verified"
     },
     {
       "id": "SNS-032",
@@ -557,7 +588,8 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "opened: Apple May 2026 newsroom page"
+      "verification": "opened: Apple May 2026 newsroom page",
+      "status": "verified"
     },
     {
       "id": "SNS-033",
@@ -575,7 +607,8 @@
         "https://www.macrumors.com/2025/11/12/aqara-fp-300-presence-sensor/",
         "https://9to5mac.com/2025/12/26/aqara-fp300/"
       ],
-      "verification": "opened: MacRumors 2025-11-12"
+      "verification": "opened: MacRumors 2025-11-12",
+      "status": "verified"
     },
     {
       "id": "SNS-034",
@@ -592,7 +625,8 @@
       "sources": [
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
-      "verification": "partial: HA community thread opened (mmWave vs Wi-Fi sensing tradeoffs)"
+      "verification": "partial: HA community thread opened (mmWave vs Wi-Fi sensing tradeoffs)",
+      "status": "partial"
     },
     {
       "id": "SNS-035",
@@ -607,7 +641,8 @@
       "risks_and_safety": "Location is sensitive; store only the context label, not a trail.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge, no page opened"
+      "verification": "unverified: general knowledge, no page opened",
+      "status": "lead"
     },
     {
       "id": "SNS-036",
@@ -622,7 +657,8 @@
       "risks_and_safety": "Mic audio not stored; compute level only.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge, no page opened"
+      "verification": "unverified: general knowledge, no page opened",
+      "status": "lead"
     },
     {
       "id": "SNS-037",
@@ -639,7 +675,8 @@
       "sources": [
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
-      "verification": "partial: MacRumors Vision Pro page opened; it shows head, wrist and finger pointer controls, not eye tracking"
+      "verification": "partial: MacRumors Vision Pro page opened; it shows head, wrist and finger pointer controls, not eye tracking",
+      "status": "partial"
     },
     {
       "id": "SNS-038",
@@ -656,7 +693,8 @@
       "sources": [
         "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-039",
@@ -674,7 +712,8 @@
         "https://artificialintelligenceact.eu/prohibited-ai-practices/",
         "https://www.bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html"
       ],
-      "verification": "opened: artificialintelligenceact.eu summary"
+      "verification": "opened: artificialintelligenceact.eu summary",
+      "status": "verified"
     },
     {
       "id": "SNS-040",
@@ -692,7 +731,8 @@
         "https://artificialintelligenceact.eu/prohibited-ai-practices/",
         "https://edri.org/our-work/how-to-fight-biometric-mass-surveillance-after-the-ai-act-a-legal-and-practical-guide/"
       ],
-      "verification": "opened: artificialintelligenceact.eu summary. Article 5(1)(h): strict limits on real-time remote biometric ID in public spaces for law enforcement, three narrow purposes only."
+      "verification": "opened: artificialintelligenceact.eu summary. Article 5(1)(h): strict limits on real-time remote biometric ID in public spaces for law enforcement, three narrow purposes only.",
+      "status": "verified"
     },
     {
       "id": "SNS-041",
@@ -707,7 +747,8 @@
       "risks_and_safety": "Clipboard can hold passwords; ignore items from password managers and sensitive apps.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge, no page opened"
+      "verification": "unverified: general knowledge, no page opened",
+      "status": "lead"
     },
     {
       "id": "SNS-042",
@@ -724,7 +765,8 @@
       "sources": [
         "https://arxiv.org/html/2507.16704v1"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-043",
@@ -741,7 +783,8 @@
       "sources": [
         "https://en.wikipedia.com/wiki/J.A.R.V.I.S."
       ],
-      "verification": "opened: Wikipedia JARVIS page"
+      "verification": "opened: Wikipedia JARVIS page",
+      "status": "verified"
     },
     {
       "id": "SNS-044",
@@ -749,7 +792,7 @@
       "area": "camera and image understanding",
       "jarvis_version": "JARVIS: what is this plant?",
       "what_it_does": "The user points a phone camera at an object and asks a question; the answer comes back by voice or text.",
-      "real_world_today": "Google Lens (Google support help on photos and surroundings); phone assistants.",
+      "real_world_today": "Google Lens: identifies plants, animals and landmarks, reads barcodes, translates text (Google support). Lens activity saved to account; visual search history off by default.",
       "maturity": 4,
       "local_doable": "Partly. The Galaxy J6 (4 GB RAM) cannot run the model. Send the frame to the Mac over the LAN and run qwen3-vl:8b there.",
       "hardware": "Galaxy J6 camera, Mac as the model host",
@@ -758,7 +801,8 @@
       "sources": [
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
-      "verification": "partial: Google support listing seen"
+      "verification": "opened: Google Lens support page",
+      "status": "verified"
     },
     {
       "id": "SNS-045",
@@ -776,7 +820,8 @@
         "https://huggingface.co/microsoft/trocr-base-handwritten",
         "https://huggingface.co/microsoft/trocr-small-handwritten"
       ],
-      "verification": "opened: trocr-base-handwritten model card"
+      "verification": "opened: trocr-base-handwritten model card",
+      "status": "verified"
     },
     {
       "id": "SNS-046",
@@ -793,7 +838,8 @@
       "sources": [
         "https://learnopencv.com/handwritten-text-recognition-using-ocr"
       ],
-      "verification": "partial: LearnOpenCV tutorial opened (TrOCR small handwritten, no CER number, CPU support unclear)"
+      "verification": "partial: LearnOpenCV tutorial opened (TrOCR small handwritten, no CER number, CPU support unclear)",
+      "status": "partial"
     },
     {
       "id": "SNS-047",
@@ -810,7 +856,8 @@
       "sources": [
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-048",
@@ -828,7 +875,8 @@
         "https://www.fda.gov/medical-devices/artificial-intelligence-enabled-medical-devices/list-artificial-intelligence-enabled-medical-devices",
         "https://www.auntminnie.com/imaging-informatics/artificial-intelligence/article/15830219/radiology-dominates-fdas-ai-enabled-device-list"
       ],
-      "verification": "partial: FDA list page opened (updated 2026-12-09); total and radiology count not read in the first 100k characters"
+      "verification": "partial: FDA list page opened (updated 2026-12-09); total and radiology count not read in the first 100k characters",
+      "status": "partial"
     },
     {
       "id": "SNS-049",
@@ -845,7 +893,8 @@
       "sources": [
         "https://statnews.com/2026/12/01/fda-radiology-generative-ai-regulation-open-question-rsna"
       ],
-      "verification": "partial: STAT article opened (paywalled); FDA position not visible"
+      "verification": "partial: STAT article opened (paywalled); FDA position not visible",
+      "status": "partial"
     },
     {
       "id": "SNS-050",
@@ -860,7 +909,8 @@
       "risks_and_safety": "Missed cancers; refuse diagnosis, point to a doctor.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-051",
@@ -877,7 +927,8 @@
       "sources": [
         "https://huggingface.co/openai/whisper-large-v3-turbo"
       ],
-      "verification": "opened: Meta May 2026 accessibility post"
+      "verification": "opened: Meta May 2026 accessibility post",
+      "status": "verified"
     },
     {
       "id": "SNS-052",
@@ -894,7 +945,8 @@
       "sources": [
         "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
       ],
-      "verification": "partial: MediaPipe docs opened"
+      "verification": "partial: MediaPipe docs opened",
+      "status": "partial"
     },
     {
       "id": "SNS-053",
@@ -912,7 +964,8 @@
         "https://about.fb.com/news/2026/05/meta-ai-wearables-changing-the-game-for-disabled-people",
         "https://www.bemyeyes.com/news/be-my-eyes-and-meta-launch-new-accessibility-functions/?lang=sl"
       ],
-      "verification": "opened: Be My Eyes news and Meta May 2026 post"
+      "verification": "opened: Be My Eyes news and Meta May 2026 post",
+      "status": "verified"
     },
     {
       "id": "SNS-054",
@@ -929,7 +982,8 @@
       "sources": [
         "https://www.meta.com/ai-glasses/blind-visually-impaired/"
       ],
-      "verification": "search listing"
+      "verification": "search listing",
+      "status": "listed"
     },
     {
       "id": "SNS-055",
@@ -946,7 +1000,8 @@
       "sources": [
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
-      "verification": "partial: Apple archive opened; accessibility-tree claim is general knowledge"
+      "verification": "partial: Apple archive opened; accessibility-tree claim is general knowledge",
+      "status": "partial"
     },
     {
       "id": "SNS-056",
@@ -963,7 +1018,8 @@
       "sources": [
         "https://insideevs.com/news/529788/tesla-driver-monitoring-camera-test/about:blank"
       ],
-      "verification": "partial: InsideEVs opened; no test numbers"
+      "verification": "partial: InsideEVs opened; no test numbers",
+      "status": "partial"
     },
     {
       "id": "SNS-057",
@@ -980,7 +1036,8 @@
       "sources": [
         "https://www.notateslaapp.com/news/1452/tesla-guide-number-of-cameras-their-locations-uses-and-how-to-view-them"
       ],
-      "verification": "opened: notateslaapp camera guide"
+      "verification": "opened: notateslaapp camera guide",
+      "status": "verified"
     },
     {
       "id": "SNS-058",
@@ -995,7 +1052,8 @@
       "risks_and_safety": "Do not use for control of a vehicle.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-059",
@@ -1012,7 +1070,8 @@
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "opened: Google Research Holistic blog"
+      "verification": "opened: Google Research Holistic blog",
+      "status": "verified"
     },
     {
       "id": "SNS-060",
@@ -1029,7 +1088,8 @@
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "partial: Google Holistic blog opened; form judgement is general knowledge"
+      "verification": "partial: Google Holistic blog opened; form judgement is general knowledge",
+      "status": "partial"
     },
     {
       "id": "SNS-061",
@@ -1044,7 +1104,8 @@
       "risks_and_safety": "Health data; keep local.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-062",
@@ -1059,7 +1120,8 @@
       "risks_and_safety": "Calorie errors; not for diet medicine.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-064",
@@ -1076,7 +1138,8 @@
       "sources": [
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
-      "verification": "partial: model tag opened in earlier research"
+      "verification": "partial: model tag opened in earlier research",
+      "status": "partial"
     },
     {
       "id": "SNS-065",
@@ -1084,14 +1147,15 @@
       "area": "pets and plants",
       "jarvis_version": "JARVIS names the plant in your garden",
       "what_it_does": "Identifies plant species from a leaf or flower photo.",
-      "real_world_today": "PlantNet (App Store and Google Play; The Conversation describes it as a large crowd-sourced plant photo database).",
+      "real_world_today": "PlantNet: 1.3 billion ID requests, about 85,000 species covered out of about 400,000 (The Conversation).",
       "maturity": 4,
       "local_doable": "Yes with a small image model; accuracy is best with an online database.",
       "hardware": "Mac",
       "risks_and_safety": "Poisonous plant mistakes; say it is not a safety check.",
       "effort": "S",
       "sources": [],
-      "verification": "partial: App Store and Conversation listings seen; accuracy not verified"
+      "verification": "opened: The Conversation article",
+      "status": "verified"
     },
     {
       "id": "SNS-066",
@@ -1108,7 +1172,8 @@
       "sources": [
         "https://www.birds.cornell.edu/home/the-magic-of-merlin"
       ],
-      "verification": "opened: Cornell Merlin page (accuracy is their claim)"
+      "verification": "opened: Cornell Merlin page (accuracy is their claim)",
+      "status": "verified"
     },
     {
       "id": "SNS-067",
@@ -1123,7 +1188,8 @@
       "risks_and_safety": "Audio of neighbours; keep local.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-068",
@@ -1140,7 +1206,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "partial: Frigate README opened, blur not in it"
+      "verification": "partial: Frigate README opened, blur not in it",
+      "status": "partial"
     },
     {
       "id": "SNS-069",
@@ -1157,7 +1224,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "opened: Frigate README (detection runs only where and when needed)"
+      "verification": "opened: Frigate README (detection runs only where and when needed)",
+      "status": "verified"
     },
     {
       "id": "SNS-070",
@@ -1174,7 +1242,8 @@
       "sources": [
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/"
       ],
-      "verification": "partial: MacRumors Dec 2026 retrieval"
+      "verification": "partial: MacRumors Dec 2026 retrieval",
+      "status": "partial"
     },
     {
       "id": "SNS-071",
@@ -1189,7 +1258,8 @@
       "risks_and_safety": "Distraction while walking.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-072",
@@ -1206,7 +1276,8 @@
       "sources": [
         "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-2"
       ],
-      "verification": "opened: dataspace.copernicus.eu Sentinel-2 page"
+      "verification": "opened: dataspace.copernicus.eu Sentinel-2 page",
+      "status": "verified"
     },
     {
       "id": "SNS-073",
@@ -1221,7 +1292,8 @@
       "risks_and_safety": "Location privacy.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: OpenStreetMap copyright page"
+      "verification": "opened: OpenStreetMap copyright page",
+      "status": "verified"
     },
     {
       "id": "SNS-074",
@@ -1236,7 +1308,8 @@
       "risks_and_safety": "Forecast uncertainty.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-075",
@@ -1253,7 +1326,8 @@
       "sources": [
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
-      "verification": "opened: HA community thread and MacRumors (Aqara)"
+      "verification": "opened: HA community thread and MacRumors (Aqara)",
+      "status": "verified"
     },
     {
       "id": "SNS-076",
@@ -1268,7 +1342,8 @@
       "risks_and_safety": "Wrong model gives bad estimates.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-077",
@@ -1283,7 +1358,8 @@
       "risks_and_safety": "Poor calibration gives wrong distance.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-078",
@@ -1298,7 +1374,8 @@
       "risks_and_safety": "Maps show private layout.",
       "effort": "L",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-079",
@@ -1313,7 +1390,8 @@
       "risks_and_safety": "Physical harm; needs safety stops.",
       "effort": "L",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-080",
@@ -1328,7 +1406,8 @@
       "risks_and_safety": "Eye safety for some lasers.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: LIDAR claims are general knowledge; a Hackaday and The Robot Report listing exist but were not opened"
+      "verification": "partial: Robot Report opened; LIDAR cost (thousands of dollars for full 3D) confirmed there, LIDAR-specific rarity not",
+      "status": "partial"
     },
     {
       "id": "SNS-081",
@@ -1343,7 +1422,8 @@
       "risks_and_safety": "Surveillance concerns.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-084",
@@ -1358,7 +1438,8 @@
       "risks_and_safety": "Not a certified alarm; false negatives.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-085",
@@ -1373,7 +1454,8 @@
       "risks_and_safety": "Not a medical measure; do not diagnose.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-086",
@@ -1390,7 +1472,8 @@
       "sources": [
         "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1"
       ],
-      "verification": "opened: Gemini docs for cloud token costs"
+      "verification": "opened: Gemini docs for cloud token costs",
+      "status": "verified"
     },
     {
       "id": "SNS-087",
@@ -1405,7 +1488,8 @@
       "risks_and_safety": "Thermal throttling slows the model; stop idle sensing on battery below a set level.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-088",
@@ -1422,7 +1506,8 @@
       "sources": [
         "https://huggingface.co/openai/whisper-large-v3-turbo"
       ],
-      "verification": "partial: model card opened; budget numbers are general practice"
+      "verification": "partial: model card opened; budget numbers are general practice",
+      "status": "partial"
     },
     {
       "id": "SNS-089",
@@ -1439,7 +1524,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "partial: Frigate README opened; multi-camera scale not verified"
+      "verification": "partial: Frigate README opened; multi-camera scale not verified",
+      "status": "partial"
     },
     {
       "id": "SNS-090",
@@ -1454,7 +1540,8 @@
       "risks_and_safety": "Wrong calibration gives wrong distances.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: OpenCV Python calibration tutorial"
+      "verification": "opened: OpenCV Python calibration tutorial",
+      "status": "verified"
     },
     {
       "id": "SNS-091",
@@ -1469,7 +1556,8 @@
       "risks_and_safety": "Mic array records more; tell people.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-092",
@@ -1484,7 +1572,8 @@
       "risks_and_safety": "Low risk.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-093",
@@ -1499,7 +1588,8 @@
       "risks_and_safety": "Low risk.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-094",
@@ -1514,7 +1604,8 @@
       "risks_and_safety": "Sensor accuracy varies; not a safety alarm.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "partial: GreenBuildingAdvisor opened; CO2 useful, PM2.5 and VOC less accurate per commenters",
+      "status": "partial"
     },
     {
       "id": "SNS-095",
@@ -1529,7 +1620,8 @@
       "risks_and_safety": "Location is sensitive; store only labels.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-096",
@@ -1544,7 +1636,8 @@
       "risks_and_safety": "Tracks other people's devices; only with consent.",
       "effort": "S",
       "sources": [],
-      "verification": "opened: ESPresense GitHub README"
+      "verification": "opened: ESPresense README and HA mqtt_room docs",
+      "status": "verified"
     },
     {
       "id": "SNS-097",
@@ -1559,7 +1652,8 @@
       "risks_and_safety": "Software-only indicators can be bypassed; use OS privacy indicators.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-098",
@@ -1574,7 +1668,8 @@
       "risks_and_safety": "Blur may miss; keep raw only when needed.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-099",
@@ -1591,7 +1686,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "opened: Frigate README (retention features listed)"
+      "verification": "opened: Frigate README (retention features listed)",
+      "status": "verified"
     },
     {
       "id": "SNS-101",
@@ -1606,7 +1702,8 @@
       "risks_and_safety": "Over-alerting causes fatigue.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-102",
@@ -1621,7 +1718,8 @@
       "risks_and_safety": "Privacy of brain data; medical claims.",
       "effort": "L",
       "sources": [],
-      "verification": "opened: PubMed 41456250 abstract summary"
+      "verification": "opened: PubMed 41456250 abstract summary",
+      "status": "verified"
     },
     {
       "id": "SNS-103",
@@ -1636,7 +1734,8 @@
       "risks_and_safety": "Low risk.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-104",
@@ -1644,14 +1743,15 @@
       "area": "vehicles",
       "jarvis_version": "JARVIS flies a drone to look over the yard",
       "what_it_does": "Uses camera and sensors on a drone to see obstacles and map an area.",
-      "real_world_today": "Consumer drones with obstacle sensing.",
+      "real_world_today": "DJI consumer drones with LiDAR; FCC has proposed treating some foreign drones with LiDAR as military-grade (DroneDJ, Aug 2026, proposal only).",
       "maturity": 3,
       "local_doable": "No flight control from Mahiki; read video only.",
       "hardware": "Drone",
       "risks_and_safety": "Drone obstacle sensing fails in low light, glare, and with wires, glass or snow. LiDAR needs objects wider than about 2.5 cm at over 40% reflectivity. Mahiki must not fly drones.",
       "effort": "L",
       "sources": [],
-      "verification": "opened: Space.com obstacle avoidance article"
+      "verification": "opened: Space.com and DroneDJ articles",
+      "status": "verified"
     },
     {
       "id": "SNS-105",
@@ -1666,7 +1766,8 @@
       "risks_and_safety": "CMU SEI: many OBD dongles relay radio data to the CAN bus without filtering, and such devices have been shown exploitable. Use read-only apps only and avoid unknown dongles.",
       "effort": "M",
       "sources": [],
-      "verification": "opened: CMU SEI blog on OBD-II dongle risks"
+      "verification": "opened: CMU SEI blog on OBD-II dongle risks",
+      "status": "verified"
     },
     {
       "id": "SNS-106",
@@ -1683,7 +1784,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "partial: Frigate README opened"
+      "verification": "partial: Frigate README opened",
+      "status": "partial"
     },
     {
       "id": "SNS-107",
@@ -1698,7 +1800,8 @@
       "risks_and_safety": "Silent drift misleads.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-108",
@@ -1713,7 +1816,8 @@
       "risks_and_safety": "Unsynced clocks break fusion.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: NIST Mac time sync instructions and Meinberg NTP accuracy",
+      "status": "verified"
     },
     {
       "id": "SNS-109",
@@ -1728,7 +1832,8 @@
       "risks_and_safety": "IR interference; eye safety for some lasers.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-110",
@@ -1745,7 +1850,8 @@
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "opened: Google Holistic blog (33 pose keypoints)"
+      "verification": "opened: Google Holistic blog (33 pose keypoints)",
+      "status": "verified"
     },
     {
       "id": "SNS-111",
@@ -1760,7 +1866,8 @@
       "risks_and_safety": "Surveillance of household members; need consent.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-112",
@@ -1775,7 +1882,8 @@
       "risks_and_safety": "Privacy; IR can light up for others.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-113",
@@ -1790,7 +1898,8 @@
       "risks_and_safety": "Wrong timestamps mislead searches.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-114",
@@ -1805,7 +1914,8 @@
       "risks_and_safety": "Rules must be reviewed.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: general knowledge",
+      "status": "lead"
     },
     {
       "id": "SNS-115",
@@ -1822,7 +1932,259 @@
       "sources": [
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
-      "verification": "partial: HA thread opened"
+      "verification": "partial: HA thread opened",
+      "status": "partial"
+    },
+    {
+      "id": "SNS-063",
+      "name": "Fridge inventory from camera",
+      "area": "food and kitchen",
+      "jarvis_version": "JARVIS knows you are out of milk",
+      "what_it_does": "Lists items seen in a fridge camera frame and tracks changes.",
+      "real_world_today": "Smart fridge camera prototypes; mostly research.",
+      "maturity": 1,
+      "local_doable": "Partly. Object detection plus a list; many items are hard to see.",
+      "hardware": "Camera in fridge",
+      "risks_and_safety": "Low; keep camera local.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge",
+      "status": "lead"
+    },
+    {
+      "id": "SNS-082",
+      "name": "Typing-rhythm context",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS knows you are typing fast and tired",
+      "what_it_does": "Infers activity from keyboard timing.",
+      "real_world_today": "Research on keystroke dynamics.",
+      "maturity": 2,
+      "local_doable": "Technically yes, but keystroke logging is a major privacy risk.",
+      "hardware": "Mac",
+      "risks_and_safety": "Keylogging risk; do not build.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge",
+      "status": "lead"
+    },
+    {
+      "id": "SNS-083",
+      "name": "Tactile sensing for robot hands",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS feels the cup slipping",
+      "what_it_does": "Measures touch and slip from fingertip sensors.",
+      "real_world_today": "Research robot hands.",
+      "maturity": 2,
+      "local_doable": "No without sensors.",
+      "hardware": "Tactile sensors",
+      "risks_and_safety": "Low.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge",
+      "status": "lead"
+    },
+    {
+      "id": "SNS-100",
+      "name": "Smell sensing (e-nose)",
+      "area": "other senses",
+      "jarvis_version": "JARVIS smells gas leaks",
+      "what_it_does": "Electronic nose sensors detect gas or smoke by smell chemistry.",
+      "real_world_today": "Gas leak sensors exist; general e-nose products are early.",
+      "maturity": 2,
+      "local_doable": "Only with a sensor; no model needed.",
+      "hardware": "Gas sensor",
+      "risks_and_safety": "Not a certified gas alarm.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge",
+      "status": "lead"
+    },
+    {
+      "id": "SNS-116",
+      "name": "Plant ID coverage gaps",
+      "area": "pets and plants",
+      "jarvis_version": "JARVIS knows when it doesn't know the plant",
+      "what_it_does": "Photo-based plant ID returns candidate species; coverage is partial and the app can not say 'not in database' reliably.",
+      "real_world_today": "PlantNet: about 85,000 of 400,000 species; flowers give best results.",
+      "maturity": 4,
+      "local_doable": "Yes as a helper; treat output as a guess, not a safety check.",
+      "hardware": "Mac or phone",
+      "risks_and_safety": "Poisonous plant mistakes.",
+      "effort": "S",
+      "sources": [
+        "https://theconversation.com/13-billion-photos-an-insiders-guide-to-plantnet-the-shazam-for-plants-thats-also-geared-towards-scientists-279394"
+      ],
+      "verification": "opened: The Conversation article",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-117",
+      "name": "Room presence from BLE scanners via MQTT",
+      "area": "smart home",
+      "jarvis_version": "JARVIS knows which room you are in",
+      "what_it_does": "Bluetooth scanners publish device distances; the latest closest report sets the room, with timeouts.",
+      "real_world_today": "Home Assistant mqtt_room integration with ESPresense or room-assistant clients.",
+      "maturity": 4,
+      "local_doable": "Yes via Home Assistant on Mac or hub.",
+      "hardware": "ESP32 nodes, MQTT broker",
+      "risks_and_safety": "Tracks phones of others; only with consent.",
+      "effort": "S",
+      "sources": [
+        "https://www.home-assistant.io/integrations/mqtt_room/"
+      ],
+      "verification": "opened: HA mqtt_room docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-118",
+      "name": "Camera-first robot perception vs LIDAR",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS navigates like a robot without a laser",
+      "what_it_does": "Argues cameras are the base for mobile robot navigation, with cheap LIDAR as a complement.",
+      "real_world_today": "The Robot Report argument: cameras under $20 vs full 3D LIDAR costing thousands.",
+      "maturity": 4,
+      "local_doable": "Yes for cameras on a small robot; the hard part is turning image data into 3D.",
+      "hardware": "Webcam or robot camera",
+      "risks_and_safety": "Engineering effort is large; LIDAR helps in dark or repetitive scenes.",
+      "effort": "L",
+      "sources": [
+        "https://www.therobotreport.com/why-robots-need-to-see/"
+      ],
+      "verification": "opened: The Robot Report",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-119",
+      "name": "Drone LiDAR regulation risk",
+      "area": "vehicles",
+      "jarvis_version": "JARVIS may lose its drone to a rule",
+      "what_it_does": "FCC has proposed rules that would treat some LiDAR-equipped foreign drones as military-grade, which could limit future models.",
+      "real_world_today": "DJI consumer drones named in the DroneDJ report (proposal only).",
+      "maturity": 3,
+      "local_doable": "Not relevant to local models; a regulatory watch item.",
+      "hardware": "Drone",
+      "risks_and_safety": "Rules can change; check before buying hardware.",
+      "effort": "S",
+      "sources": [
+        "https://dronedj.com/2026/08/24/dji-drone-lidar-fcc-ban/"
+      ],
+      "verification": "opened: DroneDJ article",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-120",
+      "name": "Camera-only vs sensor-fusion driving",
+      "area": "vehicles",
+      "jarvis_version": "JARVIS sees like a car does",
+      "what_it_does": "Compares camera-only driving (cheaper) with sensor fusion (lidar, radar, camera) on glare, darkness and fog.",
+      "real_world_today": "Tesla camera-only vs Waymo sensor fusion, per Asterisk essay.",
+      "maturity": 4,
+      "local_doable": "No; reference for sensor choice only.",
+      "hardware": "n/a",
+      "risks_and_safety": "Safety-critical; Mahiki does not drive.",
+      "effort": "S",
+      "sources": [
+        "https://asteriskmag.com/issues/13/seeing-like-a-sedan"
+      ],
+      "verification": "opened: Asterisk essay",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-121",
+      "name": "Recall admin controls",
+      "area": "privacy",
+      "jarvis_version": "JARVIS storage is capped and forgets on schedule",
+      "what_it_does": "Admins set Recall to be off, cap storage, cap age and deny apps or sites.",
+      "real_world_today": "Microsoft Recall admin policies.",
+      "maturity": 4,
+      "local_doable": "Yes as a design pattern for Mahiki retention.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "Policies vary by edition.",
+      "effort": "S",
+      "sources": [
+        "https://learn.microsoft.com/windows/client-management/manage-recall"
+      ],
+      "verification": "opened: Microsoft admin docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-122",
+      "name": "Lens data retention settings",
+      "area": "privacy",
+      "jarvis_version": "JARVIS shows what it saved about your photos",
+      "what_it_does": "Visual search history is off by default; Lens activity can be viewed and deleted in the account.",
+      "real_world_today": "Google Lens account settings.",
+      "maturity": 4,
+      "local_doable": "Yes as a pattern: off by default, visible and deletable.",
+      "hardware": "Phone or web account",
+      "risks_and_safety": "Cloud storage of photos; keep Mahiki local.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/websearch/answer/7539151?hl=en"
+      ],
+      "verification": "opened: Google support page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-123",
+      "name": "Face landmarks for expression and attention",
+      "area": "gesture and gaze",
+      "jarvis_version": "JARVIS reads your face without knowing who you are",
+      "what_it_does": "Finds 478 3D facial landmarks and optional 52 expression blendshapes for each face, on-device.",
+      "real_world_today": "MediaPipe Face Landmarker (Google).",
+      "maturity": 4,
+      "local_doable": "Yes on laptop; landmarks are not identity.",
+      "hardware": "Webcam",
+      "risks_and_safety": "Expression reads are not emotion truth; avoid emotion claims (see SNS-039).",
+      "effort": "S",
+      "sources": [
+        "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker"
+      ],
+      "verification": "opened: Google MediaPipe face landmarker docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-124",
+      "name": "Indoor CO2 as ventilation signal",
+      "area": "environment",
+      "jarvis_version": "JARVIS opens a window when the air gets stale",
+      "what_it_does": "Uses CO2 readings to judge ventilation; CO2 is the most reliable of the consumer readings.",
+      "real_world_today": "Consumer indoor air monitors log CO2, VOC, PM2.5 and radon (GreenBuildingAdvisor).",
+      "maturity": 4,
+      "local_doable": "Yes via device feed.",
+      "hardware": "CO2 monitor",
+      "risks_and_safety": "Consumer PM2.5 and VOC are less accurate.",
+      "effort": "S",
+      "sources": [
+        "https://www.greenbuildingadvisor.com/article/data-logging-indoor-air-quality-monitors"
+      ],
+      "verification": "opened: GreenBuildingAdvisor article",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-125",
+      "name": "Clock sync for multi-sensor logs",
+      "area": "calibration",
+      "jarvis_version": "JARVIS lines up every sensor to one clock",
+      "what_it_does": "NTP keeps logs aligned. Over a LAN, offsets are around 0.01 ms; over the internet, mostly under 1 ms (Meinberg); NIST says under one second for its servers.",
+      "real_world_today": "NIST time servers and Mac time settings (NIST instructions).",
+      "maturity": 4,
+      "local_doable": "Yes; use the Mac's network time setting.",
+      "hardware": "Mac",
+      "risks_and_safety": "Asymmetric links add offsets the client can't fix.",
+      "effort": "S",
+      "sources": [
+        "https://kb.meinbergglobal.com/kb/time_sync/time_synchronization_accuracy_with_ntp",
+        "https://www.nist.gov/document/time-synchronization-instructions-macintosh-computerspdf"
+      ],
+      "verification": "opened: Meinberg KB and NIST instructions",
+      "status": "verified"
     }
-  ]
+  ],
+  "status_key": {
+    "verified": "source page opened and claim checked",
+    "partial": "page opened, claim only partly checked",
+    "listed": "search result seen, page not opened",
+    "lead": "general knowledge, no source yet"
+  }
 }
