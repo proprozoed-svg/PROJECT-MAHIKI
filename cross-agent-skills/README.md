@@ -42,5 +42,8 @@ Per-agent setup (Claude Code hook, Codex, Cursor, Gemini CLI, Copilot): [docs/IN
 python -m unittest discover -s tests   # 24 tests, also run in CI on 3 OSes
 ```
 
+## Releases
+Not on PyPI yet. Release steps the owner does (create the PyPI project, add the trusted publisher, push a tag) are in [RELEASE.md](RELEASE.md). Changes: [CHANGELOG.md](CHANGELOG.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md). Ideas for first contributions: [docs/GOOD_FIRST_ISSUES.md](docs/GOOD_FIRST_ISSUES.md).
+
 ## License
 MIT. See [LICENSE](LICENSE).
