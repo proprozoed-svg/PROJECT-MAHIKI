@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import threading
 import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -218,7 +219,22 @@ class Service:
             for r in queue.pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool) -> bool:
+    def _needs_key(self, user: User, request_id: int | None = None, task_id: str | None = None) -> bool:
+        """Approving a tier-3 action needs the user's key again, so a stolen session token cannot approve it."""
+        from .gateway import RISK_TIER
+
+        if request_id is not None:
+            req = next((r for r in self.workspaces.approvals_for(user.id).pending() if r.id == request_id), None)
+            return req is not None and req.tier >= 3  # not this user's request: the decision answers 404
+        view = self.background.get(user.id, task_id, with_log=False) if task_id else None
+        if view is None:
+            return False  # not this user's task: the decision is refused the same way as a missing id (404)
+        pending = view.get("pending_approval") or {}
+        return RISK_TIER.get(pending.get("tool", ""), 3) >= 3
+
+    def decide(self, user: User, request_id: int, approve: bool, key: object = None) -> bool:
+        if approve and self._needs_key(user, request_id=request_id) and not self.users.check_key(user.id, key):
+            raise ApiError(403, "approving this action needs your key again")
         return self.workspaces.approvals_for(user.id).decide(request_id, approve)
 
     # --- settings -------------------------------------------------------
@@ -242,12 +258,20 @@ class Service:
     def create_task(self, user: User, body: object) -> dict[str, Any]:
         try:
             fields = validate_new_task(body)
-            task_id = self.background.create(user.id, fields)
         except TaskError as exc:
-            conflict = "kill switch" in str(exc) or "too many" in str(exc)
-            raise ApiError(409 if conflict else 400, str(exc)) from None
+            raise ApiError(400, str(exc)) from None
+        # The journal line is written first. If a crash comes before the task row, the journal shows a task
+        # that does not exist (visible, harmless). A task row is never left without its line.
+        task_id = uuid.uuid4().hex
         with self.workspaces.locked(user.id) as ws:
             ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
+        try:
+            self.background.create(user.id, fields, task_id=task_id)
+        except TaskError as exc:
+            with self.workspaces.locked(user.id) as ws:
+                ws.journal.append(user.id, "task_refused", reason=str(exc)[:80])
+            conflict = "kill switch" in str(exc) or "too many" in str(exc)
+            raise ApiError(409 if conflict else 400, str(exc)) from None
         return self.background.get(user.id, task_id)
 
     def list_tasks(self, user: User) -> list[dict[str, Any]]:
@@ -259,7 +283,9 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
+    def decide_task(self, user: User, task_id: str, approve: bool, key: object = None) -> bool:
+        if approve and self._needs_key(user, task_id=task_id) and not self.users.check_key(user.id, key):
+            raise ApiError(403, "approving this action needs your key again")
         return self.background.decide(user.id, task_id, approve)
 
     def stop_my_tasks(self, user: User) -> int:

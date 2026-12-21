@@ -184,6 +184,13 @@ class Users:
             rec = [0, now, now + LOCK_S]
         table[key] = rec
 
+    def check_key(self, user_id: str, key: object) -> bool:
+        """True when `key` is this user's key. Used to confirm a tier-3 approval; a session token alone is not enough."""
+        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None or not isinstance(key, str) or not key:
+            return False
+        return hmac.compare_digest(row["key_hash"], _hash(key))
+
     def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)

@@ -230,6 +230,10 @@ Request: `{"decision": "approve"}` or `{"decision": "deny"}`
 
 Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
 
+Approving a tier-3 action (for example `fs.delete`, `shell.run`, `email.send`) also needs the user's key in the
+body: `{"decision": "approve", "key": "..."}`. Without the right key the answer is 403. Denying needs no key.
+The same applies to `POST /approvals/{id}` for tier-3 requests.
+
 An approval with no answer is denied after `MAHIKI_APPROVAL_NO_ANSWER_S` seconds (default 300, 10 s to
 24 h). A late approve is refused and the task fails with "approval expired". Background tasks waiting for
 approval follow the same rule, and each expiry is journaled.

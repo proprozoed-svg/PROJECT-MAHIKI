@@ -83,6 +83,32 @@ def app_folder() -> str | None:
 KILL_GRACE_S = 2.0  # an app that ignores SIGTERM is killed after this long
 
 
+def marked_pids(token: str) -> list[int]:
+    """Processes that carry this app's token in their environment, Linux only. A child that leaves its
+    process group, double-forks, or is reparented still has the variable, so it is found here."""
+    found: list[int] = []
+    if not token or not os.path.isdir("/proc"):
+        return found
+    needle = b"MAHIKI_APP_TOKEN=" + token.encode("ascii")
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            data = Path("/proc", entry, "environ").read_bytes()
+        except OSError:
+            continue
+        if needle in data.split(b"\0"):
+            found.append(int(entry))
+    return found
+
+
+def _signal_pid(pid: int, sig) -> None:
+    try:
+        os.kill(pid, sig)
+    except (OSError, ProcessLookupError):
+        pass
+
+
 def _signal_group(proc, sig) -> None:
     killpg = getattr(os, "killpg", None)
     try:
@@ -96,13 +122,23 @@ def _signal_group(proc, sig) -> None:
         pass
 
 
-def _terminate_group(proc) -> None:
-    """Ask the app to stop, then kill it if it is still running after KILL_GRACE_S."""
-    _signal_group(proc, signal.SIGTERM)
+def _terminate_tree(proc) -> None:
+    """Ask the whole tree to stop: the app's group, then every process that carries its token. Whatever is
+    still running after KILL_GRACE_S is killed with SIGKILL."""
+    token = getattr(proc, "mahiki_token", None)
+    token = token if isinstance(token, str) else ""
+    term = signal.SIGTERM
+    kill = getattr(signal, "SIGKILL", signal.SIGTERM)
+    if proc.poll() is None:
+        _signal_group(proc, term)
+    for pid in marked_pids(token):
+        _signal_pid(pid, term)
 
     def later() -> None:
         if proc.poll() is None:
-            _signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+            _signal_group(proc, kill)
+        for pid in marked_pids(token):
+            _signal_pid(pid, kill)
 
     timer = threading.Timer(KILL_GRACE_S, later)
     timer.daemon = True
@@ -146,9 +182,13 @@ class SubprocessRunner:
         """Start a program and return at once, with its handle. Output is discarded. The program gets only
         APP_ENV_KEYS from the server's environment, and starts in the owner's home folder."""
         argv = _check_argv(argv)
-        return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        token = os.urandom(16).hex()  # marks this app's whole process tree, see marked_pids
+        env = {**app_environment(os.environ), "MAHIKI_APP_TOKEN": token}
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True,
-                                env=app_environment(os.environ), cwd=app_folder())
+                                env=env, cwd=app_folder())
+        proc.mahiki_token = token
+        return proc
 
 
 def _digest_file(path: str | Path) -> str | None:
@@ -328,7 +368,7 @@ class X11Backend(DesktopBackend):
     def stop_spawned(self) -> None:
         for proc in self._spawned:
             if proc.poll() is None:
-                _terminate_group(proc)
+                _terminate_tree(proc)
         self._spawned = []
 
 

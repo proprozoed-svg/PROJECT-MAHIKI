@@ -17,6 +17,7 @@ from mahiki.desktop import DesktopTools, FakeBackend
 from mahiki.gateway import Denied, ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 def _model(system: str, user: str) -> str:
@@ -192,7 +193,7 @@ class ApprovalForRealOpen(Base):
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
-        self.assertIn("scope", got["detail"])
+        self.assertIn("changed outside the server", got["detail"])  # the signed row no longer matches
         self.assertNotIn("approval_requested", [e["event"] for e in got["log"]])
 
     def test_dry_run_still_needs_no_approval(self) -> None:

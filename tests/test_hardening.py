@@ -12,6 +12,7 @@ from mahiki.journal import Journal, verify
 from mahiki.service import ApiError, Service
 from mahiki.users import IDLE_TTL_S, LOCK_S, MAX_FAILS, TOKEN_TTL_S, Users
 from tests.support import good_responder
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 class Clock:

@@ -4,6 +4,7 @@ import unittest
 from unittest import mock
 
 from mahiki.approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue, no_answer_seconds
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 class Clock:

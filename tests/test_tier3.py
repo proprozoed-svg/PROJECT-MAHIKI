@@ -8,6 +8,7 @@ import unittest
 from mahiki.adapters import ScriptedModel
 from mahiki.service import Service
 from tests.support import good_responder
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 class Tier3Delete(unittest.TestCase):

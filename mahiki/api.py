@@ -276,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if not self.service.decide(user, int(found.group(1)), decision == "approve"):
+        if not self.service.decide(user, int(found.group(1)), decision == "approve", key=body.get("key")):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
 
@@ -307,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+        if not self.service.decide_task(user, found.group(1), decision == "approve", key=body.get("key")):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 

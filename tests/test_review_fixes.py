@@ -22,6 +22,7 @@ from mahiki.resilience import RoutedModel
 from mahiki.service import ApiError, Service
 from mahiki.users import Users
 from tests.support import good_responder
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 class Fix1CrossProcessReset(unittest.TestCase):

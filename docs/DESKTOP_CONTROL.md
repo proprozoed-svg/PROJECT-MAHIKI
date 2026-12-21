@@ -158,6 +158,10 @@ Apps the server opened are stopped (SIGTERM to their process group) while the ki
 server checks this on every pass, so it can take a few hundred milliseconds. An app that starts a
 background process of its own may keep that process running.
 
+An app's whole process tree is marked with a token in its environment. The kill switch stops every process with
+that token (SIGTERM, then SIGKILL after two seconds). This works on Linux. A cgroup or Job Object scope is not
+built.
+
 Opened apps get a short allow-list of environment variables only (`PATH`, `HOME`, `DISPLAY` and a few
 session keys). Mahiki's keys and tokens are never passed on. They start in the owner's home folder.
 

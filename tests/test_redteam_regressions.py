@@ -20,13 +20,19 @@ import atk_e_lease  # noqa: E402,F401
 import atk_f_kill  # noqa: E402,F401
 import atk_g_k_rest  # noqa: E402,F401
 
-# Still open after the fix round. 3 and 41 need a design decision; the others are low or partly done.
-KNOWN_OPEN = {"3", "24", "25", "34", "41", "47", "55", "56"}
+# Still open after the fix round: 25 (a backend call that hangs by itself), 24 and 55 (lease timing, low),
+# 47 (chat approvals are not bound to a task, low).
+KNOWN_OPEN = {"24", "25", "47", "55"}
 
 
 def _make(attack):
     def test(self):
-        ok, detail = attack["fn"]()
+        import tests.keycheck_bypass as bypass  # the second factor is enforced for attacks, as in production
+        bypass.ENFORCE["on"] = True
+        try:
+            ok, detail = attack["fn"]()
+        finally:
+            bypass.ENFORCE["on"] = False
         self.assertTrue(ok, f"#{attack['num']} {attack['title']}: {detail}")
     if attack["num"] in KNOWN_OPEN:
         test = unittest.expectedFailure(test)

@@ -11,6 +11,7 @@ import unittest
 from mahiki.adapters import ScriptedModel
 from mahiki.service import Service
 from tests.support import task_id_from
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 
 def ask(user, tool_request, status="ok", **extra):

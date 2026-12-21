@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from mahiki.adapters import ScriptedModel
+from mahiki.api import ApiError
 from mahiki.background import BackgroundStore, approval_no_answer_s
 from mahiki.desktop import DesktopTools, FakeBackend
 from mahiki.desktop_x11 import SubprocessRunner, X11Backend
@@ -201,6 +202,46 @@ class ApprovalPinsTheAction(Base):
             self.assertEqual(approval_no_answer_s(), 300.0)
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(approval_no_answer_s(), 300.0)
+
+
+class SecondFactor(unittest.TestCase):
+    """Fix 41: a token alone cannot approve a tier-3 action; the user's key is needed again."""
+
+    def setUp(self) -> None:
+        import tests.keycheck_bypass as bypass
+        self.bypass = bypass
+        bypass.ENFORCE["on"] = True
+        self._tmp = tempfile.TemporaryDirectory()
+        self.svc = Service(Path(self._tmp.name), ScriptedModel(_model), desktop_backend=FakeBackend(),
+                           desktop_dry_run=False)
+        created = self.svc.create_user("alice")
+        self.alice = self.svc.users.get(created["user"]["id"])
+        self.key = created["key"]
+        self.task = self.svc.create_task(self.alice, {"goal": "rm", "grants": ["fs.delete"], "dry_run": False,
+                                                      "steps": [{"tool": "fs.delete", "args": {"path": "x"}}]})
+        self.svc.worker.run_once()
+
+    def tearDown(self) -> None:
+        self.bypass.ENFORCE["on"] = False
+        self.svc.worker.stop()
+        self.svc.close()
+        self._tmp.cleanup()
+
+    def test_tier3_approval_without_the_key_is_refused(self) -> None:
+        with self.assertRaises(ApiError) as ctx:
+            self.svc.decide_task(self.alice, self.task["id"], approve=True)
+        self.assertEqual(ctx.exception.status, 403)
+        self.assertEqual(self.svc.get_task(self.alice, self.task["id"])["state"], "needs_approval")
+
+    def test_tier3_approval_with_the_wrong_key_is_refused(self) -> None:
+        with self.assertRaises(ApiError):
+            self.svc.decide_task(self.alice, self.task["id"], approve=True, key="not-the-key")
+
+    def test_tier3_approval_with_the_key_works(self) -> None:
+        self.assertTrue(self.svc.decide_task(self.alice, self.task["id"], approve=True, key=self.key))
+
+    def test_denying_needs_no_key(self) -> None:
+        self.assertTrue(self.svc.decide_task(self.alice, self.task["id"], approve=False))
 
 
 class KillSwitch(unittest.TestCase):

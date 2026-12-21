@@ -109,18 +109,25 @@ lease owner is checked by the stop check; #59 log sequence numbers are written i
 warns about shells and interpreters; #31 a dry run reports what a real run would refuse; #35 each user's
 journal says why their tasks stopped; #48 a key reset stops the user's background tasks.
 
+Fixed in the second-factor round:
+- **#41** approving a tier-3 action needs the user's key again (403 without it). A session token alone cannot.
+- **#3** task rows carry an HMAC over their decisive fields. The key is in its own file, not the database. A
+  row edited in the database is refused before any step runs.
+- **#56** an app's whole process tree is found by a token in its environment and stopped (SIGTERM, then SIGKILL
+  after the grace period). Linux only. Windows (Job Object) is not built.
+- **#34** the journal line is written before the task row. A crash leaves a journal line for a task that does
+  not exist, never a task without a line.
+
 Still open (expectedFailure in the regression file):
-- **#3** a local attacker who can edit the database can add a step. Needs signed rows (design).
-- **#41** the same bearer token creates and approves its own tier-3 task. Needs a second factor for
-  approval (design decision: local PIN, or a session created after the task).
-- **#25** a step whose backend call itself hangs can still finish its action after the task failed. The
-  X11 open is instant, so the window is the backend's own duration. Killing a hung call needs a subprocess.
-- **#56** an app that starts its own session (setsid) survives the kill switch. Needs cgroups or a scope.
-- **#24** wall-clock jump can reclaim a live step. Leases use time.time.
-- **#34** a crash between the task row and its journal line leaves a task without a journal line.
-- **#47** a chat approval for one task can be used by another task with the same action. Chat turns do
-  not share one task id, so this needs a change in the chat path.
-- **#55** a dead server's task is reclaimed only when a loop pass runs after the lease expires.
+- **#25** a backend call that hangs by itself can still finish its action after the task failed. Killing a
+  hung in-process call needs the call in a subprocess. The real X11 open is instant, so the window is small.
+- **#24** a wall-clock jump can reclaim a live step when the lease owner does not carry a process id (the
+  attack's owner names do not). Current owners do carry one, and a live pid is not reclaimed.
+- **#55** a dead server's task is reclaimed only when a recover pass runs after the lease expires. Same owner
+  check as #24.
+- **#47** a chat approval for one task can be used by another task with the same action. Chat turns do not
+  share one task id, so binding it needs a change in the chat path.
+- No cgroup scope is used. The tree is found by token, so a process that clears its environment escapes.
 
 ## Tests and what they do not prove
 

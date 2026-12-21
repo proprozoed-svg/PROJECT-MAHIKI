@@ -21,6 +21,8 @@ Stdlib only.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -194,19 +196,47 @@ def validate_new_task(body: object) -> dict[str, Any]:
     }
 
 
+def _owner_alive(lease_owner: str | None) -> bool:
+    """True when the lease names a process id that is running on this machine."""
+    pid_text = (lease_owner or "").split("-", 1)[0]
+    if not pid_text.isdigit() or int(pid_text) <= 0:
+        return False
+    try:
+        os.kill(int(pid_text), 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _load_task_key(path: Path) -> bytes:
+    """The signing key for task rows. Created once with owner-only permissions, then reused."""
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(os.urandom(32).hex().encode("ascii"))
+    return bytes.fromhex(path.read_bytes().decode("ascii").strip())
+
+
 class BackgroundStore:
     """All reads and writes go through one lock. Every method that reads a task takes the owner,
     and a task of another owner looks exactly like a task that does not exist."""
 
-    def __init__(self, path: str | Path, clock=time.time) -> None:
+    def __init__(self, path: str | Path, clock=time.time, key_path: str | Path | None = None) -> None:
         self.clock = clock
         self._lock = threading.RLock()
+        self._key = _load_task_key(Path(key_path) if key_path else Path(path).with_name("task.key"))
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(bg_tasks)")}
         if "approval_asked" not in cols:  # databases made before approval expiry existed
             self.db.execute("ALTER TABLE bg_tasks ADD COLUMN approval_asked REAL NOT NULL DEFAULT 0")
+            self.db.commit()
+        if "sig" not in cols:  # rows made before signing existed have no signature and will not run
+            self.db.execute("ALTER TABLE bg_tasks ADD COLUMN sig TEXT")
             self.db.commit()
         self.db.execute("INSERT OR IGNORE INTO bg_kill (id, engaged, changed, by_whom) VALUES (1, 0, 0, '')")
         self.db.commit()
@@ -281,8 +311,20 @@ class BackgroundStore:
 
     # --- creating and reading (owner-scoped) ----------------------------
 
-    def create(self, owner: str, fields: dict[str, Any]) -> str:
-        task_id = uuid.uuid4().hex
+    def _signature(self, row: dict[str, Any]) -> str:
+        """HMAC over the fields that decide what a task may do. The key is kept in its own file, not in the
+        database, so a person who edits the database cannot produce a matching signature."""
+        payload = json.dumps([row["owner"], row["goal"], row["steps"], row["grants"], row["scope"],
+                              int(row["dry_run"]), row["max_steps"], row["max_seconds"], row["max_retries"],
+                              row["created"]])
+        return hmac.new(self._key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def signed_ok(self, row: dict[str, Any]) -> bool:
+        sig = row.get("sig")
+        return bool(sig) and hmac.compare_digest(sig, self._signature(row))
+
+    def create(self, owner: str, fields: dict[str, Any], task_id: str | None = None) -> str:
+        task_id = task_id or uuid.uuid4().hex
         now = self.clock()
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")  # write lock: the kill check and the insert see one state
@@ -310,10 +352,14 @@ class BackgroundStore:
             self._make_room(owner)
             self.db.execute(
                 "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, max_steps, max_seconds,"
-                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
+                " max_retries, state, created, updated, sig) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
                 (task_id, owner, fields["goal"], json.dumps(fields["steps"]), json.dumps(fields["grants"]),
                  json.dumps(fields["app_scope"]), int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
-                 now, now),
+                 now, now, self._signature({
+                     "owner": owner, "goal": fields["goal"], "steps": json.dumps(fields["steps"]),
+                     "grants": json.dumps(fields["grants"]), "scope": json.dumps(fields["app_scope"]),
+                     "dry_run": fields["dry_run"], "max_steps": fields["max_steps"],
+                     "max_seconds": fields["max_seconds"], "max_retries": fields["max_retries"], "created": now})),
             )
             self._log(task_id, "task_created", f"{len(fields['steps'])} steps")
 
@@ -568,6 +614,8 @@ class BackgroundStore:
             ).fetchall()
             for row in rows:
                 row = dict(row)
+                if _owner_alive(row["lease_owner"]):
+                    continue  # a live process still holds it (for example after a clock jump): not reclaimed
                 attempts = row["attempts"] + 1
                 if attempts > row["max_retries"]:
                     self._update_if(row["id"], ("running",), state="failed", in_flight=0, lease_owner=None,
@@ -628,7 +676,7 @@ class BackgroundWorker:
         self.workspaces = workspaces
         self.clock = clock
         self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
-        self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
+        self.owner_id = f"{os.getpid()}-{uuid.uuid4().hex}"  # process id first: a live owner's lease is not reclaimed
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
         self._locks_guard = threading.Lock()
         self._attempts: list[threading.Thread] = []  # step threads, alive or hung: they count against the cap
@@ -702,6 +750,9 @@ class BackgroundWorker:
 
     def _run_step(self, row: dict[str, Any], wait: bool = True) -> None:
         task_id, owner = row["id"], row["owner"]
+        if not self.store.signed_ok(row):  # checked before anything is done for this task
+            self.store.finish(task_id, "failed", "task was changed outside the server; not run")
+            return
         steps = json.loads(row["steps"])
         grants = frozenset(json.loads(row["grants"]))
         if row["pos"] >= len(steps):

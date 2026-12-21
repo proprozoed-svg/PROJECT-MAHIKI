@@ -21,6 +21,7 @@ from mahiki.background import BackgroundStore, TaskError, validate_new_task
 from mahiki.gateway import ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
+import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
 
 def _model(system: str, user: str) -> str:
     return ""
@@ -143,7 +144,7 @@ class CannotWidenGrants(Base):
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
-        self.assertIn("not granted", got["detail"])
+        self.assertIn("changed outside the server", got["detail"])  # the signed row no longer matches
 
     def test_no_method_changes_grants(self) -> None:
         self.assertFalse(any("grant" in n and n.startswith(("update", "set", "widen", "add"))
@@ -225,7 +226,10 @@ class ApprovalForTierThree(Base):
         db.commit()
         db.close()
         self.run_all()
-        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
+        got = self.svc.get_task(self.alice, t["id"])
+        # A row edited after approval is refused (its signature no longer matches), so nothing runs.
+        self.assertEqual(got["state"], "failed")
+        self.assertIn("changed outside the server", got["detail"])
 
 
 class KillSwitch(Base):

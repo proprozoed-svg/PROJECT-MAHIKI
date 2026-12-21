@@ -48,7 +48,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 `python3 -m mahiki task selftest` runs the queue under load (100 tasks, 3 users, a stop and the kill switch) in a temp folder and prints PASS or FAIL. Known weaknesses are listed in docs/KNOWN_WEAKNESSES.md.
 
-`python3 -m unittest`: 497 tests (8 known open attacks are expected failures), all offline (real-display tests skip without wmctrl, or off their OS). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 503 tests (4 known open attacks are expected failures), all offline (real-display tests skip without wmctrl, or off their OS). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
