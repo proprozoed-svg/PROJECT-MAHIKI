@@ -23,8 +23,8 @@ def audit_sentences(s: AuditSummary) -> list[str]:
     else:
         lines.append("Approvals: not reported by the server.")
     lines.append(f"Denials: {s.denials}." if s.denials is not None else "Denials: not reported by the server.")
-    lines.append("Outside hosts contacted: " + ", ".join(f"{h} ({_times(n)})" for h, n in s.egress_hosts) + "."
-                 if s.egress_hosts else "No outside hosts were contacted.")
+    lines.append("Outside hosts contacted: " + ", ".join(s.egress_hosts) + "." if s.egress_hosts
+                 else "No outside hosts were contacted.")
     lines.append(f"Calls refused by a limit: {s.limit_refusals}." if s.limit_refusals is not None
                  else "Calls refused by a limit: not reported by the server.")
     if s.chain_ok is True:

@@ -32,12 +32,12 @@ SERVER_TOO_OLD = ("This server is too old to show the audit summary. "
 
 @dataclass
 class AuditSummary:
-    """Shape assumed until PR #16 documents GET /api/v1/audit/summary. Missing fields stay None or empty."""
+    """GET /api/v1/audit/summary, as documented in docs/API.md (PR #16). Missing fields stay None or empty."""
 
-    tools: tuple[tuple[str, int], ...] = ()  # (tool, calls)
+    tools: tuple[tuple[str, int], ...] = ()  # (tool name, count), most used first
     approvals: dict[str, int] = field(default_factory=dict)  # asked, approved, denied
     denials: int | None = None
-    egress_hosts: tuple[tuple[str, int], ...] = ()  # (host, calls)
+    egress_hosts: tuple[str, ...] = ()  # host names only, allowed or refused
     limit_refusals: int | None = None
     chain_ok: bool | None = None
 
@@ -47,21 +47,16 @@ def _count(value: Any) -> int | None:
 
 
 def audit_from_json(d: dict[str, Any]) -> AuditSummary:
-    def pairs(key: str, name: str, count: str) -> tuple[tuple[str, int], ...]:
-        items = d.get(key)
-        if not isinstance(items, list):
-            return ()
-        out = []
-        for item in items:
-            if isinstance(item, dict) and _count(item.get(count)) is not None:
-                out.append((str(item.get(name, "")), _count(item.get(count)) or 0))
-        return tuple(out)
-
+    tools = d.get("tools") if isinstance(d.get("tools"), list) else []
+    tool_counts = tuple((str(t.get("name", "")), _count(t.get("count")) or 0)
+                        for t in tools if isinstance(t, dict) and _count(t.get("count")) is not None)
+    hosts = d.get("egress_hosts") if isinstance(d.get("egress_hosts"), list) else []
+    host_names = tuple(str(h) for h in hosts if isinstance(h, str))
     raw = d.get("approvals")
     approvals = {str(k): v for k, v in raw.items() if _count(v) is not None} if isinstance(raw, dict) else {}
     chain = d.get("chain_ok")
-    return AuditSummary(tools=pairs("tools", "tool", "calls"), approvals=approvals,
-                        denials=_count(d.get("denials")), egress_hosts=pairs("egress_hosts", "host", "calls"),
+    return AuditSummary(tools=tool_counts, approvals=approvals,
+                        denials=_count(d.get("denials")), egress_hosts=host_names,
                         limit_refusals=_count(d.get("limit_refusals")),
                         chain_ok=chain if isinstance(chain, bool) else None)
 
@@ -280,7 +275,7 @@ class MockApi:
 
     def audit_summary(self) -> AuditSummary:
         return AuditSummary(tools=(("fs.read", 3), ("fs.write", 1)), approvals={"asked": 2, "approved": 1, "denied": 1},
-                            denials=1, egress_hosts=(("api.example.com", 2),), limit_refusals=0, chain_ok=True)
+                            denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True)
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
