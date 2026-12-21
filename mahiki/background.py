@@ -570,6 +570,8 @@ class BackgroundWorker:
         """Run one step of the oldest queued task whose owner is not paused. Returns False when nothing ran."""
         if self.store.kill_engaged():
             return False
+        if self.workspaces.safe_mode_engaged():  # safe mode pauses background tasks, the queue waits
+            return False
         paused = frozenset(o for o in self.store.queued_owners() if self._paused(o))
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
         row = self.store.next_queued(paused | busy)
@@ -655,7 +657,8 @@ class BackgroundWorker:
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
                     egress=EgressPolicy(folder),
                     limits=RateLimits(folder),
-                    policy=PolicyEngine(folder, self.workspaces.journal_for(owner), owner),
+                    policy=PolicyEngine(folder, self.workspaces.journal_for(owner), owner,
+                                        server_safe=self.workspaces.safe_mode_engaged),
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses

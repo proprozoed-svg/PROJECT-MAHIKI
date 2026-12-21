@@ -88,10 +88,11 @@ class Settings:
 
 
 class Workspace:
-    def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue) -> None:
+    def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
+                 server_safe=None) -> None:
         self.folder = folder
         self.user_id = user_id
-        self.policy = PolicyEngine(folder, journal, user_id)
+        self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
         folder.mkdir(parents=True, exist_ok=True)
         self.journal = journal
         self.approvals = approvals
@@ -149,6 +150,10 @@ class Workspaces:
         if not USER_DIR.fullmatch(user_id):
             raise ValueError("bad user id")  # ids come from the user table, never from a request
 
+    def safe_mode_engaged(self) -> bool:
+        from . import safe_mode
+        return safe_mode.engaged(self.root)
+
     def _state_for(self, user_id: str) -> tuple[Journal, ApprovalQueue]:
         if user_id not in self._state:
             journal = Journal(self.root / user_id / "journal.jsonl")
@@ -193,7 +198,8 @@ class Workspaces:
             ws = self._open.get(user_id)
             if ws is None:
                 journal, approvals = self._state_for(user_id)
-                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals)
+                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals,
+                               server_safe=self.safe_mode_engaged)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
             self._open.move_to_end(user_id)

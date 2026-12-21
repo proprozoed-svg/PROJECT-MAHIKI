@@ -231,7 +231,8 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"ok": True}
 
     def _h_status(self, user, body, found):
-        return 200, {**self.service.status(), "version": __version__}
+        return 200, {**self.service.status(), "version": __version__,
+                     "safe_mode": self.service.safe_mode_status()["engaged"]}
 
     def _h_policy(self, user, body, found):
         return 200, self.service.policy_view(user)

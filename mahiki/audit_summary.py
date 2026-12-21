@@ -95,6 +95,7 @@ def route_contract(summary: dict[str, Any]) -> dict[str, Any]:
         "egress_hosts": list(summary["egress"]["hosts"].keys()),
         "limit_refusals": sum(summary["limit_refusals"].values()),
         "chain_ok": bool(summary["chain"]["intact"]),
+        "safe_mode": bool(summary.get("safe_mode", False)),
     }
 
 
@@ -127,4 +128,6 @@ def render(summary: dict[str, Any]) -> list[str]:
         lines.append("No remote hosts touched.")
     c = summary["cloud_calls"]
     lines.append(f"Cloud model calls: {c['allowed']} allowed, {c['refused']} refused.")
+    lines.append("Safe mode is ON: only reads run, background tasks are paused." if summary.get("safe_mode")
+                 else "Safe mode is off.")
     return lines
