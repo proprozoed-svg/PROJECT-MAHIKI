@@ -23,6 +23,7 @@ import os
 import sys
 from pathlib import Path
 
+from .desktop_x11 import ConfigError, build_desktop
 from .models import build_models
 from .service import ApiError, Service
 
@@ -83,7 +84,14 @@ def main(argv: list[str] | None = None) -> int:
         return _run_schedule(args)
     if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
         return _run_backup(args)
-    service = Service(default_home(), build_models())
+    home = default_home()
+    try:
+        backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+    except ConfigError as exc:
+        print(f"Refusing to start: {exc}.")
+        return 2
+    service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
+    service.desktop_reason = desktop_reason
     try:
         return _run(service, args)
     except ApiError as exc:
@@ -287,6 +295,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print("=" * 72)
             print(warning)
             print("=" * 72)
+        print(f"Desktop tools: {service.desktop_reason}")
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
         print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
         try:
