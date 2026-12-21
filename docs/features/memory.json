@@ -1510,6 +1510,60 @@
     "tier": "verified"
   },
   {
+    "id": "M167",
+    "name": "Crash-safe memory writes with one transaction",
+    "area": "memory",
+    "jarvis_version": "Jarvis never leaves a memory half-written, even if the power cuts out",
+    "what_it_does": "Groups each memory change into a single transaction so it is applied fully or not at all after a crash.",
+    "real_world_today": "SQLite atomic commit (opened https://sqlite.org/atomiccommit.html): rollback journal restores pre-transaction state after a crash; commit point is journal deletion; article notes it does not apply to WAL mode.",
+    "maturity": 4,
+    "local_doable": "Yes. Use one transaction per memory write (M148).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Guarantees depend on disk and fsync behaviour, so test with a power-loss simulation where possible.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/atomiccommit.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M168",
+    "name": "Lock-aware multi-process access",
+    "area": "memory",
+    "jarvis_version": "Jarvis lets the chat and the background worker use the memory without stepping on each other",
+    "what_it_does": "Takes shared locks for reads and one writer at a time, with a timeout and a retry, so the worker and the UI never corrupt the file.",
+    "real_world_today": "SQLite file locking (opened https://sqlite.org/lockingv3.html): SHARED, RESERVED, PENDING, EXCLUSIVE; many readers, one writer.",
+    "maturity": 4,
+    "local_doable": "Yes. Set a busy timeout on each connection.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Long reads hold locks; keep read transactions short.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/lockingv3.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M169",
+    "name": "Authenticated encryption for memory files",
+    "area": "memory",
+    "jarvis_version": "Jarvis encrypts each memory file so any tampering is detected",
+    "what_it_does": "Encrypts files with AES-GCM or ChaCha20-Poly1305 so both secrecy and integrity are checked on open.",
+    "real_world_today": "Python cryptography AEAD (opened https://cryptography.io/en/latest/hazmat/primitives/aead/): AESGCM with 128, 192 or 256-bit keys; ChaCha20Poly1305 needs a 32-byte key; never reuse a nonce with the same key.",
+    "maturity": 4,
+    "local_doable": "Yes. Random 12-byte nonce per file, stored next to the ciphertext.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Nonce reuse breaks security. Generate nonces randomly and never reuse a key with a counter that can repeat.",
+    "effort": "S",
+    "sources": [
+      "https://cryptography.io/en/latest/hazmat/primitives/aead/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M17",
     "name": "Spaced repetition scheduling (FSRS)",
     "area": "memory",
@@ -1523,6 +1577,24 @@
     "effort": "S",
     "sources": [
       "https://github.com/open-spaced-repetition/fsrs4anki"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M170",
+    "name": "Open-source OCR engine for scans (Tesseract)",
+    "area": "memory",
+    "jarvis_version": "Jarvis reads the text in a photo of a letter",
+    "what_it_does": "Runs an OCR engine on images to pull printed text for search.",
+    "real_world_today": "Tesseract (opened https://tesseract-ocr.github.io/tessdoc/Home.html): Apache 2.0, LSTM models for 100+ languages, CLI and API.",
+    "maturity": 4,
+    "local_doable": "Yes. Runs on CPU.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "OCR errors on handwriting are high; show the image next to the text.",
+    "effort": "S",
+    "sources": [
+      "https://tesseract-ocr.github.io/tessdoc/Home.html"
     ],
     "verification": "opened",
     "tier": "verified"
@@ -2021,14 +2093,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis turns a textbook chapter into notes and a quiz",
     "what_it_does": "Reads a PDF with OCR where needed, splits by chapter, and writes structured notes and questions with source page numbers.",
-    "real_world_today": "OCRmyPDF (opened https://ocrmypdf.readthedocs.io/en/latest/): adds a searchable text layer to scanned PDFs with image cleanup; Tesseract appears to be the engine (inferred from error notes). Redo-OCR and existing-text handling are in linked sections, not read.",
+    "real_world_today": "OCRmyPDF (opened https://ocrmypdf.readthedocs.io/en/latest/): adds a searchable text layer to scanned PDFs with image cleanup; Tesseract appears to be the engine (inferred from error notes). Redo-OCR and existing-text handling are in linked sections, not read. Tesseract (opened https://tesseract-ocr.github.io/tessdoc/Home.html): open source OCR under Apache 2.0, 100+ languages with LSTM models.",
     "maturity": 2,
     "local_doable": "Yes. OCR, then qwen3.5:9b for notes, then M17 for review scheduling.",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Copyright on textbook content. Keep it for personal study and cite pages.",
     "effort": "M",
     "sources": [
-      "https://ocrmypdf.readthedocs.io/en/latest/"
+      "https://ocrmypdf.readthedocs.io/en/latest/",
+      "https://tesseract-ocr.github.io/tessdoc/Home.html"
     ],
     "verification": "opened",
     "tier": "verified"
