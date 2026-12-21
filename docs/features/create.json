@@ -6496,6 +6496,52 @@
         "rating": "low",
         "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
       }
+    },
+    {
+      "id": "DATA-12",
+      "name": "Matlab-style scientific computing (GNU Octave)",
+      "area": "data",
+      "jarvis_version": "Jarvis runs quick matrix maths and plots for my lab.",
+      "what_it_does": "Free programming language for scientific computing with Matlab-compatible syntax and 2D/3D plotting.",
+      "real_world_today": "GNU Octave (octave.org, opened). Licence: GPL, per its page.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux; any CPU.",
+      "risks_and_safety": "GPL licence: check copyleft rules before bundling.",
+      "effort": "M",
+      "sources": [
+        "https://www.octave.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "GAME-14",
+      "name": "Rust data-driven game engine (Bevy)",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds a small 3D game from a text prompt.",
+      "what_it_does": "Free, open-source game engine in Rust; the page says it is available under MIT or Apache 2.0 (your choice).",
+      "real_world_today": "Bevy (bevy.org, opened).",
+      "maturity": 3,
+      "local_doable": "Yes. Runs locally; GPU helps.",
+      "hardware": "Mac, Windows or Linux with GPU.",
+      "risks_and_safety": "Engine still changing fast; pin the version. Licence is a choice of MIT or Apache 2.0.",
+      "effort": "L",
+      "sources": [
+        "https://bevy.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     }
   ],
   "leads": [],
@@ -6669,6 +6715,11 @@
       "id": "RES-10",
       "name": "Fact-checking claims",
       "reason": "source is a Gemini blog that does not cover fact-checking"
+    },
+    {
+      "id": "GAME-PYGAME",
+      "name": "pygame (python game library)",
+      "reason": "Opened pygame.org/news; the page did not state what pygame is or its licence. Dropped until a page with the licence is opened."
     }
   ],
   "merge_log": [
