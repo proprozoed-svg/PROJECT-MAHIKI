@@ -654,4 +654,5 @@ class Settings:
     user_name: str = ""
     speech_engine: str = "none"  # "none" (default, off) or "faster-whisper" (optional package)
     speech_model: str = "base"  # the faster-whisper model name, for example base, small, medium
+    show_companion: bool = True  # the Mahiki companion on the Chat screen
     extra: dict[str, Any] = field(default_factory=dict)

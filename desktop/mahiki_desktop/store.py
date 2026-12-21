@@ -29,6 +29,7 @@ def load_settings(qs: QSettings) -> Settings:
     engine = str(qs.value("speech/engine", d.speech_engine))
     d.speech_engine = engine if engine in SPEECH_ENGINES else "none"
     d.speech_model = str(qs.value("speech/model", d.speech_model)).strip() or "base"
+    d.show_companion = bool(qs.value("ui/companion", True, type=bool))
     return d
 
 
@@ -51,6 +52,7 @@ def save_settings(qs: QSettings, s: Settings) -> None:
     qs.setValue("user/name", s.user_name)
     qs.setValue("speech/engine", s.speech_engine)
     qs.setValue("speech/model", s.speech_model)
+    qs.setValue("ui/companion", s.show_companion)
     qs.sync()
 
 
