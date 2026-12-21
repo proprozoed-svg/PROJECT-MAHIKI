@@ -1,7 +1,16 @@
 """Run MAHIKI.
 
+    python -m mahiki init [--name NAME]      first run: first user, Ollama check, next steps
     python -m mahiki adduser NAME            create a named user; prints the key once
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
+    python -m mahiki rotate-admin-key        admin: new admin key; the old one stops working at once
+    python -m mahiki users                   list users and whether they are disabled
+    python -m mahiki doctor [--check-ollama]  read-only check of this machine's setup: PASS, WARN, FAIL with fixes
+    python -m mahiki init --guided [--dry-run]  plain-question setup: folder, admin key file, first user, TLS
+    python -m mahiki models [set TASK MODEL]    which local model each task uses, route health, save a model
+    python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
+    python -m mahiki enable NAME             admin: user can log in again
+    python -m mahiki delete-user NAME [--finish]   admin: delete a user and their data (asks you to type the name)
     python -m mahiki serve                   API server at http://127.0.0.1:8765
     python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
@@ -15,10 +24,13 @@ import argparse
 import getpass
 import os
 import sys
+import time
 from pathlib import Path
 
+from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
 from .models import build_models
 from .service import ApiError, Service
+from .users import UserError
 
 
 def default_home() -> Path:
@@ -37,8 +49,34 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--tls-cert", default=os.environ.get("MAHIKI_TLS_CERT"), help="TLS certificate file (PEM)")
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
+    serve.add_argument("--trusted-proxy", action="append", metavar="IP",
+                       help="IP of a reverse proxy whose X-Forwarded-For is trusted (repeat for more)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    sub.add_parser("users", help="list users and whether they are disabled")
+    models_p = sub.add_parser("models", help="which local model each task uses, and route health")
+    models_sub = models_p.add_subparsers(dest="models_cmd")
+    set_p = models_sub.add_parser("set", help="save the model for a task type (takes effect on next start)")
+    set_p.add_argument("task", choices=sorted(TASK_ENV))
+    set_p.add_argument("model", help="for example qwen3.5:9b")
+    doctor = sub.add_parser("doctor", help="read-only check of this machine's setup (no network)")
+    doctor.add_argument("--host", default="127.0.0.1", help="the address you plan to serve on")
+    doctor.add_argument("--port", type=int, default=8765, help="the port you plan to serve on")
+    doctor.add_argument("--accept-plain-http", action="store_true", help="the plan accepts plain HTTP")
+    doctor.add_argument("--check-ollama", action="store_true",
+                        help="also ask Ollama on this machine (loopback only, 3 s) which models are pulled")
+    for cmd, text in (("disable", "stop a user logging in; their sessions end now; data kept"),
+                      ("enable", "let a disabled user log in again")):
+        sub.add_parser(cmd, help=text).add_argument("name")
+    delete = sub.add_parser("delete-user", help="delete a user and all their data (asks you to type the name)")
+    delete.add_argument("name")
+    delete.add_argument("--finish", action="store_true",
+                        help="finish a delete that stopped part way (a leftover folder)")
+    sub.add_parser("rotate-admin-key", help="admin: new admin key; the old one stops working at once")
+    init = sub.add_parser("init", help="first-run check: first user, Ollama, next steps")
+    init.add_argument("--name", help="name for the first user (asked for if omitted)")
+    init.add_argument("--guided", action="store_true", help="walk through the setup in plain questions")
+    init.add_argument("--dry-run", action="store_true", help="with --guided: print what would happen, change nothing")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -49,7 +87,39 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd is None:
         build_parser().print_help()
         return 0
-    service = Service(default_home(), build_models())
+    if args.cmd == "doctor":  # read-only: runs before anything creates files or databases
+        from .doctor import render, run_checks
+
+        checks = run_checks(default_home(), os.environ, host=args.host, port=args.port,
+                            accept_plain=args.accept_plain_http, check_ollama=args.check_ollama)
+        text, code = render(checks)
+        print(text)
+        return code
+    if args.cmd == "init" and args.dry_run and not args.guided:
+        print("--dry-run works with --guided: mahiki init --guided --dry-run")
+        return 2
+    if args.cmd == "init" and args.guided:  # its own Service: a dry run creates nothing
+        from .guided import run_guided
+
+        return run_guided(default_home(), os.environ, dry_run=args.dry_run, name=args.name)
+    home = default_home()
+    if args.cmd == "models" and args.models_cmd == "set":
+        try:
+            save_model(home, args.task, args.model)
+        except ModelConfigError as exc:
+            print(f"Not saved: {exc}.")
+            return 1
+        print(f"Saved: {args.task} uses {args.model}. It takes effect when the server next starts.")
+        if os.environ.get(TASK_ENV[args.task]):
+            print(f"Note: {TASK_ENV[args.task]} is set in the environment and still wins. "
+                  "Unset it to use the saved value.")
+        return 0
+    try:
+        config = load_config(home)
+    except ModelConfigError as exc:
+        print(f"Refusing to start: {exc}.")
+        return 2
+    service = Service(home, build_models(os.environ, config))
     try:
         return _run(service, args)
     except ApiError as exc:
@@ -65,6 +135,64 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"Created user {created['user']['name']}.")
         print(f"Key (shown once, keep it safe): {created['key']}")
         return 0
+    if args.cmd == "init":
+        from .init_cmd import run_init
+
+        return run_init(service, default_home(), os.environ, name=args.name)
+    if args.cmd == "models":
+        rows = describe(os.environ, load_config(default_home()))
+        print(f"{'Task':<12}{'Model':<20}{'Source':<30}Used by")
+        for r in rows:
+            print(f"{r['task']:<12}{r['model']:<20}{r['source']:<30}{r['used_by']}")
+        print("")
+        print("Routes (counts are for this start; the running server's live state is GET /api/v1/status):")
+        for role, model in service.models.items():
+            for (name, adapter, _), info in zip(model.routes, model.route_info()):
+                shown = getattr(adapter, "model", "cloud")
+                err = info["last_error"] or "none"
+                print(f"  {role:<6} {name:<12} {shown:<18} {info['circuit']:<10} "
+                      f"failures {info['failures']}  last error: {err}")
+        return 0
+    if args.cmd == "users":
+        users = service.list_users()
+        if not users:
+            print("No users yet. Add one with: mahiki adduser \"Their Name\"")
+        for u in users:
+            status = "disabled" if u["disabled"] else "active"
+            print(f"{u['name']}  {status}  created {time.strftime('%Y-%m-%d', time.localtime(u['created']))}")
+        return 0
+    if args.cmd in ("disable", "enable"):
+        done = service.set_user_disabled(args.name, args.cmd == "disable")
+        print(f"{done['user']['name']} is {'disabled' if args.cmd == 'disable' else 'enabled'}.")
+        return 0
+    if args.cmd == "delete-user":
+        try:
+            user = service.users.find(args.name)  # the name is shown back, so the typed check is exact
+        except UserError as exc:
+            raise ApiError(400, str(exc)) from None
+        if user is None:
+            raise ApiError(404, "no such user")
+        if args.finish:
+            print(f"This finishes deleting {user.name}: it removes the files that were left behind. It cannot be undone.")
+        else:
+            print(f"This deletes {user.name}'s account and every file they have. It cannot be undone.")
+        try:
+            typed = input(f"Type {user.name} to confirm: ")
+        except EOFError:
+            typed = ""
+        if typed != user.name:
+            print("Not deleted.")
+            return 1
+        done = service.delete_user(user.name, typed, finish=args.finish)
+        print(f"Deleted {user.name} and {done['files']} file(s).")
+        return 0
+    if args.cmd == "rotate-admin-key":
+        key = service.rotate_admin_key()
+        print("New admin key (shown once, keep it safe). The old key no longer works, even on a running server:")
+        print(key)
+        if os.environ.get("MAHIKI_ADMIN_KEY"):
+            print("MAHIKI_ADMIN_KEY is still set, but the stored key now wins. Remove that setting.")
+        return 0
     if args.cmd == "reset-key":
         done = service.reset_key(args.name)
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
@@ -73,16 +201,42 @@ def _run(service: Service, args: argparse.Namespace) -> int:
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 
+        if not 0 <= args.port <= 65535:
+            print("Refusing to start: the port must be 0 to 65535.")
+            return 2
         if bool(args.tls_cert) != bool(args.tls_key):
             print("Give both --tls-cert and --tls-key, or neither.")
             return 2
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
+        key_file = os.environ.get("MAHIKI_ADMIN_KEY_FILE") or None
+        if key_file and admin_key:
+            print("Refusing to start: set MAHIKI_ADMIN_KEY or MAHIKI_ADMIN_KEY_FILE, not both.")
+            return 2
+        if admin_key and not key_file:
+            print("Warning: MAHIKI_ADMIN_KEY is visible to other users and in process lists. "
+                  "Move the key to a file and set MAHIKI_ADMIN_KEY_FILE instead.")
+        if key_file:
+            from .admin_key import read_admin_key_file
+
+            try:
+                admin_key = read_admin_key_file(key_file)
+            except ValueError as exc:
+                print(f"Refusing to start: {exc}.")
+                return 2
+            if os.name == "nt":
+                print("Note: on Windows the admin key file's permissions are not checked. Restrict it yourself.")
+        env_proxies = [p for p in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if p.strip()]
+        proxies = (args.trusted_proxy or []) + env_proxies
         try:
             server = make_server(service, args.host, args.port, tls=tls,
-                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key,
+                                 trusted_proxies=proxies)
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
+            return 2
+        except OSError as exc:
+            print(f"Refusing to start: cannot listen on {args.host}:{args.port} ({exc.strerror or exc}).")
             return 2
         scheme = "https" if tls else "http"
         reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
@@ -93,7 +247,11 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print(warning)
             print("=" * 72)
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
-        print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
+        if proxies:
+            print("Trusted proxies (X-Forwarded-For read only from these): " + ", ".join(sorted(set(proxies))))
+        rotated = service.admin_keys.stored_digest() is not None
+        on = bool(admin_key) or rotated
+        print("HTTP user creation is " + ("on (admin key set)." if on else "off (no admin key: set MAHIKI_ADMIN_KEY_FILE)."))
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -105,7 +263,11 @@ def _run(service: Service, args: argparse.Namespace) -> int:
 
 
 def _chat(service: Service, name: str) -> int:
-    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    except (EOFError, KeyboardInterrupt):
+        print("No key given.")
+        return 1
     try:
         session = service.login(name, key)
     except ApiError as exc:

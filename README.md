@@ -24,6 +24,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 - Sessions end after 30 minutes idle, or 12 hours after login. Logout ends one at once.
 - 5 wrong logins in 10 minutes lock a name for 15 minutes (HTTP 429).
 - Lost key: `python -m mahiki reset-key NAME` on the server machine. New key, shown once.
+- Check the setup: `python -m mahiki doctor` (read-only, no network; each FAIL says the fix). See docs/SERVER.md.
 - Wrong name and wrong key get the same answer.
 - Every user action is written to an append-only journal (see docs/API.md, Journal).
 
@@ -46,7 +47,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 266 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 420 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -84,8 +85,11 @@ Things this round does not do, and what would be needed.
 - **Model pulls.** `/status` gives the `ollama pull` command. The server does not run pulls itself.
 - **Token persistence.** Sessions end on restart. Needs hashed tokens in SQLite if wanted.
 - **Key reset over the network.** Only on the server machine, by design. A remote admin path needs
-  its own login and its own limits. HTTP user creation needs the admin key, and that key is one
-  shared secret with no rotation yet.
+  its own login and its own limits. HTTP user creation needs the admin key. It can be rotated on the
+  server machine (`rotate-admin-key`), but it is still one shared secret. Behind a reverse proxy,
+  set `--trusted-proxy` so the real client address is used (see docs/SERVER.md).
+- **Backups.** The server has no backup command. A copy of the data folder made by hand still holds a
+  deleted user's data until that copy is deleted too.
 - **Migration.** The old single-user data at the top of `MAHIKI_HOME` (`memory.db`, `tasks.db`,
   `RULES.md`, `sandbox/`) is not moved into a user folder. Re-add facts after `adduser`.
 - **Real local model.** Not run here: no Ollama in this container. Run `python3 scripts/check_models.py`

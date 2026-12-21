@@ -22,11 +22,22 @@ DEFAULTS = {
 }
 
 
-def build_models(env: Mapping[str, str] | None = None) -> dict[str, RoutedModel]:
+def build_models(env: Mapping[str, str] | None = None,
+                 config: Mapping[str, str] | None = None) -> dict[str, RoutedModel]:
+    """config maps a task type (chat, code, small-fast) to a saved model name. An environment
+    variable, when set, wins over it, and the saved name wins over the default."""
+    from .model_config import TASK_ENV
+
     env = os.environ if env is None else env
+    config = config or {}
+    task_of = {var: task for task, var in TASK_ENV.items()}
 
     def setting(key: str) -> str:
-        return env.get(key) or DEFAULTS[key]
+        if env.get(key):
+            return env[key]
+        if task_of.get(key) in config:
+            return config[task_of[key]]
+        return DEFAULTS[key]
 
     url = setting("MAHIKI_LOCAL_URL")
 

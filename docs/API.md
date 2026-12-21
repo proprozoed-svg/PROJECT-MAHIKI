@@ -39,10 +39,12 @@ ignoring case and extra spaces.
 
 ### `POST /users`
 
-Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
-the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
-or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
-minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
+Off by default. The server answers `403` unless it was started with an admin key file (`MAHIKI_ADMIN_KEY_FILE`), and
+the request carries `X-Admin-Key` with that key. The key must be at least 20 characters,
+or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
+lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right key
+always works, even from a locked address. A key rotated with `python -m mahiki rotate-admin-key`
+replaces the key from the file at once, with no restart. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -52,6 +54,34 @@ Request: `{"name": "Prozoe"}`, with header `X-Admin-Key: <admin key>`
 
 Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
 Response 403: `{"error": "user creation needs the admin key"}`
+
+### Managing users (admin)
+
+All four need the admin key in `X-Admin-Key`, with the same rules and the same per-address limit
+as `POST /users`. Without it, the answer is `403`. An unknown name is `404`.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /admin/users` | none | `200` `{"users": [{"id", "name", "disabled", "created"}]}` |
+| `POST /admin/users/disable` | `{"name": "..."}` | `200`. The user cannot log in. Every session they hold ends at once. Data is kept. |
+| `POST /admin/users/enable` | `{"name": "..."}` | `200`. The user can log in again with their key. Data is unchanged. |
+| `POST /admin/users/delete` | `{"name": "...", "confirm": "...", "finish": false}` | `200` `{"deleted": true, "files": N}`. `confirm` must be the user's exact name, typed again, or `400`. Set `finish` to `true` to retry a delete that stopped part way; otherwise a half-deleted account gets `409`. |
+
+A disabled user who sends the right key gets `403` `this account is disabled`. A wrong key still
+gets `401`, the same as for any name. Deleting removes the account, its sessions and its whole data
+folder (memory, chats, settings, skills, sandbox, audit log, journal, approvals). Other users are not
+touched. The account goes first, so nobody can log in during the wipe. The auth journal records
+`user_deleted` with a file count and no name. The delete works in three steps: the account is disabled and its sessions end, then the folder is
+removed, then the account row is removed. If a file cannot be removed (for example, another program
+has it open), the answer is `500`, the account stays disabled and marked as deleting, nobody can log
+in, and the journal records `user_delete_incomplete`. Free the file, then run the delete again with
+`finish` set (or `delete-user NAME --finish` on the command line).
+
+The same actions are on the command line, which needs no admin key because it runs on the server
+machine: `python -m mahiki users`, `disable NAME`, `enable NAME`, and `delete-user NAME`. The last
+one asks you to type the name before it deletes anything. `delete-user NAME --finish` finishes a
+half-deleted account the same way. A running server sees a disable or delete
+from the command line on its next request.
 
 ### `POST /login`
 
@@ -247,7 +277,7 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
+| 429 | this name is locked after too many wrong logins, or this address is locked for admin wrong keys; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With` |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken |

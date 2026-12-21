@@ -47,6 +47,7 @@ def build_status(models: Any, probe: Callable[[str], list[str] | None] = probe_o
                 "route": name,
                 "circuit": breaker.state,  # closed | open | half_open, as of the last call
                 "failures": breaker.failures,
+                "last_error": getattr(model, "last_error", {}).get(name),
             }
             if isinstance(adapter, LocalOpenAIAdapter):
                 base_url = base_url or adapter.base_url

@@ -76,9 +76,16 @@ class RoutedModel:
         ]
         self._health: dict[str, tuple[bool, float]] = {}
         self.last_route: str | None = None
+        self.last_error: dict[str, str] = {}  # route -> kind of the last failure (type name only)
         # Guards the breaker and health state only. A model call never runs under this lock,
         # so one slow model call cannot hold up another user's call.
         self._lock = threading.Lock()
+
+    def route_info(self) -> list[dict[str, object]]:
+        """Each route's breaker state, failure count and last error kind, for status and the CLI."""
+        with self._lock:
+            return [{"route": name, "circuit": breaker.state, "failures": breaker.failures,
+                     "last_error": self.last_error.get(name)} for name, _, breaker in self.routes]
 
     def route_states(self) -> dict[str, str]:
         with self._lock:
@@ -113,10 +120,12 @@ class RoutedModel:
             except Exception as exc:  # any route failure moves to the next route
                 with self._lock:
                     breaker.record_failure()
+                    self.last_error[name] = type(exc).__name__
                 errors.append(f"{name}: {type(exc).__name__}")
                 continue
             with self._lock:
                 breaker.record_success()
+                self.last_error.pop(name, None)
                 self.last_route = name
             return text
         raise ModelError("all routes failed: " + "; ".join(errors))

@@ -12,7 +12,6 @@ Safety:
 """
 from __future__ import annotations
 
-import hashlib
 import hmac
 import ipaddress
 import json
@@ -25,7 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from .admin_key import digest
 from .service import ApiError, Service
+from .workspace import UserGone
 
 API = "/api/v1"
 MAX_BODY = 16 * 1024
@@ -40,6 +41,10 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/health", "health", False),
     ("POST", API + "/users", "create_user", False),  # admin key header, see docs/API.md
     ("POST", API + "/login", "login", False),
+    ("GET", API + "/admin/users", "admin_users", False),  # admin key header, see docs/API.md
+    ("POST", API + "/admin/users/disable", "admin_disable", False),
+    ("POST", API + "/admin/users/enable", "admin_enable", False),
+    ("POST", API + "/admin/users/delete", "admin_delete", False),
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("GET", API + "/status", "status", True),
@@ -57,6 +62,35 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("PUT", API + "/settings", "put_settings", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
+
+
+def parse_trusted_proxies(values) -> frozenset[str]:
+    """Normalise a list of proxy IP addresses. An invalid address is an error, not ignored."""
+    out = set()
+    for value in values:
+        try:
+            out.add(str(ipaddress.ip_address(str(value).strip())))
+        except ValueError:
+            raise ValueError(f"not an IP address: {value!r}") from None
+    return frozenset(out)
+
+
+def source_address(connection_ip: str, forwarded_for: str | None, trusted: frozenset[str]) -> str:
+    """The address to limit by. X-Forwarded-For is read only when the connection comes from a
+    trusted proxy. Walk it from the right, skipping trusted proxies: the first other address is the
+    client. Anything unreadable falls back to the connection's own address, so a spoofed header from
+    an untrusted address changes nothing.
+    """
+    if not forwarded_for or connection_ip not in trusted:
+        return connection_ip
+    for hop in reversed([h.strip() for h in forwarded_for.split(",")]):
+        try:
+            ip = str(ipaddress.ip_address(hop))
+        except ValueError:
+            return connection_ip
+        if ip not in trusted:
+            return ip
+    return connection_ip
 
 
 def is_loopback(host: str) -> bool:
@@ -164,6 +198,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(status, payload)
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
+        except UserGone:  # deleted while this request was on its way in
+            self._send_error(401, "log in first")
         except Exception:  # never leak internals; the message says only what kind of failure it was
             self._send_error(500, "internal error")
 
@@ -193,16 +229,52 @@ class Handler(BaseHTTPRequestHandler):
     def _h_create_user(self, user, body, found):
         # Off unless the server was started with an admin key. The same answer for every name,
         # so the route cannot be used to find out which names exist.
-        gate = self.server.admin_gate  # type: ignore[attr-defined]
-        if gate.locked():
-            raise ApiError(429, "too many admin attempts; wait and try again")
-        admin = self.server.admin_key  # type: ignore[attr-defined]
-        given = self.headers.get("X-Admin-Key") or ""
-        if not admin or not hmac.compare_digest(_digest(given), _digest(admin)):
-            gate.failed()
-            raise ApiError(403, "user creation needs the admin key")
-        gate.succeeded()
+        self._check_admin_key("user creation needs the admin key")
         return 201, self.service.create_user(body.get("name"))
+
+    def _admin_digest(self) -> bytes | None:
+        """What a valid admin key must match, read on each attempt so a rotation applies at once.
+        A stored (rotated) key wins over the admin key from the file or environment. None means admin is off."""
+        try:
+            stored = self.server.service.admin_keys.stored_digest()  # type: ignore[attr-defined]
+        except OSError:
+            return b""  # cannot tell: refuse everything
+        if stored is not None:
+            return stored
+        env_key = self.server.admin_key  # type: ignore[attr-defined]
+        return digest(env_key) if env_key else None
+
+    def _check_admin_key(self, refusal: str) -> None:
+        """The correct key is always accepted; wrong keys are limited per source address."""
+        gate = self.server.admin_gate  # type: ignore[attr-defined]
+        address = source_address(self.client_address[0], self.headers.get("X-Forwarded-For"),
+                                 getattr(self.server, "trusted_proxies", frozenset()))
+        expected = self._admin_digest()
+        given = digest(self.headers.get("X-Admin-Key") or "")
+        if expected and hmac.compare_digest(given, expected):
+            gate.succeeded(address)
+            return
+        if gate.locked(address):
+            raise ApiError(429, "too many admin attempts from this address; wait and try again")
+        gate.failed(address)
+        raise ApiError(403, refusal)
+
+    def _h_admin_users(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, {"users": self.service.list_users()}
+
+    def _h_admin_disable(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, self.service.set_user_disabled(body.get("name"), True)
+
+    def _h_admin_enable(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, self.service.set_user_disabled(body.get("name"), False)
+
+    def _h_admin_delete(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        finish = body.get("finish") is True  # finishes a delete that stopped part way
+        return 200, self.service.delete_user(body.get("name"), body.get("confirm"), finish=finish)
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"))
@@ -272,46 +344,60 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.put_settings(user, body)
 
 
-def _digest(value: str) -> bytes:
-    return hashlib.sha256(value.encode("utf-8")).digest()
-
 
 MIN_ADMIN_KEY_CHARS = 20
 ADMIN_MAX_FAILS = 5
 ADMIN_FAIL_WINDOW_S = 10 * 60
 ADMIN_LOCK_S = 15 * 60
+ADMIN_MAX_ADDRESSES = 10_000
 
 
 class AdminGate:
-    """Limits wrong admin-key attempts. Five wrong tries lock the admin route for 15 minutes.
+    """Limits wrong admin-key attempts, per source address. Five wrong tries from one address lock
+    that address for 15 minutes. Other addresses are not affected.
 
-    The limit is for the whole route, not per caller, so no one can guess the key quickly.
+    The correct key is always accepted, even from a locked address, so a lock can never stop the
+    owner from doing admin work. A table full of locked addresses refuses new addresses (fail
+    closed) until a lock expires.
     """
 
     def __init__(self, clock=time.monotonic) -> None:
         self.clock = clock
         self._lock = threading.Lock()
-        self._fails = 0
-        self._window_start = 0.0
-        self._locked_until = 0.0
+        self._recs: dict[str, list[float]] = {}  # address -> [wrong count, window start, locked until]
 
-    def locked(self) -> bool:
-        with self._lock:
-            return self.clock() < self._locked_until
-
-    def failed(self) -> None:
+    def locked(self, address: str = "local") -> bool:
         with self._lock:
             now = self.clock()
-            if now - self._window_start > ADMIN_FAIL_WINDOW_S:
-                self._fails, self._window_start = 0, now
-            self._fails += 1
-            if self._fails >= ADMIN_MAX_FAILS:
-                self._locked_until = now + ADMIN_LOCK_S
-                self._fails = 0
+            rec = self._recs.get(address)
+            if rec is None:
+                return len(self._recs) >= ADMIN_MAX_ADDRESSES  # fail closed when the table is full
+            return rec[2] > now
 
-    def succeeded(self) -> None:
+    def failed(self, address: str = "local") -> None:
         with self._lock:
-            self._fails = 0
+            now = self.clock()
+            rec = self._recs.get(address)
+            if rec is None:
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    self._sweep(now)
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    return  # full of locked addresses: the next check still refuses new ones
+                rec = [0, now, 0.0]
+            elif now - rec[1] > ADMIN_FAIL_WINDOW_S:
+                rec = [0, now, 0.0]
+            rec[0] += 1
+            if rec[0] >= ADMIN_MAX_FAILS:
+                rec = [0, now, now + ADMIN_LOCK_S]
+            self._recs[address] = rec
+
+    def succeeded(self, address: str = "local") -> None:
+        with self._lock:
+            self._recs.pop(address, None)
+
+    def _sweep(self, now: float) -> None:
+        for address in [a for a, r in self._recs.items() if r[2] <= now and now - r[1] > ADMIN_FAIL_WINDOW_S]:
+            del self._recs[address]
 
 
 class _Server(ThreadingHTTPServer):
@@ -333,12 +419,13 @@ def plain_http_warning(host: str, tls: bool) -> str | None:
 
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
                 tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
-                admin_key: str | None = None) -> ThreadingHTTPServer:
+                admin_key: str | None = None, trusted_proxies=()) -> ThreadingHTTPServer:
     """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
 
     admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
     A set admin key must be at least MIN_ADMIN_KEY_CHARS characters, or the server refuses to start.
     """
+    trusted = parse_trusted_proxies(trusted_proxies)  # checked before anything is bound
     if admin_key is not None and len(admin_key) < MIN_ADMIN_KEY_CHARS:
         raise ValueError(f"the admin key must be at least {MIN_ADMIN_KEY_CHARS} characters")
     if not is_loopback(host) and tls is None and not accept_plain_http:
@@ -365,4 +452,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
     server.admin_key = admin_key  # type: ignore[attr-defined]
     server.admin_gate = AdminGate()  # type: ignore[attr-defined]
+    server.trusted_proxies = trusted  # type: ignore[attr-defined]
     return server
