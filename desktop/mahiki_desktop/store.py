@@ -4,6 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QSettings
 
 from .api import Settings
+from .i18n import valid_language, valid_text_size
 from .urls import check_url
 
 ORG = "Mahiki"
@@ -31,6 +32,8 @@ def load_settings(qs: QSettings) -> Settings:
     d.speech_model = str(qs.value("speech/model", d.speech_model)).strip() or "base"
     d.show_companion = bool(qs.value("ui/companion", True, type=bool))
     d.global_hotkey = bool(qs.value("ui/global_hotkey", False, type=bool))
+    d.language = valid_language(str(qs.value("ui/language", d.language)))
+    d.text_size = valid_text_size(str(qs.value("ui/text_size", d.text_size)))
     return d
 
 
@@ -55,6 +58,8 @@ def save_settings(qs: QSettings, s: Settings) -> None:
     qs.setValue("speech/model", s.speech_model)
     qs.setValue("ui/companion", s.show_companion)
     qs.setValue("ui/global_hotkey", s.global_hotkey)
+    qs.setValue("ui/language", valid_language(s.language))
+    qs.setValue("ui/text_size", valid_text_size(s.text_size))
     qs.sync()
 
 

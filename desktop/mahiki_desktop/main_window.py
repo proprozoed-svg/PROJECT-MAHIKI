@@ -28,7 +28,9 @@ import PySide6
 from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
+from .i18n import apply_language, apply_text_size, tr
 from .views.credit_view import CreditScreen
+from .views.notifications_view import NotificationsScreen
 from .views.policy_view import PolicyView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
@@ -43,7 +45,8 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy", "Credit")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy", "Credit",
+       "Notifications")
 HEAT_TEXT = {"normal": "Heat: normal", "warm": "Heat: warm", "hot": "Heat: hot, smaller work",
              "critical": "Heat: critical, background work paused"}
 SAFE_MODE_TEXT = "Safe mode is ON, read only. Only read tools run, and background tasks wait."
@@ -83,6 +86,8 @@ class MainWindow(QMainWindow):
         self.mock = mock
         self.runner = runner or ThreadRunner()
         self.settings = load_settings(qs)
+        apply_text_size(QApplication.instance(), self.settings.text_size)  # at once
+        apply_language(QApplication.instance(), self.settings.language)  # the screens below are built in this language
         self.api = build_api(self.settings, mock)
         self.device_keys = DeviceKeyStore()  # the OS keyring when available, else memory for this run
         self._pending_device = ""  # the device key typed at sign-in, kept once the sign-in works
@@ -108,7 +113,7 @@ class MainWindow(QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.setAccessibleName("Sections")
         for name in NAV:
-            self.nav.addItem(QListWidgetItem(name))
+            self.nav.addItem(QListWidgetItem(tr(name)))  # NAV keeps the English names; only the label is translated
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
@@ -122,8 +127,11 @@ class MainWindow(QMainWindow):
         self.policy_view.refresh.clicked.connect(self.refresh_policy)
         self.credit_screen = CreditScreen()
         self.credit_screen.refresh.clicked.connect(self.refresh_credit)
+        self.notifications_screen = NotificationsScreen()
+        self.notifications_screen.refresh.clicked.connect(self.refresh_notifications)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
-                       self.settings_view, self.voice_view, self.audit_view, self.policy_view, self.credit_screen):
+                       self.settings_view, self.voice_view, self.audit_view, self.policy_view, self.credit_screen,
+                       self.notifications_screen):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -245,6 +253,8 @@ class MainWindow(QMainWindow):
             self.refresh_policy()
         elif NAV[row] == "Credit":
             self.refresh_credit()
+        elif NAV[row] == "Notifications":
+            self.refresh_notifications()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.settings_view.show_fatigue(fatigue_lines(self.fatigue.today()))
@@ -367,8 +377,12 @@ class MainWindow(QMainWindow):
     def _save_settings(self, new: Settings) -> None:
         new.user_name = self.settings.user_name
         old_server, old_api = self.settings.server_url, self.api
+        language_changed = new.language != self.settings.language
         self.settings = new
         save_settings(self.qs, new)
+        apply_text_size(QApplication.instance(), new.text_size)
+        if language_changed:
+            self.statusBar().showMessage(tr("Restart the app to finish changing the language."), 10000)
         self.probe = build_probe(new, self.mock)
         self.chat.companion.setVisible(new.show_companion)
         self._apply_global_hotkey()
@@ -633,6 +647,10 @@ class MainWindow(QMainWindow):
     def _audit_loaded(self, summary) -> None:
         self._set_safe_mode(summary.safe_mode is True)
         self.audit_view.show_summary(summary)
+
+    def refresh_notifications(self) -> None:
+        self.runner.submit(self.api.notify_contacts, self.notifications_screen.show_contacts,
+                           self.notifications_screen.show_error)
 
     def refresh_credit(self) -> None:
         self.runner.submit(self.api.credit, self.credit_screen.show_credit, self.credit_screen.show_error)

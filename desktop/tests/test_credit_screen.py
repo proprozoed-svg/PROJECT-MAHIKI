@@ -138,7 +138,7 @@ class ScreenTests(unittest.TestCase):
         self.assertIn("Read only", screen.status.text())
 
     def test_the_credit_tab_is_in_the_menu(self):
-        self.assertEqual(NAV[-1], "Credit")
+        self.assertIn("Credit", NAV)
 
     def test_refresh_shows_the_server_reply_in_the_window(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -197,6 +197,24 @@ def credit_from_json(d: dict[str, Any]) -> CreditView:
                       entries, payments)
 
 
+NOTIFY_NO_ROUTE = ("This server does not share notification settings yet. The owner sets them on the server with: "
+                   "python3 -m mahiki notify contact.")
+
+
+@dataclass(frozen=True)
+class NotifyContact:
+    """One family member's alert settings, read only. The server sends only the last four digits of the phone."""
+    name: str
+    enabled: bool
+    channel: str  # "sms" or "whatsapp"
+    phone_tail: str  # last four digits, or "" when no phone is set
+    language: str  # "en" or "hi"
+    quiet_start: str  # HH:MM, or "" when there are no quiet hours
+    quiet_end: str
+    calls: bool  # voice calls for urgent events
+    calls_respect_quiet: bool
+
+
 TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
 ACTIVE_STATES = ("queued", "running", "needs_approval")
 
@@ -289,6 +307,7 @@ def parse_plan_line(line: str) -> PlanStep:
     def audit_summary(self) -> AuditSummary: ...
     def policy(self) -> Policy: ...
     def credit(self) -> CreditView: ...
+    def notify_contacts(self) -> list[NotifyContact]: ...
 
 
 class MockApi:
@@ -510,6 +529,10 @@ class MockApi:
         return AuditSummary(tools=(("fs.read", 3), ("fs.write", 1)), approvals={"asked": 2, "approved": 1, "denied": 1},
                             denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True,
                             safe_mode=False)
+
+    def notify_contacts(self) -> list[NotifyContact]:  # sample family for mock mode and screenshots only
+        return [NotifyContact("Asha", True, "whatsapp", "4321", "hi", "22:00", "07:00", True, True),
+                NotifyContact("Ravi", True, "sms", "0987", "en", "", "", False, False)]
 
     def credit(self) -> CreditView:  # sample numbers for mock mode and screenshots, never real money
         return CreditView(balance_paise=45000, holds_paise=5000, low=False, frozen=False,
@@ -821,6 +844,25 @@ class HttpApi:
                 for item in d.get("plan", []) if isinstance(item, dict)]
 
 
+    def notify_contacts(self) -> list[NotifyContact]:
+        """Read only. There is no such route on the server yet, so this shows a clear message instead."""
+        try:
+            d = self._request("GET", "/notify/contacts")
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(NOTIFY_NO_ROUTE, status=404) from exc
+            raise
+        out = []
+        for c in d.get("contacts", []):
+            if not isinstance(c, dict):
+                continue
+            out.append(NotifyContact(str(c.get("name", "")), c.get("enabled") is True,
+                                     str(c.get("channel", "sms")), str(c.get("phone_tail", ""))[-4:],
+                                     str(c.get("language", "en")), str(c.get("quiet_start", "")),
+                                     str(c.get("quiet_end", "")), c.get("calls") is True,
+                                     c.get("calls_respect_quiet") is True))
+        return out
+
     def credit(self) -> CreditView:
         try:
             return credit_from_json(self._request("GET", "/credit"))
@@ -873,4 +915,6 @@ class Settings:
     speech_model: str = "base"  # the faster-whisper model name, for example base, small, medium
     show_companion: bool = True  # the Mahiki companion on the Chat screen
     global_hotkey: bool = False  # the optional system-wide Stop hotkey; off by default
+    language: str = "en"  # "en" or "hi"; applies after a restart
+    text_size: str = "normal"  # normal, large or xlarge; applies at once
     extra: dict[str, Any] = field(default_factory=dict)
