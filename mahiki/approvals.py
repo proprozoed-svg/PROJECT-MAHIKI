@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from typing import Any
 
 EventHook = Callable[[str, dict[str, Any]], None]
+MAX_PENDING = 50  # waiting requests per user; past this, new requests are refused (denied) at once
+MAX_KEPT = 1000  # finished requests kept for the record; the oldest are dropped past this
+_OPEN = ("pending", "approved", "reserved")
 
 
 @dataclass
@@ -30,8 +33,10 @@ class Request:
     created: float
 
 
-def fingerprint(tool: str, args: dict[str, Any]) -> str:
-    raw = json.dumps({"tool": tool, "args": args}, sort_keys=True, default=str)
+def fingerprint(tool: str, args: dict[str, Any], task_id: str = "") -> str:
+    """One action. A background task passes its id, so an approval given to one task never covers
+    the same action in another task. Chat approvals pass no id: a chat retry is a new task."""
+    raw = json.dumps({"tool": tool, "args": args, "task": task_id}, sort_keys=True, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -82,11 +87,16 @@ class ApprovalQueue:
                     req.status = "approved"
                     return
 
-    def _add(self, task_id: str, tool: str, args: dict[str, Any], fp: str) -> Request:
+    def _add(self, task_id: str, tool: str, args: dict[str, Any], fp: str) -> Request | None:
         # Skip a duplicate pending request for the same action.
         for req in self._requests.values():
             if req.fingerprint == fp and req.status == "pending":
                 return req
+        if sum(1 for r in self._requests.values() if r.status == "pending") >= MAX_PENDING:
+            return None  # too many waiting: refused without a new request, so memory stays bounded
+        if len(self._requests) >= MAX_KEPT:
+            for rid in [rid for rid, r in self._requests.items() if r.status not in _OPEN][: MAX_KEPT // 2]:
+                del self._requests[rid]
         action = f"{tool} {json.dumps(args, sort_keys=True, default=str)}"
         req = Request(self._next, task_id, tool, self._tiers.get(tool, 3), action, fp, "pending", self.clock())
         self._requests[req.id] = req

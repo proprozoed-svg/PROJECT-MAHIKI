@@ -11,8 +11,15 @@ Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server 
 - All bodies are JSON (`Content-Type: application/json`). Bodies are capped at 16 KB.
 - Every state-changing request (POST, PUT, DELETE) must send the header
   `X-Requested-With: mahiki`. A plain cross-site form cannot send it.
-- Every route except `GET /health`, `POST /users` and `POST /login` needs
-  `Authorization: Bearer <token>`. The token comes from `POST /login`.
+- Every request except `GET /` and `GET /health` needs a registered device key in the header
+  `X-Device-Key: dk_...`. A request without a live device key gets `401`, even with a valid user key.
+  Devices are added by the owner with `mahiki device add` (the key is shown once).
+  See "Devices" below.
+- Every route except `GET /health`, `POST /users`, admin calls and `POST /login` needs
+  `Authorization: Bearer <token>`. The token comes from `POST /login`. The token's user must be the
+  user the device belongs to, or the request gets `403`.
+- Bodies are read on every method. A `Transfer-Encoding` (chunked) body gets `501`, and two
+  conflicting `Content-Length` headers get `400`. Each of these closes the connection.
 - The `Host` header must be `127.0.0.1`, `localhost`, or the configured bind host.
 - Errors use one shape: `{"error": "<short text>"}` with an HTTP status.
 - A user's data is only ever reached through that user's token. Ids of another user's
@@ -90,6 +97,8 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
+Each failed or locked login waits a quarter second before the answer, outside every lock.
+A login from a device for another account gets `403`.
 Locks, counted only on wrong keys: 5 wrong logins for one name within 10 minutes lock that name
 for 15 minutes, and 20 wrong logins from one source address within 10 minutes lock that address
 for 15 minutes, across all names. A locked name or address gets `429` for a wrong key.
@@ -250,9 +259,12 @@ Response 200:
 
 ### `POST /approvals/{id}`
 
-Request: `{"decision": "approve"}` or `{"decision": "deny"}`
+Request: `{"decision": "approve", "key": "k_..."}` or `{"decision": "deny"}`
 
-Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+Approving needs the user's key again, in `key`, even with a valid session: a stolen session token
+cannot approve on its own. Denying needs no key. A wrong key gets `403` and counts toward the
+same lock as logins. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+A request waiting longer than 10 minutes is denied (see the task route).
 
 ## Settings
 
@@ -306,8 +318,12 @@ One task with its activity log (`log`: time, event, short detail). 404 for anoth
 Cancels an active task. A step already running finishes first. 404 when not active or not yours.
 
 ### `POST /tasks/{task_id}/decide`
-Body: `{"decision": "approve"}` or `{"decision": "deny"}`. Only for `needs_approval`.
-Approve allows that one exact action once; the task then runs it. Deny cancels the task.
+Body: `{"decision": "approve", "key": "k_..."}` or `{"decision": "deny"}`. Only for `needs_approval`.
+Approve allows that one exact action once; the task then runs it. Approving needs the user's key
+again (`403` without a right key, the same rule as `/approvals/{id}`). Deny cancels the task.
+An approval not answered within 10 minutes is denied: the task is cancelled and the action never
+runs. Answering late gets `409`. The approval is bound to its task, so one approval never covers
+the same action in another task.
 
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 
@@ -361,6 +377,27 @@ python -m mahiki kill on|off|status
 - A step that runs past the task's `max_seconds` is marked failed at the limit. A step cannot be
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
+
+## Devices
+
+The server takes requests only from registered devices. Each device has its own key, bound to one
+user. Add one on the server computer:
+
+    mahiki device add --user Prozoe --name "Mom's phone"
+
+The key is printed once. Only its digest is stored. `mahiki device list` shows the devices, and
+`mahiki device revoke <id>` refuses the key at once, ends the sessions started from that device,
+and lets a request already in flight finish.
+
+- At most 3 devices are active at once (set with `serve --max-devices N` or `MAHIKI_MAX_DEVICES`,
+  1 to 20). A device is active while it has a request in flight, or a session that made a request
+  in the last 30 minutes. An idle device frees its slot.
+- A 4th device gets `429` naming the active devices.
+- `GET /status` shows the active devices and the limit only when the admin key is sent in
+  `X-Admin-Key`. Anyone else gets the plain status.
+- Device events go to `auth.jsonl`: `device_added`, `device_revoked`, `device_refused` (limit reached),
+  and `login_ok` with the device's id prefix. Names and keys are not journaled.
+- `GET /health` and `GET /` need no device key, so a liveness check works.
 
 ## Status codes used
 

@@ -33,6 +33,8 @@ from pathlib import Path
 from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
 from .desktop_x11 import ConfigError, build_desktop
 from .models import build_models
+from .devices import DEFAULT_MAX_DEVICES
+from .users import IDLE_TTL_S
 from .service import ApiError, Service
 from .users import UserError
 
@@ -55,9 +57,19 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
     serve.add_argument("--trusted-proxy", action="append", metavar="IP",
                        help="IP of a reverse proxy whose X-Forwarded-For is trusted (repeat for more)")
+    serve.add_argument("--max-devices", type=int, default=None,
+                       help="how many devices may be active at once (default 3, or MAHIKI_MAX_DEVICES)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
+    device_p = sub.add_parser("device", help="devices allowed to use the server: add, list, revoke")
+    dsub = device_p.add_subparsers(dest="device_cmd", required=True)
+    dadd = dsub.add_parser("add", help="register a device for a user; its key is shown once")
+    dadd.add_argument("--user", required=True, help="the user this device belongs to")
+    dadd.add_argument("--name", required=True, help="a label for the device, e.g. \"Mom's phone\"")
+    dsub.add_parser("list", help="registered devices, with their user and when they were last seen")
+    drevoke = dsub.add_parser("revoke", help="refuse a device's key at once and end its sessions")
+    drevoke.add_argument("ref", help="the device id, or the first 6 or more characters of it")
     models_p = sub.add_parser("models", help="which local model each task uses, and route health")
     models_sub = models_p.add_subparsers(dest="models_cmd")
     set_p = models_sub.add_parser("set", help="save the model for a task type (takes effect on next start)")
@@ -173,6 +185,28 @@ def _run(service: Service, args: argparse.Namespace) -> int:
                 print(f"  {role:<6} {name:<12} {shown:<18} {info['circuit']:<10} "
                       f"failures {info['failures']}  last error: {err}")
         return 0
+    if args.cmd == "device":
+        if args.device_cmd == "add":
+            added = service.add_device(args.user, args.name)
+            print(f"Added device \"{added['device']['name']}\" for {added['device']['user']}.")
+            print(f"Device key (shown once; enter it in the app on that device): {added['key']}")
+            return 0
+        if args.device_cmd == "revoke":
+            gone = service.revoke_device(args.ref)
+            print(f"Revoked device \"{gone['device']['name']}\". Its key no longer works.")
+            return 0
+        rows = service.list_devices()
+        if not rows:
+            print("No devices yet. Add one with: mahiki device add --user NAME --name \"Phone\"")
+        for d in rows:
+            if d["revoked"]:
+                state = "revoked"
+            elif d["last_seen"] and time.time() - d["last_seen"] <= IDLE_TTL_S:
+                state = "seen " + time.strftime("%Y-%m-%d %H:%M", time.localtime(d["last_seen"]))
+            else:
+                state = "not seen recently" if d["last_seen"] else "never used"
+            print(f"{d['id'][:12]}  {d['user_name']}  \"{d['name']}\"  {state}")
+        return 0
     if args.cmd == "users":
         users = service.list_users()
         if not users:
@@ -241,6 +275,18 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print("Give both --tls-cert and --tls-key, or neither.")
             return 2
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
+        limit = args.max_devices
+        if limit is None:
+            try:
+                limit = int(os.environ.get("MAHIKI_MAX_DEVICES") or DEFAULT_MAX_DEVICES)
+            except ValueError:
+                print("Refusing to start: MAHIKI_MAX_DEVICES must be a whole number.")
+                return 2
+        try:
+            service.set_device_limit(limit)
+        except ValueError as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
         key_file = os.environ.get("MAHIKI_ADMIN_KEY_FILE") or None
         if key_file and admin_key:

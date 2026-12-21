@@ -74,7 +74,10 @@ def save_model(home: Path, task: str, model: str) -> None:
     home.mkdir(parents=True, exist_ok=True)
     path = home / FILE_NAME
     tmp = path.with_name(FILE_NAME + ".tmp")
-    tmp.write_text(json.dumps(current, indent=2), encoding="utf-8")
+    # Created owner-only from the start (not written then chmod'ed), so no other account can read it.
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(current, indent=2))
     os.replace(tmp, path)
 
 

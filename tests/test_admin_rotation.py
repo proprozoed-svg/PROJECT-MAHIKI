@@ -16,6 +16,7 @@ from mahiki.admin_key import ADMIN_FILE, AdminKeys, digest
 from mahiki.api import make_server
 from mahiki.service import Service
 from tests.support import good_responder
+from tests.support import device_headers
 
 ENV_KEY = "adm_env_key_for_rotation_tests"
 
@@ -38,7 +39,8 @@ class RotationOnRunningServer(unittest.TestCase):
         conn = http.client.HTTPConnection("127.0.0.1", port or self.port, timeout=10)
         conn.request(
             "POST", "/api/v1/users", body=json.dumps({"name": name}).encode(),
-            headers={"X-Requested-With": "mahiki", "X-Admin-Key": key, "Content-Type": "application/json"},
+            headers={"X-Requested-With": "mahiki", "X-Admin-Key": key, "Content-Type": "application/json",
+                     **device_headers(self.svc)},
         )
         resp = conn.getresponse()
         status = resp.status
@@ -107,7 +109,7 @@ class UnreadableStoredKeyFailsClosed(unittest.TestCase):
                 conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
                 conn.request("POST", "/api/v1/users", body=b'{"name":"X"}',
                              headers={"X-Requested-With": "mahiki", "X-Admin-Key": ENV_KEY,
-                                      "Content-Type": "application/json"})
+                                      "Content-Type": "application/json", **device_headers(svc)})
                 self.assertEqual(conn.getresponse().status, 403)
                 conn.close()
             finally:

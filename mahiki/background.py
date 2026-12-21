@@ -44,6 +44,8 @@ MAX_SECONDS_CAP = 3_600
 MAX_RETRIES_CAP = 5
 MAX_LOG_TEXT = 80
 MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
+APPROVAL_TTL_S = 10 * 60  # a waiting approval not answered in this time is denied and its task cancelled
+APPROVAL_TTL_S = 10 * 60  # a waiting approval that is not answered in this time is denied
 MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
@@ -100,6 +102,10 @@ CREATE TABLE IF NOT EXISTS bg_kill (
 
 class TaskError(ValueError):
     """A task request that is not allowed."""
+
+
+class ApprovalExpired(TaskError):
+    """The approval was not answered in time. The task is cancelled and the action never runs."""
 
 
 def _int(body: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
@@ -324,6 +330,10 @@ class BackgroundStore:
             row = self._row(task_id)
             if row is None or row["owner"] != owner or row["state"] != "needs_approval":
                 return False
+            if approve and self._expired(row):
+                self._expire(task_id)
+                self.db.commit()
+                raise ApprovalExpired("the approval expired; the action did not run")
             if approve:
                 self._update_if(task_id, ("needs_approval",), state="queued", approval_state="approved",
                                 approved_fp=json.loads(row["pending"])["fp"], detail="approved once")
@@ -334,6 +344,39 @@ class BackgroundStore:
                 self._log(task_id, "approval_denied", "action denied")
             self.db.commit()
             return True
+
+    def _expired(self, row: dict[str, Any]) -> bool:
+        try:
+            asked = json.loads(row["pending"] or "{}").get("asked")
+        except ValueError:
+            asked = None
+        return asked is None or self.clock() - float(asked) > APPROVAL_TTL_S
+
+    def _expire(self, task_id: str) -> None:
+        if self._update_if(task_id, ("needs_approval",), state="cancelled", pending=None, in_flight=0,
+                           detail="approval expired; the action did not run"):
+            self._log(task_id, "approval_expired", "denied: not answered in time")
+
+    def expire_approvals(self) -> int:
+        """Deny every approval that has waited too long. Run by the worker on each pass."""
+        count = 0
+        with self._lock:
+            rows = self.db.execute("SELECT * FROM bg_tasks WHERE state = 'needs_approval'").fetchall()
+            for row in rows:
+                if self._expired(dict(row)):
+                    self._expire(row["id"])
+                    count += 1
+            self.db.commit()
+        return count
+
+    def purge_owner(self, owner: str) -> int:
+        """Remove every task row and log line of one user, for a deleted account. Returns the task count."""
+        with self._lock:
+            ids = [r[0] for r in self.db.execute("SELECT id FROM bg_tasks WHERE owner = ?", (owner,))]
+            self.db.execute("DELETE FROM bg_log WHERE task_id IN (SELECT id FROM bg_tasks WHERE owner = ?)", (owner,))
+            self.db.execute("DELETE FROM bg_tasks WHERE owner = ?", (owner,))
+            self.db.commit()
+            return len(ids)
 
     # --- worker side ----------------------------------------------------
 
@@ -446,7 +489,7 @@ class BackgroundStore:
 
     def request_approval(self, task_id: str, tool: str, args: dict[str, Any], fp: str) -> None:
         action = f"{tool} {json.dumps(args, sort_keys=True, default=str)}"
-        pending = json.dumps({"tool": tool, "action": action, "fp": fp})
+        pending = json.dumps({"tool": tool, "action": action, "fp": fp, "asked": self.clock()})
         with self._lock:
             ok = self._update_if(task_id, ("running",), state="needs_approval", pending=pending, in_flight=0,
                                  detail="waiting for your approval of one action")
@@ -465,9 +508,9 @@ class BackgroundStore:
 
     def commit_approval(self, task_id: str) -> None:
         with self._lock:
-            self._update_if(task_id, ("running", "queued", "needs_approval", "done", "failed"),
-                            approval_state="none", approved_fp=None, pending=None)
-            self._log(task_id, "approval_used", "action ran")
+            if self._update_if(task_id, ("running", "queued", "needs_approval", "done", "failed"),
+                               approval_state="none", approved_fp=None, pending=None):
+                self._log(task_id, "approval_used", "action ran")
             self.db.commit()
 
     def release_approval(self, task_id: str) -> None:
@@ -553,6 +596,7 @@ class BackgroundWorker:
         """Run one step of the oldest queued task. Returns False when nothing ran."""
         if self.store.kill_engaged():
             return False
+        self.store.expire_approvals()
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
         row = self.store.next_queued(busy)
         if row is None:
@@ -614,11 +658,9 @@ class BackgroundWorker:
         result: dict[str, str] = {"outcome": "error", "reason": "step did not finish"}
         # The step does not take the user's chat lock, so a slow or stuck step never makes chat wait.
         # Its own per-user lock above is released when the step really ends, even after a timeout.
-        folder = self.workspaces.root / owner
-
         def attempt() -> None:
             try:
-                folder.mkdir(parents=True, exist_ok=True)
+                folder = self.workspaces.ensure_folder(owner)  # refused once the account is deleted
                 gateway = ToolGateway(
                     folder / "sandbox",
                     audit_path=folder / "audit.jsonl",
@@ -691,7 +733,7 @@ class BackgroundWorker:
         return None if self.store.is_running(task_id) else "task was cancelled before this step ran"
 
     def _approve(self, task_id: str, tool: str, args: dict[str, Any]) -> bool:
-        fp = fingerprint(tool, args)
+        fp = fingerprint(tool, args, task_id)
         if self.store.take_approval(task_id, fp):
             return True
         self.store.request_approval(task_id, tool, args, fp)

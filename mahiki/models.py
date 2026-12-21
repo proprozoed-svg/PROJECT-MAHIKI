@@ -9,6 +9,7 @@ Default model names are the ones chosen in the research; check them with `ollama
 from __future__ import annotations
 
 import os
+from urllib.parse import urlsplit
 from collections.abc import Mapping
 
 from .adapters import ClaudeAdapter, LocalOpenAIAdapter
@@ -20,6 +21,16 @@ DEFAULTS = {
     "MAHIKI_CODE_MODEL": "qwen2.5-coder:7b",
     "MAHIKI_SMALL_MODEL": "phi4-mini",
 }
+
+
+def _is_loopback(host: str) -> bool:
+    import ipaddress
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def build_models(env: Mapping[str, str] | None = None,
@@ -40,6 +51,10 @@ def build_models(env: Mapping[str, str] | None = None,
         return DEFAULTS[key]
 
     url = setting("MAHIKI_LOCAL_URL")
+    host = (urlsplit(url).hostname or "")
+    if not _is_loopback(host):
+        # Chat text must never leave this computer through the local model setting.
+        raise ValueError("MAHIKI_LOCAL_URL must point at this computer (localhost or a loopback address)")
 
     def local(model: str) -> LocalOpenAIAdapter:
         return LocalOpenAIAdapter(base_url=url, model=model)

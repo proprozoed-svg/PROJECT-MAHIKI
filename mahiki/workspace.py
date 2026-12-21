@@ -146,6 +146,8 @@ class Workspaces:
             raise ValueError("bad user id")  # ids come from the user table, never from a request
 
     def _state_for(self, user_id: str) -> tuple[Journal, ApprovalQueue]:
+        if user_id in self._gone:
+            raise UserGone("no such user")  # never re-creates a deleted user's journal or folder
         if user_id not in self._state:
             journal = Journal(self.root / user_id / "journal.jsonl")
             approvals = ApprovalQueue(
@@ -160,6 +162,10 @@ class Workspaces:
         self._check(user_id)
         with self._lock:
             return self._state_for(user_id)[1]
+
+    def is_gone(self, user_id: str) -> bool:
+        with self._lock:
+            return user_id in self._gone
 
     @contextmanager
     def locked(self, user_id: str) -> Iterator[Workspace]:
@@ -197,7 +203,27 @@ class Workspaces:
     def file_lock(self, user_id: str) -> threading.Lock:
         """One lock per user for writes and deletes in that user's sandbox. Chat and background steps
         both take it, so they never change the same file at once. It is held only for the moment of a
-        write or delete, never for a whole step."""
+        write or delete, never for a whole step. Refused for a deleted user."""
+        self._check(user_id)
+        with self._lock:
+            if user_id in self._gone:
+                raise UserGone("no such user")
+            return self._file_locks.setdefault(user_id, threading.Lock())
+
+    def ensure_folder(self, user_id: str) -> Path:
+        """The user's folder, created if missing. Under the file lock, and refused once the user is
+        deleted, so a step that was already running cannot bring a deleted folder back."""
+        with self.file_lock(user_id):
+            with self._lock:
+                if user_id in self._gone:
+                    raise UserGone("no such user")
+            folder = self.root / user_id
+            folder.mkdir(parents=True, exist_ok=True)
+            return folder
+
+    def wipe_lock(self, user_id: str) -> threading.Lock:
+        """The file lock for removing a deleted user's folder. Unlike file_lock it does not refuse,
+        because the delete itself is what sets the user as gone."""
         self._check(user_id)
         with self._lock:
             return self._file_locks.setdefault(user_id, threading.Lock())

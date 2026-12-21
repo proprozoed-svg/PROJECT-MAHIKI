@@ -42,6 +42,7 @@ Hook = Callable[[str, str, dict[str, Any]], "str | None"]
 # commit / release(task_id, tool, args): spend an approval after success, or give it back after failure.
 Settle = Callable[[str, str, dict[str, Any]], None]
 MAX_WRITE_BYTES = 1_000_000
+SANDBOX_QUOTA_BYTES = 50_000_000  # all files in one user's sandbox together; an overwrite counts once
 MAX_READ_BYTES = 200_000
 
 
@@ -177,17 +178,36 @@ class ToolGateway:
         if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_WRITE_BYTES:
             raise Denied("bad content")
         target = self._path(args.get("path"))
-        target.parent.mkdir(parents=True, exist_ok=True)
         # Write a temporary file, then replace: the target is never half-written, and a stop is honoured
-        # before the replace, so it leaves the old file in place.
+        # before the replace, so it leaves the old file in place. The folder is made under the same lock,
+        # and only if the task is still running, so a deleted account's folder is not brought back.
         temp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
         with self._guard():
+            if self._stopped():
+                raise Denied("stopped before the file was written")
+            size = len(content.encode("utf-8"))
+            used = self._sandbox_bytes(exclude=target)
+            if used + size > SANDBOX_QUOTA_BYTES:
+                raise Denied("the sandbox is full (quota reached); delete some files first")
+            target.parent.mkdir(parents=True, exist_ok=True)
             temp.write_text(content, encoding="utf-8")
             if self._stopped():
                 temp.unlink(missing_ok=True)
                 raise Denied("stopped before the file was replaced")
             os.replace(temp, target)
         return str(target.relative_to(self.sandbox))
+
+    def _sandbox_bytes(self, exclude: Path | None = None) -> int:
+        """Bytes of files in the sandbox. Stops counting once past the quota, so a full sandbox is cheap to check."""
+        total = 0
+        if not self.sandbox.is_dir():
+            return 0
+        for path in self.sandbox.rglob("*"):
+            if path.is_file() and (exclude is None or path.resolve() != exclude):
+                total += path.stat().st_size
+                if total > SANDBOX_QUOTA_BYTES:
+                    break
+        return total
 
     def _delete(self, args: dict[str, Any]) -> str:
         target = self._path(args.get("path"))

@@ -22,6 +22,7 @@ from mahiki.resilience import RoutedModel
 from mahiki.service import ApiError, Service
 from mahiki.users import Users
 from tests.support import good_responder
+from tests.support import device_headers
 
 
 class Fix1CrossProcessReset(unittest.TestCase):
@@ -141,6 +142,7 @@ class Fix3UserCreation(unittest.TestCase):
     def post(self, name, admin=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+        headers.update(device_headers(self.svc))
         if admin is not None:
             headers["X-Admin-Key"] = admin
         conn.request("POST", "/api/v1/users", body=json.dumps({"name": name}).encode(), headers=headers)
@@ -167,7 +169,7 @@ class Fix3UserCreation(unittest.TestCase):
             try:
                 conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
                 conn.request("POST", "/api/v1/users", body=b'{"name":"Nope"}',
-                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything"})
+                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything", **device_headers(svc)})
                 self.assertEqual(conn.getresponse().status, 403)
                 conn.close()
                 rows = svc.users.db.execute("SELECT COUNT(*) FROM users WHERE name = 'Nope'").fetchone()[0]

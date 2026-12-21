@@ -270,6 +270,28 @@ The server reads the choice when it starts, so restart it after a change.
 The circuit states that `models` prints are from a fresh start. The live state of a running server is
 in `GET /api/v1/status` (after you log in), which also shows the last error per route.
 
+## Devices and the device limit
+
+Every client needs a device key (see API.md, "Devices"):
+
+    mahiki device add --user Prozoe --name "Mom's phone"   # key shown once
+    mahiki device list
+    mahiki device revoke 3ad32202e5f5                       # id or its first 6+ characters
+
+Up to 3 devices are active at once. Change it with `mahiki serve --max-devices 5` or
+`MAHIKI_MAX_DEVICES=5`. `mahiki doctor` lists the registered devices and how many slots were used
+recently. Doctor reads the database, so it shows "seen in the last 30 minutes", not the live state;
+the live state is in `GET /status` with the admin key.
+
+Journal and log limits: failed logins and lockouts are written at most 30 times a minute to
+`auth.jsonl`; the rest are counted and written as one `auth_lines_suppressed` line at the next failure.
+A cut-off last line in a journal (power loss mid-write) is moved to `<journal>.torn` on the next
+write, so the server still starts. `doctor` reports the chain, and the moved line stays on disk for
+a person to read.
+
+Sandbox quota: each user's sandbox holds at most 50 MB in total. A write past that is refused
+with a message to delete files first.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.

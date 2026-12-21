@@ -9,6 +9,7 @@ from mahiki.adapters import ScriptedModel
 from mahiki.api import make_server, parse_trusted_proxies, source_address
 from mahiki.service import Service
 from tests.support import good_responder
+from tests.support import device_headers
 
 ENV_KEY = "adm_proxy_test_key_1234567890"
 WRONG = "adm_wrong_key_xxxxxxxxxxx"
@@ -61,7 +62,8 @@ class OverHttp(unittest.TestCase):
             self.tmp.cleanup()
 
     def post(self, key, forwarded=None):
-        headers = {"X-Requested-With": "mahiki", "X-Admin-Key": key, "Content-Type": "application/json"}
+        headers = {"X-Requested-With": "mahiki", "X-Admin-Key": key, "Content-Type": "application/json",
+                   **device_headers(self.svc)}
         if forwarded is not None:
             headers["X-Forwarded-For"] = forwarded
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)

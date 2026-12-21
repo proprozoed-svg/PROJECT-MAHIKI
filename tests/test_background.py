@@ -21,6 +21,7 @@ from mahiki.background import BackgroundStore, TaskError, validate_new_task
 from mahiki.gateway import ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
+from tests.support import device_headers
 
 def _model(system: str, user: str) -> str:
     return ""
@@ -51,6 +52,8 @@ class _HttpMixin:  # HTTP helpers for Base: real server on a random port, real l
         req.add_header("Host", "127.0.0.1")
         req.add_header("Content-Type", "application/json")
         req.add_header("X-Requested-With", "mahiki")
+        for key, value in device_headers(self.svc, path, body, token).items():
+            req.add_header(key, value)
         if token:
             req.add_header("Authorization", f"Bearer {token}")
         if admin:

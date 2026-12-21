@@ -21,18 +21,22 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
+from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .desktop import DesktopTools
+from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
+                      DeviceSlots, DeviceStore, valid_device_name)
 from .perms import restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
 from .admin_key import AdminKeys
 from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
-from .workspace import SettingsError, Workspaces
+from .users import UserError
+from .workspace import SettingsError, UserGone, Workspaces
 
 MAX_MESSAGE = 4000
+AUTH_LINES_PER_MINUTE = 30  # failed logins and lockouts written to auth.jsonl per minute; the rest are counted
 
 
 class ApiError(Exception):
@@ -60,11 +64,18 @@ class Service:
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
         self.models = models
+        self._clock = clock
+        self._fail_lock = threading.Lock()
+        self._fail_window = [0.0, 0, 0]  # window start, lines written this window, lines suppressed
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
         self.admin_keys = AdminKeys(root)
+        self.devices = DeviceStore(self.users.db)  # device keys, in the users database
+        self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.monotonic)  # live: who is active now
+        self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
+        self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
@@ -92,21 +103,124 @@ class Service:
         with self._users_lock:
             return self.users.find_by_name(name)
 
-    def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
+    def _auth_fail(self, who: str, event: str, reason: str) -> None:
+        """Write a failed-login line, at most AUTH_LINES_PER_MINUTE a minute. A flood of wrong
+        keys cannot fill the disk: the lines past the cap are counted and written as one summary."""
+        now = self._clock()
+        with self._fail_lock:
+            start, written, suppressed = self._fail_window
+            if now - start >= 60:
+                if suppressed:
+                    self.auth_journal.append("server", "auth_lines_suppressed", count=suppressed)
+                start, written, suppressed = now, 0, 0
+            if written < AUTH_LINES_PER_MINUTE:
+                written += 1
+                self.auth_journal.append(who, event, reason=reason)
+            else:
+                suppressed += 1
+            self._fail_window = [start, written, suppressed]
+
+    def login(self, name: object, key: object, source: str = "local",
+              device: dict[str, Any] | None = None) -> dict[str, Any]:
         with self._users_lock:
             try:
                 token, user = self.users.login(name, key, source)
             except LockedOut:
-                self.auth_journal.append(_anon(name), "login_locked", reason="too many attempts")
+                self._auth_fail(_anon(name), "login_locked", "too many attempts")
                 raise ApiError(429, "too many attempts; wait and try again") from None
             except LoginFailed:
-                self.auth_journal.append(_anon(name), "login_failed", reason="wrong name or key")
+                self._auth_fail(_anon(name), "login_failed", "wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
             except Disabled:
-                self.auth_journal.append(_anon(name), "login_disabled", reason="account disabled")
+                self._auth_fail(_anon(name), "login_disabled", "account disabled")
                 raise ApiError(403, "this account is disabled") from None
-            self.auth_journal.append(user.id, "login_ok")
+            if device is not None:
+                if device["user_id"] != user.id:  # a device key is for one account only
+                    self.users.logout(token)
+                    self._auth_fail(user.id, "login_wrong_device", "device belongs to another account")
+                    raise ApiError(403, "this device belongs to another account")
+                tokens = self._device_tokens.setdefault(device["id"], [])
+                tokens.append(token)
+                del tokens[:-20]  # at most 20 live sessions remembered per device
+                self.auth_journal.append(user.id, "login_ok", item=device["id"][:12])
+            else:
+                self.auth_journal.append(user.id, "login_ok")
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
+
+    # --- device allow-list ----------------------------------------------
+
+    def add_device(self, name: object, device_name: object) -> dict[str, Any]:
+        """Admin only (CLI). The device key is returned once; only its digest is stored."""
+        with self._users_lock:
+            user = self._find_user(name)
+            try:
+                label = valid_device_name(device_name)
+            except UserError as exc:
+                raise ApiError(400, str(exc)) from None
+            device_id, key = self.devices.add(user.id, label, self._clock())
+            self.auth_journal.append(user.id, "device_added", item=device_id[:12])
+        return {"device": {"id": device_id, "name": label, "user": user.name}, "key": key}
+
+    def list_devices(self) -> list[dict[str, Any]]:
+        with self._users_lock:
+            return self.devices.list()
+
+    def revoke_device(self, ref: object) -> dict[str, Any]:
+        """Admin only (CLI). Refuses the device's key at once, ends the sessions started from it, and
+        lets a request already in flight finish."""
+        with self._users_lock:
+            try:
+                row = self.devices.find(ref)
+            except DeviceError as exc:
+                raise ApiError(404, str(exc)) from None
+            self.devices.revoke(row["id"])
+            for token in self._device_tokens.pop(row["id"], []):
+                self.users.logout(token)
+            self.auth_journal.append(row["user_id"], "device_revoked", item=row["id"][:12])
+        self.slots.end(row["id"])
+        return {"device": {"id": row["id"], "name": row["name"]}}
+
+    def device_for_key(self, key: object) -> dict[str, Any] | None:
+        with self._users_lock:
+            return self.devices.for_key(key)
+
+    def admit_device(self, device: dict[str, Any]) -> None:
+        """Count this request against the device limit. Raises 429 when the device is new and the
+        limit is full. Pair every successful call with release_device."""
+        try:
+            self.slots.admit(device["id"], device["name"])
+        except DeviceLimit as exc:
+            self._auth_fail(device["id"][:12], "device_refused", "device limit reached")
+            raise ApiError(429, f"{self.slots.limit} devices are already in use "
+                                f"({', '.join(exc.active)}); wait for one to go idle, or revoke one") from None
+        now = self._clock()
+        with self._users_lock:
+            if now - self._device_saved.get(device["id"], 0.0) >= SAVE_EVERY_S:
+                self._device_saved[device["id"]] = now
+                self.devices.touch(device["id"], now)
+
+    def release_device(self, device_id: str) -> None:
+        self.slots.release(device_id)
+
+    def active_devices(self) -> list[dict[str, Any]]:
+        return self.slots.snapshot()
+
+    def set_device_limit(self, limit: int) -> None:
+        if not 1 <= limit <= MAX_DEVICES_CEILING:
+            raise ValueError(f"the device limit must be 1 to {MAX_DEVICES_CEILING}")
+        self.slots.limit = limit
+
+    def step_up(self, user: User, key: object, source: str = "local") -> None:
+        """Approving a tier-3 action needs the user's key again, even with a live session, so a
+        stolen session token cannot approve on its own. Wrong keys count toward the same lockout."""
+        with self._users_lock:
+            try:
+                ok = self.users.check_key(user.id, key, source)
+            except LockedOut:
+                raise ApiError(429, "too many attempts; wait and try again") from None
+        if not ok:
+            self._auth_fail(user.id, "approval_key_wrong", "approval needs the key again")
+            raise ApiError(403, "approving an action needs your key again")
 
     def logout(self, token: str | None) -> None:
         with self._users_lock:
@@ -114,6 +228,9 @@ class Service:
             if user is None:
                 raise ApiError(401, "log in first")
             self.users.logout(token)
+            for tokens in self._device_tokens.values():
+                if token in tokens:
+                    tokens.remove(token)
             self.auth_journal.append(user.id, "logout")
 
     def reset_key(self, name: object) -> dict[str, Any]:
@@ -150,8 +267,19 @@ class Service:
         with self._users_lock:
             user = self._find_user(name)
             self.users.set_disabled(user.id, disabled)
-            self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled")
-            return {"user": {"id": user.id, "name": user.name, "disabled": disabled}}
+        stopped = 0
+        if disabled:  # queued and waiting work of this account stops now; nothing else of theirs runs
+            stopped = self.background.stop_owner(user.id)
+            self._revoke_approvals(user.id)
+        with self._users_lock:
+            self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled", count=stopped)
+        return {"user": {"id": user.id, "name": user.name, "disabled": disabled}, "tasks_stopped": stopped}
+
+    def _revoke_approvals(self, user_id: str) -> None:
+        try:
+            self.workspaces.approvals_for(user_id).revoke_all()
+        except UserGone:
+            pass  # a deleted account's approvals went with its state
 
     def delete_user(self, name: object, confirm: object, finish: bool = False) -> dict[str, Any]:
         """Delete a user and every file they have. The caller must type the exact name again as
@@ -170,16 +298,22 @@ class Service:
                 raise ApiError(400, "type the user's exact name to confirm the delete")
             if not deleting:
                 self.users.mark_deleting(user.id)
+        self.background.stop_owner(user.id)  # queued and waiting tasks stop; running steps stop at their next check
+        self._revoke_approvals(user.id)
         self.workspaces.forget(user.id)  # waits for any chat already running for them
         folder = self.workspaces.root / user.id
         files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
         try:
-            if folder.exists():
-                shutil.rmtree(folder, onerror=_clear_readonly)
+            # Removed under the same lock that gives a running step its folder, so no step can
+            # re-create a file in it while it goes.
+            with self.workspaces.wipe_lock(user.id):
+                if folder.exists():
+                    shutil.rmtree(folder, onerror=_clear_readonly)
         except OSError:
             self.auth_journal.append("server", "user_delete_incomplete", count=files)
             raise ApiError(500, "some of the user's files could not be deleted; run "
                                 "'python -m mahiki delete-user NAME --finish' once they are free") from None
+        self.background.purge_owner(user.id)
         with self._users_lock:
             self.users.delete_row(user.id, user.name)
         self.auth_journal.append("server", "user_deleted", count=files)
@@ -331,7 +465,10 @@ class Service:
         return self.background.cancel(user.id, task_id)
 
     def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
-        return self.background.decide(user.id, task_id, approve)
+        try:
+            return self.background.decide(user.id, task_id, approve)
+        except ApprovalExpired as exc:
+            raise ApiError(409, str(exc)) from None
 
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""

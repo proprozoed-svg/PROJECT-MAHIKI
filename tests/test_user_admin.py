@@ -23,6 +23,7 @@ from mahiki.service import ApiError, Service
 from mahiki.users import Users
 from mahiki.workspace import UserGone
 from tests.support import good_responder
+from tests.support import device_headers
 
 ADMIN = "adm_user_admin_test_key_1234567"
 DISTINCT = "Zelda Probe Person"  # a name that must never appear in the journal
@@ -368,6 +369,7 @@ class AdminRoutes(unittest.TestCase):
 
     def call(self, method, path, body=None, key=ADMIN):
         headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+        headers.update(device_headers(type(self).svc, path, body))
         if key is not None:
             headers["X-Admin-Key"] = key
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)

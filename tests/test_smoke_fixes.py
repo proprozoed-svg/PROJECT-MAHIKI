@@ -10,6 +10,7 @@ from mahiki.api import make_server
 from mahiki.service import Service
 from mahiki.templates import build_body
 from tests.support import good_responder
+from tests.support import device_headers
 
 ADMIN = "adm_smoke_fix_admin_key_1234567890"
 
@@ -35,6 +36,7 @@ class KillSwitchNeedsOnlyTheAdminKey(unittest.TestCase):
 
     def call(self, method, path, body=None, token=None, admin=None):
         headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+        headers.update(device_headers(self.svc, path, body, token))
         if token:
             headers["Authorization"] = "Bearer " + token
         if admin is not None:

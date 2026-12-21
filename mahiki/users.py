@@ -242,6 +242,20 @@ class Users:
             rec = [0, now, now + LOCK_S]
         table[key] = rec
 
+    def check_key(self, user_id: str, key: object, source: str = "local") -> bool:
+        """Re-check a user's key for a step-up (approving a tier-3 action). No session is made.
+        Wrong keys count toward the same lockout as logins."""
+        row = self.db.execute("SELECT name_key, key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None or not isinstance(key, str):
+            return False
+        lock_key = row["name_key"]
+        if hmac.compare_digest(row["key_hash"], _hash(key)):
+            self._fails.pop(lock_key, None)
+            return True
+        self._check_lock(lock_key, source)
+        self._record_fail(lock_key, source)
+        return False
+
     def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)

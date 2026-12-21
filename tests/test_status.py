@@ -16,6 +16,7 @@ from mahiki.models import build_models
 from mahiki.service import Service
 from mahiki.status import build_status
 from tests.support import good_responder
+from tests.support import device_headers
 
 CHAT, CODE, SMALL = "qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini"
 
@@ -176,7 +177,7 @@ class StatusRoute(unittest.TestCase):
 
     def get(self, token=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        headers = {}
+        headers = device_headers(self.svc, token=token)
         if token:
             headers["Authorization"] = "Bearer " + token
         conn.request("GET", "/api/v1/status", headers=headers)

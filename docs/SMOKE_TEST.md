@@ -1,5 +1,9 @@
 # Smoke test: claude/backend-init-on-tasks
 
+> **Note:** this run was made before the device allow-list. Every HTTP step now needs an `X-Device-Key`
+> header (add a device with `mahiki device add --user NAME --name "..."`). Re-run the driver pass with the
+> key before relying on these results.
+
 Run on this machine (Linux, Python 3.13), loopback only, TLS off, in a fresh data folder.
 Two passes:
 

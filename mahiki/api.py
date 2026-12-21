@@ -152,14 +152,27 @@ class Handler(BaseHTTPRequestHandler):
         allowed = self.server.allowed_hosts  # type: ignore[attr-defined]
         return _hostname(self.headers.get("Host") or "") in allowed
 
-    def _body(self) -> dict[str, Any]:
+    def _read_raw(self) -> bytes:
+        """The request body, read on every method so that no body bytes are left on the connection
+        to be parsed as a second request. Chunked bodies and conflicting lengths are refused; every
+        error answer closes the connection (see _send_error)."""
+        if self.headers.get("Transfer-Encoding") is not None:
+            raise ApiError(501, "transfer-coded bodies are not supported")
+        values = {v.strip() for v in (self.headers.get_all("Content-Length") or [])}
+        if len(values) > 1:
+            raise ApiError(400, "bad Content-Length")
         try:
-            length = int(self.headers.get("Content-Length") or 0)
+            length = int(values.pop()) if values else 0
         except ValueError:
             raise ApiError(400, "bad Content-Length") from None
+        if length < 0:
+            raise ApiError(400, "bad Content-Length")
         if length > MAX_BODY:
             raise ApiError(413, "body too large")
-        raw = self.rfile.read(length) if length > 0 else b""
+        return self.rfile.read(length) if length > 0 else b""
+
+    @staticmethod
+    def _parse(raw: bytes) -> dict[str, Any]:
         if not raw:
             return {}
         try:
@@ -170,6 +183,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "expected an object")
         return body
 
+    _device: dict | None = None  # the registered device making this request, set by _dispatch
+
     def _bearer(self) -> str | None:
         value = self.headers.get("Authorization") or ""
         return value[7:].strip() if value.startswith("Bearer ") else None
@@ -178,6 +193,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _dispatch(self, method: str) -> None:
         try:
+            raw = self._read_raw()  # read first, so an unread body never reaches the next request
             if not self._host_ok():
                 return self._send_error(403, "bad host")
             path = urlsplit(self.path).path
@@ -197,14 +213,29 @@ class Handler(BaseHTTPRequestHandler):
             name, needs_token, found = match
             if method != "GET" and self.headers.get("X-Requested-With") != "mahiki":
                 return self._send_error(403, "missing header")
-            body = self._body() if method in ("POST", "PUT") else {}
-            user = None
-            if needs_token:
-                user = self.service.user_for_token(self._bearer())
-                if user is None:
-                    return self._send_error(401, "log in first")
-            status, payload = getattr(self, "_h_" + name)(user, body, found)
-            self._send_json(status, payload)
+            body = self._parse(raw) if method in ("POST", "PUT") else {}
+            # Every route except the two public ones needs a registered device key, and a slot under
+            # the device limit. The slot is held while the request runs.
+            device = None
+            if name not in PUBLIC_ROUTES:
+                device = self.service.device_for_key(self.headers.get("X-Device-Key"))
+                if device is None:
+                    return self._send_error(401, "this device is not registered")
+                self.service.admit_device(device)
+            try:
+                self._device = device
+                user = None
+                if needs_token:
+                    user = self.service.user_for_token(self._bearer())
+                    if user is None:
+                        return self._send_error(401, "log in first")
+                    if device is not None and user.id != device["user_id"]:
+                        return self._send_error(403, "this device belongs to another account")
+                status, payload = getattr(self, "_h_" + name)(user, body, found)
+                self._send_json(status, payload)
+            finally:
+                if device is not None:
+                    self.service.release_device(device["id"])
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
         except UserGone:  # deleted while this request was on its way in
@@ -254,7 +285,10 @@ class Handler(BaseHTTPRequestHandler):
         return digest(env_key) if env_key else None
 
     def _source(self) -> str:
-        return source_address(self.client_address[0], self.headers.get("X-Forwarded-For"),
+        # Every X-Forwarded-For line counts, not only the first: a proxy that adds a line must not
+        # let the client's own line decide the address.
+        forwarded = ", ".join(self.headers.get_all("X-Forwarded-For") or []) or None
+        return source_address(self.client_address[0], forwarded,
                               getattr(self.server, "trusted_proxies", frozenset()))
 
     def _check_admin_key(self, refusal: str) -> None:
@@ -309,6 +343,8 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
+        if decision == "approve":  # approving needs the key again, not just the session
+            self.service.step_up(user, body.get("key"), self._source())
         if not self.service.decide_task(user, found.group(1), decision == "approve"):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
@@ -329,14 +365,24 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.kill_set_global(engaged, "admin key")
 
     def _h_login(self, user, body, found):
-        return 200, self.service.login(body.get("name"), body.get("key"), self._source())
+        try:
+            return 200, self.service.login(body.get("name"), body.get("key"), self._source(), self._device)
+        except ApiError as exc:
+            if exc.status in (401, 429):
+                time.sleep(LOGIN_FAIL_DELAY_S)  # a wrong key costs a moment on this connection; guessing slows down
+            raise
 
     def _h_logout(self, user, body, found):
         self.service.logout(self._bearer())
         return 200, {"ok": True}
 
     def _h_status(self, user, body, found):
-        return 200, self.service.status()
+        payload = self.service.status()
+        if self.headers.get("X-Admin-Key"):  # the owner sees which devices are active; others do not
+            self._check_admin_key("the device list needs the admin key")
+            payload = {**payload, "devices": self.service.active_devices(),
+                       "device_limit": self.service.slots.limit}
+        return 200, payload
 
     def _h_me(self, user, body, found):
         return 200, {"user": {"id": user.id, "name": user.name}}
@@ -385,6 +431,8 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
+        if decision == "approve":
+            self.service.step_up(user, body.get("key"), self._source())
         if not self.service.decide(user, int(found.group(1)), decision == "approve"):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
@@ -397,6 +445,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 
+PUBLIC_ROUTES = frozenset({"index", "health"})  # no device key needed: a plain liveness check
+LOGIN_FAIL_DELAY_S = 0.25  # added to each failed or locked login answer, outside every lock
 MIN_ADMIN_KEY_CHARS = 20
 ADMIN_MAX_FAILS = 5
 ADMIN_FAIL_WINDOW_S = 10 * 60

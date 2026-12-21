@@ -12,6 +12,7 @@ from mahiki.journal import Journal, verify
 from mahiki.service import ApiError, Service
 from mahiki.users import IDLE_TTL_S, LOCK_S, MAX_FAILS, TOKEN_TTL_S, Users
 from tests.support import good_responder
+from tests.support import device_headers
 
 
 class Clock:
@@ -294,6 +295,7 @@ class HttpHardening(unittest.TestCase):
         def call(method, path, body=None, token=None):
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+            headers.update(device_headers(svc, path, body, token))
             if token:
                 headers["Authorization"] = "Bearer " + token
             conn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=headers)

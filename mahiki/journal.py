@@ -40,16 +40,27 @@ class Journal:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._prev, self._seq = self._tail()
+        # The real position is read under the lock on every append. Nothing is read or repaired here,
+        # so opening a journal can never fail, even when its last line was cut off.
+        self._prev, self._seq = GENESIS, 0
 
     def _tail(self) -> tuple[str, int]:
         """The chain position at the end of the file. Read from the file each time, because another
-        process (the server, or a CLI command) may have appended since this object was made."""
-        line = _last_line(self.path)
-        if line is None:
-            return GENESIS, 0
-        text = line.decode("utf-8")
-        return _digest(text), json.loads(text)["seq"]
+        process (the server, or a CLI command) may have appended since this object was made.
+        Must be called under the file lock. A last line that is cut off (a crash or a full disk
+        mid-write) is moved to <journal>.torn, so the chain stays whole and the server keeps running.
+        `mahiki doctor` reports it."""
+        while True:
+            span = _last_span(self.path)
+            if span is None:
+                return GENESIS, 0
+            start, raw = span
+            try:
+                text = raw.decode("utf-8")
+                record = json.loads(text)
+                return _digest(text), int(record["seq"])
+            except (ValueError, KeyError, TypeError):
+                _quarantine(self.path, start, raw)
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
@@ -67,8 +78,9 @@ class Journal:
                 "prev": self._prev,
             }
             line = json.dumps(record, sort_keys=True)
+            prefix = "\n" if _missing_final_newline(self.path) else ""
             with self.path.open("a", encoding="utf-8") as fh:  # append only
-                fh.write(line + "\n")
+                fh.write(prefix + line + "\n")
             self._prev = _digest(line)
             _write_head(self.path, record["seq"], self._prev)
         return record
@@ -111,23 +123,47 @@ def _file_lock(lock_path: Path) -> Iterator[None]:
         os.close(fd)
 
 
-def _last_line(path: Path) -> bytes | None:
-    """The last non-empty line of a file, read from its end. None when the file is missing or empty."""
+def _last_span(path: Path) -> tuple[int, bytes] | None:
+    """(byte offset, bytes) of the last non-empty line, read from the end. None when the file is
+    missing or has no content."""
     if not path.is_file():
         return None
     with path.open("rb") as fh:
-        fh.seek(0, os.SEEK_END)
-        pos = fh.tell()
+        pos = fh.seek(0, os.SEEK_END)
         buf = b""
-        while pos > 0:
+        while True:
+            if pos == 0 and not buf:
+                return None
             step = min(4096, pos)
             pos -= step
             fh.seek(pos)
             buf = fh.read(step) + buf
             body = buf.rstrip(b"\r\n")
-            if b"\n" in body:
-                return body.rsplit(b"\n", 1)[1] or None
-        return buf.rstrip(b"\r\n") or None
+            if not body and pos > 0:
+                continue
+            idx = body.rfind(b"\n")
+            if idx == -1 and pos > 0:
+                continue
+            start = pos + idx + 1 if idx != -1 else 0
+            line = body[idx + 1:] if idx != -1 else body
+            return (start, line) if line.strip() else None
+
+
+def _missing_final_newline(path: Path) -> bool:
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    with path.open("rb") as fh:
+        fh.seek(-1, os.SEEK_END)
+        return fh.read(1) != b"\n"
+
+
+def _quarantine(path: Path, start: int, fragment: bytes) -> None:
+    """Move a cut-off last line aside. Kept in <journal>.torn for a person to read; never parsed."""
+    side = path.with_name(path.name + ".torn")
+    with side.open("ab") as fh:
+        fh.write(fragment + b"\n")
+    with path.open("r+b") as fh:
+        fh.truncate(start)
 
 
 def head_path(path: str | Path) -> Path:
@@ -147,7 +183,7 @@ def _write_head(path: str | Path, seq: int, digest: str) -> None:
 def verify(path: str | Path) -> tuple[bool, int]:
     """(True, records) when the chain and the separate head agree. (False, last good seq) otherwise.
 
-    A journal with no head file (written before heads existed) is checked by its chain alone."""
+    A journal with records but no head file is a failure: the head is what catches lines cut from the end."""
     p = Path(path)
     if not p.is_file():
         return True, 0
@@ -162,11 +198,12 @@ def verify(path: str | Path) -> tuple[bool, int]:
         seq += 1
         prev = _digest(line)
     head = head_path(p)
-    if head.is_file():
-        try:
-            saved = json.loads(head.read_text(encoding="utf-8"))
-        except ValueError:
-            return False, seq
-        if saved.get("seq") != seq or saved.get("hash") != prev:
-            return False, seq  # the file lost lines from its end, or was rewritten behind the head
+    if not head.is_file():
+        return (seq == 0), seq
+    try:
+        saved = json.loads(head.read_text(encoding="utf-8"))
+    except ValueError:
+        return False, seq
+    if saved.get("seq") != seq or saved.get("hash") != prev:
+        return False, seq  # the file lost lines from its end, or was rewritten behind the head
     return True, seq

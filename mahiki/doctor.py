@@ -12,13 +12,16 @@ import socket
 import sqlite3
 import ssl
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping
 
 from .admin_key import NEVER, AdminKeys, read_admin_key_file
 from .api import is_loopback, parse_trusted_proxies, urlsplit
+from .devices import DEFAULT_MAX_DEVICES
 from .journal import verify as verify_journal
+from .users import IDLE_TTL_S
 
 PASS, WARN, FAIL = "PASS", "WARN", "FAIL"
 MIN_PYTHON = (3, 11)
@@ -195,6 +198,36 @@ def _disk(home: Path) -> list[Check]:
     return [Check(PASS, "disk space", f"{mb} MB free")]
 
 
+def _devices(home: Path, env: Mapping[str, str]) -> list[Check]:
+    """Registered devices, read from the database (the live slots exist only while the server runs).
+    'Seen recently' means a request within the idle time, the same rule the server uses for a slot."""
+    db = home / "users.db"
+    if not db.is_file():
+        return [Check(WARN, "devices", "no devices registered; the server refuses every client until one is added",
+                      "mahiki device add --user NAME --name \"Phone\"")]
+    try:
+        limit = int(env.get("MAHIKI_MAX_DEVICES") or DEFAULT_MAX_DEVICES)
+    except ValueError:
+        limit = DEFAULT_MAX_DEVICES
+    try:
+        conn = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            rows = conn.execute("SELECT d.name, d.last_seen, d.revoked FROM devices d").fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        rows = []  # no devices table yet: nothing registered
+    live = [r for r in rows if not r[2]]
+    if not live:
+        return [Check(WARN, "devices", "no devices registered; the server refuses every client until one is added",
+                      "mahiki device add --user NAME --name \"Phone\"")]
+    now = time.time()
+    seen = [r[0] for r in live if r[1] and now - r[1] <= IDLE_TTL_S]
+    detail = (f"{len(live)} registered, {len(seen)} of {limit} slots used in the last "
+              f"{IDLE_TTL_S // 60} minutes" + (f": {', '.join(seen)}" if seen else ""))
+    return [Check(PASS, "devices", detail)]
+
+
 def _databases(home: Path) -> list[Check]:
     out = []
     dbs = [p for p in [home / "users.db", *sorted((home / "users").glob("*/*.db"))] if p.is_file()]
@@ -262,7 +295,7 @@ def run_checks(home: Path, env: Mapping[str, str], host: str = "127.0.0.1", port
     tls = bool(env.get("MAHIKI_TLS_CERT") and env.get("MAHIKI_TLS_KEY"))
     checks = _python() + _data_folder(home) + _admin(home, env) + _tls(env)
     checks += _bind(host, port, tls, accept_plain) + _proxies(env) + _packages() + _disk(home)
-    checks += _databases(home)
+    checks += _databases(home) + _devices(home, env)
     if check_ollama:
         checks += ollama_checks(env, ollama)
     else:

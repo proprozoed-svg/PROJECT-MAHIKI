@@ -20,6 +20,7 @@ from mahiki.__main__ import main
 from mahiki.service import ApiError, Service
 from mahiki.users import LOCK_S, LockedOut, LoginFailed, Users
 from tests.support import good_responder
+from tests.support import device_headers
 
 LONG_KEY = "adm_long_enough_key_12345"
 
@@ -152,7 +153,8 @@ class AdminLimits(unittest.TestCase):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         conn.request(
             "POST", "/api/v1/users", body=json.dumps({"name": name}).encode(),
-            headers={"X-Requested-With": "mahiki", "X-Admin-Key": admin, "Content-Type": "application/json"},
+            headers={"X-Requested-With": "mahiki", "X-Admin-Key": admin, "Content-Type": "application/json",
+                     **device_headers(self.svc)},
         )
         resp = conn.getresponse()
         status = resp.status
