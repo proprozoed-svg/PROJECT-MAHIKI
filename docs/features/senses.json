@@ -37,8 +37,8 @@
       "sources": [
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: Microsoft Recall pages opened; the on-screen text search claim is only implied",
+      "status": "partial"
     },
     {
       "id": "SNS-003",
@@ -130,8 +130,8 @@
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: MacRumors Meta glasses article opened; camera description claim not on it",
+      "status": "partial"
     },
     {
       "id": "SNS-008",
@@ -167,8 +167,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: Frigate README opened; person zones are implied by 'where and when needed'",
+      "status": "partial"
     },
     {
       "id": "SNS-010",
@@ -241,8 +241,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: Frigate README opened; event search not explicitly on it",
+      "status": "partial"
     },
     {
       "id": "SNS-014",
@@ -444,8 +444,8 @@
       "sources": [
         "https://pypi.org/project/silero-vad/"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: Silero VAD opened, but it is a speech detector, not a wake-word model",
+      "status": "partial"
     },
     {
       "id": "SNS-025",
@@ -699,8 +699,8 @@
       "sources": [
         "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: MacRumors live translation article opened; sign-text reading not on it",
+      "status": "partial"
     },
     {
       "id": "SNS-039",
@@ -773,8 +773,8 @@
       "sources": [
         "https://arxiv.org/html/2507.16704v1"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "partial: Screen2AX opened; click agent is not in that paper",
+      "status": "partial"
     },
     {
       "id": "SNS-043",
@@ -981,7 +981,7 @@
       "area": "accessibility",
       "jarvis_version": "JARVIS reads the medicine label",
       "what_it_does": "Reads product labels and banknotes from camera frames.",
-      "real_world_today": "Be My Eyes and Meta accessibility functions.",
+      "real_world_today": "Meta glasses for blind users: describe surroundings, read text, Detailed Responses, Live AI and Be My Eyes (21 markets). Meta's own page; cloud processing for some functions.",
       "maturity": 3,
       "local_doable": "Yes: OCR (SNS-014) plus a VLM check. Medicine labels need human checking.",
       "hardware": "Mac webcam or phone camera",
@@ -990,8 +990,8 @@
       "sources": [
         "https://www.meta.com/ai-glasses/blind-visually-impaired/"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "opened: Meta blind and low-vision page (marketing claims)",
+      "status": "verified"
     },
     {
       "id": "SNS-055",
@@ -2713,6 +2713,78 @@
         "https://apple.com/newsroom/2026/05/apple-unveils-new-accessibility-features-and-updates-with-apple-intelligence"
       ],
       "verification": "opened: Apple May 2026 accessibility newsroom",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-152",
+      "name": "Mac camera auto-framing (Center Stage)",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS keeps you in the frame while you move",
+      "what_it_does": "Center Stage keeps the speaker centred in the camera frame; it runs on supported Macs and some iPhones.",
+      "real_world_today": "Apple Center Stage support page.",
+      "maturity": 4,
+      "local_doable": "Yes via OS; Mahiki can read the framed image.",
+      "hardware": "MacBook Pro 2024+, MacBook Air 2025+, iMac 2024+",
+      "risks_and_safety": "Auto framing changes what a camera records; say when it is on.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/111102"
+      ],
+      "verification": "opened: Apple Center Stage support page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-153",
+      "name": "iPhone as a Mac webcam",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS uses your phone's better camera",
+      "what_it_does": "Continuity Camera lets an iPhone act as a Mac webcam, needing one Apple Account, Wi-Fi and Bluetooth; the phone must be mounted.",
+      "real_world_today": "Apple Continuity Camera support page.",
+      "maturity": 4,
+      "local_doable": "Yes; use the phone camera as a second camera source.",
+      "hardware": "iPhone XR+ and Mac on macOS 13+",
+      "risks_and_safety": "Only one iPhone and one Mac at a time; the phone's camera is always visible.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/102546"
+      ],
+      "verification": "opened: Apple Continuity Camera page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-154",
+      "name": "Detect then track a face",
+      "area": "gesture and gaze",
+      "jarvis_version": "JARVIS follows you across the room without re-scanning every frame",
+      "what_it_does": "Run a face detector on a frame, then a cheaper tracker on later frames until confidence drops, then detect again.",
+      "real_world_today": "Apple Vision face-tracking sample (detect then track).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac; saves CPU compared with detecting every frame.",
+      "hardware": "Mac webcam",
+      "risks_and_safety": "Tracking can drift to a different face; reset on low confidence.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/vision/tracking-the-user-s-face-in-real-time.md"
+      ],
+      "verification": "opened: Apple Vision face-tracking sample",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-155",
+      "name": "On-device face detector design",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS finds faces on the device with no upload",
+      "what_it_does": "Apple's face detector is a convolutional network, trained as a large teacher then a small student that runs on phones, with a multi-scale search.",
+      "real_world_today": "Apple machine learning research: on-device face detection.",
+      "maturity": 4,
+      "local_doable": "Yes via Apple Vision on Mac; the design is the reference.",
+      "hardware": "Mac",
+      "risks_and_safety": "No accuracy numbers on the page; test before relying on it.",
+      "effort": "M",
+      "sources": [
+        "https://machinelearning.apple.com/research/face-detection"
+      ],
+      "verification": "opened: Apple ML research page",
       "status": "verified"
     }
   ],
