@@ -312,6 +312,39 @@ python -m mahiki kill on|off|status
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
 
+## Audit summary
+
+### `GET /api/v1/audit/summary`
+
+Signed-in user only, read-only. Returns the user's own summary: nothing from another user, no message text,
+prompts, request bodies, paths or keys. Shape:
+
+```json
+{
+  "chain": {"intact": true, "records": 42, "last_good_record": 42},
+  "chat_turns": 7,
+  "tools": {"fs.read": 3, "net.fetch": 2},
+  "approvals": {"asked": 2, "approved": 1, "denied": 0, "used": 1, "unanswered": 1},
+  "refused_calls": {"not on this task's allow-list": 1},
+  "limit_refusals": {"rate limit": 1},
+  "egress": {"hosts": {"api.example.com": {"allowed": 2, "refused": 1}}},
+  "cloud_calls": {"allowed": 0, "refused": 0}
+}
+```
+
+`approvals` counts chat approvals from the journal and this user's own background-task approvals.
+`unanswered` is asked minus approved minus denied, so it is approximate if an approval was asked more than once.
+`plain` is not in the JSON; the owner command prints the same facts as sentences.
+
+Owner command, on the server machine:
+
+| Command | What it does |
+|---|---|
+| `python -m mahiki audit --user NAME` | Print the summary as plain sentences, including the journal chain result. |
+
+The chain result is `intact` when every journal record's link matches. A broken chain names the last record that still matches,
+which means something was edited, removed or reordered after it. It cannot prove who did it.
+
 ## Remote calls, limits and skill checks (owner, command line only)
 
 These are not HTTP routes. A model or a user over the API cannot change them. Run them on the

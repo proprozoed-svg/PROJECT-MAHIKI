@@ -18,6 +18,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .audit_summary import summarize
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .history import ConversationLimit
@@ -252,6 +253,13 @@ class Service:
 
     def kill_status(self) -> dict[str, Any]:
         return self.background.kill_status()
+
+    def audit_summary(self, user: User) -> dict[str, Any]:
+        """This user's own summary. Reads only their folder and their own background tasks."""
+        with self.workspaces.locked(user.id) as ws:  # serialises with this user's writers
+            folder = ws.folder
+            background = self.background.approval_events(user.id)
+        return summarize(folder, background)
 
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.

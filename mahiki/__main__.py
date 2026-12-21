@@ -10,6 +10,7 @@
     python -m mahiki egress list|allow|deny HOST --user NAME     remote-call allow-list (empty by default)
     python -m mahiki skill review --user NAME FILE               show a skill's hash, scan and full text
     python -m mahiki skill approve --user NAME FILE --hash HASH  approve one skill by its exact hash
+    python -m mahiki audit --user NAME                           plain-language summary of one user's activity
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -61,6 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
     approve_p.add_argument("file")
     approve_p.add_argument("--hash", required=True, dest="sha256")
     approve_p.add_argument("--user", required=True)
+    audit_p = sub.add_parser("audit", help="owner: plain-language summary of one user's activity (read-only)")
+    audit_p.add_argument("--user", required=True)
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -105,6 +108,15 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd in ("egress", "skill"):
         return _owner_command(service, args)
+    if args.cmd == "audit":
+        user = service.users.find_by_name(args.user)
+        if user is None:
+            print("No such user.")
+            return 1
+        from .audit_summary import render
+        for line in render(service.audit_summary(user)):
+            print(line)
+        return 0
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 

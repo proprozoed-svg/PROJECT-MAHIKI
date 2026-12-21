@@ -447,6 +447,15 @@ class BackgroundStore:
             self.db.commit()
         return count
 
+    def approval_events(self, owner: str) -> dict[str, int]:
+        """Counts of approval events on this owner's tasks only. Another owner's tasks never show here."""
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT l.event, COUNT(*) FROM bg_log l JOIN bg_tasks t ON t.id = l.task_id "
+                "WHERE t.owner = ? AND l.event LIKE 'approval_%' GROUP BY l.event", (owner,)
+            ).fetchall()
+        return {event: int(n) for event, n in rows}
+
     # --- kill switch ----------------------------------------------------
 
     def kill_engaged(self) -> bool:
