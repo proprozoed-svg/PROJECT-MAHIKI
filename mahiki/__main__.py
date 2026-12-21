@@ -61,6 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument("words", nargs="*", help="'verify PATH' checks an existing backup file or folder")
     backup.add_argument("--to", help="folder to write the backup into")
     backup.add_argument("--keep", type=int, default=None, help="keep only the newest N backups in that folder")
+    backup.add_argument("--offsite", help="also copy the backup into this existing folder, e.g. a mounted drive; "
+                                          "the copy is checked by SHA-256 and verification")
     backup.add_argument("--encrypt", action="store_true",
                         help="encrypt with a passphrase (MAHIKI_BACKUP_PASSPHRASE or a prompt)")
     restore = sub.add_parser("restore", help="restore a backup into the data folder")
@@ -136,6 +138,15 @@ def _run_backup(args: argparse.Namespace) -> int:
             passphrase = _passphrase(confirm=True) if args.encrypt else None
             out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase)
             print(f"Backup written and verified: {out}")
+            if args.offsite:
+                from .backup import copy_offsite
+
+                try:
+                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase)
+                except BackupError as exc:
+                    print(f"Offsite copy failed; the local backup is kept. {exc}")
+                    return 1
+                print(f"Offsite copy written and checked by SHA-256: {copy}")
             return 0
         archive = Path(args.archive)
         passphrase = _encrypted_passphrase([archive])

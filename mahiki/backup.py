@@ -438,3 +438,40 @@ def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tupl
         except BackupError as exc:
             results.append((target.name, False, str(exc)))
     return results
+
+
+# --- offsite copy ---------------------------------------------------------
+
+def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = None,
+                 passphrase: str | None = None) -> Path:
+    """Copy a finished backup into a second folder (for example a mounted drive) and check the copy.
+
+    - The folder must already exist. If a drive is not mounted, the path is an empty folder on the
+      local disk, and writing there would look like a good copy. So nothing is created.
+    - The copy is compared by SHA-256 with its source, then checked the same way as any backup.
+    - A failed copy is removed. The local backup is never touched.
+    - Local copy only. No network code here: the folder can be a mount, a synced folder, or a USB drive.
+    """
+    source, target_dir = Path(archive), Path(offsite)
+    if not target_dir.is_dir():
+        raise BackupError(f"offsite folder does not exist (is the drive mounted?): {target_dir}")
+    if target_dir.resolve() == source.parent.resolve():
+        raise BackupError("the offsite folder must be a different folder from the local backup folder")
+    target = target_dir / source.name
+    if target.exists():
+        raise BackupError(f"{target.name} already exists in the offsite folder; nothing copied")
+    partial = target.with_name("." + target.name + ".partial")
+    try:
+        shutil.copyfile(source, partial)
+        if _sha256_of(partial) != _sha256_of(source):
+            raise BackupError("offsite copy does not match its source (hash differs)")
+        failed = [name for name, ok, message in verify_backups(partial, passphrase) if not ok]
+        if failed:
+            raise BackupError(f"offsite copy failed verification: {failed[0]}")
+        os.replace(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+    if keep is not None:
+        apply_retention(target_dir, keep)
+    return target
