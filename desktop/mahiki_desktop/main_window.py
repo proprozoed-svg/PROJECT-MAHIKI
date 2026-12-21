@@ -8,9 +8,10 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidg
 
 from .alerts import ApprovalWatch, Backoff, alert_text
 from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
-from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
+from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report, health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
+from .urls import check_url
 from .views.welcome import WelcomeDialog
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
@@ -101,6 +102,7 @@ class MainWindow(QMainWindow):
         self.memory.forget_requested.connect(self._forget)
         self.approvals.decided.connect(self._decide)
         self.settings_view.saved.connect(self._save_settings)
+        self.settings_view.test_requested.connect(self._test_connection)
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
         self.models_view.refresh_requested.connect(self.check_health)
@@ -194,6 +196,19 @@ class MainWindow(QMainWindow):
         self._welcome = WelcomeDialog(self)
         self._welcome.finished.connect(lambda _code=0: self.qs.setValue("welcome/seen", True))
         self._welcome.open()
+
+    def _test_connection(self) -> None:
+        """Checks the addresses in the form, not the saved ones. Nothing is saved."""
+        server, ollama, models = self.settings_view.connection_inputs()
+        for label, raw in (("Server address", server), ("Ollama address", ollama)):
+            check = check_url(raw)
+            if not check.ok:
+                self.settings_view.show_test_result(f"{label}: {check.message}")
+                return
+        probe = build_probe(Settings(server_url=server, ollama_url=ollama), self._mock_api is not None)
+        self.settings_view.show_test_result("Testing...")
+        self.runner.submit(lambda: connection_report(probe, server, ollama, models),
+                           self.settings_view.show_test_result, self._failed("Test"))
 
     def _sign_out(self, keep_draft: bool = False) -> None:
         old = self.api

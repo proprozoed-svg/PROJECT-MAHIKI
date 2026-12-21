@@ -9,7 +9,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Plan**: the tracked steps of the latest task.
 - **Memory**: what Mahiki remembers, with Forget per fact.
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
-- **Settings**: server address, chat / code / small model names, sign out.
+- **Settings**: server address, local model route (this computer, or another Ollama address), chat / code / small model names, Test connection, sign out. Test connection checks the addresses as typed, shows a plain result, and saves nothing. Chat still goes through the Mahiki server.
 
 Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
 

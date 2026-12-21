@@ -140,3 +140,25 @@ def health_notice(server_ok: bool, state: OllamaState, models: dict[str, str]) -
         if not has_model(state.installed, name):
             return missing_notice(name)
     return None
+
+
+def connection_report(probe: Probe, server_url: str, ollama_url: str, models: dict[str, str]) -> str:
+    """Plain-text result of 'Test connection'. Reads only: nothing is saved or started."""
+    lines = []
+    if probe.server_running():
+        lines.append(f"Mahiki server: reachable at {server_url}.")
+    else:
+        lines.append(f"Mahiki server: not reachable at {server_url}. On the server computer, start it with: {SERVER_FIX}")
+    state = probe.ollama()
+    if not state.running:
+        lines.append(f"Ollama: not running at {ollama_url}. Start it with: {OLLAMA_FIX}")
+        return "\n".join(lines)
+    lines.append(f"Ollama: running at {ollama_url}, {len(state.installed)} model(s) installed.")
+    for role, name in models.items():
+        label = ROLE_LABELS.get(role, role)
+        if has_model(state.installed, name):
+            lines.append(f"{label} model {name}: installed.")
+        else:
+            lines.append(f"{label} model {name}: missing. Download it with: {pull_command(name)}")
+    return "\n".join(lines)
+
