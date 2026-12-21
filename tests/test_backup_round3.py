@@ -26,6 +26,14 @@ def tearDownModule():
     stop_test_key()
 
 
+try:
+    import cryptography  # noqa: F401
+    HAS_CRYPTO = True
+except ImportError:
+    HAS_CRYPTO = False  # optional package; CI runs without it
+
+
+@unittest.skipUnless(HAS_CRYPTO, "cryptography not installed (optional)")
 class ChunkedEncryptionTests(unittest.TestCase):
     def test_round_trip_across_many_chunks(self):
         raw = bytes(range(256)) * 5000  # about 1.2 MB: two chunks at the real size
