@@ -2485,6 +2485,78 @@
     "tier": "verified"
   },
   {
+    "id": "M215",
+    "name": "Vector search inside Postgres (pgvector)",
+    "area": "vector databases",
+    "jarvis_version": "Jarvis keeps its meaning index in the same Postgres server as everything else",
+    "what_it_does": "Adds a vector column type, distance operators, and HNSW or IVFFlat indexes to Postgres.",
+    "real_world_today": "pgvector (opened https://github.com/pgvector/pgvector): exact and approximate search, HNSW trades memory for speed; licence not named on the page.",
+    "maturity": 4,
+    "local_doable": "Yes if we run Postgres later; heavier than SQLite for one user.",
+    "hardware": "Server-class for many users; overkill for one laptop.",
+    "risks_and_safety": "Postgres is a server to run and secure; only move here when SQLite limits are measured.",
+    "effort": "L",
+    "sources": [
+      "https://github.com/pgvector/pgvector"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M216",
+    "name": "Graph database option with Cypher (Neo4j Community)",
+    "area": "knowledge graphs",
+    "jarvis_version": "Jarvis can show the whole people-and-projects graph as a real graph database",
+    "what_it_does": "Stores nodes and relationships and answers Cypher queries with ACID transactions.",
+    "real_world_today": "Neo4j (opened https://github.com/neo4j/neo4j): Community Edition under GPLv3; Enterprise has closed parts needing a commercial licence.",
+    "maturity": 4,
+    "local_doable": "Partly. Runs locally, but a server process is heavy for a phone-adjacent app.",
+    "hardware": "Server-class laptop memory; check before use.",
+    "risks_and_safety": "GPL obligations if we distribute; Cypher lock-in.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/neo4j/neo4j"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M217",
+    "name": "Full-featured spaced repetition app source (Anki)",
+    "area": "note apps",
+    "jarvis_version": "Jarvis hands its quiz deck to Anki when you want the full app",
+    "what_it_does": "The desktop Anki program is a spaced repetition flashcard app; its scheduler is the FSRS option.",
+    "real_world_today": "Anki source (opened https://github.com/ankitects/anki): desktop flashcard program; licence not named on the repo page; apps at apps.ankiweb.net.",
+    "maturity": 3,
+    "local_doable": "Yes to import decks; do not fork the app.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Importing decks from others may carry copyrighted material; check.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ankitects/anki"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M218",
+    "name": "Encrypted SQLite fork with key derivation (SQLCipher detail)",
+    "area": "encryption",
+    "jarvis_version": "Jarvis encrypts the whole memory file and derives the key from your passphrase",
+    "what_it_does": "Encrypts the database file with 256-bit AES, HMAC tamper detection and PBKDF2 key derivation from a passphrase.",
+    "real_world_today": "SQLCipher (opened https://github.com/sqlcipher/sqlcipher): BSD-3-Clause for the community edition; AES-256 CBC with HMAC; PBKDF2 when given a passphrase.",
+    "maturity": 4,
+    "local_doable": "Yes. Use the SQLCipher build of Python sqlite.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "PBKDF2 iterations are a tuning choice; compare with Argon2id (M165).",
+    "effort": "M",
+    "sources": [
+      "https://github.com/sqlcipher/sqlcipher"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M22",
     "name": "Proactive recall ('you met her last month...')",
     "area": "memory",
