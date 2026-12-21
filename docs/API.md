@@ -330,9 +330,19 @@ only to public addresses. Redirects are checked hop by hop. A request body is sc
 redaction as history before it leaves. Each call writes one audit line: tool, host, byte counts and
 the scrub count. Paths, queries and bodies are never logged. Refused calls say `egress: <reason>`.
 
+**Cloud model route.** The cloud model is called only inside a user's own chat turn, through the same
+allow-list. The prompt is scrubbed with the same redaction before it is sent. The connection goes to the
+address that was checked, so a DNS answer that changes later is not used, and the certificate is checked
+against the host name. Without a signed-in user's scope, the cloud route is refused. The audit line has
+the host and sizes, never the prompt.
+
 **Limits.** Each tool gets 30 calls per minute, and `net.fetch` gets 6. Tier-3 tools get 5 attempts per
 UTC day each. Remote calls get a cap of 50 per UTC day per user. A refused call says which limit it hit
 and when it resets. Counters live in the user's `limits.json`, so a restart does not reset them.
+
+**Token cap.** Each user gets `TOKENS_PER_DAY` (200,000) cloud-model tokens per UTC day. A call is refused
+before it is sent when its estimate would take the day past the cap. The count afterwards uses the
+provider's usage figures. Local models are not counted.
 
 **Skills.** A skill in `skills/` loads only when its SHA-256 matches an entry in the user's
 `skill_approvals.json`. A skill changed after approval stops loading. The scanner flags hidden

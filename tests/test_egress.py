@@ -15,6 +15,7 @@ PLAN = {"api.example.com": [PUBLIC], "b.example.com": [PUBLIC], "lan.example.com
 class FakeNet:
     def __init__(self, replies=None):
         self.calls = []
+        self.pins = []
         self.replies = list(replies or [])
 
     def resolver(self, host):
@@ -22,8 +23,9 @@ class FakeNet:
             raise OSError("no such host")
         return PLAN[host]
 
-    def transport(self, url, method, body, limit):
+    def transport(self, url, method, body, limit, pin_ip=None, headers=None):
         self.calls.append((url, method, body))
+        self.pins.append(pin_ip)
         if self.replies:
             return self.replies.pop(0)
         return 200, None, b'{"ok": true}'

@@ -113,6 +113,7 @@ class Workspace:
             session=ChatSession(),
             skills=SkillRegistry(folder / "skills", approvals=folder / APPROVALS_FILE),
             memory=self.memory,
+            remote_folder=folder,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
 

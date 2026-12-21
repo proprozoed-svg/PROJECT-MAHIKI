@@ -1,28 +1,28 @@
-"""Egress allow-list for network tools. Deny by default: an empty list refuses every remote call.
+"""Egress allow-list for every outbound call: the net.fetch tool and the cloud model route.
+Deny by default: an empty list refuses every remote call.
 
 - Only https on port 443, to a plain host name on the owner's list. No IP literals, user info,
   wildcards or other ports.
 - The name must resolve only to public addresses. A listed name that points at a private,
   loopback, link-local or reserved address is refused (DNS trick).
-- Redirects are followed by hand, and every hop goes through the same check (redirect trick).
+- The connection dials the address that was checked, not a second lookup of the name, so a DNS
+  answer that changes after the check (rebinding) is never used. TLS still verifies the name.
+- Redirects are followed by hand, and every hop is checked and pinned again (redirect trick).
 - Environment proxies are ignored, so the list is checked against the real destination.
 - Every call writes one audit record: host, byte counts, decision. Never the path, query or body.
-- A request body goes through history.redact() before it leaves. A URL with secret-looking text is refused.
-
-Known gap: the name is resolved before the connection, not pinned to it, so a DNS rebinding
-change between the check and the connect is not closed (see README, NOT_BUILT).
+- Request bodies go through history.redact() before they leave. A URL with secret-looking text is refused.
 """
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
 import os
 import re
 import socket
+import ssl
 import tempfile
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,16 +32,19 @@ ALLOW_FILE = "egress.json"  # lives in the user's folder, outside the sandbox th
 MAX_REDIRECTS = 3
 MAX_BODY_BYTES = 200_000
 MAX_RESPONSE_BYTES = 200_000
+TIMEOUT_S = 20.0
 METHODS = frozenset({"GET", "POST"})
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 ARG_KEYS = frozenset({"url", "method", "body"})
 HOST_RE = re.compile(r"^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 
 Record = Callable[[dict[str, Any]], None]
+# transport(url, method, body, limit, pin_ip, headers) -> (status, location, body bytes)
+Transport = Callable[..., "tuple[int, str | None, bytes]"]
 
 
 class EgressDenied(PermissionError):
-    """A remote call was refused. The reason never contains the body or the URL path."""
+    """A remote call was refused. The reason never contains the body, the URL path or a key."""
 
 
 def normalize_host(raw: str) -> str:
@@ -55,28 +58,32 @@ def _system_resolver(host: str) -> list[str]:
     return sorted({info[4][0] for info in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
 
 
-class _NoAutoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None  # redirects come back to EgressPolicy.fetch, which checks each hop
+class _PinnedHTTPS(http.client.HTTPSConnection):
+    """HTTPS connection that dials the checked address, but verifies the certificate for the name."""
+
+    def __init__(self, host: str, pin_ip: str) -> None:
+        super().__init__(host, 443, timeout=TIMEOUT_S, context=ssl.create_default_context())
+        self._pin_ip = pin_ip
+
+    def connect(self) -> None:
+        raw = socket.create_connection((self._pin_ip, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
 
 
-_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoAutoRedirect)
-
-
-def urllib_transport(url: str, method: str, body: bytes | None, limit: int, timeout: float = 20.0) -> tuple[int, str | None, bytes]:
-    req = urllib.request.Request(url, data=body, method=method, headers={"user-agent": "mahiki-egress/1"})
+def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_ip: str,
+                     headers: dict[str, str] | None = None) -> tuple[int, str | None, bytes]:
+    """One request to the pinned address. No redirects are followed here and no name lookup happens."""
+    parts = urllib.parse.urlsplit(url)
+    path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    conn = _PinnedHTTPS(parts.hostname or "", pin_ip)
     try:
-        with _OPENER.open(req, timeout=timeout) as resp:
-            return resp.status, resp.headers.get("Location"), resp.read(limit)
-    except urllib.error.HTTPError as exc:  # 3xx lands here because redirects are not followed
-        data = b""
-        try:
-            data = exc.read(limit)
-        except OSError:
-            pass
-        return exc.code, exc.headers.get("Location"), data
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+        conn.request(method, path, body=body, headers={"user-agent": "mahiki-egress/1", **(headers or {})})
+        resp = conn.getresponse()
+        return resp.status, resp.getheader("Location"), resp.read(limit)
+    except (OSError, http.client.HTTPException) as exc:
         raise EgressDenied(f"request failed: {type(exc).__name__}") from None
+    finally:
+        conn.close()
 
 
 def load_hosts(folder: str | Path) -> frozenset[str]:
@@ -116,13 +123,13 @@ def edit_hosts(folder: str | Path, add: str | None = None, remove: str | None = 
 
 class EgressPolicy:
     def __init__(self, folder: str | Path, resolver: Callable[[str], list[str]] | None = None,
-                 transport: Callable[..., tuple[int, str | None, bytes]] | None = None) -> None:
+                 transport: Transport | None = None) -> None:
         self.folder = Path(folder)
         self.resolver = resolver or _system_resolver
-        self.transport = transport or urllib_transport
+        self.transport = transport or pinned_transport
 
-    def check(self, url: str) -> str:
-        """Return the host when the URL may be called. Raise EgressDenied otherwise."""
+    def check(self, url: str) -> tuple[str, str]:
+        """Return (host, pinned address) when the URL may be called. Raise EgressDenied otherwise."""
         try:
             parts = urllib.parse.urlsplit(url)
             port = parts.port
@@ -146,17 +153,44 @@ class EgressPolicy:
             raise EgressDenied("host did not resolve") from None
         if not addresses:
             raise EgressDenied("host did not resolve")
+        pinned = None
         for text in addresses:
             addr = ipaddress.ip_address(text)
             if addr.version == 6 and addr.ipv4_mapped is not None:
                 addr = addr.ipv4_mapped
             if not addr.is_global:
                 raise EgressDenied("host resolves to a private or local address")
-        return host
+            pinned = pinned or text  # the first checked public address is the one dialled
+        return host, pinned
+
+    def request(self, url: str, method: str, body: bytes | None, headers: dict[str, str],
+                record: Record, scrubbed: int = 0) -> tuple[int, bytes]:
+        """Send one request with every hop checked and pinned. Writes exactly one record."""
+        current, host = url, ""
+        try:
+            status, data = 0, b""
+            for hop in range(MAX_REDIRECTS + 1):
+                host, pin = self.check(current)
+                status, location, data = self.transport(current, method, body, MAX_RESPONSE_BYTES, pin, headers)
+                if status not in REDIRECT_CODES or not location:
+                    break
+                if hop == MAX_REDIRECTS:
+                    raise EgressDenied("too many redirects")
+                current = urllib.parse.urljoin(current, location)
+                host = ""
+                if status == 303:
+                    method, body = "GET", None
+            record({"decision": "allow", "host": host, "bytes_out": len(body or b""),
+                    "bytes_in": len(data), "scrubbed": scrubbed})
+            return status, data
+        except EgressDenied as exc:
+            if not host:
+                host = urllib.parse.urlsplit(current).hostname or ""
+            record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
+            raise
 
     def fetch(self, args: Any, record: Record) -> dict[str, Any]:
-        """Run one net.fetch call. Every outcome writes one record: host, byte counts, decision."""
-        current_host = ""
+        """The net.fetch tool: validate the arguments, scrub the body, then request."""
         try:
             if not isinstance(args, dict) or set(args) - ARG_KEYS:
                 raise EgressDenied("unknown or bad arguments")
@@ -175,28 +209,12 @@ class EgressPolicy:
                 raise EgressDenied("GET takes no body")
             if len(body.encode("utf-8")) > MAX_BODY_BYTES:
                 raise EgressDenied("body too large")
-            scrubbed = redact(body) != body
-            body = redact(body)  # secrets in the body never leave the gateway
-
-            current = url
-            status, data = 0, b""
-            for hop in range(MAX_REDIRECTS + 1):
-                current_host = self.check(current)
-                status, location, data = self.transport(
-                    current, method, body.encode("utf-8") if body else None, MAX_RESPONSE_BYTES)
-                if status not in REDIRECT_CODES or not location:
-                    break
-                if hop == MAX_REDIRECTS:
-                    raise EgressDenied("too many redirects")
-                current = urllib.parse.urljoin(current, location)
-                current_host = ""
-                if status == 303:
-                    method, body = "GET", ""
-            record({"decision": "allow", "host": current_host, "bytes_out": len(body.encode("utf-8")),
-                    "bytes_in": len(data), "scrubbed": int(scrubbed)})
-            return {"status": status, "body": data.decode("utf-8", errors="replace")}
+            scrubbed = int(redact(body) != body)
+            payload = redact(body).encode("utf-8") if body else None  # secrets never leave the gateway
         except EgressDenied as exc:
-            if not current_host and isinstance(args, dict) and isinstance(args.get("url"), str):
-                current_host = urllib.parse.urlsplit(args["url"]).hostname or ""
-            record({"decision": f"deny: {exc}", "host": current_host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
+            url_arg = args.get("url") if isinstance(args, dict) else None
+            host = urllib.parse.urlsplit(url_arg).hostname or "" if isinstance(url_arg, str) else ""
+            record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
+        status, data = self.request(url, method, payload, {}, record, scrubbed=scrubbed)
+        return {"status": status, "body": data.decode("utf-8", errors="replace")}

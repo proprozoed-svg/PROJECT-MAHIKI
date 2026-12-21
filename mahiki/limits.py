@@ -1,9 +1,10 @@
-"""Rate limits for tool calls, per user. Counters live in the user's folder, so they survive a
+"""Rate limits and spend caps, per user. Counters live in the user's folder, so they survive a
 restart and are shared by every gateway the user gets (background steps build a new gateway each time).
 
 - Per tool, per minute: DEFAULT_PER_MINUTE, or the tool's own number in PER_TOOL_PER_MINUTE.
 - Tier-3 tools (irreversible): TIER3_PER_DAY attempts per UTC day, per tool.
 - Remote calls (tier 2, for example net.fetch): REMOTE_PER_DAY per UTC day, for the whole user.
+- Cloud model tokens: TOKENS_PER_DAY per UTC day, for the whole user. Local models are not counted.
 
 A refused call gets a plain message saying which limit it hit and when it resets. Refused calls
 count as attempts, so a loop cannot get around a limit by repeating a refused call.
@@ -24,12 +25,13 @@ DEFAULT_PER_MINUTE = 30
 PER_TOOL_PER_MINUTE = {"net.fetch": 6}
 TIER3_PER_DAY = 5
 REMOTE_PER_DAY = 50
+TOKENS_PER_DAY = 200_000
 STATE_FILE = "limits.json"
 _LOCK = threading.Lock()
 
 
 class LimitExceeded(PermissionError):
-    """A call was refused by a rate limit. The message is safe to show to the user."""
+    """A call was refused by a rate limit or cap. The message is safe to show to the user."""
 
 
 class RateLimits:
@@ -51,16 +53,23 @@ class RateLimits:
             json.dump(data, fh)
         os.replace(tmp, self.path)
 
+    def _state(self, now: float) -> tuple[dict, dict, dict]:
+        """(data, day, minute) for today. A new UTC day starts all daily counters at zero."""
+        today = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).strftime("%Y-%m-%d")
+        data = self._load()
+        day = data.get("day") if isinstance(data.get("day"), dict) else {}
+        if day.get("date") != today or not isinstance(day.get("tier3"), dict):
+            day = {"date": today, "tier3": {}, "remote": 0, "tokens": 0}
+        day.setdefault("remote", 0)
+        day.setdefault("tokens", 0)
+        minute = data.get("minute") if isinstance(data.get("minute"), dict) else {}
+        return data, day, minute
+
     def admit(self, tool: str, tier: int) -> None:
         """Count one attempt, or raise LimitExceeded with the reason."""
         with _LOCK:
             now = self.clock()
-            today = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).strftime("%Y-%m-%d")
-            data = self._load()
-            day = data.get("day") if isinstance(data.get("day"), dict) else {}
-            if day.get("date") != today or not isinstance(day.get("tier3"), dict):
-                day = {"date": today, "tier3": {}, "remote": 0}
-            minute = data.get("minute") if isinstance(data.get("minute"), dict) else {}
+            _, day, minute = self._state(now)
             window = [t for t in minute.get(tool, []) if isinstance(t, (int, float)) and now - t < 60]
 
             limit = PER_TOOL_PER_MINUTE.get(tool, DEFAULT_PER_MINUTE)
@@ -81,3 +90,24 @@ class RateLimits:
             minute = {k: [t for t in v if now - t < 60] for k, v in minute.items() if isinstance(v, list)}
             minute[tool] = window
             self._save({"day": day, "minute": minute})
+
+    def spend_admit(self, estimate: int) -> None:
+        """Refuse a cloud call that would take today's tokens past TOKENS_PER_DAY. Counts nothing."""
+        with _LOCK:
+            _, day, _ = self._state(self.clock())
+            used = int(day["tokens"])
+            if used + estimate > TOKENS_PER_DAY:
+                left = max(0, TOKENS_PER_DAY - used)
+                raise LimitExceeded(f"Daily token cap: {TOKENS_PER_DAY} tokens per day. This call needs about "
+                                    f"{estimate} and {left} are left. Resets at 00:00 UTC.")
+
+    def spend_record(self, tokens: int) -> None:
+        """Add the tokens a cloud call actually used, as reported by the provider."""
+        with _LOCK:
+            data, day, minute = self._state(self.clock())
+            day["tokens"] = int(day["tokens"]) + max(0, int(tokens))
+            self._save({"day": day, "minute": minute if isinstance(minute, dict) else {}})
+
+    def tokens_used_today(self) -> int:
+        with _LOCK:
+            return int(self._state(self.clock())[1]["tokens"])
