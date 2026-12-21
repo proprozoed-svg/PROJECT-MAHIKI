@@ -3,7 +3,7 @@
   "generated_utc": "2026-12-21",
   "legend": {
     "maturity": "0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved",
-    "verification": "opened = page fetched and read; search_only = title and URL seen in search results only; design_idea = our proposal, with the closest real pattern named on the card (or none found); general = common knowledge, no source opened",
+    "verification": "opened = page fetched and read; design_idea = our proposal, with the closest real pattern named on the card (or none found); search_only = search result only; general = common knowledge, no source opened",
     "mahiki_status": "covered = matches the README safety rules or a module named in the repo; partial; not_built"
   },
   "cards": [
@@ -2235,6 +2235,546 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) background.py",
+      "verification": "opened"
+    },
+    {
+      "id": "S-123",
+      "name": "Ask for each sensitive Android permission when it is needed",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis asks for the camera only at the moment it needs it.",
+      "what_it_does": "The app requests dangerous permissions at run time, checks them before each use, and never assumes an old grant still holds.",
+      "real_world_today": "Android runtime permissions: dangerous permissions are requested at run time; normal ones are granted at install (opened Android overview).",
+      "maturity": 4,
+      "local_doable": "Yes on the Galaxy J6 with the normal Android prompt.",
+      "hardware": "Galaxy J6, Android",
+      "risks_and_safety": "A grant from last week may be revoked; check every time.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/guide/topics/permissions/overview"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-124",
+      "name": "Accessibility service only with an explicit per-session switch",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis can read the phone screen, but only while you have switched it on for that session.",
+      "what_it_does": "An Accessibility service can read window content and perform clicks and gestures for the user; it must be enabled by hand in settings.",
+      "real_world_today": "Android Accessibility service: canRetrieveWindowContent, performAction, dispatchGesture; the page says binding is limited to the system (opened).",
+      "maturity": 3,
+      "local_doable": "Partly. Powerful and easy to misuse; treat as high risk.",
+      "hardware": "Galaxy J6",
+      "risks_and_safety": "Any app with this service sees every screen. Avoid it unless the task needs it.",
+      "effort": "M",
+      "sources": [
+        "https://developer.android.com/guide/topics/ui/accessibility/service"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-125",
+      "name": "Read the clipboard only in the foreground",
+      "area": "clipboard",
+      "jarvis_version": "Jarvis only reads your clipboard while you are looking at Jarvis.",
+      "what_it_does": "A background app cannot read the clipboard on Android 10 or later unless it is the default keyboard or has focus.",
+      "real_world_today": "Android 10 privacy changes: clipboard access limited to focused app or default input method (opened).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Galaxy J6",
+      "risks_and_safety": "Clipboard managers may keep copies; check them too.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/about/versions/10/privacy/changes"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-126",
+      "name": "macOS App Sandbox with entitlements for each resource",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis gets only the doors its entitlements name.",
+      "what_it_does": "A sandboxed Mac app reaches files, network, camera, microphone and personal data only through entitlements such as user-selected files, network client and server, and address book.",
+      "real_world_today": "Apple App Sandbox: limits access to files, network, hardware and personal data through entitlements; required for Mac App Store distribution (opened).",
+      "maturity": 4,
+      "local_doable": "Yes, if the app is built and signed for it.",
+      "hardware": "Mac",
+      "risks_and_safety": "Broad entitlements such as files.all defeat the point; list only what is needed.",
+      "effort": "M",
+      "sources": [
+        "https://developer.apple.com/documentation/security/app-sandbox.md"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-127",
+      "name": "Keychain items with per-app access control",
+      "area": "credentials",
+      "jarvis_version": "Jarvis keeps small secrets in a Mac vault that only it can open.",
+      "what_it_does": "Keychain Services stores small secrets in an encrypted database, with access control lists saying which apps may read each item.",
+      "real_world_today": "Apple Keychain Services: encrypted storage for small secrets; Access Control Lists control which apps can use each item (opened).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac",
+      "risks_and_safety": "Apps you trust can still read the item; review the list.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/security/keychain-services.md"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-128",
+      "name": "Screen and audio capture only after an explicit user choice",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis can watch a screen only when you pick it.",
+      "what_it_does": "ScreenCaptureKit streams screen content and audio with fine-grained control over what is captured; the app must ask first.",
+      "real_world_today": "ScreenCaptureKit overview: streams screen and audio to the app with control over what is captured. The screen-recording permission was not on the page; use the TCC page (S-009) for that (opened).",
+      "maturity": 3,
+      "local_doable": "Yes on a Mac with the owner's grant.",
+      "hardware": "Mac",
+      "risks_and_safety": "Capturing the whole screen includes password fields; see S-119.",
+      "effort": "M",
+      "sources": [
+        "https://developer.apple.com/documentation/screencapturekit"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-129",
+      "name": "Windows screen capture through the system picker with a visible border",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis can see a window only after you pick it, and a yellow border shows it is watching.",
+      "what_it_does": "Graphics Capture uses a system picker for the user's choice; the system draws a border around every captured item and the app must hide capture UI when unsupported.",
+      "real_world_today": "Windows Graphics Capture: GraphicsCapturePicker, system-drawn yellow border, IsSupported check, frames disposed after use (opened).",
+      "maturity": 4,
+      "local_doable": "Yes on Windows 10 and 11.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "The border can be missed; show Jarvis's own capture status too.",
+      "effort": "M",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-130",
+      "name": "AppContainer isolation for the assistant's helper process",
+      "area": "sandboxing",
+      "jarvis_version": "A helper that runs for Jarvis can reach only what it was given.",
+      "what_it_does": "AppContainer runs an app with low privilege: device access blocked by default, file access limited to granted items, and network access split into Internet, intranet and server roles.",
+      "real_world_today": "Windows AppContainer isolation (opened): low-privilege sandbox with granted files and keys, device resources blocked by default, granular network capabilities.",
+      "maturity": 3,
+      "local_doable": "Yes, with some setup per helper.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "Granting too many capabilities removes the benefit.",
+      "effort": "L",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-131",
+      "name": "AppContainer network split: Internet vs intranet",
+      "area": "network",
+      "jarvis_version": "Jarvis can reach the internet but not your work network, unless you allow it.",
+      "what_it_does": "The helper's network capability is set separately for Internet, intranet and server roles.",
+      "real_world_today": "Windows AppContainer (opened): network access is granular with Internet, Intranet and server role capabilities.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "Intranet access can expose home devices; leave it off by default.",
+      "effort": "S",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-132",
+      "name": "Job Object to group and kill the assistant's processes",
+      "area": "emergency stop",
+      "jarvis_version": "One command stops every process Jarvis started.",
+      "what_it_does": "Processes started for a task go into one job; terminating the job ends them all, and closing the last handle can kill them too.",
+      "real_world_today": "Windows Job Objects (opened): TerminateJobObject ends all processes in the job; KILL_ON_JOB_CLOSE ends them when the last handle closes; CPU and memory limits are available.",
+      "maturity": 4,
+      "local_doable": "Yes, on Windows.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "Children that leave the job keep running; check the job's member list.",
+      "effort": "M",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-133",
+      "name": "seccomp user-notify: a supervisor approves each system call",
+      "area": "approval",
+      "jarvis_version": "Jarvis asks you before a sensitive system call goes through.",
+      "what_it_does": "A seccomp filter can send a call to a user-space supervisor, which decides whether it runs.",
+      "real_world_today": "Linux seccomp filter mode (opened): actions include kill, errno, trap, and SECCOMP_RET_USER_NOTIF for a userspace supervisor.",
+      "maturity": 3,
+      "local_doable": "Yes, on Linux; a supervisor adds latency.",
+      "hardware": "Linux",
+      "risks_and_safety": "Supervisor bugs become the weak point; keep it small.",
+      "effort": "L",
+      "sources": [
+        "https://www.kernel.org/doc/html/latest/userspace-api/seccomp_filter.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-134",
+      "name": "Block setuid escalation with no_new_privs",
+      "area": "sandboxing",
+      "jarvis_version": "A helper cannot gain root by running a setuid program.",
+      "what_it_does": "Setting PR_SET_NO_NEW_PRIVS stops the process and its children from gaining privileges through setuid programs.",
+      "real_world_today": "Bubblewrap (opened) sets PR_SET_NO_NEW_PRIVS to block setuid escalation.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux.",
+      "hardware": "Linux",
+      "risks_and_safety": "Some tools need setuid; they will fail, which is the point.",
+      "effort": "S",
+      "sources": [
+        "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-135",
+      "name": "Unprivileged user namespaces for sandboxes",
+      "area": "sandboxing",
+      "jarvis_version": "Jarvis can build a sealed room without needing an administrator.",
+      "what_it_does": "A user can create a namespace where they look like root, with user and group IDs mapped to a range of their own.",
+      "real_world_today": "Linux user_namespaces(7) (opened): unprivileged creation since Linux 3.8; uid_map and gid_map define the mapping; unmapped IDs show as overflow.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux with user namespaces enabled.",
+      "hardware": "Linux",
+      "risks_and_safety": "Some distributions disable unprivileged namespaces; check first.",
+      "effort": "M",
+      "sources": [
+        "https://man7.org/linux/man-pages/man7/user_namespaces.7.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-136",
+      "name": "cgroup limits on memory, CPU and process count",
+      "area": "rate limits",
+      "jarvis_version": "A runaway task cannot eat the whole machine.",
+      "what_it_does": "A cgroup caps memory, CPU, IO and the number of processes; at memory.max the kernel's OOM killer acts, and memory.high slows the process instead.",
+      "real_world_today": "Linux cgroup v2 (opened): cpu, memory, io, pids, cpuset controllers; memory.max invokes the OOM killer; memory.high throttles.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux; on a Mac use the OS limits instead.",
+      "hardware": "Linux",
+      "risks_and_safety": "Set memory.high below memory.max so it slows before the killer comes.",
+      "effort": "M",
+      "sources": [
+        "https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-137",
+      "name": "firejail profiles for each helper program",
+      "area": "sandboxing",
+      "jarvis_version": "Each program Jarvis starts gets its own small box.",
+      "what_it_does": "Firejail uses namespaces, seccomp and capabilities with per-application profiles, so a helper sees only its own view of the system.",
+      "real_world_today": "Firejail (opened): SUID sandbox with namespaces, seccomp-bpf and capabilities, with per-application profiles.",
+      "maturity": 3,
+      "local_doable": "Yes on Linux.",
+      "hardware": "Linux",
+      "risks_and_safety": "It is setuid; review its security history before trusting it.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/netblue30/firejail"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-138",
+      "name": "Docker rootless: the daemon is not root",
+      "area": "sandboxing",
+      "jarvis_version": "Even if Docker has a bug, it cannot take over the whole machine.",
+      "what_it_does": "The Docker daemon and its containers run inside a user namespace without root privileges.",
+      "real_world_today": "Docker rootless mode (opened): runs daemon and containers in a user namespace; needs uidmap and 65,536 subordinate IDs.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux; heavier on a laptop.",
+      "hardware": "Linux home server",
+      "risks_and_safety": "Needs subuid and subgid setup; not all features work.",
+      "effort": "M",
+      "sources": [
+        "https://docs.docker.com/engine/security/rootless/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-139",
+      "name": "gVisor: a user-space kernel for risky containers",
+      "area": "sandboxing",
+      "jarvis_version": "A risky task runs against a fake kernel that only Jarvis can see.",
+      "what_it_does": "gVisor handles a container's system calls inside its own user-space kernel and mediates file access through a separate Gofer process.",
+      "real_world_today": "gVisor docs (opened): application kernel in Go, runsc works with Docker and Kubernetes; syscalls do not pass to the host kernel.",
+      "maturity": 3,
+      "local_doable": "Yes on Linux home server.",
+      "hardware": "Linux home server",
+      "risks_and_safety": "Slower than native; some syscalls are not implemented.",
+      "effort": "M",
+      "sources": [
+        "https://gvisor.dev/docs/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-140",
+      "name": "Default Docker containers share the host kernel",
+      "area": "threat model",
+      "jarvis_version": "A container is not a full wall; it shares the kernel with the machine.",
+      "what_it_does": "A default Docker container shares the host kernel, so an escaped process may get root on the host; network can be cut with network_mode none.",
+      "real_world_today": "Inspect sandboxing page (opened): docker sandbox shares host kernel by default; network_mode none blocks network; gVisor adds a user-space kernel.",
+      "maturity": 4,
+      "local_doable": "Know this before any risky run.",
+      "hardware": "Any",
+      "risks_and_safety": "Do not trust a plain container for untrusted code.",
+      "effort": "S",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-141",
+      "name": "Full VM sandbox for the riskiest runs",
+      "area": "sandboxing",
+      "jarvis_version": "The riskiest jobs run in a separate computer inside the computer.",
+      "what_it_does": "A virtual machine runs the task with its own kernel; Vagrant and Proxmox are listed as VM sandboxes.",
+      "real_world_today": "Inspect sandboxing page (opened): proxmox and vagrant sandboxes run in virtual machines.",
+      "maturity": 4,
+      "local_doable": "Yes on a home server; slow on a 16 GB laptop.",
+      "hardware": "Home server",
+      "risks_and_safety": "VM escapes exist; keep the host patched.",
+      "effort": "L",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-142",
+      "name": "Cloud sandbox for risky runs",
+      "area": "sandboxing",
+      "jarvis_version": "Risky jobs can run on someone else's machine, not yours.",
+      "what_it_does": "Hosted sandboxes such as Daytona and Modal run tasks off your machine; isolation details were not on the page.",
+      "real_world_today": "Inspect sandboxing page (opened) lists daytona and modal cloud sandboxes; isolation details not found.",
+      "maturity": 2,
+      "local_doable": "Not local. Data leaves the house.",
+      "hardware": "Cloud",
+      "risks_and_safety": "Files and secrets leave the house; use only for public data.",
+      "effort": "M",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-143",
+      "name": "Local runs have no sandbox at all",
+      "area": "threat model",
+      "jarvis_version": "Jarvis running a task locally has the same reach you do.",
+      "what_it_does": "The local sandbox option runs on the file system as the current user, with no isolation.",
+      "real_world_today": "Inspect sandboxing page (opened): local runs with no sandbox as the current effective user.",
+      "maturity": 4,
+      "local_doable": "This is the default danger to avoid.",
+      "hardware": "Any",
+      "risks_and_safety": "Any bug in a local run can reach every file the user owns.",
+      "effort": "S",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-144",
+      "name": "Landlock policies in a named sandbox product",
+      "area": "sandboxing",
+      "jarvis_version": "A sandbox product uses a kernel rule set to fence files and network.",
+      "what_it_does": "OpenShell sandboxes use Landlock filesystem and network policies.",
+      "real_world_today": "Inspect sandboxing page (opened): openshell sandboxes with Landlock filesystem and network policies (NVIDIA).",
+      "maturity": 3,
+      "local_doable": "Yes on Linux, if that product is installed.",
+      "hardware": "Linux",
+      "risks_and_safety": "Product maturity not checked here.",
+      "effort": "M",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-145",
+      "name": "Separate process per site in the browser",
+      "area": "browser isolation",
+      "jarvis_version": "A site that Jarvis opens cannot read the data of another site.",
+      "what_it_does": "Chromium Site Isolation puts pages from different sites into separate sandboxed processes.",
+      "real_world_today": "Chromium Site Isolation (opened): separate processes per site; blocks most cross-site data from reaching a page unless CORS allows it; guards against Spectre-style leaks.",
+      "maturity": 4,
+      "local_doable": "Yes if Jarvis uses Chromium; no extra setup.",
+      "hardware": "Any",
+      "risks_and_safety": "Process count rises with tabs; RAM matters on 4 GB.",
+      "effort": "S",
+      "sources": [
+        "https://www.chromium.org/Home/chromium-security/site-isolation/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-146",
+      "name": "Use a separate browser profile for Jarvis",
+      "area": "browser isolation",
+      "jarvis_version": "Jarvis's browsing never mixes with your own logins.",
+      "what_it_does": "Jarvis browses in its own profile with no saved logins, so its cookies and sessions stay apart from yours.",
+      "real_world_today": "Separate Chromium profiles are a Chromium feature; Site Isolation (S-145) guards between sites.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Jarvis cannot use your logins then; that is the point, and it is a cost.",
+      "effort": "S",
+      "sources": [
+        "https://www.chromium.org/Home/chromium-security/site-isolation/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-147",
+      "name": "Erase by destroying the key, not by overwriting",
+      "area": "data rights",
+      "jarvis_version": "Jarvis deletes a file by making its key go away, which works on flash storage too.",
+      "what_it_does": "NIST defines sanitization as making access infeasible for a given effort; on flash storage, overwriting is unreliable, so key destruction is the practical route.",
+      "real_world_today": "NIST SP 800-88 (opened abstract, Rev 1 withdrawn, Rev 2 in place): sanitization makes data access infeasible. Method detail for flash was not on the page; the full PDF was not read.",
+      "maturity": 3,
+      "local_doable": "Yes, with per-user encryption keys.",
+      "hardware": "Any",
+      "risks_and_safety": "Keys must not sit next to the data; see S-117.",
+      "effort": "M",
+      "sources": [
+        "https://csrc.nist.gov/pubs/sp/800/88/r2/final"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-148",
+      "name": "STRIDE threat model for a shared household PC",
+      "area": "threat model",
+      "jarvis_version": "Before Jarvis is shared, the family checks what could go wrong.",
+      "what_it_does": "STRIDE sorts threats into spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege; each gets a check.",
+      "real_world_today": "Microsoft STRIDE categories (opened): spoofing, tampering, repudiation, information disclosure, DoS, elevation of privilege.",
+      "maturity": 4,
+      "local_doable": "Yes, as a document.",
+      "hardware": "Any",
+      "risks_and_safety": "A checklist is not a test; back it with the eval set.",
+      "effort": "S",
+      "sources": [
+        "https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-149",
+      "name": "Incident playbook for a misbehaving agent",
+      "area": "incident response",
+      "jarvis_version": "When Jarvis goes wrong, there is a written plan to follow.",
+      "what_it_does": "A playbook covers detect, stop (kill switch), contain (cgroup and job limits), investigate (journal), and recover (restore from backup).",
+      "real_world_today": "NIST SP 800-61 Rev. 3 (opened abstract): incident response for preparation, detection, response and recovery, linked to CSF 2.0.",
+      "maturity": 3,
+      "local_doable": "Yes, as a document with the kill switch and journal.",
+      "hardware": "Any",
+      "risks_and_safety": "A plan no one has rehearsed fails; run a drill.",
+      "effort": "M",
+      "sources": [
+        "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-150",
+      "name": "Govern, map, measure, manage for AI risk",
+      "area": "regulation",
+      "jarvis_version": "Jarvis's risks are sorted into four jobs: govern, map, measure and manage.",
+      "what_it_does": "The NIST AI Risk Management Framework names four core functions: Govern, Map, Measure and Manage.",
+      "real_world_today": "NIST AI RMF page (opened): lists the four functions; it names them only and does not define them on that page.",
+      "maturity": 3,
+      "local_doable": "Yes, as a checklist.",
+      "hardware": "Any",
+      "risks_and_safety": "Names only were verified; read the full framework before use.",
+      "effort": "S",
+      "sources": [
+        "https://www.nist.gov/itl/ai-risk-management-framework"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-151",
+      "name": "Kubernetes with gVisor for higher-risk runs",
+      "area": "sandboxing",
+      "jarvis_version": "A cluster of sealed rooms for the risky jobs.",
+      "what_it_does": "Inspect's sandbox page recommends Kubernetes with gVisor for higher-risk evaluations.",
+      "real_world_today": "Inspect sandboxing page (opened): k8s sandbox; the page recommends gVisor for higher-risk evals; no further isolation details found.",
+      "maturity": 3,
+      "local_doable": "Only on a home server with a cluster; heavy on a laptop.",
+      "hardware": "Home server",
+      "risks_and_safety": "Cluster admin is a new attack surface.",
+      "effort": "L",
+      "sources": [
+        "https://inspect.aisi.org.uk/sandboxing.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-152",
+      "name": "Personal-data entitlements are separate permissions",
+      "area": "per-app permissions",
+      "jarvis_version": "Jarvis needs a separate yes for your contacts, location and calendar.",
+      "what_it_does": "On a sandboxed Mac app, address book, location and calendar access each need their own entitlement.",
+      "real_world_today": "Apple App Sandbox page (opened): personal-information entitlements for address book, location and calendars.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac",
+      "risks_and_safety": "Grant only the ones a task needs.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/security/app-sandbox.md"
+      ],
+      "mahiki_status": "not_built",
       "verification": "opened"
     }
   ],
