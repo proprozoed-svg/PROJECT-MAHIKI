@@ -568,17 +568,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis tells you what the landlord said last month and drafts the reply",
     "what_it_does": "Indexes mail locally, answers questions about past threads, and writes a daily digest of what needs action.",
-    "real_world_today": "Gmail search and Gemini in Gmail (product names only, not opened); Mahiki's Gmail connector exists in the session toolset",
+    "real_world_today": "Gmail API guides index (opened https://developers.google.com/workspace/gmail/api/guides): lists filters, labels, search, forwarding, OAuth scopes; no scope names on that index page.",
     "maturity": 3,
     "local_doable": "Yes with a local index: export mail to a local store (IMAP sync) and summarize with a local model. Sending stays behind a confirmation.",
     "hardware": "16 GB laptop. Mail store can be several GB.",
     "risks_and_safety": "Email has the most sensitive private data. Never send replies without a human yes. Keep mail local and encrypted.",
     "effort": "M",
     "sources": [
-      "Gmail connector in session toolset (not a web source)"
+      "https://developers.google.com/workspace/gmail/api/guides"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M120",
@@ -1367,17 +1367,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis tells you who you are meeting and what happened last time",
     "what_it_does": "Reads your calendar and pulls related memories for each event, such as past notes or open tasks.",
-    "real_world_today": "Google Calendar with Gemini summaries and briefing features (product names from general knowledge, not opened)",
+    "real_world_today": "Google Calendar import (opened https://support.google.com/calendar/answer/37118): ICS or CSV import; CSV needs Subject and Start Date headers in English; guests are not imported; imports do not stay in sync with the source.",
     "maturity": 3,
     "local_doable": "Yes with an ICS export or a local calendar sync. The Google Calendar connector is currently disconnected for this owner, so use the file route first.",
     "hardware": "Any machine.",
     "risks_and_safety": "Attendee data belongs to others. Keep briefs private to the owner.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://support.google.com/calendar/answer/37118"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M26",
@@ -1566,7 +1566,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis answers and shows the paragraph it used",
     "what_it_does": "Answers a question from your saved documents and shows the exact passage for each claim.",
-    "real_world_today": "Perplexity and NotebookLM (product names from general knowledge, not opened); Khoj (M26)",
+    "real_world_today": "NotebookLM page blocked (robots.txt) and not fetched. Citation-based Q&A remains a lead, verified only through Khoj (M26) and Readwise Ghostreader (M35).",
     "maturity": 3,
     "local_doable": "Yes. Retrieve passages with embeddings, then answer with qwen3.5:9b and quote them.",
     "hardware": "16 GB laptop.",
@@ -1575,7 +1575,7 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/"
     ],
-    "verification": "not opened",
+    "verification": "unverified",
     "tier": "lead"
   },
   {
@@ -2178,17 +2178,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the 900 copies of the same holiday photo",
     "what_it_does": "Finds near-identical images using perceptual hashes and groups them for review.",
-    "real_world_today": "Duplicate finders in Google Photos and Apple Photos (product features, not opened); imagededup and similar open tools (names from general knowledge)",
+    "real_world_today": "imagededup (opened https://github.com/idealo/imagededup): exact and near-duplicate detection; PHash, DHash, WHash, AHash and a CNN option; Apache 2.0.",
     "maturity": 3,
     "local_doable": "Yes. Perceptual hash on CPU, quick.",
     "hardware": "Any laptop.",
     "risks_and_safety": "Auto-deleting is risky. Always move to trash with review.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://github.com/idealo/imagededup"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M71",
@@ -2196,17 +2196,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis makes a album of your Goa trip from the photo metadata",
     "what_it_does": "Groups photos by time gaps and GPS data (EXIF) into events, and names each event.",
-    "real_world_today": "Google Photos albums feature not confirmed by the opened help page; treat as unverified.",
+    "real_world_today": "ExifTool (opened https://exiftool.org/): reads and writes EXIF, GPS, IPTC and XMP; can geotag from GPS logs; Windows, macOS, Unix. Licence not visible in the text I read.",
     "maturity": 3,
     "local_doable": "Yes. Read EXIF with a local library and cluster by time.",
     "hardware": "Any laptop.",
     "risks_and_safety": "GPS tags reveal home. Strip location before sharing.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://exiftool.org/"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M72",
@@ -2414,17 +2414,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps your laptop and phone in step without any company reading it",
     "what_it_does": "Syncs encrypted memory changes between devices with keys that only your devices hold.",
-    "real_world_today": "Signal and Apple Notes end-to-end sync (product features, not opened)",
+    "real_world_today": "Signal technical docs (opened https://signal.org/docs/): Double Ratchet, X3DH and PQXDH key agreement; Sesame spec for multi-device sessions. Sync details not on that page.",
     "maturity": 2,
     "local_doable": "Partly. Keys on laptop and phone, sync through a folder you own. Phone is too weak to index.",
     "hardware": "Galaxy J6 for reading only.",
     "risks_and_safety": "Lost key means lost data. Needs recovery plan (see M84).",
     "effort": "L",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://signal.org/docs/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M84",
