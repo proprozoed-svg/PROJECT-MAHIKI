@@ -43,6 +43,16 @@ Rust version can replace one file without touching Core.
 - **Crash recovery is a mark, not a re-run.** `Core.recover()` marks unfinished tasks `interrupted`. Automatic retry needs the fallback work of Phase 3.
 - **Two specialists, one checked output type.** Coder writes one file. Study returns claims only.
 
+## Guardrails, rules, plan (added in this round)
+
+- **Pre-action hooks** (`ToolGateway.add_hook`): run on every call, reads included, after the allow-list and before tier and approval. A hook returns a reason to deny. A hook that crashes fails closed. External tools (for example MCP) enter only through `register_tool`, so they get the same checks.
+- **Rules file** (`mahiki/rules.py`): `~/.mahiki/RULES.md`, loaded once per session, capped at 200 lines, placed first in every specialist prompt so the prefix stays stable.
+- **Summary-only results**: result.v1 caps claims at 20 (400 chars each) and `self_report` at 280 chars. Long working gets rejected, not stored.
+- **Plan-first**: every task gets five tracked steps (read, draft, apply writes, run checks, reply). Each step is `pending`, `running`, `done`, `failed`, or `skipped`, saved in SQLite and shown in the reply.
+- **Model roles** (`mahiki/models.py`): study uses `MAHIKI_CHAT_MODEL` (default `qwen3.5:9b`), coder uses `MAHIKI_CODE_MODEL` (default `qwen2.5-coder:7b`), and both fall back to `MAHIKI_SMALL_MODEL` (default `phi4-mini`). Defaults are unverified against the Ollama registry, so check with `ollama list` after pulling.
+
+Not done: context compaction and on-demand skill loading (the "if time allows" items).
+
 ## Not built yet (later phases)
 
 - Local model adapter (Qwen): needs the machine and a chosen model.

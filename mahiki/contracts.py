@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from typing import Any
 
 STATUSES = ("ok", "failed", "needs_input")
+# A specialist returns a summary, not its working. These caps keep it that way.
+MAX_CLAIMS = 20
+MAX_CLAIM_CHARS = 400
+MAX_SELF_REPORT_CHARS = 280
 
 
 class ContractError(ValueError):
@@ -78,13 +82,16 @@ def parse_result(raw: Any, expected_task_id: str) -> SpecialistResult:
 
     raw_claims = raw.get("claims")
     _require(isinstance(raw_claims, list), "claims must be a list")
+    _require(len(raw_claims) <= MAX_CLAIMS, f"too many claims (max {MAX_CLAIMS})")
     claims = []
     for c in raw_claims:
         _require(isinstance(c, dict) and isinstance(c.get("text"), str), "each claim needs string text")
+        _require(len(c["text"]) <= MAX_CLAIM_CHARS, f"claim too long (max {MAX_CLAIM_CHARS} chars)")
         ev = c.get("evidence_ref")
         _require(ev is None or isinstance(ev, str), "evidence_ref must be a string or null")
         claims.append(Claim(c["text"], ev))
 
     self_report = raw.get("self_report", "")
     _require(isinstance(self_report, str), "self_report must be a string")
+    _require(len(self_report) <= MAX_SELF_REPORT_CHARS, f"self_report too long (max {MAX_SELF_REPORT_CHARS})")
     return SpecialistResult(expected_task_id, status, tuple(artifacts), tuple(claims), self_report)

@@ -7,14 +7,21 @@ from pathlib import Path
 
 from .core import Core
 from .gateway import ToolGateway
-from .models import build_model
+from .models import build_models
+from .rules import load_rules
 from .store import TaskStore
 
 
 def main() -> int:
     home = Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
     home.mkdir(parents=True, exist_ok=True)
-    core = Core(TaskStore(home / "tasks.db"), ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl"), build_model())
+    rules = load_rules(home / "RULES.md")  # loaded once per session, under 200 lines
+    core = Core(
+        TaskStore(home / "tasks.db"),
+        ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl"),
+        build_models(),
+        rules=rules,
+    )
     for task_id in core.recover():
         print(f"(task {task_id} was unfinished and is now marked interrupted)")
     print("MAHIKI first slice. Empty line to quit.")
@@ -27,6 +34,8 @@ def main() -> int:
             return 0
         reply = core.handle(line)
         print(f"mahiki> {reply.text}  [{reply.state}, {reply.specialist}]")
+        for step in reply.plan:
+            print(f"   plan {step}")
         for check in reply.checks:
             print(f"   {check}")
 
