@@ -388,7 +388,7 @@
       "risks_and_safety": "False alarms; do not treat it as a safety device.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: name from memory, no page opened",
+      "verification": "unverified: YAMNet pages (TF repo robots-blocked, Kaggle and HF docs lacked class count, rate, license)",
       "status": "lead"
     },
     {
@@ -2287,6 +2287,78 @@
         "https://support.apple.com/guide/mac-help/mchl211c911f"
       ],
       "verification": "opened: Apple Mac user guide",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-132",
+      "name": "On-device Mac text recognition (Vision)",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS reads the screen without sending it anywhere",
+      "what_it_does": "Apple Vision reads text on the device: a fast path for characters and an accurate path for lines and words, with optional language correction.",
+      "real_world_today": "Apple Vision VNRecognizeTextRequest (Apple developer docs).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac; no model to ship. Choose accurate for documents, fast for live screen.",
+      "hardware": "Mac",
+      "risks_and_safety": "Language list depends on the path; Chinese cannot use language correction.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/vision/recognizing-text-in-images.md"
+      ],
+      "verification": "opened: Apple developer docs (Vision text recognition)",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-133",
+      "name": "Idle time from last input event",
+      "area": "presence",
+      "jarvis_version": "JARVIS knows you have been away for ten minutes",
+      "what_it_does": "Returns the seconds since the last keyboard or mouse event, used to detect idle or away.",
+      "real_world_today": "CGEventSource secondsSinceLastEventType (Apple Core Graphics docs).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac, reads a number; no model needed.",
+      "hardware": "Mac",
+      "risks_and_safety": "Reads only timing, not what was typed; permission needs were not confirmed on the page.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/coregraphics/cgeventsource.md"
+      ],
+      "verification": "opened: Apple Core Graphics docs (API exists; permission not confirmed)",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-134",
+      "name": "Away detection that pauses sensing",
+      "area": "presence",
+      "jarvis_version": "JARVIS stops watching when you leave",
+      "what_it_does": "Uses idle time (SNS-133) and camera presence (SNS-009) to pause screen and camera capture when nobody is there.",
+      "real_world_today": "Built from Apple idle-time API and the presence card above.",
+      "maturity": 4,
+      "local_doable": "Yes; a simple rule on Mac.",
+      "hardware": "Mac",
+      "risks_and_safety": "A rule that goes wrong can leave capture on; show a status indicator.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/coregraphics/cgeventsource.md"
+      ],
+      "verification": "partial: idle API opened; rule is design, not a shipped feature",
+      "status": "partial"
+    },
+    {
+      "id": "SNS-135",
+      "name": "Custom word list for domain OCR",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS spells the medical term right",
+      "what_it_does": "Gives the OCR engine a list of expected words (product names, jargon) so it corrects toward them.",
+      "real_world_today": "Apple Vision customWords with language correction.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac; only when language correction is on.",
+      "hardware": "Mac",
+      "risks_and_safety": "Wrong custom words bias results; keep lists short.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/vision/recognizing-text-in-images.md"
+      ],
+      "verification": "opened: Apple Vision docs (customWords)",
       "status": "verified"
     }
   ],
