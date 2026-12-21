@@ -46,7 +46,7 @@ class GuardrailTests(unittest.TestCase):
             hooks=[lambda t, tool, a: "blocked by policy"],
             approver=lambda *a: asked.append(a) or True,
         )
-        gw.handlers["shell.run"] = lambda args: "ran"
+        gw._handlers["shell.run"] = lambda args: "ran"
         with self.assertRaises(Denied):
             gw.call("t", "shell.run", {}, frozenset({"shell.run"}))
         self.assertEqual(asked, [], "approval must not be requested once a hook says no")

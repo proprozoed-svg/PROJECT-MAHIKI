@@ -15,6 +15,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
+from .memory import Memory
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -43,7 +44,9 @@ class Core:
         rules: str = "",
         session: ChatSession | None = None,
         skills: SkillRegistry | None = None,
+        memory: Memory | None = None,
     ) -> None:
+        self.memory = memory
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -53,14 +56,31 @@ class Core:
         self.skills = skills
 
     def _extra(self, text: str) -> str:
-        """Per-task context: compacted chat history and any skills the goal triggers."""
+        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
         parts = []
+        if self.memory is not None:
+            hits = self.memory.recall(text)
+            if hits:
+                lines = [f"- {h.text} (source: {h.source})" for h in hits]
+                parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
+            else:
+                parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
         if self.session is not None:
             parts.append(self.session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
                 parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
         return "\n\n".join(p for p in parts if p)
+
+    REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
+
+    def _remember_command(self, text: str) -> Reply | None:
+        """'remember <fact>' is your own statement, so it is accepted at once. Nothing else is saved automatically."""
+        match = self.REMEMBER.match(text)
+        if not match or self.memory is None:
+            return None
+        entry = self.memory.write(match.group(1), source="user", author="user")
+        return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
@@ -102,6 +122,9 @@ class Core:
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
+        saved = self._remember_command(text)
+        if saved is not None:
+            return saved
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex

@@ -51,7 +51,7 @@ class ToolGateway:
         self.hooks: list[Hook] = list(hooks or [])
         self.tiers: dict[str, int] = dict(RISK_TIER)
         # Tier-3 tools have no built-in implementation. Only registered handlers can run, and only after approval.
-        self.handlers = dict(handlers or {})
+        self._handlers = dict(handlers or {})
         self.denials = 0
 
     def add_hook(self, hook: Hook) -> None:
@@ -62,7 +62,7 @@ class ToolGateway:
         if tier not in (0, 1, 2, 3):
             raise ValueError("tier must be 0-3")
         self.tiers[name] = tier
-        self.handlers[name] = handler
+        self._handlers[name] = handler
 
     def call(self, task_id: str, tool: str, args: dict[str, Any], allowed: frozenset[str] | set[str]) -> Any:
         try:
@@ -90,7 +90,7 @@ class ToolGateway:
             raise Denied("not on this task's allow-list")
         self._run_hooks(task_id, tool, args)
         tier = self.tiers[tool]
-        if tier == 2 and tool not in self.handlers:
+        if tier == 2 and tool not in self._handlers:
             raise Denied("network tools are not enabled yet")
         if tier == 3:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
@@ -99,7 +99,7 @@ class ToolGateway:
             return self._read(args)
         if tool == "fs.write":
             return self._write(args)
-        handler = self.handlers.get(tool)
+        handler = self._handlers.get(tool)
         if handler is None:
             raise Denied("no handler registered for this tool")
         return handler(args)
