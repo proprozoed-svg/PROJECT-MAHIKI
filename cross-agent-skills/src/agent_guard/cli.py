@@ -28,19 +28,22 @@ MAX_TREE_BYTES = 500 * 1024 * 1024
 TREE_BACKUP_COOLDOWN_S = 120
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", ".agent-guard"}
 
+# git global options (-C dir, -c k=v, --git-dir=x, --no-pager) may sit between "git" and the subcommand.
+GIT = r"\bgit\b(?:\s+(?:-C\s+\S+|-c\s+\S+|--[\w-]+(?:=\S+)?))*\s+"
+
 # rule id -> (regex, why it is dangerous). Matched per simple command.
 RULES: list[tuple[str, str, str]] = [
-    ("git-reset-hard", r"\bgit\s+reset\b.*--hard\b",
+    ("git-reset-hard", GIT + r"reset\b.*--hard\b",
      "git reset --hard throws away uncommitted changes"),
-    ("git-checkout-discard", r"\bgit\s+checkout\s+(?:-f\b|--\s|\.(?:\s|$))",
+    ("git-checkout-discard", GIT + r"checkout\s+(?:-f\b|--\s|\.(?:\s|$))",
      "git checkout here overwrites working-tree files"),
-    ("git-restore", r"\bgit\s+restore\b(?!.*--staged\b)",
+    ("git-restore", GIT + r"restore\b(?!.*--staged\b)",
      "git restore overwrites working-tree files"),
-    ("git-clean", r"\bgit\s+clean\b.*-[a-zA-Z]*[fF]",
+    ("git-clean", GIT + r"clean\b.*-[a-zA-Z]*[fF]",
      "git clean deletes untracked files"),
-    ("git-stash-drop", r"\bgit\s+stash\s+(?:drop|clear)\b",
+    ("git-stash-drop", GIT + r"stash\s+(?:drop|clear)\b",
      "dropping a stash loses saved work"),
-    ("git-force-push", r"\bgit\s+push\b(?!.*--force-with-lease)(?=.*(?:\s--force\b|\s-f\b))",
+    ("git-force-push", GIT + r"push\b(?!.*--force-with-lease)(?=.*(?:\s--force\b|\s-f\b))",
      "force push rewrites remote history"),
     ("rm-recursive", r"\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive\b)",
      "recursive delete"),
