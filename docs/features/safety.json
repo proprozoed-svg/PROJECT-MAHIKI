@@ -4619,6 +4619,126 @@
       "verification": "opened",
       "check": "verified",
       "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-220",
+      "name": "Tell California users what data is held and let them delete it",
+      "area": "legal",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "Mahiki offers a know, delete, correct and opt-out path for any California user.",
+      "real_world_today": "CCPA rights: know what is collected, delete it, opt out of sale or sharing, correct it, limit use of sensitive data (California AG page, opened).",
+      "maturity": 3,
+      "local_doable": "Yes as export and delete features (S-073, S-074).",
+      "hardware": "Any",
+      "risks_and_safety": "Applies to businesses above legal thresholds; check before assuming it applies.",
+      "effort": "M",
+      "sources": [
+        "https://oag.ca.gov/privacy/ccpa"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-221",
+      "name": "Ban manipulative and vulnerability-exploiting AI uses",
+      "area": "legal",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "Jarvis does not push people into harmful choices by playing on age, disability or distress.",
+      "real_world_today": "EU AI Act Article 5 bans manipulative techniques causing significant harm, exploiting age or disability, social scoring, and emotion recognition at work or school (opened).",
+      "maturity": 4,
+      "local_doable": "Yes as a design rule.",
+      "hardware": "Any",
+      "risks_and_safety": "Exceptions exist for medical or safety use of emotion recognition.",
+      "effort": "S",
+      "sources": [
+        "https://artificialintelligenceact.eu/article/5/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
+    },
+    {
+      "id": "S-222",
+      "name": "Unauthorized card or bank transfers: report fast to cap liability",
+      "area": "legal",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "If an account is used without permission, the owner gets a fast report path and a clear deadline.",
+      "real_world_today": "Regulation E: report within 2 business days to cap liability at $50; after that up to $500; report unauthorized statement items within 60 days or lose protection (CFPB, opened).",
+      "maturity": 4,
+      "local_doable": "Yes as a reminder in the app.",
+      "hardware": "Any",
+      "risks_and_safety": "Not legal advice; the rules depend on the account type.",
+      "effort": "S",
+      "sources": [
+        "https://www.consumerfinance.gov/rules-policy/regulations/1005/6/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
+    },
+    {
+      "id": "S-223",
+      "name": "Crisis line shown when someone may be at risk",
+      "area": "skill safety",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "If a user shows distress, Jarvis points to a free 24/7 human line before anything else.",
+      "real_world_today": "988 Suicide and Crisis Lifeline: call, text or chat, 24/7 in the US; also for people worried about someone else (988 site, opened).",
+      "maturity": 4,
+      "local_doable": "Yes; a fixed message with the number, no model needed.",
+      "hardware": "Any",
+      "risks_and_safety": "Only the US line is verified; add other countries' lines with their own sources.",
+      "effort": "S",
+      "sources": [
+        "https://www.988lifeline.org/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
+    },
+    {
+      "id": "S-224",
+      "name": "Red-team standard: HarmBench for automated attacks",
+      "area": "evals",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "Jarvis is tested with a published set of attack methods, not only its own list.",
+      "real_world_today": "HarmBench (arXiv 2402.04249): compares 18 red-team methods against 33 target LLMs and defenses (abstract page, opened). Behaviour count not on that page.",
+      "maturity": 3,
+      "local_doable": "Partly; the suite is heavy, run it on the server.",
+      "hardware": "Home server",
+      "risks_and_safety": "Attack suites can be gamed; report the method, not just the score.",
+      "effort": "M",
+      "sources": [
+        "https://arxiv.org/abs/2402.04249"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-225",
+      "name": "Agent benchmark: prompt injection through tool outputs",
+      "area": "evals",
+      "jarvis_version": "Jarvis: a clerk who knows the law and refuses to break it.",
+      "what_it_does": "Jarvis is tested on tool-using tasks where a tool result tries to take over the agent.",
+      "real_world_today": "AgentDojo (arXiv 2406.13352): 97 realistic tool-using tasks, 629 security test cases, measures whether injected tool output breaks the agent (abstract page, opened).",
+      "maturity": 3,
+      "local_doable": "Yes; extensible Python environment.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Tasks are email, banking and travel; map them to Mahiki's own tools.",
+      "effort": "M",
+      "sources": [
+        "https://arxiv.org/abs/2406.13352"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     }
   ],
   "unverified_notes": [
