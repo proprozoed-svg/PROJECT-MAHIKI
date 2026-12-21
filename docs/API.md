@@ -39,12 +39,12 @@ ignoring case and extra spaces.
 
 ### `POST /users`
 
-Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
-the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
+Off by default. The server answers `403` unless it was started with an admin key file (`MAHIKI_ADMIN_KEY_FILE`), and
+the request carries `X-Admin-Key` with that key. The key must be at least 20 characters,
 or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
 lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right key
 always works, even from a locked address. A key rotated with `python -m mahiki rotate-admin-key`
-replaces `MAHIKI_ADMIN_KEY` at once, with no restart. Without a valid admin key, the answer is
+replaces the key from the file at once, with no restart. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 

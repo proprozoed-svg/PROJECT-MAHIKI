@@ -96,6 +96,23 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             return 2
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
+        key_file = os.environ.get("MAHIKI_ADMIN_KEY_FILE") or None
+        if key_file and admin_key:
+            print("Refusing to start: set MAHIKI_ADMIN_KEY or MAHIKI_ADMIN_KEY_FILE, not both.")
+            return 2
+        if admin_key and not key_file:
+            print("Warning: MAHIKI_ADMIN_KEY is visible to other users and in process lists. "
+                  "Move the key to a file and set MAHIKI_ADMIN_KEY_FILE instead.")
+        if key_file:
+            from .admin_key import read_admin_key_file
+
+            try:
+                admin_key = read_admin_key_file(key_file)
+            except ValueError as exc:
+                print(f"Refusing to start: {exc}.")
+                return 2
+            if os.name == "nt":
+                print("Note: on Windows the admin key file's permissions are not checked. Restrict it yourself.")
         env_proxies = [p for p in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if p.strip()]
         proxies = (args.trusted_proxy or []) + env_proxies
         try:
@@ -118,7 +135,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print("Trusted proxies (X-Forwarded-For read only from these): " + ", ".join(sorted(set(proxies))))
         rotated = service.admin_keys.stored_digest() is not None
         on = bool(admin_key) or rotated
-        print("HTTP user creation is " + ("on (admin key set)." if on else "off (no admin key: set MAHIKI_ADMIN_KEY)."))
+        print("HTTP user creation is " + ("on (admin key set)." if on else "off (no admin key: set MAHIKI_ADMIN_KEY_FILE)."))
         try:
             server.serve_forever()
         except KeyboardInterrupt:

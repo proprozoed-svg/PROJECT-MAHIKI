@@ -61,19 +61,24 @@ A TLS file that does not exist refuses to start, with the path in the message.
 
 ## Creating users over HTTP
 
-Off by default. To allow it, start the server with an admin key in the environment:
+Off by default. To allow it, keep the admin key in a file and point the server at it:
 
 ```
-MAHIKI_ADMIN_KEY=<a long random string> python3 -m mahiki serve
+MAHIKI_ADMIN_KEY_FILE=/etc/mahiki/admin.key python3 -m mahiki serve
 ```
 
-A request to `POST /api/v1/users` then needs the header `X-Admin-Key` with that value. Without it,
+The file holds only the key (one line, at least 20 characters). The server refuses to start unless
+the file is readable by its owner alone (`chmod 600`) and owned by the user running the server. On
+Windows those checks are not possible with the standard library, so restrict the file with the
+file's permissions. Setting both `MAHIKI_ADMIN_KEY` and `MAHIKI_ADMIN_KEY_FILE` is refused.
+
+A request to `POST /api/v1/users` then needs the header `X-Admin-Key` with that key. Without it,
 every request gets the same `403`. The key must be at least 20 characters, or the server will not
 start. Five wrong keys within 10 minutes from one address lock that address for 15 minutes. Other
 addresses are not affected, and the right key always works.
 
 To rotate the admin key, run `python3 -m mahiki rotate-admin-key` on the server machine. It prints a
-new key once. The old key (stored or from `MAHIKI_ADMIN_KEY`) stops working at once, with no restart.
+new key once. The old key (stored, or from the key file) stops working at once, with no restart.
 The stored key is kept as a SHA-256 digest in `admin.json` under `MAHIKI_HOME`, and the stored key
 wins over the environment variable. Users can always be made on the machine with `adduser`.
 
@@ -96,8 +101,9 @@ This section is instructions only. Nothing here is installed by the project, and
 been run on a real machine yet. Check each step on the machine you use.
 
 Before any of these, do the TLS steps above once, and put the certificate and key in a folder only
-the service user can read. Keep `MAHIKI_ADMIN_KEY` out of shell history: put it in the service's
-own environment file or settings, as shown below, and restrict who can read that file.
+the service user can read. Put the admin key in its own file, readable by the service user alone,
+and point `MAHIKI_ADMIN_KEY_FILE` at it. The key is then never in a service definition, a shell
+history or a process list.
 
 ### Linux (systemd)
 
@@ -113,7 +119,7 @@ Wants=network-online.target
 User=mahiki
 WorkingDirectory=/opt/mahiki
 Environment=MAHIKI_HOME=/var/lib/mahiki
-EnvironmentFile=/etc/mahiki/env
+Environment=MAHIKI_ADMIN_KEY_FILE=/etc/mahiki/admin.key
 ExecStart=/usr/bin/python3 -m mahiki serve --host 192.168.1.20 --tls-cert /etc/mahiki/cert.pem --tls-key /etc/mahiki/key.pem
 Restart=on-failure
 
@@ -121,7 +127,14 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-`/etc/mahiki/env` holds one line, `MAHIKI_ADMIN_KEY=...`. Set it to mode 600 and owner root. Then:
+`/etc/mahiki/admin.key` holds only the key, on one line. Make it owned by `mahiki` and mode 600:
+
+```
+sudo install -o mahiki -g mahiki -m 600 /dev/null /etc/mahiki/admin.key
+sudo editor /etc/mahiki/admin.key      # paste the key, save
+```
+
+Then:
 
 ```
 sudo systemctl daemon-reload
@@ -131,8 +144,9 @@ systemctl status mahiki
 
 ### macOS (launchd)
 
-Create `/Library/LaunchDaemons/com.mahiki.server.plist` (owner root, mode 644), and put the admin
-key in it only if the file is readable by root alone:
+Create `/Library/LaunchDaemons/com.mahiki.server.plist` (owner root, mode 644). It holds no secret.
+The server runs as root here, so put the admin key in `/etc/mahiki/admin.key`, owned by root with
+mode 600:
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>
@@ -152,7 +166,7 @@ key in it only if the file is readable by root alone:
   <key>EnvironmentVariables</key>
   <dict>
     <key>MAHIKI_HOME</key><string>/var/lib/mahiki</string>
-    <key>MAHIKI_ADMIN_KEY</key><string>REPLACE_WITH_YOUR_KEY</string>
+    <key>MAHIKI_ADMIN_KEY_FILE</key><string>/etc/mahiki/admin.key</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -172,15 +186,17 @@ nssm.cc, then run these in an administrator prompt. Paths are examples:
 ```
 nssm install Mahiki "C:\Python313\python.exe" "-m mahiki serve --host 192.168.1.20 --tls-cert C:\mahiki\cert.pem --tls-key C:\mahiki\key.pem"
 nssm set Mahiki AppDirectory C:\mahiki\app
-nssm set Mahiki AppEnvironmentExtra MAHIKI_HOME=D:\mahiki-data MAHIKI_ADMIN_KEY=REPLACE_WITH_YOUR_KEY
+nssm set Mahiki AppEnvironmentExtra MAHIKI_HOME=D:\mahiki-data MAHIKI_ADMIN_KEY_FILE=C:\mahiki\admin.key
 nssm set Mahiki Start SERVICE_AUTO_START
 nssm set Mahiki AppStdout C:\mahiki\logs\out.log
 nssm set Mahiki AppStderr C:\mahiki\logs\err.log
 nssm start Mahiki
 ```
 
-NSSM stores the environment in the registry, so only administrators can read it. Restrict the
-`D:\mahiki-data` folder to the service account as well.
+Save the admin key in `C:\mahiki\admin.key` (one line). Restrict that file in its Properties,
+Security tab, to the service account and Administrators. The key file's permissions are not checked
+on Windows, so this step is yours to do. NSSM keeps its environment in the registry; it now holds
+only the file's path, not the key. Restrict the `D:\mahiki-data` folder to the service account too.
 
 ### TLS certificate steps (summary)
 
@@ -197,8 +213,9 @@ NSSM stores the environment in the registry, so only administrators can read it.
 - Check from another machine: `curl --cacert cert.pem https://192.168.1.20:8765/api/v1/health`.
 - `GET /api/v1/status` (with a login) shows whether Ollama and the installed models are reachable.
 - To rotate the admin key, run `python3 -m mahiki rotate-admin-key` on the server machine. Save the
-  new key, then remove `MAHIKI_ADMIN_KEY` from the environment file or settings. The stored key wins,
-  so the old value no longer does anything.
+  new key into the key file, replacing the old line. The stored key wins over the file, so the old key
+  stops working at once. Keep the file up to date, or the next start will still work only with the
+  stored key.
 
 ## Limits
 

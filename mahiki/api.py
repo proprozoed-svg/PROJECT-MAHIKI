@@ -227,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _admin_digest(self) -> bytes | None:
         """What a valid admin key must match, read on each attempt so a rotation applies at once.
-        A stored (rotated) key wins over MAHIKI_ADMIN_KEY. None means admin is off."""
+        A stored (rotated) key wins over the admin key from the file or environment. None means admin is off."""
         try:
             stored = self.server.service.admin_keys.stored_digest()  # type: ignore[attr-defined]
         except OSError:

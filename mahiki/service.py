@@ -89,7 +89,7 @@ class Service:
 
     def rotate_admin_key(self) -> str:
         """Admin only: called from the local command line. Returns the new key once; the old one
-        (stored or from MAHIKI_ADMIN_KEY) stops working at once, with no restart."""
+        (stored, or from the admin key file or environment) stops working at once, with no restart."""
         key = self.admin_keys.rotate()
         self.auth_journal.append("server", "admin_key_rotated")
         return key
