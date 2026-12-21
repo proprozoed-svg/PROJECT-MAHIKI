@@ -77,6 +77,11 @@ class Service:
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
+    def find_user(self, name: object) -> User | None:
+        """Used by the local command line only. Login still needs the key."""
+        with self._users_lock:
+            return self.users.find_by_name(name)
+
     def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
         with self._users_lock:
             try:

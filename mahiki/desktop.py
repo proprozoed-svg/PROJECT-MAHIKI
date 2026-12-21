@@ -14,7 +14,8 @@ from typing import Any, Callable
 
 from .gateway import Denied
 
-APP_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .+_-]{0,63}")
+# 1 to 64 characters. Starts and ends with a letter, digit, dot, plus, underscore or dash. No spaces at the ends.
+APP_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 .+_-]{0,62}[A-Za-z0-9.+_-])?")
 
 
 class DesktopUnavailable(RuntimeError):

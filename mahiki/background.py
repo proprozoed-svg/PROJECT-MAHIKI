@@ -49,6 +49,8 @@ TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
 TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
 MAX_APP_SCOPE = 20
+MAX_RESULT_CHARS = 4_000  # one step's result, stored as JSON text
+MAX_RESULTS_CHARS = 16_000  # all results of one task together
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bg_tasks (
@@ -58,6 +60,7 @@ CREATE TABLE IF NOT EXISTS bg_tasks (
     steps TEXT NOT NULL,
     grants TEXT NOT NULL,
     scope TEXT NOT NULL DEFAULT '[]',
+    results TEXT NOT NULL DEFAULT '[]',
     dry_run INTEGER NOT NULL,
     max_steps INTEGER NOT NULL,
     max_seconds INTEGER NOT NULL,
@@ -199,7 +202,7 @@ class BackgroundStore:
 
     def _update_if(self, task_id: str, expected: tuple[str, ...], **fields: Any) -> bool:
         """Change a task only while it is still in one of the expected states."""
-        allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending",
+        allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending", "results",
                    "lease_owner", "lease_until",
                    "approval_state", "approved_fp", "detail"}
         if set(fields) - allowed:
@@ -227,6 +230,8 @@ class BackgroundStore:
             "dry_run": bool(row["dry_run"]),
             "grants": json.loads(row["grants"]),
             "app_scope": json.loads(row["scope"]),
+            # Results are JSON text, so anything a window title or file says arrives as quoted data.
+            "results": json.loads(row["results"]),
             "steps_total": len(steps),
             "steps_done": row["pos"],
             "steps_run": row["steps_run"],
@@ -377,14 +382,21 @@ class BackgroundStore:
             self.db.commit()
             return len(ids)
 
-    def step_done(self, task_id: str, elapsed: float) -> None:
+    def step_done(self, task_id: str, elapsed: float, tool: str = "", value: object = None) -> None:
         with self._lock:
             row = self._row(task_id)
             if row is None:
                 return
+            results = json.loads(row["results"])
+            if value is not None:
+                text = json.dumps(value, default=str, ensure_ascii=False)[:MAX_RESULT_CHARS]
+                if sum(len(r["data"]) for r in results) + len(text) <= MAX_RESULTS_CHARS:
+                    results.append({"step": row["pos"] + 1, "tool": tool, "data": text})
+                else:
+                    results.append({"step": row["pos"] + 1, "tool": tool, "data": "", "truncated": True})
             ok = self._update_if(
                 task_id, ("running",), state="queued", pos=row["pos"] + 1, steps_run=row["steps_run"] + 1,
-                attempts=0,
+                attempts=0, results=json.dumps(results),
                 active_s=row["active_s"] + elapsed, in_flight=0, approval_state="none", approved_fp=None,
             )
             if not ok:
@@ -612,14 +624,16 @@ class BackgroundWorker:
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
                     handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
-                    hooks=[*default_hooks(), self._still_running],
+                    hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
+                # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
+                gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
                 try:
-                    gateway.call(task_id, tool, args, grants)
+                    result["value"] = gateway.call(task_id, tool, args, grants)
                     result["outcome"] = "ok"
                 except NeedsApproval:
                     result["outcome"] = "needs"  # request_approval already moved the task
@@ -653,7 +667,7 @@ class BackgroundWorker:
         elapsed = self.clock() - started
         outcome, reason = result["outcome"], result["reason"]
         if outcome == "ok":
-            self.store.step_done(task_id, elapsed)
+            self.store.step_done(task_id, elapsed, tool, result.get("value"))
         elif outcome == "refused":
             self.store.finish(task_id, "failed", f"refused: {reason}")
         elif outcome == "error":
@@ -662,6 +676,15 @@ class BackgroundWorker:
     def _user_lock(self, owner: str) -> threading.Lock:
         with self._locks_guard:
             return self._locks.setdefault(owner, threading.Lock())
+
+    @staticmethod
+    def _scope_hook(scope: frozenset[str]):
+        """Refuses an app.open outside the task's scope before anyone is asked for an approval."""
+        def hook(task_id: str, tool: str, args: dict[str, Any]) -> str | None:
+            if tool == "app.open" and args.get("name") not in scope:
+                return "app is not in this task's scope"
+            return None
+        return hook
 
     def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""

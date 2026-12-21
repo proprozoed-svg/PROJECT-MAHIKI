@@ -76,6 +76,9 @@ class ToolGateway:
         self.stop_check: Callable[[], bool] | None = None
         # Optional lock shared by everything that writes one user's sandbox (chat and background).
         self.file_lock: threading.Lock | None = None
+        # Tools that need an approval of the exact action even though their tier is not 3. Set per run,
+        # for example app.open when desktop dry run is off.
+        self.require_approval: frozenset[str] = frozenset()
         self._tiers: dict[str, int] = dict(RISK_TIER)
         self.tiers = MappingProxyType(self._tiers)  # read-only view: tiers change only through register_tool
         # Tier-3 tools have no built-in implementation. Only registered handlers can run, and only after approval.
@@ -129,7 +132,7 @@ class ToolGateway:
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
-        if tier == 3:
+        if tier == 3 or tool in self.require_approval:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
                 raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
             approved = True

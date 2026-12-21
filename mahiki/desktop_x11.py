@@ -10,11 +10,14 @@ Not built: Windows, macOS, Wayland, input injection (typing, clicks), screenshot
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Callable
@@ -28,6 +31,7 @@ MAX_TITLE = 200
 MAX_APPS = 50
 MAX_ARGS = 32
 REQUIRED_TOOLS = ("wmctrl", "xdotool")
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class ConfigError(ValueError):
@@ -97,11 +101,26 @@ class SubprocessRunner:
                          shell=False, close_fds=True, start_new_session=True)
 
 
+def _digest_file(path: str | Path) -> str | None:
+    p = Path(path)
+    if not p.is_file():
+        return None
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
 class X11Backend(DesktopBackend):
-    def __init__(self, apps: dict[str, list[str]], runner=None, which: Callable[[str], str | None] = shutil.which) -> None:
+    def __init__(self, apps: dict[str, list[str]], runner=None, which: Callable[[str], str | None] = shutil.which,
+                 config_path: str | Path | None = None, config_digest: str | None = None) -> None:
         self.apps = apps
         self.runner = runner or SubprocessRunner()
         self._which = which
+        self.config_path = config_path
+        self.config_digest = config_digest
+
+    def _check_config(self) -> None:
+        """Fail closed: if desktop.json changed after start, refuse until the server restarts."""
+        if self.config_path is not None and _digest_file(self.config_path) != self.config_digest:
+            raise DesktopUnavailable("desktop.json changed since the server started; restart the server to apply it")
 
     def _need_tools(self) -> None:
         missing = [t for t in REQUIRED_TOOLS if self._which(t) is None]
@@ -109,16 +128,19 @@ class X11Backend(DesktopBackend):
             raise DesktopUnavailable(f"not installed: {', '.join(missing)}")
 
     def list_windows(self) -> list[str]:
+        self._check_config()
         self._need_tools()
         out = self.runner.run(["wmctrl", "-l"])
         titles: list[str] = []
         for line in out.splitlines()[:MAX_WINDOWS]:
             parts = line.split(None, 3)  # id, desktop, host, title
             if len(parts) == 4:
-                titles.append(parts[3][:MAX_TITLE])
+                # Control characters (newlines, escapes) become spaces, so a title cannot forge a second window line.
+                titles.append(CONTROL_CHARS.sub(" ", parts[3])[:MAX_TITLE].strip())
         return titles
 
     def open_app(self, name: str) -> None:
+        self._check_config()
         self._need_tools()
         if not isinstance(name, str) or not APP_RE.fullmatch(name) or name not in self.apps:
             raise DesktopUnavailable("app is not in the owner's desktop.json map")
@@ -153,11 +175,18 @@ def load_config(path: str | Path) -> dict:
 
 
 def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | None] = shutil.which,
-                  environ=os.environ) -> tuple[DesktopBackend, bool, str]:
-    """(backend, dry_run, reason). Off unless desktop.json enables it, so the default is the refusing backend."""
+                  environ=os.environ, platform: str = sys.platform,
+                  user32=None) -> tuple[DesktopBackend, bool, str]:
+    """(backend, dry_run, reason). Off unless desktop.json enables it, so the default is the refusing backend.
+
+    On Windows this gives the read-only window listing (desktop_win). On Linux it gives the X11 backend."""
     cfg = load_config(path)
     if not cfg.get("enabled", False):
         return NoBackend(), True, "desktop control is off (desktop.json: enabled is false)"
+    if platform.startswith("win"):
+        from .desktop_win import WindowsBackend
+
+        return WindowsBackend(user32), cfg.get("dry_run", True), "Windows: read-only window listing"
     if not environ.get("DISPLAY"):
         return NoBackend(), True, "desktop control is off: no DISPLAY (X11 session) is set"
     apps: dict[str, list[str]] = {}
@@ -172,4 +201,6 @@ def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | No
     dry_run = cfg.get("dry_run", True)
     missing = [t for t in REQUIRED_TOOLS if which(t) is None]
     reason = "X11 on" + (f"; not installed: {', '.join(missing)}" if missing else "")
-    return X11Backend(apps, runner=runner, which=which), dry_run, reason
+    backend = X11Backend(apps, runner=runner, which=which, config_path=path,
+                         config_digest=_digest_file(path))
+    return backend, dry_run, reason

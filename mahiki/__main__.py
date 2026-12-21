@@ -12,6 +12,8 @@
     python -m mahiki backup verify FILE_OR_FOLDER          check existing backups (writes nothing)
     python -m mahiki restore FILE [--check|--overwrite]    restore; --check is a dry run; no overwrite by default
     python -m mahiki schedule-backup --to FOLDER [--time HH:MM] [--every daily|weekly]   prints a scheduler entry
+    python -m mahiki task templates          ready-made tasks, no JSON needed
+    python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -46,6 +48,14 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    task = sub.add_parser("task", help="background tasks from ready-made templates")
+    tsub = task.add_subparsers(dest="task_cmd")
+    tsub.add_parser("templates", help="list the templates")
+    tnew = tsub.add_parser("new", help="create a task from a template")
+    tnew.add_argument("template")
+    tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
+    tnew.add_argument("--app", help="the app name, as mapped in desktop.json")
+    tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
@@ -258,6 +268,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
         print(done["key"])
         return 0
+    if args.cmd == "task":
+        return _task(service, args)
     if args.cmd == "kill":
         if args.state == "on":
             status = service.kill_set_global(True, "local command line")
@@ -306,6 +318,37 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server.server_close()
         return 0
     return _chat(service, args.user)
+
+
+def _task(service: Service, args: argparse.Namespace) -> int:
+    from .templates import TEMPLATES, build_body
+
+    if args.task_cmd in (None, "templates"):
+        for name, info in TEMPLATES.items():
+            print(f"{name:20} {info['about']}")
+        print("\nExample: python -m mahiki task new --user NAME open-app-and-list --app Editor")
+        return 0
+    try:
+        body = build_body(args.template, args.app, args.real)
+    except (KeyError, ValueError) as exc:
+        print(str(exc.args[0]) if exc.args else str(exc))
+        return 2
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    try:
+        task = service.create_task(user, body)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    mode = "real run" if not task["dry_run"] else "dry run (nothing is opened)"
+    print(f"Task {task['id']} created: {task['goal']} [{mode}]")
+    print("Check it with the API: GET /api/v1/tasks/" + task["id"])
+    return 0
 
 
 def _chat(service: Service, name: str) -> int:

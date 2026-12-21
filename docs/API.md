@@ -284,7 +284,16 @@ Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled
 
 Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
 
-Desktop tools (tier 0 and 2, behind the gateway):
+Risk tiers (every tool call goes through the gateway, which checks its tier):
+
+| Tier | Meaning | Rule |
+|---|---|---|
+| 0 | read only (for example `fs.read`, `screen.list_windows`) | runs when granted |
+| 1 | write inside the user's sandbox folder (`fs.write`) | runs when granted, logged, reversible |
+| 2 | network, or a desktop action (`net.fetch`, `app.open`) | runs only when granted and enabled; a real desktop action also needs approval |
+| 3 | irreversible (`fs.delete`, `shell.run`, `pkg.install`, `email.send`, `secret.read`) | always stops at `needs_approval` |
+
+Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
 - `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the

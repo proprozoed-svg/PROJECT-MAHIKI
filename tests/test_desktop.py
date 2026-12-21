@@ -5,6 +5,7 @@ Uses FakeBackend only. No test touches the real desktop.
 from __future__ import annotations
 
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,12 @@ class Base(unittest.TestCase):
             if not self.svc.worker.run_once():
                 return
 
+    def approve_and_run(self, task_id: str) -> None:
+        """A real open stops at needs_approval. The owner approves the exact action, then it runs."""
+        self.assertEqual(self.svc.get_task(self.alice, task_id)["state"], "needs_approval")
+        self.assertTrue(self.svc.decide_task(self.alice, task_id, approve=True))
+        self.run_all()
+
     def journal_desktop_lines(self) -> list[dict]:
         path = self.root / "users" / self.alice.id / "journal.jsonl"
         if not path.exists():
@@ -77,6 +84,7 @@ class DenyByDefault(Base):
         self.svc.worker.desktop.dry_run = False  # a real run, so the backend is actually asked
         t = self.open_task(dry_run=False)
         self.run_all()
+        self.approve_and_run(t["id"])
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
         self.assertIn("refused", got["detail"])
@@ -119,6 +127,7 @@ class DryRunAndRealRun(Base):
         self.svc.worker.desktop.dry_run = False
         t = self.open_task()
         self.run_all()
+        self.approve_and_run(t["id"])
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, ["Calc"])
         self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["opened"])
@@ -132,10 +141,66 @@ class DryRunAndRealRun(Base):
         self.svc.worker.desktop.dry_run = False
         t = self.open_task(max_retries=3)
         self.run_all()
+        self.approve_and_run(t["id"])
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
         self.assertNotIn("step_retry", [e["event"] for e in got["log"]])
         self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["failed"])
+
+
+class ApprovalForRealOpen(Base):
+    """A real app.open always waits for the owner to approve the exact action. Dry run never asks."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.svc.worker.desktop.dry_run = False
+
+    def test_the_owner_sees_the_exact_action_and_nothing_opens_until_approval(self) -> None:
+        t = self.open_task()
+        self.run_all()
+        got = self.svc.get_task(self.alice, t["id"])
+        self.assertEqual(got["state"], "needs_approval")
+        self.assertEqual(got["pending_approval"]["action"], 'app.open {"name": "Calc"}')
+        self.assertEqual(self.backend.opened, [])
+
+    def test_deny_cancels_and_opens_nothing(self) -> None:
+        t = self.open_task()
+        self.run_all()
+        self.svc.decide_task(self.alice, t["id"], approve=False)
+        self.run_all()
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
+        self.assertEqual(self.backend.opened, [])
+
+    def test_one_approval_covers_one_open(self) -> None:
+        t = self.open_task()
+        self.run_all()
+        self.svc.decide_task(self.alice, t["id"], approve=True)
+        self.run_all()
+        self.assertEqual(self.backend.opened, ["Calc"])
+        again = self.open_task()
+        self.run_all()
+        self.assertEqual(self.svc.get_task(self.alice, again["id"])["state"], "needs_approval")
+        self.assertEqual(self.backend.opened, ["Calc"])  # the second one waits for its own yes
+
+    def test_out_of_scope_is_refused_before_anyone_is_asked(self) -> None:
+        t = self.open_task()
+        db = sqlite3.connect(str(self.root / "background.db"))
+        db.execute("UPDATE bg_tasks SET steps = ? WHERE id = ?",
+                   (json.dumps([{"tool": "app.open", "args": {"name": "Browser"}}]), t["id"]))
+        db.commit()
+        db.close()
+        self.run_all()
+        got = self.svc.get_task(self.alice, t["id"])
+        self.assertEqual(got["state"], "failed")
+        self.assertIn("scope", got["detail"])
+        self.assertNotIn("approval_requested", [e["event"] for e in got["log"]])
+
+    def test_dry_run_still_needs_no_approval(self) -> None:
+        self.svc.worker.desktop.dry_run = True
+        t = self.open_task(dry_run=False)
+        self.run_all()
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "done")
+        self.assertEqual(self.backend.opened, [])
 
 
 class KillAndStop(Base):
