@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 368 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 384 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -98,7 +98,8 @@ Things this round does not do, and what would be needed.
 - **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
   backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
   tiers, setup and what is not built. Not built: Windows, macOS, Wayland, typing and clicks,
-  screenshots.
+  screenshots. Windows has read-only window listing (no app opening). macOS and Wayland are designed
+  in docs/BACKENDS.md, not built.
 - **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.

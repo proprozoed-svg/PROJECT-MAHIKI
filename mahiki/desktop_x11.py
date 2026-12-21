@@ -17,6 +17,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Callable
@@ -174,11 +175,18 @@ def load_config(path: str | Path) -> dict:
 
 
 def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | None] = shutil.which,
-                  environ=os.environ) -> tuple[DesktopBackend, bool, str]:
-    """(backend, dry_run, reason). Off unless desktop.json enables it, so the default is the refusing backend."""
+                  environ=os.environ, platform: str = sys.platform,
+                  user32=None) -> tuple[DesktopBackend, bool, str]:
+    """(backend, dry_run, reason). Off unless desktop.json enables it, so the default is the refusing backend.
+
+    On Windows this gives the read-only window listing (desktop_win). On Linux it gives the X11 backend."""
     cfg = load_config(path)
     if not cfg.get("enabled", False):
         return NoBackend(), True, "desktop control is off (desktop.json: enabled is false)"
+    if platform.startswith("win"):
+        from .desktop_win import WindowsBackend
+
+        return WindowsBackend(user32), cfg.get("dry_run", True), "Windows: read-only window listing"
     if not environ.get("DISPLAY"):
         return NoBackend(), True, "desktop control is off: no DISPLAY (X11 session) is set"
     apps: dict[str, list[str]] = {}

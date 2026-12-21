@@ -9,6 +9,8 @@ What exists, what each tier does, and what is not built. The server ships with d
 |---|---|---|
 | Tools, gateway checks, grants, dry run, journal | `mahiki/desktop.py`, `mahiki/gateway.py`, `mahiki/background.py` | built, tested with a fake backend |
 | Linux X11 backend (`wmctrl`) | `mahiki/desktop_x11.py` | built, tested with a fake runner; real-display smoke test skips unless `wmctrl`, `xdotool` and `DISPLAY` exist |
+| Windows backend, read-only window listing (ctypes) | `mahiki/desktop_win.py` | built, tested with a fake user32; real test runs only on Windows. Opening apps is refused. |
+| macOS and Wayland | `docs/BACKENDS.md` | design only, not built |
 | Config switch | `desktop.json` in the server data folder | built |
 
 ## Tiers
@@ -109,7 +111,7 @@ killed: a started app keeps running.
 
 ## Not built
 
-- Windows, macOS and Wayland backends.
+- Windows app opening (listing windows is built, read-only). macOS and Wayland backends (design in docs/BACKENDS.md).
 - Input injection: typing, mouse clicks, keyboard shortcuts.
 - Screenshots and reading window contents.
 - Closing, moving or focusing windows.
