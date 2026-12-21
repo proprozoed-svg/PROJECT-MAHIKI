@@ -1,0 +1,134 @@
+{
+  "fps": 30,
+  "duration_s": 4,
+  "frames": 120,
+  "shots": [
+    {
+      "name": "hero",
+      "start_s": 0,
+      "end_s": 4,
+      "framing": "medium",
+      "lens_mm": 50,
+      "camera_target": "phone",
+      "camera": {
+        "lens_mm": 50,
+        "sensor_mm": 36,
+        "distance_m": 2.5,
+        "height_m": 1.4,
+        "subject_on_thirds_xy": [
+          0.667,
+          0.667
+        ]
+      }
+    }
+  ],
+  "lights": {
+    "key": {
+      "azimuth_deg": 45,
+      "elevation_deg": 35,
+      "power_w": 800,
+      "kelvin": 5600
+    },
+    "fill": {
+      "azimuth_deg": -45,
+      "elevation_deg": 15,
+      "power_w": 320,
+      "kelvin": 6500
+    },
+    "rim": {
+      "azimuth_deg": 150,
+      "elevation_deg": 25,
+      "power_w": 500,
+      "color": "#b388ff"
+    }
+  },
+  "key_color_note": "#ffffff",
+  "materials": {
+    "bg": {
+      "world_top": "#1c1f3a",
+      "world_bottom": "#0b0d14"
+    },
+    "floor": {
+      "base_color": "#1c1f3a",
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    "phone": {
+      "base_color": "#2a2f4a",
+      "roughness": 0.2,
+      "metallic": 0.6,
+      "coat": 0.5,
+      "screen_emission": "#4f8cff",
+      "screen_strength": 2.0
+    },
+    "title": {
+      "emission_color": "#4f8cff",
+      "emission_strength": 1.5,
+      "extrude_m": 0.02
+    },
+    "def": {
+      "emission_color": "#b388ff",
+      "emission_strength": 1.5,
+      "extrude_m": 0.02
+    },
+    "card": {
+      "base_color": "#2a2f4a",
+      "roughness": 0.4,
+      "metallic": 0.0
+    }
+  },
+  "motion": [
+    {
+      "id": "phone",
+      "prop": "rotation_z_deg",
+      "from": 0,
+      "to": 360,
+      "start_s": 0,
+      "end_s": 4,
+      "ease": "linear"
+    },
+    {
+      "id": "title",
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "start_s": 0.2,
+      "end_s": 0.8,
+      "ease": "easeInOutCubic"
+    },
+    {
+      "id": "def",
+      "prop": "opacity",
+      "from": 0,
+      "to": 1,
+      "start_s": 0.2,
+      "end_s": 0.8,
+      "ease": "easeInOutCubic"
+    },
+    {
+      "id": "card",
+      "prop": "slide_in_x",
+      "from": 1.2,
+      "to": 0,
+      "start_s": 1.0,
+      "end_s": 1.6,
+      "ease": "easeOutCubic"
+    }
+  ],
+  "render": {
+    "engine": "CYCLES",
+    "samples": 128,
+    "denoise": true,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "output": "PNG sequence",
+    "preview_engine": "BLENDER_EEVEE",
+    "preview_samples": 32
+  },
+  "encode": {
+    "command": "ffmpeg -framerate 30 -i frames/%04d.png -c:v libx264 -crf 18 -preset slow -pix_fmt yuv420p -movflags +faststart hero.mp4",
+    "output": "hero.mp4"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "bg": "#0b0d14",
+  "bg2": "#1c1f3a",
+  "text": "#e8eaf2",
+  "muted": "#8b90a8",
+  "heading": "#4f8cff",
+  "definition": "#b388ff",
+  "key_line": "#ff5c5c",
+  "example": "#4cd964",
+  "formula": "#ff9f43",
+  "object": "#2a2f4a",
+  "object2": "#4f8cff"
+}

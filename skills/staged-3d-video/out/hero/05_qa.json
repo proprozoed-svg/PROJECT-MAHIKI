@@ -1,0 +1,68 @@
+[
+  {
+    "id": "G1",
+    "rule": "every shape sits inside the frame",
+    "pass": true,
+    "detail": "6 elements checked"
+  },
+  {
+    "id": "G2",
+    "rule": "foreground elements do not overlap",
+    "pass": true,
+    "detail": "none"
+  },
+  {
+    "id": "G3",
+    "rule": "text contrast >= 4.5:1 against background (WCAG AA)",
+    "pass": true,
+    "detail": "worst 6.03:1"
+  },
+  {
+    "id": "G4",
+    "rule": "text height >= 7% of frame height (readable on a 5.4in phone)",
+    "pass": true,
+    "detail": "all ok"
+  },
+  {
+    "id": "G5",
+    "rule": "fps is 24, 25, 30 or 60",
+    "pass": true,
+    "detail": "fps=30"
+  },
+  {
+    "id": "G6",
+    "rule": "duration matches fps x seconds",
+    "pass": true,
+    "detail": "120 frames"
+  },
+  {
+    "id": "G7",
+    "rule": "every motion keyframe ends inside the clip and runs forward",
+    "pass": true,
+    "detail": "all ok"
+  },
+  {
+    "id": "G8",
+    "rule": "each shot has a real lens (24/35/50/85/105 mm) and a framing",
+    "pass": true,
+    "detail": "1 shot(s)"
+  },
+  {
+    "id": "G9",
+    "rule": "every shot targets an element that exists",
+    "pass": true,
+    "detail": "ok"
+  },
+  {
+    "id": "G10",
+    "rule": "every colour is a #hex value from the palette",
+    "pass": true,
+    "detail": "11 colours"
+  },
+  {
+    "id": "G11",
+    "rule": "dark background (bg luminance < 0.05)",
+    "pass": true,
+    "detail": "bg #0b0d14"
+  }
+]
