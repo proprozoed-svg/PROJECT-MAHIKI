@@ -2,12 +2,15 @@
 
 Also checks that tests/vectors/gateway_decisions.json is exactly what tests/gateway_vectors.py generates.
 """
+import importlib.util
 import json
 import unittest
 from pathlib import Path
 
 from mahiki.gateway_decision import Tool, decide
-from tests.gateway_vectors import VECTOR_FILE, build, call_from_json, registry_from_json, render
+from tests.gateway_vectors import VECTOR_FILE, call_from_json, registry_from_json, render
+
+POLICY_VECTOR_FILE = Path(__file__).resolve().parent / "vectors" / "policy_decisions.json"
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -58,6 +61,17 @@ class GatewayDecisionRules(unittest.TestCase):
         from mahiki.gateway_decision import Call
         got = decide(self.registry, Call("fs.delete", frozenset({"fs.delete"})))
         self.assertEqual(got.kind, "ask")
+
+
+@unittest.skipUnless(importlib.util.find_spec("mahiki.policy"), "policy.py (PR #16) is not on this branch")
+class PolicyVectors(unittest.TestCase):
+    """Runs only where mahiki/policy.py exists. Regenerate with tests/policy_vectors_gen.py on that branch."""
+
+    def test_policy_vectors_are_present_and_well_formed(self):
+        data = json.loads(POLICY_VECTOR_FILE.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(data["cases"]), 60)
+        for case in data["cases"]:
+            self.assertIn(case["expect"]["decision"], ("allow", "ask", "deny"))
 
 
 if __name__ == "__main__":

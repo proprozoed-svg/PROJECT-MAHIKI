@@ -14,6 +14,8 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+pub mod policy;
+
 pub const KILL_REASON: &str = "kill switch is engaged";
 pub const UNKNOWN_REASON: &str = "unknown tool";
 pub const GRANT_REASON: &str = "not on this task's allow-list";

@@ -1,0 +1,812 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "absent-write",
+      "now_epoch": 1797845400,
+      "policy_text": null,
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "version-only-write",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": false,
+        "reason": "policy: net.fetch is not allowed for this user",
+        "valid": true
+      },
+      "id": "deny-net-fetch",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"deny_tools\":[\"net.fetch\"]}",
+      "tier": 2,
+      "tool": "net.fetch"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "deny-other-tool-read",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"deny_tools\":[\"net.fetch\"]}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "ask",
+        "quiet_paused": false,
+        "reason": "policy asks for your approval for this",
+        "valid": true
+      },
+      "id": "ask-tool-write",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tools\":[\"fs.write\"]}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "ask-tool-other-read",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tools\":[\"fs.write\"]}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "ask",
+        "quiet_paused": false,
+        "reason": "policy asks for your approval for this",
+        "valid": true
+      },
+      "id": "ask-tier-2-app",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tiers\":[2]}",
+      "tier": 2,
+      "tool": "app.open"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "ask-tier-2-not-write",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tiers\":[2]}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "ask",
+        "quiet_paused": false,
+        "reason": "policy asks for your approval for this",
+        "valid": true
+      },
+      "id": "ask-tier-0-read",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tiers\":[0]}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "ask",
+        "quiet_paused": false,
+        "reason": "policy asks for your approval for this",
+        "valid": true
+      },
+      "id": "ask-tier-3-delete",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tiers\":[3]}",
+      "tier": 3,
+      "tool": "fs.delete"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": false,
+        "reason": "policy: fs.delete is not allowed for this user",
+        "valid": true
+      },
+      "id": "deny-beats-ask-tier",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"deny_tools\":[\"fs.delete\"],\"ask_tiers\":[3]}",
+      "tier": 3,
+      "tool": "fs.delete"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": false,
+        "reason": "policy: fs.write is not allowed for this user",
+        "valid": true
+      },
+      "id": "deny-beats-ask-tool",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"deny_tools\":[\"fs.write\"],\"ask_tools\":[\"fs.write\"]}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "invalid-json",
+      "now_epoch": 1797845400,
+      "policy_text": "{",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "invalid-json-read",
+      "now_epoch": 1797845400,
+      "policy_text": "{",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "unknown-rule",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"allow_everything\":true}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "unknown-rule-read",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"allow_everything\":true}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "duplicate-key",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"version\":1}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "unknown-tool-name",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"deny_tools\":[\"nope\"]}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "tier-out-of-range",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":1,\"ask_tiers\":[4]}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "version-2",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":2}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "version-bool",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\":true}",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "deny",
+        "quiet_paused": true,
+        "reason": "policy.json is invalid, so only reads run until it is fixed",
+        "valid": false
+      },
+      "id": "root-array",
+      "now_epoch": 1797845400,
+      "policy_text": "[]",
+      "tier": 1,
+      "tool": "fs.write"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "quiet-start-equals-end",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"08:00\", \"end\": \"08:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "quiet-bad-zone",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Mars/Olympus\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "quiet-zone-traversal",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"../etc\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "quiet-missing-zone",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": false
+      },
+      "id": "quiet-bad-time",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"25:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-03-28T22:59:00Z",
+      "now_epoch": 1774738740,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-03-28T23:00:00Z",
+      "now_epoch": 1774738800,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-03-29T06:59:59Z",
+      "now_epoch": 1774767599,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-03-29T07:00:00Z",
+      "now_epoch": 1774767600,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-07-01T12:00:00Z",
+      "now_epoch": 1782907200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-10-25T00:30:00Z",
+      "now_epoch": 1792888200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Europe-London-2300-0700-2026-12-21T09:30:00Z",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"23:00\", \"end\": \"07:00\", \"timezone\": \"Europe/London\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-03-28T22:59:00Z",
+      "now_epoch": 1774738740,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-03-28T23:00:00Z",
+      "now_epoch": 1774738800,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-03-29T06:59:59Z",
+      "now_epoch": 1774767599,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-03-29T07:00:00Z",
+      "now_epoch": 1774767600,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-07-01T12:00:00Z",
+      "now_epoch": 1782907200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-10-25T00:30:00Z",
+      "now_epoch": 1792888200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-America-New_York-0900-1730-2026-12-21T09:30:00Z",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"09:00\", \"end\": \"17:30\", \"timezone\": \"America/New_York\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-03-28T22:59:00Z",
+      "now_epoch": 1774738740,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-03-28T23:00:00Z",
+      "now_epoch": 1774738800,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-03-29T06:59:59Z",
+      "now_epoch": 1774767599,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-03-29T07:00:00Z",
+      "now_epoch": 1774767600,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-07-01T12:00:00Z",
+      "now_epoch": 1782907200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-10-25T00:30:00Z",
+      "now_epoch": 1792888200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Asia-Kolkata-2200-0600-2026-12-21T09:30:00Z",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"22:00\", \"end\": \"06:00\", \"timezone\": \"Asia/Kolkata\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-03-28T22:59:00Z",
+      "now_epoch": 1774738740,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-03-28T23:00:00Z",
+      "now_epoch": 1774738800,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-03-29T06:59:59Z",
+      "now_epoch": 1774767599,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-03-29T07:00:00Z",
+      "now_epoch": 1774767600,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-07-01T12:00:00Z",
+      "now_epoch": 1782907200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-10-25T00:30:00Z",
+      "now_epoch": 1792888200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-0000-0001-2026-12-21T09:30:00Z",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"00:00\", \"end\": \"00:01\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-03-28T22:59:00Z",
+      "now_epoch": 1774738740,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": true,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-03-28T23:00:00Z",
+      "now_epoch": 1774738800,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-03-29T06:59:59Z",
+      "now_epoch": 1774767599,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-03-29T07:00:00Z",
+      "now_epoch": 1774767600,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-07-01T12:00:00Z",
+      "now_epoch": 1782907200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-10-25T00:30:00Z",
+      "now_epoch": 1792888200,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    },
+    {
+      "expect": {
+        "decision": "allow",
+        "quiet_paused": false,
+        "reason": "",
+        "valid": true
+      },
+      "id": "quiet-Pacific-Chatham-1200-1300-2026-12-21T09:30:00Z",
+      "now_epoch": 1797845400,
+      "policy_text": "{\"version\": 1, \"quiet_hours\": {\"start\": \"12:00\", \"end\": \"13:00\", \"timezone\": \"Pacific/Chatham\"}}",
+      "tier": 0,
+      "tool": "fs.read"
+    }
+  ],
+  "generated_by": "tests/policy_vectors_gen.py (mahiki/policy.py, PR #16)",
+  "version": 1
+}
