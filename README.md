@@ -46,11 +46,39 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 297 tests, all offline. Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 325 tests, all offline. Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
 `tests/test_users.py`. HTTP contract and security checks: `tests/test_api.py`.
+
+---
+
+## What was tested
+
+Each item names the test file that checks it. Run `python3 -m unittest` for all of them.
+
+- **Background queue rules:** dry run writes nothing; grants cannot widen; tier-3 waits for one exact
+  approval; kill switch cancels and refuses; restart recovery; step, time and retry limits; another
+  user cannot see or stop a task. `tests/test_background.py`
+- **Lease and recovery:** a live process's task is never reclaimed; an expired lease is; the owner
+  renews its own lease. `tests/test_review_round3.py`
+- **Stops inside a write:** a stop before the file is replaced leaves the old file and no temp file.
+  `tests/test_review_round3.py`
+- **Time limit:** counts failed tries too; a stuck step fails at the limit and is not retried.
+  `tests/test_review_round3.py`, `tests/test_background.py`
+- **Chat and background share one file lock:** neither write gets in while the other holds it.
+  `tests/test_round4.py`
+- **Mixed load:** 50 tasks (writes, reads, dry runs, stops, a kill switch) run in parallel with the
+  worker. Completed writes are exact, no file is half-written, no temp files are left, and each
+  user's journal chain verifies. `tests/test_round4.py`
+- **Admin key and login locks:** wrong guesses are refused per address and per name, and the right
+  key always gets in, including the kill switch. `tests/test_review_round3.py`,
+  `tests/test_second_review.py`, `tests/test_hardening.py`
+- **Owner-only data:** new files are 0600 and folders 0700; the startup check fixes loose modes and
+  reports symlinks. POSIX only. `tests/test_review_round3.py`
+- **Caps:** active and stored tasks per user, memory facts per user. `tests/test_review_round3.py`
+- **Journal:** a dropped last line or a rewritten line is detected. `tests/test_review_round3.py`
 
 ---
 

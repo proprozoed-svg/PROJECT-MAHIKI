@@ -602,6 +602,7 @@ class BackgroundWorker:
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
+                gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
                 try:
                     gateway.call(task_id, tool, args, grants)
                     result["outcome"] = "ok"
