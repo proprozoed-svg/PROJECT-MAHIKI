@@ -15,6 +15,7 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -48,20 +49,35 @@ def _digest(body: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
-def _key_path(path: Path) -> Path:
-    return path.with_name(path.name + ".key")
+KEY_NAME = "audit.key"
+
+
+def audit_key_path() -> Path:
+    """Where the audit head key lives: MAHIKI_AUDIT_KEY, else the OS config folder (never a user's data folder,
+    so someone who can write a data folder cannot re-sign its head). Same place rules as the backup key."""
+    given = os.environ.get("MAHIKI_AUDIT_KEY")
+    if given:
+        return Path(given)
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "mahiki" / KEY_NAME
 
 
 def _head_path(path: Path) -> Path:
     return path.with_name(path.name + ".head")
 
 
-def _load_or_make_key(path: Path) -> bytes:
-    key_file = _key_path(path)
+def _load_or_make_key() -> bytes:
+    key_file = audit_key_path()
     if key_file.is_file():
         return bytes.fromhex(key_file.read_text(encoding="utf-8").strip())
+    key_file.parent.mkdir(parents=True, exist_ok=True)
     key = secrets.token_bytes(32)
-    tmp = key_file.with_suffix(".tmp")
+    tmp = key_file.with_name(key_file.name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(key.hex())
@@ -69,12 +85,16 @@ def _load_or_make_key(path: Path) -> bytes:
     return key
 
 
+def _read_key() -> bytes:
+    return bytes.fromhex(audit_key_path().read_text(encoding="utf-8").strip())
+
+
 def _mac(key: bytes, seq: int, digest: str) -> str:
     return hmac.new(key, f"{seq}:{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _write_head(path: Path, seq: int, digest: str) -> None:
-    key = _load_or_make_key(path)
+    key = _load_or_make_key()
     head = _head_path(path)
     tmp = head.with_suffix(".tmp")
     tmp.write_text(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
@@ -88,7 +108,7 @@ def _check_head(path: Path, prev: str, seq: int) -> None:
         return
     try:
         head = json.loads(head_file.read_text(encoding="utf-8"))
-        key = bytes.fromhex(_key_path(path).read_text(encoding="utf-8").strip())
+        key = _read_key()
         ok_mac = hmac.compare_digest(str(head.get("mac", "")), _mac(key, int(head["seq"]), str(head["digest"])))
     except (OSError, ValueError, KeyError, TypeError):
         raise ChainBroken(f"{path.name}: head or key is unreadable; not appending") from None
@@ -168,7 +188,7 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
     if head_file.is_file():
         try:
             head = json.loads(head_file.read_text(encoding="utf-8"))
-            key = bytes.fromhex(_key_path(path).read_text(encoding="utf-8").strip())
+            key = _read_key()
         except (OSError, ValueError):
             return False, seq
         if not isinstance(head, dict) or not hmac.compare_digest(

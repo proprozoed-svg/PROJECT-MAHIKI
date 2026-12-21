@@ -50,7 +50,8 @@ class LimitTests(unittest.TestCase):
             self.clock.now += 61  # keep the per-minute limit out of the way
         with self.assertRaisesRegex(LimitExceeded, "irreversible tools allow 5 requests per day in total"):
             self.limits.admit("shell.run", 3)
-        self.clock.now = START + 24 * 3600  # next UTC day
+        self.clock.now = START + 24 * 3600  # next UTC day, reached by a later run (a new instance)
+        self.limits = RateLimits(self.folder, clock=self.clock)
         self.limits.admit("shell.run", 3)
 
     def test_daily_remote_cap_refuses_then_resets(self):
@@ -59,7 +60,8 @@ class LimitTests(unittest.TestCase):
             self.clock.now += 61
         with self.assertRaisesRegex(LimitExceeded, "Daily cap: 50 remote calls per day reached"):
             self.limits.admit("net.fetch", 2)
-        self.clock.now = START + 24 * 3600
+        self.clock.now = START + 24 * 3600  # a later run: a new instance, as after a restart
+        self.limits = RateLimits(self.folder, clock=self.clock)
         self.limits.admit("net.fetch", 2)
 
     def test_counts_survive_a_new_instance_like_a_restart(self):

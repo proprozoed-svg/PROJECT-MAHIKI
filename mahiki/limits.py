@@ -16,6 +16,7 @@ than the window allows.
 from __future__ import annotations
 
 import datetime as _dt
+import logging
 import math
 import sqlite3
 import time
@@ -29,6 +30,8 @@ TIER3_PER_DAY = 5  # total across every tier-3 tool for one user
 REMOTE_PER_DAY = 50
 TOKENS_PER_DAY = 200_000
 DB_FILE = "limits.db"
+CLOCK_JUMP_LIMIT_S = 2 * 3600  # wall time more than this ahead of the monotonic clock is refused for quota
+_log = logging.getLogger("mahiki.limits")
 BUSY_TIMEOUT_S = 30.0
 
 SCHEMA = """
@@ -48,6 +51,7 @@ class RateLimits:
     def __init__(self, folder: str | Path, clock: Callable[[], float] = time.time) -> None:
         self.path = Path(folder) / DB_FILE
         self.clock = clock
+        self._anchor: tuple[float, float] | None = None  # (wall, monotonic) at this instance's first check
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
@@ -120,9 +124,24 @@ class RateLimits:
             pass  # the database is still authoritative; the sidecar is the copy kept for a deleted database
 
     def _now(self, conn: sqlite3.Connection) -> float:
-        """The clock, but never earlier than the latest time this database has seen. A clock moved back does not
-        reopen a day that has already been counted (attack 26a). Forward jumps are not limited here."""
-        now = self.clock()
+        """The time used for every limit check. Three rules:
+        - Within one run, wall time is checked against the monotonic clock. If wall time has run more than
+          CLOCK_JUMP_LIMIT_S ahead of it, the jump is refused: the anchored time is used, so no new day's quota
+          opens. The jump is logged and counted in the database.
+        - The latest time this database has seen is kept (high-water). A clock moved back never reopens a day.
+        - A jump across a restart cannot be told from a real day; that case is documented, not detected."""
+        wall = self.clock()
+        mono = time.monotonic()
+        if self._anchor is None:
+            self._anchor = (wall, mono)
+        expected = self._anchor[0] + (mono - self._anchor[1])
+        now = wall
+        if wall - expected > CLOCK_JUMP_LIMIT_S:
+            now = expected  # refuse the forward jump for quota purposes
+            conn.execute("INSERT INTO meta (key, val) VALUES ('clock_jumps', '1') ON CONFLICT(key) DO UPDATE "
+                         "SET val = CAST(val AS INTEGER) + 1")
+            _log.warning("limits: wall clock ran %.0f s ahead of the monotonic clock; quota not advanced",
+                         wall - expected)
         row = conn.execute("SELECT val FROM meta WHERE key = 'high_water'").fetchone()
         high = float(row[0]) if row else now
         if now < high:
