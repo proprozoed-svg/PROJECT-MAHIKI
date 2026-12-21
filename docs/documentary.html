@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahiki: the documentary</title>
+<style>
+:root{--bg:#0e1118;--card:#171c28;--card2:#1d2333;--line:#2a3247;--tx:#e8ecf4;--mute:#9aa6bd;--blue:#6fb0ff;--purple:#c9a6ff;--green:#7ee0a1;--orange:#ffb454;--red:#ff7a7a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:56px}
+header,main,footer{max-width:960px;margin:0 auto;padding:0 16px}
+header{padding-top:30px}
+h1{margin:0 0 8px;font-size:30px;color:var(--blue);line-height:1.2}
+h2{margin:44px 0 6px;font-size:24px;color:var(--blue)}
+h3{margin:22px 0 8px;font-size:17px;color:var(--purple)}
+p{margin:0 0 12px}
+.kicker{color:var(--orange);font-size:13px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 8px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0 0}
+.toc a{display:inline-block;padding:8px 12px;min-height:40px;line-height:24px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--blue);text-decoration:none;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.card.latest{border-left:5px solid var(--green)}
+.card.lesson{border-left:5px solid var(--purple)}
+.card.todo{border-left:5px solid var(--orange)}
+.card.fix{border-left:5px solid var(--blue)}
+.nums{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0}
+.num{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.num b{display:block;font-size:24px;color:var(--green);line-height:1.2}
+.num span{font-size:13.5px;color:var(--mute)}
+.tl{list-style:none;padding:0;margin:10px 0;border-left:2px solid var(--line)}
+.tl li{position:relative;margin:0 0 10px 16px;padding:0 0 0 6px}
+.tl li::before{content:"";position:absolute;left:-23px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.tl time{display:inline-block;min-width:150px;color:var(--orange);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+.fig{background:#0b0e15;border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.fig svg{display:block;width:100%;height:auto}
+.fig figcaption{color:var(--mute);font-size:13.5px;margin-top:6px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:480px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{color:var(--blue);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;background:var(--card2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--orange);background:#1f2433;padding:1px 6px;border-radius:6px;font-size:.92em;word-break:break-word}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin:2px 4px 2px 0;line-height:1.35}
+.t-ok{color:var(--green);border-color:#255a3a}.t-warn{color:var(--orange);border-color:#5a4118}.t-no{color:var(--red);border-color:#6a2a30}
+.muted{color:var(--mute);font-size:14px}
+footer{margin-top:40px;color:var(--mute);font-size:13.5px}
+@media (max-width:480px){h1{font-size:24px}h2{font-size:20px}body{font-size:15.5px}table{font-size:13.5px;min-width:440px}th,td{padding:8px 7px}.tl time{display:block;min-width:0;margin-bottom:2px}}
+</style>
+</head>
+<body>
+<header>
+<p class="kicker">A documentary, in chapters</p>
+<h1>Mahiki: one day of building, breaking and fixing</h1>
+<p class="sub">21 December 2026. Times are IST (UTC+5:30), converted from git commit times. Facts come from the repo, PR heads, docs and commit history. Anything taken from a coordinator report and not re-run here is marked.</p>
+<ul class="toc">
+<li><a href="#latest">Latest</a></li>
+<li><a href="#c1">1. The goal</a></li>
+<li><a href="#c2">2. Agents and skills</a></li>
+<li><a href="#c3">3. Research</a></li>
+<li><a href="#c4">4. Building</a></li>
+<li><a href="#c5">5. Breaking it</a></li>
+<li><a href="#c6">6. Problems and fixes</a></li>
+<li><a href="#c7">7. The family vision</a></li>
+<li><a href="#c8">8. What's next, and your decisions</a></li>
+</ul>
+</header>
+
+<main>
+
+<h2 id="latest">Latest</h2>
+<div class="card latest">
+<p><b>18:02 IST.</b> Credit ledger replaced by a payment state machine with zero-loss rules and an invariant check (commit c951022c). Money moves only through states that can be checked.</p>
+<p><b>17:53 IST.</b> Thermal limiter: an owner alert at critical heat, and urgent tasks still run at critical (f51970c8).</p>
+<p><b>17:51 IST.</b> Family alerts go only to the person who asked. A test proves that only the requester is messaged (f61454fe).</p>
+<p><b>17:55 IST.</b> Backend fixes from the advisor plan, and a device allow-list (62d8e60a). The coordinator reports the device limit is 3.</p>
+<p><b>18:00 IST.</b> Bypasses that the breaker found in the backup fixes are closed (16ea6287). The coordinator reports the backup breaker went from 39 failing checks to 15.</p>
+<p class="muted">Reported by the coordinator, not re-run in this thread: the queue breaker went 25 of 53 failing, and the desktop advisor findings. The repo contains the review folders and attack plans for these.</p>
+</div>
+
+<h2 id="c1">Chapter 1. The goal</h2>
+<p>Mahiki is a personal assistant for the family. Every feature is free. You talk to it on a computer. It remembers things, plans, writes code, helps with study, and later acts on the computer.</p>
+<p>Two rules were set first. The AI runs <b>locally</b>, on a Mac, through Ollama. A Galaxy J6 with 4 GB RAM and 32 GB storage is a <b>client</b> only. It cannot hold a model. The blueprint sets tiers 0 to 3 for risk, and a rule that nothing irreversible runs without you.</p>
+<figure class="fig">
+<svg viewBox="0 0 640 200" role="img" aria-label="Galaxy J6 client talks to Mac server, which runs local models">
+<rect x="10" y="60" width="170" height="80" rx="12" fill="#171c28" stroke="#2a3247"/>
+<text x="95" y="95" fill="#e8ecf4" font-size="15" text-anchor="middle" font-family="system-ui">Galaxy J6</text>
+<text x="95" y="118" fill="#9aa6bd" font-size="12" text-anchor="middle" font-family="system-ui">client only</text>
+<line x1="180" y1="100" x2="240" y2="100" stroke="#6fb0ff" stroke-width="2"/><polygon points="240,94 250,100 240,106" fill="#6fb0ff"/>
+<rect x="250" y="40" width="200" height="120" rx="12" fill="#14233a" stroke="#6fb0ff"/>
+<text x="350" y="78" fill="#6fb0ff" font-size="15" text-anchor="middle" font-family="system-ui">Mac server</text>
+<text x="350" y="100" fill="#e8ecf4" font-size="12" text-anchor="middle" font-family="system-ui">users, tasks, kill switch</text>
+<text x="350" y="120" fill="#e8ecf4" font-size="12" text-anchor="middle" font-family="system-ui">gateway, memory, journal</text>
+<line x1="450" y1="100" x2="500" y2="100" stroke="#c9a6ff" stroke-width="2"/><polygon points="500,94 510,100 500,106" fill="#c9a6ff"/>
+<rect x="510" y="60" width="120" height="80" rx="12" fill="#171c28" stroke="#c9a6ff"/>
+<text x="570" y="95" fill="#e8ecf4" font-size="14" text-anchor="middle" font-family="system-ui">Local model</text>
+<text x="570" y="118" fill="#9aa6bd" font-size="12" text-anchor="middle" font-family="system-ui">via Ollama</text>
+</svg>
+<figcaption>The first picture of the system. The model never acts on its own.</figcaption>
+</figure>
+<div class="card lesson"><b>What we learned.</b> Write the rules before the code. "The phone is only a client" settled half the design in one sentence.</div>
+
+<h2 id="c2">Chapter 2. Agents and skills</h2>
+<p>You asked for 28 skill repositories. Work ran in several threads, each with a narrow job, so no single context filled up.</p>
+<ul>
+<li>26 of the 28 were vendored into <code>claude/project-thread-lvi5kc</code>.</li>
+<li>Two were not installed: career-ops and get-shit-done.</li>
+<li>A risk audit flagged some skills. Agent-Reach reads browser data and runs shell commands. Nothing installs it until you decide.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 640 150" role="img" aria-label="28 requested, 26 vendored, 2 not installed">
+<text x="10" y="30" fill="#9aa6bd" font-size="13" font-family="system-ui">Requested</text>
+<rect x="130" y="14" width="480" height="22" rx="6" fill="#2a3247"/><text x="620" y="30" fill="#e8ecf4" font-size="13" text-anchor="end" font-family="system-ui">28</text>
+<text x="10" y="74" fill="#9aa6bd" font-size="13" font-family="system-ui">Vendored</text>
+<rect x="130" y="58" width="445" height="22" rx="6" fill="#7ee0a1"/><text x="620" y="74" fill="#e8ecf4" font-size="13" text-anchor="end" font-family="system-ui">26</text>
+<text x="10" y="118" fill="#9aa6bd" font-size="13" font-family="system-ui">Not installed</text>
+<rect x="130" y="102" width="34" height="22" rx="6" fill="#ff7a7a"/><text x="620" y="118" fill="#e8ecf4" font-size="13" text-anchor="end" font-family="system-ui">2</text>
+</svg>
+<figcaption>Vendored means copied into the repo. Not yet pushed as a pull request.</figcaption>
+</figure>
+<div class="card lesson"><b>What we learned.</b> A skill is code that runs with your permissions. Read it, pin it, then decide. A keyword flag is a starting point, not a verdict.</div>
+
+<h2 id="c3">Chapter 3. Research</h2>
+<p>Three kinds of research ran. Local models were checked for size and fit on a Mac. Strong coders' workflows were reviewed. A one-hour feature hunt looked for modern AI features that fit Mahiki.</p>
+<h3>Local models</h3>
+<p>The picks are <code>qwen3.5:9b</code> for chat, <code>qwen2.5-coder:7b</code> for code, and <code>phi4-mini</code> as a small fallback. Sizes come from the Ollama listings in the project notes. None has run on a real Mac yet.</p>
+<h3>The one-hour feature hunt</h3>
+<p>Six area threads ran from about 16:44 to 17:44 IST: voice, control, memory, senses, create and safety. Each pushed feature cards to its own branch. A generator merges them into one catalog.</p>
+<figure class="fig">
+<svg viewBox="0 0 640 150" role="img" aria-label="Six area branches feed one catalog">
+<g font-family="system-ui" font-size="12" fill="#e8ecf4">
+<rect x="10" y="8" width="120" height="28" rx="8" fill="#171c28" stroke="#2a3247"/><text x="70" y="27" text-anchor="middle">voice</text>
+<rect x="10" y="44" width="120" height="28" rx="8" fill="#171c28" stroke="#2a3247"/><text x="70" y="63" text-anchor="middle">control</text>
+<rect x="10" y="80" width="120" height="28" rx="8" fill="#171c28" stroke="#2a3247"/><text x="70" y="99" text-anchor="middle">memory</text>
+<rect x="10" y="116" width="120" height="28" rx="8" fill="#171c28" stroke="#2a3247"/><text x="70" y="135" text-anchor="middle">senses, create, safety</text>
+</g>
+<path d="M130 22 L260 70 M130 58 L260 74 M130 94 L260 78 M130 130 L260 82" stroke="#6fb0ff" stroke-width="1.5" fill="none"/>
+<rect x="260" y="54" width="150" height="40" rx="10" fill="#14233a" stroke="#6fb0ff"/><text x="335" y="79" fill="#6fb0ff" font-size="13" text-anchor="middle" font-family="system-ui">catalog merge</text>
+<path d="M410 74 L500 74" stroke="#c9a6ff" stroke-width="2"/><polygon points="500,68 510,74 500,80" fill="#c9a6ff"/>
+<rect x="510" y="54" width="120" height="40" rx="10" fill="#171c28" stroke="#c9a6ff"/><text x="570" y="79" fill="#e8ecf4" font-size="13" text-anchor="middle" font-family="system-ui">feature list</text>
+</svg>
+<figcaption>Each area writes to its own branch. Catalog counts moved from 141 to 160 cards in one commit. The final count is pending.</figcaption>
+</figure>
+<div class="nums">
+<div class="num"><b>141 → 160</b><span>catalog cards in two commits, 16:55 and 16:58 IST</span></div>
+<div class="num"><b>6</b><span>area threads</span></div>
+<div class="num"><b>1 hr</b><span>hunt window</span></div>
+</div>
+<div class="card lesson"><b>What we learned.</b> Web limits are real. A thread that hits one should keep going on what it has, and say so.</div>
+
+<h2 id="c4">Chapter 4. Building</h2>
+<p>Building began with one small slice and grew into a stack of pull requests. Each PR sits on the one below it. None is merged. Merging is your call.</p>
+<ul class="tl">
+<li><time>15:11 IST</time>First slice: model layer with a local adapter, per-route breaker, health checks (PR #1 base).</li>
+<li><time>15:42 IST</time>Windows-only failure in the injection test fixed.</li>
+<li><time>15:59 IST</time>Desktop: approval alerts, tray icon, background notifications (PR #11 line).</li>
+<li><time>16:12 IST</time>Backend with named users last committed on PR #12 line.</li>
+<li><time>17:10 IST</time>Red-team fixes: clean errors for bad port, bind failure, chat without input.</li>
+<li><time>17:18 IST</time>Owner policy file: deny and ask rules, quiet hours, fail closed.</li>
+<li><time>17:26 IST</time>First-run <code>init</code> committed (PR #13).</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 640 260" role="img" aria-label="PR stack chain">
+<g font-family="system-ui" font-size="12" fill="#e8ecf4">
+<rect x="10" y="10" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="65" y="33" text-anchor="middle">#1 core</text>
+<rect x="140" y="10" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="195" y="33" text-anchor="middle">#2-#6 memory</text>
+<rect x="270" y="10" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="325" y="33" text-anchor="middle">#7 web UI</text>
+<rect x="400" y="10" width="220" height="36" rx="8" fill="#2d2310" stroke="#ffb454"/><text x="510" y="33" text-anchor="middle" fill="#ffb454">recommend close</text>
+<rect x="270" y="70" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="325" y="93" text-anchor="middle">#8-#12 bases</text>
+<rect x="400" y="70" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="455" y="93" text-anchor="middle">#11 desktop</text>
+<rect x="530" y="70" width="100" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="580" y="93" text-anchor="middle">#15 tasks</text>
+<rect x="270" y="130" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="325" y="153" text-anchor="middle">#12 backend</text>
+<rect x="400" y="130" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="455" y="153" text-anchor="middle">#13 init</text>
+<rect x="530" y="130" width="100" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="580" y="153" text-anchor="middle">#14 queue</text>
+<rect x="400" y="190" width="110" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="455" y="213" text-anchor="middle">#16 egress</text>
+<rect x="530" y="190" width="100" height="36" rx="8" fill="#171c28" stroke="#2a3247"/><text x="580" y="213" text-anchor="middle">#17 backup</text>
+</g>
+<g stroke="#6fb0ff" stroke-width="1.5" fill="none">
+<path d="M120 28 L140 28"/><path d="M250 28 L270 28"/><path d="M380 28 L400 28"/>
+<path d="M325 46 L325 70"/><path d="M380 88 L400 88"/><path d="M510 88 L530 88"/>
+<path d="M325 106 L325 130"/><path d="M380 148 L400 148"/><path d="M510 148 L530 148"/>
+<path d="M455 166 L455 190"/><path d="M510 208 L530 208"/>
+</g>
+</svg>
+<figcaption>Stacked pull requests. A PR cannot merge before its base. Closing #7 means retargeting the PRs that sit on it.</figcaption>
+</figure>
+<div class="nums">
+<div class="num"><b>17</b><span>open PRs, none merged, none with CI run</span></div>
+<div class="num"><b>266</b><span>test definitions at PR #12 head</span></div>
+<div class="num"><b>384</b><span>server tests run OK, 2 skipped, on the #14 branch tip (earlier run)</span></div>
+<div class="num"><b>158</b><span>desktop tests run OK, 5 skipped, on the #11 head</span></div>
+</div>
+<div class="card lesson"><b>What we learned.</b> Stacked PRs are fast to write and slow to merge. Each one waits for its base, so merge order is a real decision.</div>
+
+<h2 id="c5">Chapter 5. Breaking it</h2>
+<p>Each part got three roles: a Haiku builder, an Opus advisor that wrote an attack plan, and an Opus breaker that tried to break the result. Failures went back to the builder. That is the rule for each part.</p>
+<figure class="fig">
+<svg viewBox="0 0 640 170" role="img" aria-label="Build, attack, fix loop">
+<g font-family="system-ui" font-size="13" fill="#e8ecf4" text-anchor="middle">
+<rect x="20" y="60" width="150" height="50" rx="10" fill="#171c28" stroke="#6fb0ff"/><text x="95" y="90">Builder (Haiku)</text>
+<rect x="245" y="20" width="150" height="50" rx="10" fill="#171c28" stroke="#c9a6ff"/><text x="320" y="50">Advisor (Opus)</text>
+<rect x="245" y="100" width="150" height="50" rx="10" fill="#171c28" stroke="#ff7a7a"/><text x="320" y="130">Breaker (Opus)</text>
+<rect x="470" y="60" width="150" height="50" rx="10" fill="#10261a" stroke="#7ee0a1"/><text x="545" y="90">Fixed, retested</text>
+</g>
+<g stroke="#9aa6bd" stroke-width="1.5" fill="none"><path d="M170 75 L245 50"/><path d="M170 85 L245 125"/><path d="M395 45 L470 75"/><path d="M395 125 L470 95"/></g>
+</svg>
+<figcaption>Attack plan, then breaker, then fixes back to the builder. The loop stops when a round finds nothing serious.</figcaption>
+</figure>
+<p>The attack plans are in the repo under <code>docs/review/</code> on each <code>claude/review-*</code> branch: backend, queue, egress and policy, backup, skills and desktop. They were written between 12:05 and 12:11 IST.</p>
+<div class="card lesson"><b>What we learned.</b> A test only the builder wrote proves little. A separate breaker with a stop rule found real problems.</div>
+
+<h2 id="c6">Chapter 6. Problems and fixes</h2>
+<p>Each row below is a real problem, where it was found, and what was done. Counts marked "reported" come from coordinator reports and were not re-run in this thread.</p>
+<div class="tw"><table>
+<tr><th>Found by</th><th>Problem</th><th>Fix or status</th></tr>
+<tr><td>Review of PR #12</td><td>Reset-key did not end live sessions on the server</td><td><span class="tag t-ok">fixed</span> commit f5f04610</td></tr>
+<tr><td>Review of PR #12</td><td>Lockout records could be flushed by a flood of other names</td><td><span class="tag t-ok">fixed</span> second review, e2571c0a</td></tr>
+<tr><td>Review of PR #12</td><td>Admin key has no attempt limit</td><td><span class="tag t-warn">open</span> owner decision</td></tr>
+<tr><td>Review of PR #11 (old)</td><td>Old <code>web.py</code> had no auth</td><td><span class="tag t-warn">open</span> close PR #7 (recommended)</td></tr>
+<tr><td>Red-team pass</td><td>Bad port, bind failure and empty chat gave crashes</td><td><span class="tag t-ok">fixed</span> 11:40Z commit 89654baf</td></tr>
+<tr><td>Red-team pass</td><td>Windows-only path comparison in the injection test</td><td><span class="tag t-ok">fixed</span> 10:12Z commit 89baf5d7</td></tr>
+<tr><td>Breaker, backup</td><td>Bypasses in backup fixes</td><td><span class="tag t-ok">fixed</span> 12:30Z commit 16ea6287. Reported: failing checks down from 39 to 15</td></tr>
+<tr><td>Breaker, queue</td><td>Queue checks failing</td><td><span class="tag t-warn">reported: 25 of 53 failing</span></td></tr>
+<tr><td>Family alerts</td><td>Alerts could reach people who did not ask</td><td><span class="tag t-ok">fixed</span> 12:21Z commit f61454fe. Test shows only the requester is messaged</td></tr>
+<tr><td>Thermal</td><td>No warning and no rule for heat</td><td><span class="tag t-ok">added</span> 12:23Z commit f51970c8. Owner alert at critical</td></tr>
+<tr><td>Payments</td><td>Credit ledger could lose money on failure</td><td><span class="tag t-ok">replaced</span> 12:32Z commit c951022c. State machine with an invariant check</td></tr>
+<tr><td>Blueprint red team</td><td>Four rounds. Round four found no Critical or High issues</td><td><span class="tag t-ok">stop rule met</span></td></tr>
+</table></div>
+<div class="card fix"><b>Pattern.</b> The fastest fixes came from a breaker with a concrete failing check, not from re-reading the code. Each fix stayed small and was tested again.</div>
+<div class="card lesson"><b>What we learned.</b> Count failures before and after. "Fixed" means a number went down, not that a commit landed.</div>
+
+<h2 id="c7">Chapter 7. The family vision</h2>
+<p>At 17:38 IST you described the family version. Goals:</p>
+<ul>
+<li>Works from anywhere: home, travel, or a server in another country.</li>
+<li>Calls, texts or WhatsApp to tell users what Mahiki did.</li>
+<li>Errands, such as printing or ordering, through the fastest available service.</li>
+<li>Payments, including cash on delivery, only after a tap on your phone.</li>
+<li>Learns preferences over time, and the server keeps itself updated.</li>
+</ul>
+<figure class="fig">
+<svg viewBox="0 0 640 210" role="img" aria-label="Family devices reach one server over a private network">
+<g font-family="system-ui" font-size="13" fill="#e8ecf4" text-anchor="middle">
+<rect x="10" y="20" width="130" height="46" rx="10" fill="#171c28" stroke="#2a3247"/><text x="75" y="48">Phone (anywhere)</text>
+<rect x="10" y="82" width="130" height="46" rx="10" fill="#171c28" stroke="#2a3247"/><text x="75" y="110">Laptop (travel)</text>
+<rect x="10" y="144" width="130" height="46" rx="10" fill="#171c28" stroke="#2a3247"/><text x="75" y="172">Galaxy J6</text>
+<rect x="250" y="70" width="150" height="70" rx="12" fill="#14233a" stroke="#6fb0ff"/><text x="325" y="100" fill="#6fb0ff">Server</text><text x="325" y="122" font-size="12">private network</text>
+<rect x="490" y="20" width="140" height="46" rx="10" fill="#171c28" stroke="#c9a6ff"/><text x="560" y="48">WhatsApp, SMS</text>
+<rect x="490" y="144" width="140" height="46" rx="10" fill="#171c28" stroke="#ffb454"/><text x="560" y="172">Your approval tap</text>
+</g>
+<g stroke="#6fb0ff" stroke-width="1.5" fill="none"><path d="M140 43 L250 95"/><path d="M140 105 L250 105"/><path d="M140 167 L250 115"/></g>
+<g stroke="#c9a6ff" stroke-width="1.5" fill="none"><path d="M400 95 L490 43"/></g>
+<g stroke="#ffb454" stroke-width="1.5" fill="none"><path d="M400 115 L490 167"/></g>
+</svg>
+<figcaption>Private network for access, outbound alerts to the requester only, and a required tap for money.</figcaption>
+</figure>
+<div class="nums">
+<div class="num"><b>6</b><span>users on Tailscale's free personal plan, unlimited devices</span></div>
+<div class="num"><b>3</b><span>device limit, as reported by the coordinator</span></div>
+<div class="num"><b>0</b><span>public quick-commerce ordering APIs found</span></div>
+</div>
+<div class="card lesson"><b>What we learned.</b> Some parts have official routes (Tailscale, WhatsApp Cloud API). Ordering apps have none, so they need a human step.</div>
+<div class="card todo"><b>Still to verify.</b> Galaxy J6 Android version, DLT rules for SMS in India, voice rates, Swiggy's automation terms, printing APIs.</div>
+
+<h2 id="c8">Chapter 8. What's next, and your decisions</h2>
+<p>The build is not finished. The gates are the honest scorecard. Most real-model gates are still unrun.</p>
+<figure class="fig">
+<svg viewBox="0 0 640 110" role="img" aria-label="Phases 0 to 8 status">
+<g font-family="system-ui" font-size="12" fill="#e8ecf4" text-anchor="middle">
+<rect x="10" y="20" width="56" height="40" rx="8" fill="#10261a" stroke="#7ee0a1"/><text x="38" y="45">0</text>
+<rect x="76" y="20" width="56" height="40" rx="8" fill="#2d2310" stroke="#ffb454"/><text x="104" y="45">1</text>
+<rect x="142" y="20" width="56" height="40" rx="8" fill="#2d2310" stroke="#ffb454"/><text x="170" y="45">2</text>
+<rect x="208" y="20" width="56" height="40" rx="8" fill="#171c28" stroke="#2a3247"/><text x="236" y="45">3</text>
+<rect x="274" y="20" width="56" height="40" rx="8" fill="#2d2310" stroke="#ffb454"/><text x="302" y="45">4</text>
+<rect x="340" y="20" width="56" height="40" rx="8" fill="#2d2310" stroke="#ffb454"/><text x="368" y="45">5</text>
+<rect x="406" y="20" width="56" height="40" rx="8" fill="#171c28" stroke="#2a3247"/><text x="434" y="45">6</text>
+<rect x="472" y="20" width="56" height="40" rx="8" fill="#171c28" stroke="#2a3247"/><text x="500" y="45">7</text>
+<rect x="538" y="20" width="56" height="40" rx="8" fill="#171c28" stroke="#2a3247"/><text x="566" y="45">8</text>
+</g>
+<text x="10" y="90" fill="#7ee0a1" font-size="12" font-family="system-ui">green: passes locally</text>
+<text x="230" y="90" fill="#ffb454" font-size="12" font-family="system-ui">amber: scripted or partly run</text>
+<text x="10" y="106" fill="#9aa6bd" font-size="12" font-family="system-ui">grey: not built or not run</text>
+</svg>
+<figcaption>Phases 0 to 8 at a glance. Phase 9 (soak test) is not built.</figcaption>
+</figure>
+<h3>Decisions waiting on you</h3>
+<ol>
+<li>Allow approval-gated desktop actions now (Gate 5 exception), or wait for Gate 5.</li>
+<li>Close PR #7 (old web UI) and retarget #8, #9, #11 and #12.</li>
+<li>Agent-Reach: do not install now, or review and pin first.</li>
+<li>Merge order for the stack. Merges stay with you.</li>
+<li>Approve pushing and opening PRs for the 26 vendored skill repos.</li>
+<li>Cloud Claude route: keep off until the local model is measured.</li>
+<li>Galaxy J6 approval gate: set a number.</li>
+<li>Admin key attempt limit and rotation.</li>
+</ol>
+<p class="muted">Full list, with what happens if each is skipped: <code>docs/ROADMAP.md</code> section 0.</p>
+<div class="card lesson"><b>Overall lesson.</b> Write the gates first. Claim only what ran. The gate table shows what is real and what is still a plan.</div>
+
+</main>
+
+<footer>
+<p>Sources: PR heads on <code>proprozoed-svg/project-mahiki</code>, <code>docs/ROADMAP.md</code>, <code>docs/OVERVIEW.md</code>, <code>docs/GLOSSARY.md</code>, <code>docs/review/</code> on the review branches, and git commit times. No external links or CDN.</p>
+</footer>
+</body>
+</html>
