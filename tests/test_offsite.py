@@ -55,13 +55,12 @@ class OffsiteTests(unittest.TestCase):
         self.assertEqual((self.drive / self.backup.name).read_bytes(), b"older copy")
 
     def test_a_copy_that_differs_is_removed(self):
-        real_copy = backup_mod.shutil.copyfile
+        real_write = backup_mod._write_private
 
-        def corrupt(src, dst, *a, **k):
-            real_copy(src, dst)
-            Path(dst).write_bytes(Path(dst).read_bytes()[:-10])  # the copy is short
+        def short_copy(path, data):
+            real_write(path, data[:-10])  # the copy comes out short
 
-        with mock.patch.object(backup_mod.shutil, "copyfile", side_effect=corrupt):
+        with mock.patch.object(backup_mod, "_write_private", side_effect=short_copy):
             with self.assertRaises(BackupError) as ctx:
                 copy_offsite(self.backup, self.drive)
         self.assertIn("hash differs", str(ctx.exception))
@@ -71,7 +70,7 @@ class OffsiteTests(unittest.TestCase):
     def test_retention_applies_on_the_drive(self):
         for i in range(3):
             src = create_backup(self.home, self.local, clock=lambda i=i: 1_800_001_000 + i * 60)
-            copy_offsite(src, self.drive, keep=2)
+            copy_offsite(src, self.drive, keep=2, now=1_800_010_000)
         names = sorted(p.name for p in self.drive.iterdir())
         self.assertEqual(len(names), 2)
 

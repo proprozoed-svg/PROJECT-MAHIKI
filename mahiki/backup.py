@@ -20,6 +20,7 @@
 """
 from __future__ import annotations
 
+import calendar
 import hashlib
 import io
 import json
@@ -113,6 +114,31 @@ def decrypt(blob: bytes, passphrase: str) -> bytes:
         raise BackupError("wrong passphrase, or the backup file was changed") from None
 
 
+_NO_FOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
+
+def _write_private(path: Path, data: bytes) -> None:
+    """Create a NEW file, mode 0600. Never follows a symlink and never overwrites: O_EXCL fails if
+    anything, a link included, is already at that name."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NO_FOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
+    os.chmod(path, 0o600)  # the umask cannot widen it
+
+
+def _secure_tree(root: Path) -> None:
+    os.chmod(root, 0o700)
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        for name in dirnames:
+            os.chmod(Path(dirpath) / name, 0o700)
+        for name in filenames:
+            os.chmod(Path(dirpath) / name, 0o600)
+
+
+def _partial_name(name: str) -> str:
+    return f".{name}.{os.urandom(6).hex()}.partial"  # unpredictable: a planted link cannot match it
+
+
 def _stamp(clock) -> str:
     return time.strftime("%Y%m%d-%H%M%S", time.gmtime(clock()))
 
@@ -145,11 +171,15 @@ def _snapshot(home: Path, out: Path, skip: Path | None) -> dict[str, dict[str, A
                 finally:
                     source.close()
             elif name.endswith(".jsonl"):
+                is_journal = name in JOURNALS
+                live_head = _read_live_head(src) if is_journal else None  # read the head first
                 data = src.read_bytes()
                 cut = data.rfind(b"\n") + 1  # drop a line still being written
                 data = data[:cut]
+                if is_journal:
+                    _check_live_journal(src, data, live_head)  # refuse a journal that lost lines
                 dst.write_bytes(data)
-                head = _head_for(data)  # the live .head may be ahead of this cut: write one that matches
+                head = _head_for(data, name) if is_journal else None  # matches the cut, as journal.py writes it
                 if head is not None:
                     head_dst = dst.with_name(dst.name + ".head")
                     head_dst.write_text(json.dumps(head), encoding="utf-8")
@@ -163,12 +193,49 @@ def _snapshot(home: Path, out: Path, skip: Path | None) -> dict[str, dict[str, A
     return entries
 
 
-def _head_for(data: bytes) -> dict[str, Any] | None:
+def _head_for(data: bytes, name: str = "journal") -> dict[str, Any] | None:
     """The head (last seq and its hash) that matches a journal's whole lines, as journal.py writes it."""
-    lines = [line for line in data.decode("utf-8").splitlines() if line]
-    if not lines:
+    try:
+        lines = [line for line in data.decode("utf-8").splitlines() if line]
+        if not lines:
+            return None
+        return {"seq": json.loads(lines[-1])["seq"],
+                "hash": hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()}
+    except (UnicodeDecodeError, ValueError, KeyError, TypeError):
+        raise BackupError(f"{name} is not a readable hash-chain journal; nothing kept") from None
+
+
+def _read_live_head(journal: Path) -> dict[str, Any] | None:
+    head = journal.with_name(journal.name + ".head")
+    if not head.is_file():
         return None
-    return {"seq": json.loads(lines[-1])["seq"], "hash": hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()}
+    try:
+        saved = json.loads(head.read_text(encoding="utf-8"))
+        return {"seq": int(saved["seq"]), "hash": str(saved["hash"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        raise BackupError(f"the head of {journal.name} is unreadable; nothing kept") from None
+
+
+def _check_live_journal(journal: Path, cut: bytes, live_head: dict[str, Any] | None) -> None:
+    """Refuse to back up a journal that lost lines or was rewritten. Never blesses a truncation."""
+    with tempfile.TemporaryDirectory(prefix="mahiki-journal-check-") as tmp:
+        probe = Path(tmp) / "journal.jsonl"
+        probe.write_bytes(cut)
+        try:
+            ok, cut_seq = verify_journal(probe)  # chain only: this copy has no head
+        except UnicodeDecodeError:
+            raise BackupError(f"{journal.name} is not valid text; nothing kept") from None
+    if not ok:
+        raise BackupError(f"{journal.name} hash chain is broken; nothing kept")
+    if live_head is None:
+        return
+    if live_head["seq"] > cut_seq:
+        raise BackupError(f"{journal.name} lost its last lines (its head says {live_head['seq']}, "
+                          f"the file has {cut_seq}); nothing kept")
+    if live_head["seq"] == cut_seq:
+        last = [line for line in cut.decode("utf-8").splitlines() if line][-1]  # cut already verified as text
+        if hashlib.sha256(last.encode("utf-8")).hexdigest() != live_head["hash"]:
+            raise BackupError(f"{journal.name} does not match its head; nothing kept")
 
 
 def _manifest(entries: dict[str, dict[str, Any]], clock) -> dict[str, Any]:
@@ -196,6 +263,8 @@ def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
     files = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(files, dict) or manifest.get("format") != "mahiki-backup":
         raise BackupError("manifest is missing or not a MAHIKI backup")
+    if not files:
+        raise BackupError("backup has no files; it is not a backup")
     for rel, meta in files.items():
         if not isinstance(rel, str) or not safe_rel(rel) or rel.startswith("data/"):
             raise BackupError(f"unsafe path in manifest: {rel!r}")
@@ -281,12 +350,15 @@ def _extract(raw: bytes, root: Path) -> Path:
                 continue
             target = root / info.filename
             target.parent.mkdir(parents=True, exist_ok=True)
-            with zf.open(info) as src, target.open("wb") as dst:
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NO_FOLLOW, 0o600)
+            with zf.open(info) as src, os.fdopen(fd, "wb") as dst:
                 while chunk := src.read(CHUNK):
                     written += len(chunk)
                     if written > MAX_RESTORE_BYTES:
                         raise BackupError("archive expands beyond the restore limit")
                     dst.write(chunk)
+    if data.is_dir():
+        _secure_tree(data)
     verify_tree(data, manifest)
     return data
 
@@ -299,6 +371,8 @@ def _read_archive(path: Path, passphrase: str | None) -> bytes:
         if not passphrase:
             raise BackupError("this backup is encrypted: give the passphrase")
         return decrypt(blob, passphrase)
+    if path.name.endswith(ENCRYPTED_SUFFIX):
+        raise BackupError("this file is named as encrypted but is not; refusing it")
     return blob
 
 
@@ -314,16 +388,25 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
     if passphrase is not None:
         _check_passphrase(passphrase)
         _aesgcm()  # fail early if the package is missing
+    home_real, dest_real = home.resolve(), dest.resolve()
+    if dest_real == home_real or home_real in dest_real.parents:
+        raise BackupError("the backup folder must not be the data folder or inside it; nothing written")
+    created = not dest.exists()
     dest.mkdir(parents=True, exist_ok=True)
-    skip = dest.resolve()
+    if created:
+        os.chmod(dest, 0o700)
+    skip = dest_real
     stamp = _stamp(clock)
-    name = f"{BACKUP_PREFIX}{stamp}{ENCRYPTED_SUFFIX if passphrase else PLAIN_SUFFIX}"
-    if (dest / name).exists():
-        name = f"{BACKUP_PREFIX}{stamp}-{os.urandom(2).hex()}{ENCRYPTED_SUFFIX if passphrase else PLAIN_SUFFIX}"
+    suffix = ENCRYPTED_SUFFIX if passphrase else PLAIN_SUFFIX
+    name = f"{BACKUP_PREFIX}{stamp}{suffix}"
+    if os.path.lexists(dest / name):
+        name = f"{BACKUP_PREFIX}{stamp}-{os.urandom(2).hex()}{suffix}"
     final = dest / name
     with tempfile.TemporaryDirectory(prefix="mahiki-backup-stage-") as stage_name:
         stage = Path(stage_name)
         entries = _snapshot(home, stage / "data", skip)
+        if not entries:
+            raise BackupError("nothing to back up: no files were found in the data folder")
         raw = _zip(_manifest(entries, clock), stage / "data")
         # Verify the artifact itself: extract it into a fresh folder and run every check.
         with tempfile.TemporaryDirectory(prefix="mahiki-backup-check-") as check:
@@ -334,20 +417,54 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
         blob = encrypt(raw, passphrase) if passphrase else raw
         if passphrase and decrypt(blob, passphrase) != raw:
             raise BackupError("encrypted backup failed its round-trip check, nothing kept")
-    partial = final.with_name("." + final.name + ".partial")
-    partial.write_bytes(blob)
+    partial = dest / _partial_name(final.name)
+    _write_private(partial, blob)
     os.replace(partial, final)
     if keep is not None:
-        apply_retention(dest, keep)
+        apply_retention(dest, keep, now=clock())
     return final
 
 
-def apply_retention(dest: str | Path, keep: int) -> list[Path]:
-    """Delete all but the newest `keep` backups with this module's names. Returns what was deleted."""
+FUTURE_SLACK_S = 86_400
+
+
+def _name_time(name: str) -> float | None:
+    try:
+        return float(calendar.timegm(time.strptime(name[len(BACKUP_PREFIX):len(BACKUP_PREFIX) + 15],
+                                                   "%Y%m%d-%H%M%S")))
+    except ValueError:
+        return None
+
+
+def _looks_like_backup(path: Path) -> bool:
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as fh:
+        head = fh.read(len(MAGIC))
+    if path.name.endswith(ENCRYPTED_SUFFIX):
+        return head == MAGIC
+    return zipfile.is_zipfile(path)
+
+
+def apply_retention(dest: str | Path, keep: int, now: float | None = None) -> list[Path]:
+    """Delete all but the newest `keep` real backups with this module's names. Returns what was deleted.
+
+    Only files that look like backups count. A name dated later than `now` (plus a day) is ignored,
+    so junk with future dates can never push a real backup out. Anything not counted is never deleted.
+    """
     if keep < 1:
         raise BackupError("keep must be at least 1")
-    backups = sorted(p for p in Path(dest).iterdir() if p.is_file() and NAME_RE.fullmatch(p.name))
-    doomed = backups[:-keep] if len(backups) > keep else []
+    now = time.time() if now is None else now
+    counted: list[tuple[float, str, Path]] = []
+    for path in Path(dest).iterdir():
+        if not NAME_RE.fullmatch(path.name):
+            continue
+        when = _name_time(path.name)
+        if when is None or when > now + FUTURE_SLACK_S or not _looks_like_backup(path):
+            continue
+        counted.append((when, path.name, path))
+    counted.sort()
+    doomed = [path for _, _, path in counted[:-keep]] if len(counted) > keep else []
     for path in doomed:
         path.unlink()
     return doomed
@@ -443,7 +560,7 @@ def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tupl
 # --- offsite copy ---------------------------------------------------------
 
 def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = None,
-                 passphrase: str | None = None) -> Path:
+                 passphrase: str | None = None, now: float | None = None) -> Path:
     """Copy a finished backup into a second folder (for example a mounted drive) and check the copy.
 
     - The folder must already exist. If a drive is not mounted, the path is an empty folder on the
@@ -453,16 +570,17 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
     - Local copy only. No network code here: the folder can be a mount, a synced folder, or a USB drive.
     """
     source, target_dir = Path(archive), Path(offsite)
+    now = time.time() if now is None else now
     if not target_dir.is_dir():
         raise BackupError(f"offsite folder does not exist (is the drive mounted?): {target_dir}")
     if target_dir.resolve() == source.parent.resolve():
         raise BackupError("the offsite folder must be a different folder from the local backup folder")
     target = target_dir / source.name
-    if target.exists():
+    if os.path.lexists(target):
         raise BackupError(f"{target.name} already exists in the offsite folder; nothing copied")
-    partial = target.with_name("." + target.name + ".partial")
+    partial = target_dir / _partial_name(target.name)
     try:
-        shutil.copyfile(source, partial)
+        _write_private(partial, source.read_bytes())
         if _sha256_of(partial) != _sha256_of(source):
             raise BackupError("offsite copy does not match its source (hash differs)")
         failed = [name for name, ok, message in verify_backups(partial, passphrase) if not ok]
@@ -473,5 +591,5 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
         partial.unlink(missing_ok=True)
         raise
     if keep is not None:
-        apply_retention(target_dir, keep)
+        apply_retention(target_dir, keep, now=now)
     return target

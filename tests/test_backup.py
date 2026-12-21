@@ -182,7 +182,7 @@ class BackupTests(unittest.TestCase):
         for i in range(4):
             create_backup(self.home, self.dest, clock=lambda i=i: 1_800_000_000 + i * 60)
         (self.dest / "notes.txt").write_text("not a backup")
-        deleted = apply_retention(self.dest, 2)
+        deleted = apply_retention(self.dest, 2, now=1_800_001_000)
         self.assertEqual(len(deleted), 2)
         kept = sorted(p.name for p in self.dest.iterdir() if p.name.startswith("mahiki-backup-"))
         self.assertEqual(len(kept), 2)
