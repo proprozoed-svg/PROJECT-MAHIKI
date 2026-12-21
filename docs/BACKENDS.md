@@ -42,7 +42,11 @@ close, move or focus windows; open a program that is not in the owner's map.
 
 ## macOS
 
-**Status:** design only. Not built.
+**Status:** read-only app listing built via `lsappinfo visibleProcessList` (argument list, no shell,
+timeout, 200-app cap, control characters removed). Window titles are not read. Opening apps is refused.
+The `lsappinfo` output format and the prompts are to be verified on a real Mac.
+
+Design notes below; the Quartz window-title path is still not built.
 
 **How it would work**
 
@@ -96,7 +100,7 @@ use X11 tools on a native Wayland session.
 - Some compositors show a persistent "screen is being shared" indicator while a session is open.
   The server must end a session as soon as the task ends or the kill switch is on.
 
-## Decision points before building macOS or Wayland
+## Decision points before building macOS app opening, titles, or Wayland
 
 1. Whether a helper app with a stable name is worth it for the macOS prompts.
 2. Whether Wayland window listing matters, given that the portal may refuse it on most setups.

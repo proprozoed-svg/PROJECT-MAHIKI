@@ -51,6 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
     tnew.add_argument("--app", help="the app name, as mapped in desktop.json")
     tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
+    desk = sub.add_parser("desktop", help="desktop control: doctor checks the setup")
+    dsub = desk.add_subparsers(dest="desk_cmd")
+    dsub.add_parser("doctor", help="show the active backend, prompts and a dry-run self-test")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
@@ -93,6 +96,13 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "task":
         return _task(service, args)
+    if args.cmd == "desktop":
+        from .desktop_doctor import run_doctor
+
+        from .desktop import NoBackend
+
+        enabled = not isinstance(service.worker.desktop.backend, NoBackend)
+        return run_doctor(service.worker.desktop, service.desktop_reason, enabled)
     if args.cmd == "kill":
         if args.state == "on":
             status = service.kill_set_global(True, "local command line")

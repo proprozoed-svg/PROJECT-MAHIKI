@@ -187,6 +187,10 @@ def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | No
         from .desktop_win import WindowsBackend
 
         return WindowsBackend(user32), cfg.get("dry_run", True), "Windows: read-only window listing"
+    if platform == "darwin":
+        from .desktop_mac import MacBackend
+
+        return MacBackend(runner=runner, which=which), cfg.get("dry_run", True), "macOS: read-only app listing"
     if not environ.get("DISPLAY"):
         return NoBackend(), True, "desktop control is off: no DISPLAY (X11 session) is set"
     apps: dict[str, list[str]] = {}
