@@ -359,20 +359,21 @@
       "area": "permissions",
       "jarvis_version": "Each family member gets only the powers the owner gave them.",
       "what_it_does": "A rules file lists which tools each user may call and with what limits.",
-      "real_world_today": "Role-based access in most SaaS admin consoles; general practice.",
+      "real_world_today": "Principle of least privilege (Wikipedia, opened): give each user or program only what its task needs; limits the damage when an app is compromised.",
       "maturity": 4,
       "local_doable": "Yes. A YAML or JSON rules file checked by the gate.",
       "hardware": "Any",
       "risks_and_safety": "Rules must be checked on every call, not once at login.",
       "effort": "S",
       "sources": [
-        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI",
+        "https://en.wikipedia.org/wiki/Principle_of_least_privilege"
       ],
       "mahiki_status": "covered (rules.py)",
-      "verification": "design_idea",
-      "closest_real_pattern": "Claude Code permission rules and modes (opened)",
-      "closest_source": "https://code.claude.com/docs/en/permission-modes",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Principle of least privilege (Wikipedia, opened): each user or program gets only the access its task needs",
+      "closest_source": "https://en.wikipedia.org/wiki/Principle_of_least_privilege",
+      "check": "verified"
     },
     {
       "id": "S-021",
@@ -872,18 +873,20 @@
       "area": "trust",
       "jarvis_version": "Jarvis can be told: 'Stand down' and it only answers questions.",
       "what_it_does": "A single switch turns off every tool and every write, leaving chat only, until the owner turns it back on.",
-      "real_world_today": "Windows Safe Mode loads a limited set of files and drivers (TechRadar how-to, opened; not Microsoft). Microsoft's own page did not load, so the exact service list is unverified.",
+      "real_world_today": "Safe mode (Wikipedia, opened): diagnostic mode with only essential components; offered by Windows, macOS, Android and Linux distributions. Mahiki's safe mode is a design idea on top of this.",
       "maturity": 4,
       "local_doable": "Yes. A global flag in the tool gate.",
       "hardware": "Any",
       "risks_and_safety": "The flag must be read on every call, not cached.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Safe_mode"
+      ],
       "mahiki_status": "partial (see S-001)",
-      "verification": "design_idea",
-      "closest_real_pattern": "Windows Safe Mode loads a limited set of files and drivers (press how-to, not Microsoft)",
-      "closest_source": "https://www.techradar.com/how-to/how-to-start-windows-11-in-safe-mode",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Safe mode (Wikipedia, opened): loads only essential components for diagnosis; offered by Windows, macOS, Android and Linux distributions",
+      "closest_source": "https://en.wikipedia.org/wiki/Safe_mode",
+      "check": "verified"
     },
     {
       "id": "S-048",
@@ -1062,18 +1065,20 @@
       "area": "network",
       "jarvis_version": "Jarvis shows you every connection it makes.",
       "what_it_does": "A list of outbound connections per process, with the destination, for the owner to review.",
-      "real_world_today": "Per-app firewall tools exist on macOS and Windows; names not verified here.",
+      "real_world_today": "Personal firewall (Wikipedia, opened): per-program rules that block or ask about new outbound connections; can be tampered with by malware on the same machine.",
       "maturity": 3,
       "local_doable": "Partly. OS tools give the view; app can log its own calls.",
       "hardware": "Mac, Windows",
       "risks_and_safety": "Low value if the app logs its own calls already.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Personal_firewall"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "Apple firewall: per-app allow or block for incoming connections (opened); no outbound connection list",
-      "closest_source": "https://support.apple.com/guide/mac-help/block-connections-to-your-mac-with-a-firewall-mh34041/mac",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Personal firewall (Wikipedia, opened): per-program rules that block or ask on new outbound connections; malware on the same machine may tamper with it",
+      "closest_source": "https://en.wikipedia.org/wiki/Personal_firewall",
+      "check": "corrected"
     },
     {
       "id": "S-058",
@@ -1438,18 +1443,20 @@
       "area": "privacy",
       "jarvis_version": "Jarvis can tell you its habits without revealing one detail.",
       "what_it_does": "Usage counts are published with calibrated noise so no single event can be read back.",
-      "real_world_today": "Used by large statistics agencies and some device analytics; general.",
+      "real_world_today": "Differential privacy (Wikipedia, opened): calibrated noise, with epsilon setting the trade-off; a high epsilon can give false comfort.",
       "maturity": 3,
       "local_doable": "Partly. Useful only for many users; for one owner it adds nothing.",
       "hardware": "Any",
       "risks_and_safety": "Noise hurts small counts; not useful for a family of one.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Differential_privacy"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "NIST SP 800-226 (opened abstract): differential privacy guidance with a 'privacy pyramid' and privacy hazards; epsilon values not on the page",
-      "closest_source": "https://csrc.nist.gov/pubs/sp/800/226/final",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Differential privacy (Wikipedia, opened): calibrated noise; epsilon sets the trade-off; too high an epsilon gives false comfort",
+      "closest_source": "https://en.wikipedia.org/wiki/Differential_privacy",
+      "check": "verified"
     },
     {
       "id": "S-078",
@@ -1517,11 +1524,13 @@
       "hardware": "Any",
       "risks_and_safety": "A fake confidence number is worse than none; label it as a heuristic.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Calibration_(statistics)"
+      ],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": "",
+      "closest_real_pattern": "Calibration (Wikipedia, opened): stated confidence should match how often the answer is right; calibration differs from discrimination",
+      "closest_source": "https://en.wikipedia.org/wiki/Calibration_(statistics)",
       "check": "kept"
     },
     {
@@ -1999,18 +2008,20 @@
       "area": "approval",
       "jarvis_version": "Jarvis asks a second person before it spends or deletes something big.",
       "what_it_does": "Tier-3 actions above a threshold need a second approver, who must be a different user profile.",
-      "real_world_today": "Four-eyes approval is standard in finance; general.",
+      "real_world_today": "Two-man rule (Wikipedia, opened): two authorized people must act together for critical actions; used in bank wire approvals and two-signature checks.",
       "maturity": 3,
       "local_doable": "Yes with two profiles.",
       "hardware": "Any",
       "risks_and_safety": "Second approver must be real; a shared key defeats it.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Two-man_rule"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Two-man rule (Wikipedia, opened): two authorized people must act together for a critical action; used for wire-transfer approvals in software",
+      "closest_source": "https://en.wikipedia.org/wiki/Two-man_rule",
+      "check": "verified"
     },
     {
       "id": "S-108",
@@ -2261,18 +2272,20 @@
       "area": "integrity",
       "jarvis_version": "Jarvis notices if someone edited its files behind its back.",
       "what_it_does": "A manifest of hashes for config, skills and rules is checked at start-up; a mismatch stops the app.",
-      "real_world_today": "Hash manifests are how package managers and AWS CloudTrail detect changes (verified, see S-021).",
+      "real_world_today": "Tripwire (Wikipedia, opened): file integrity monitoring; a baseline of hashes and permissions, rescanned on a schedule, with changes reported.",
       "maturity": 3,
       "local_doable": "Yes.",
       "hardware": "Any",
       "risks_and_safety": "Owner edits trigger false alarms; provide a re-sign command.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Tripwire_(software)"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "pip hash-checking (opened) and AWS CloudTrail digests (opened) do the same for packages and logs",
-      "closest_source": "https://pip.pypa.io/en/stable/topics/secure-installs/",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Tripwire (Wikipedia, opened): builds a baseline of file signatures and permissions, rescans, and reports new, deleted or changed files; uses several hashes",
+      "closest_source": "https://en.wikipedia.org/wiki/Tripwire_(software)",
+      "check": "corrected"
     },
     {
       "id": "S-122",
