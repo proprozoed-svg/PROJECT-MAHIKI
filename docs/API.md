@@ -96,7 +96,13 @@ Response 200:
   ],
   "routes": [
     {"role": "study", "route": "local-main", "model": "qwen3.5:9b", "circuit": "closed", "failures": 0}
-  ]
+  ],
+  "thermal": {
+    "enabled": true, "level": "normal", "since_s": 120.0, "metric": "celsius", "value": 61.0,
+    "temp_c": 61.0, "proxy": false, "source": "linux-sysfs", "note": null,
+    "readings": [{"source": "linux-sysfs", "celsius": 61.0, "pressure": null, "load": null, "error": null}],
+    "policy": {"pace_s": 0.0, "model_slots": 4, "small_model": false, "paused": false}
+  }
 }
 ```
 

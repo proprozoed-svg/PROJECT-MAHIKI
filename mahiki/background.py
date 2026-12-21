@@ -539,10 +539,13 @@ class BackgroundWorker:
     """Runs queued tasks one step at a time. `workspaces` is the server's per-user workspace registry;
     each step runs under that user's own lock, so it never overlaps that user's chat."""
 
-    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None) -> None:
+    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None,
+                 pace=None, paused=None) -> None:
         self.store = store
         self.workspaces = workspaces
         self.clock = clock
+        self.pace = pace or (lambda: 0.0)  # thermal limiter: seconds to wait after each step
+        self.paused = paused or (lambda: False)  # thermal limiter: True at critical, nothing is picked up
         self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
@@ -557,7 +560,7 @@ class BackgroundWorker:
 
     def run_once(self) -> bool:
         """Run one step of the oldest queued task. Returns False when nothing ran."""
-        if self.store.kill_engaged():
+        if self.store.kill_engaged() or self.paused():
             return False
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
         row = self.store.next_queued(busy)
@@ -587,6 +590,8 @@ class BackgroundWorker:
                 ran = False
             if not ran:
                 self._stop.wait(TICK_S)
+            elif self.pace() > 0:
+                self._stop.wait(self.pace())
 
     def _run_step(self, row: dict[str, Any]) -> None:
         task_id, owner = row["id"], row["owner"]
