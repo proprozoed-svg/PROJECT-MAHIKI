@@ -5,7 +5,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers past talks and picks up where you left off",
     "what_it_does": "Keeps facts and preferences from earlier chats and brings them back when relevant. The assistant stops asking the same questions again.",
-    "real_world_today": "Letta (docs https://docs.letta.com, opened via search; GitHub repo not opened) ; Mem0 https://pypi.org/project/mem0ai/ (search result) ; ChatGPT and Claude memory features (product names, not opened)",
+    "real_world_today": "MemGPT (opened https://sky.cs.berkeley.edu/project/memgpt/): persistent agents that remember across sessions; Mem0 (opened https://github.com/mem0ai/mem0): memory.add and memory.search, Apache 2.0.",
     "maturity": 3,
     "local_doable": "Yes. Mem0 open source or a small SQLite store with a local model via Ollama (qwen3.5:9b from research-local-models). Store facts in SQLite, retrieve with embeddings.",
     "hardware": "16 GB laptop or Mac runs it. Galaxy J6 (4 GB) can only sync the store, not run the model.",
@@ -13,10 +13,10 @@
     "effort": "M",
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/",
-      "https://docs.letta.com/guides/agents/architectures/memgpt"
+      "https://github.com/mem0ai/mem0"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M02",
@@ -1624,7 +1624,8 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: flashcard generation from notes has no source read; FSRS (M17) is the verified scheduler."
   },
   {
     "id": "M19",
@@ -1907,17 +1908,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers the idea you said out loud in the car",
     "what_it_does": "Transcribes voice notes and files them with the memory, so you can search them later.",
-    "real_world_today": "Apple Voice Memos with transcripts and Otter.ai (product names from general knowledge, not opened)",
+    "real_world_today": "whisper.cpp (opened https://github.com/ggml-org/whisper.cpp): local transcription of voice memos, MIT, models from 75 MiB.",
     "maturity": 2,
     "local_doable": "Yes with whisper.cpp (see M15).",
     "hardware": "Any 16 GB laptop.",
     "risks_and_safety": "Voice is biometric data in some places. Keep audio local. Recording other people needs consent (see M16 Otter lawsuit).",
     "effort": "S",
     "sources": [
-      "https://github.com/ggml-org/whisper.cpp (search result)"
+      "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M35",
@@ -1943,17 +1944,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis answers and shows the paragraph it used",
     "what_it_does": "Answers a question from your saved documents and shows the exact passage for each claim.",
-    "real_world_today": "NotebookLM page blocked (robots.txt) and not fetched. Citation-based Q&A remains a lead, verified only through Khoj (M26) and Readwise Ghostreader (M35).",
+    "real_world_today": "Khoj (opened https://github.com/khoj-ai/khoj): answers from your PDF, Markdown and Word files with semantic search; AGPL-3.0. Citation display not confirmed on the page.",
     "maturity": 3,
     "local_doable": "Yes. Retrieve passages with embeddings, then answer with qwen3.5:9b and quote them.",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "The model can still paraphrase wrongly. Always show the quote.",
     "effort": "S",
     "sources": [
-      "https://insiderllm.com/guides/embedding-models-rag/"
+      "https://github.com/khoj-ai/khoj"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M37",
@@ -1971,7 +1972,8 @@
       "Technique from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: map-reduce summaries are a general technique; no source read yet."
   },
   {
     "id": "M38",
@@ -2007,7 +2009,8 @@
       "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: timeline view; the Microsoft Recall support page was seen only in search, not opened."
   },
   {
     "id": "M40",
@@ -3015,7 +3018,8 @@
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: LangChain splitter docs did not load; chunking advice unverified."
   },
   {
     "id": "M95",
