@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 288 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 301 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -85,8 +85,8 @@ Things this round does not do, and what would be needed.
 - **Token persistence.** Sessions end on restart. Needs hashed tokens in SQLite if wanted.
 - **Key reset over the network.** Only on the server machine, by design. A remote admin path needs
   its own login and its own limits. HTTP user creation needs the admin key. It can be rotated on the
-  server machine (`rotate-admin-key`), but it is still one shared secret, and an address behind a
-  shared proxy counts as one address.
+  server machine (`rotate-admin-key`), but it is still one shared secret. Behind a reverse proxy,
+  set `--trusted-proxy` so the real client address is used (see docs/SERVER.md).
 - **Migration.** The old single-user data at the top of `MAHIKI_HOME` (`memory.db`, `tasks.db`,
   `RULES.md`, `sandbox/`) is not moved into a user folder. Re-add facts after `adduser`.
 - **Real local model.** Not run here: no Ollama in this container. Run `python3 scripts/check_models.py`

@@ -59,6 +59,35 @@ ROUTES: list[tuple[str, str, str, bool]] = [
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
 
+def parse_trusted_proxies(values) -> frozenset[str]:
+    """Normalise a list of proxy IP addresses. An invalid address is an error, not ignored."""
+    out = set()
+    for value in values:
+        try:
+            out.add(str(ipaddress.ip_address(str(value).strip())))
+        except ValueError:
+            raise ValueError(f"not an IP address: {value!r}") from None
+    return frozenset(out)
+
+
+def source_address(connection_ip: str, forwarded_for: str | None, trusted: frozenset[str]) -> str:
+    """The address to limit by. X-Forwarded-For is read only when the connection comes from a
+    trusted proxy. Walk it from the right, skipping trusted proxies: the first other address is the
+    client. Anything unreadable falls back to the connection's own address, so a spoofed header from
+    an untrusted address changes nothing.
+    """
+    if not forwarded_for or connection_ip not in trusted:
+        return connection_ip
+    for hop in reversed([h.strip() for h in forwarded_for.split(",")]):
+        try:
+            ip = str(ipaddress.ip_address(hop))
+        except ValueError:
+            return connection_ip
+        if ip not in trusted:
+            return ip
+    return connection_ip
+
+
 def is_loopback(host: str) -> bool:
     if host.lower() == "localhost":
         return True
@@ -211,7 +240,8 @@ class Handler(BaseHTTPRequestHandler):
     def _check_admin_key(self, refusal: str) -> None:
         """The correct key is always accepted; wrong keys are limited per source address."""
         gate = self.server.admin_gate  # type: ignore[attr-defined]
-        address = self.client_address[0]
+        address = source_address(self.client_address[0], self.headers.get("X-Forwarded-For"),
+                                 getattr(self.server, "trusted_proxies", frozenset()))
         expected = self._admin_digest()
         given = digest(self.headers.get("X-Admin-Key") or "")
         if expected and hmac.compare_digest(given, expected):
@@ -365,12 +395,13 @@ def plain_http_warning(host: str, tls: bool) -> str | None:
 
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
                 tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
-                admin_key: str | None = None) -> ThreadingHTTPServer:
+                admin_key: str | None = None, trusted_proxies=()) -> ThreadingHTTPServer:
     """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
 
     admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
     A set admin key must be at least MIN_ADMIN_KEY_CHARS characters, or the server refuses to start.
     """
+    trusted = parse_trusted_proxies(trusted_proxies)  # checked before anything is bound
     if admin_key is not None and len(admin_key) < MIN_ADMIN_KEY_CHARS:
         raise ValueError(f"the admin key must be at least {MIN_ADMIN_KEY_CHARS} characters")
     if not is_loopback(host) and tls is None and not accept_plain_http:
@@ -397,4 +428,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
     server.admin_key = admin_key  # type: ignore[attr-defined]
     server.admin_gate = AdminGate()  # type: ignore[attr-defined]
+    server.trusted_proxies = trusted  # type: ignore[attr-defined]
     return server

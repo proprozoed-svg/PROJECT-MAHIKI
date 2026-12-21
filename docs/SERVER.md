@@ -77,6 +77,129 @@ new key once. The old key (stored or from `MAHIKI_ADMIN_KEY`) stops working at o
 The stored key is kept as a SHA-256 digest in `admin.json` under `MAHIKI_HOME`, and the stored key
 wins over the environment variable. Users can always be made on the machine with `adduser`.
 
+## Behind a reverse proxy
+
+If a proxy sits in front of the server, the admin limit would see only the proxy's address. List
+the proxy's IP so the server reads the real client from `X-Forwarded-For`:
+
+```
+python3 -m mahiki serve --host 192.168.1.20 --tls-cert ... --tls-key ... --trusted-proxy 192.168.1.5
+```
+
+or set `MAHIKI_TRUSTED_PROXIES=192.168.1.5` (comma-separated for more). The header is read only
+when the connection comes from a listed address. From any other address it is ignored, so a client
+cannot pick its own address to dodge the admin limit.
+
+## Running on the home server PC
+
+This section is instructions only. Nothing here is installed by the project, and none of it has
+been run on a real machine yet. Check each step on the machine you use.
+
+Before any of these, do the TLS steps above once, and put the certificate and key in a folder only
+the service user can read. Keep `MAHIKI_ADMIN_KEY` out of shell history: put it in the service's
+own environment file or settings, as shown below, and restrict who can read that file.
+
+### Linux (systemd)
+
+Create `/etc/systemd/system/mahiki.service`:
+
+```
+[Unit]
+Description=MAHIKI server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mahiki
+WorkingDirectory=/opt/mahiki
+Environment=MAHIKI_HOME=/var/lib/mahiki
+EnvironmentFile=/etc/mahiki/env
+ExecStart=/usr/bin/python3 -m mahiki serve --host 192.168.1.20 --tls-cert /etc/mahiki/cert.pem --tls-key /etc/mahiki/key.pem
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/mahiki/env` holds one line, `MAHIKI_ADMIN_KEY=...`. Set it to mode 600 and owner root. Then:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl enable --now mahiki
+systemctl status mahiki
+```
+
+### macOS (launchd)
+
+Create `/Library/LaunchDaemons/com.mahiki.server.plist` (owner root, mode 644), and put the admin
+key in it only if the file is readable by root alone:
+
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.mahiki.server</string>
+  <key>WorkingDirectory</key><string>/opt/mahiki</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-m</string><string>mahiki</string><string>serve</string>
+    <string>--host</string><string>192.168.1.20</string>
+    <string>--tls-cert</string><string>/etc/mahiki/cert.pem</string>
+    <string>--tls-key</string><string>/etc/mahiki/key.pem</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>MAHIKI_HOME</key><string>/var/lib/mahiki</string>
+    <key>MAHIKI_ADMIN_KEY</key><string>REPLACE_WITH_YOUR_KEY</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardErrorPath</key><string>/var/log/mahiki.err</string>
+</dict>
+</plist>
+```
+
+Load it with `sudo launchctl bootstrap system /Library/LaunchDaemons/com.mahiki.server.plist`.
+To stop it, use `sudo launchctl bootout system/com.mahiki.server`.
+
+### Windows (service with NSSM)
+
+NSSM ("Non-Sucking Service Manager") runs any program as a Windows service. Install it from
+nssm.cc, then run these in an administrator prompt. Paths are examples:
+
+```
+nssm install Mahiki "C:\Python313\python.exe" "-m mahiki serve --host 192.168.1.20 --tls-cert C:\mahiki\cert.pem --tls-key C:\mahiki\key.pem"
+nssm set Mahiki AppDirectory C:\mahiki\app
+nssm set Mahiki AppEnvironmentExtra MAHIKI_HOME=D:\mahiki-data MAHIKI_ADMIN_KEY=REPLACE_WITH_YOUR_KEY
+nssm set Mahiki Start SERVICE_AUTO_START
+nssm set Mahiki AppStdout C:\mahiki\logs\out.log
+nssm set Mahiki AppStderr C:\mahiki\logs\err.log
+nssm start Mahiki
+```
+
+NSSM stores the environment in the registry, so only administrators can read it. Restrict the
+`D:\mahiki-data` folder to the service account as well.
+
+### TLS certificate steps (summary)
+
+1. Find the server's LAN address (for example `192.168.1.20`) and keep it fixed. Use a DHCP
+   reservation on the router.
+2. Run the `openssl req` command in "Another machine on the network" with that address in `IP:`.
+3. Copy `cert.pem` to each app that connects, so the app trusts this one certificate.
+4. Keep `key.pem` on the server only. Restrict it to the service user.
+5. When the certificate expires (365 days in the example), make a new one, then restart the service.
+   Apps must trust the new file too.
+
+### After it starts
+
+- Check from another machine: `curl --cacert cert.pem https://192.168.1.20:8765/api/v1/health`.
+- `GET /api/v1/status` (with a login) shows whether Ollama and the installed models are reachable.
+- To rotate the admin key, run `python3 -m mahiki rotate-admin-key` on the server machine. Save the
+  new key, then remove `MAHIKI_ADMIN_KEY` from the environment file or settings. The stored key wins,
+  so the old value no longer does anything.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.

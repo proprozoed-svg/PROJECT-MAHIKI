@@ -39,6 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--tls-cert", default=os.environ.get("MAHIKI_TLS_CERT"), help="TLS certificate file (PEM)")
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
+    serve.add_argument("--trusted-proxy", action="append", metavar="IP",
+                       help="IP of a reverse proxy whose X-Forwarded-For is trusted (repeat for more)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("rotate-admin-key", help="admin: new admin key; the old one stops working at once")
@@ -94,9 +96,12 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             return 2
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
+        env_proxies = [p for p in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if p.strip()]
+        proxies = (args.trusted_proxy or []) + env_proxies
         try:
             server = make_server(service, args.host, args.port, tls=tls,
-                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key,
+                                 trusted_proxies=proxies)
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
@@ -109,6 +114,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print(warning)
             print("=" * 72)
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
+        if proxies:
+            print("Trusted proxies (X-Forwarded-For read only from these): " + ", ".join(sorted(set(proxies))))
         rotated = service.admin_keys.stored_digest() is not None
         on = bool(admin_key) or rotated
         print("HTTP user creation is " + ("on (admin key set)." if on else "off (no admin key: set MAHIKI_ADMIN_KEY)."))
