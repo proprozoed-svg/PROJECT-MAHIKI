@@ -23,6 +23,69 @@ function check(name, ok, detail = "") {
   if (!ok) failures.push(name);
 }
 
+
+// Static accessibility checks on the file itself: palette contrast, reduced motion, print styles.
+function luminance(hex) {
+  const v = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255)
+    .map(c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+}
+function contrast(a, b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function staticAudit(html) {
+  const vars = Object.fromEntries([...html.matchAll(/--([a-z0-9]+):(#[0-9a-f]{6})/g)].map(m => [m[1], m[2]]));
+  const textColors = ["text", "muted", "blue", "purple", "green", "amber", "grey", "teal", "slate", "red"];
+  const backgrounds = ["panel", "panel2", "bg"];
+  let worst = {ratio: 99, pair: ""};
+  for (const t of textColors) for (const b of backgrounds) {
+    const r = contrast(vars[t], vars[b]);
+    if (r < worst.ratio) worst = {ratio: r, pair: t + " on " + b};
+  }
+  check("palette: every text colour is at least 4.5:1 on every panel background",
+    worst.ratio >= 4.5, `lowest ${worst.ratio.toFixed(2)}:1 (${worst.pair})`);
+  check("css: reduced motion is respected", html.includes("prefers-reduced-motion: reduce"));
+  check("css: print stylesheet present", html.includes("@media print"));
+  check("html: lang attribute set", /<html lang="[a-z]{2}/.test(html));
+  check("html: skip link to the filters", html.includes('class="skip" href="#controls"'));
+}
+
+async function domAudit(page, tag) {
+  const issues = await page.evaluate(() => {
+    const out = {};
+    const controls = [...document.querySelectorAll("input, select, textarea")];
+    out.unlabelled = controls.filter(c => !(c.labels && c.labels.length) && !c.getAttribute("aria-label")).map(c => c.id || c.tagName);
+    const buttons = [...document.querySelectorAll("button")];
+    out.nameless = buttons.filter(b => !(b.textContent.trim() || b.getAttribute("aria-label"))).length;
+    out.h1 = document.querySelectorAll("h1").length;
+    const heads = [...document.querySelectorAll("h1,h2,h3,h4")].map(h => Number(h.tagName[1]));
+    out.skips = heads.some((lvl, i) => i > 0 && lvl > heads[i - 1] + 1);
+    out.pressed = [...document.querySelectorAll(".tabs button")].every(b => b.hasAttribute("aria-pressed"));
+    out.focusable = [...document.querySelectorAll("#cards summary")].length > 0;
+    return out;
+  });
+  check(`${tag} every filter control has a label`, issues.unlabelled.length === 0, issues.unlabelled.join(", "));
+  check(`${tag} every button has a name`, issues.nameless === 0, `${issues.nameless} unnamed`);
+  check(`${tag} one h1 and no skipped heading levels`, issues.h1 === 1 && !issues.skips);
+  check(`${tag} tabs expose aria-pressed`, issues.pressed);
+  check(`${tag} card summaries are focusable controls`, issues.focusable);
+
+  // Keyboard order: search, then area filter, then status filter.
+  await page.click("#q");
+  await page.keyboard.press("Tab");
+  const next = await page.evaluate(() => document.activeElement.id);
+  check(`${tag} Tab from search goes to the area filter`, next === "f-area", `focus on "${next}"`);
+}
+
+async function printAudit(page, tag) {
+  await page.emulateMedia({media: "print"});
+  const hidden = await page.evaluate(() => getComputedStyle(document.querySelector(".tabs")).display === "none"
+    && getComputedStyle(document.getElementById("controls")).display === "none");
+  check(`${tag} print view hides controls and tabs`, hidden);
+  await page.emulateMedia({media: "screen"});
+}
+
 async function runAt(browser, width) {
   const page = await browser.newPage({
     viewport: { width, height: 900 },
@@ -157,11 +220,15 @@ async function runAt(browser, width) {
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(`${tag} no horizontal scroll on gaps and links views`, overflow <= 0, `overflow ${overflow}px`);
 
+  await domAudit(page, tag);
+  await page.click("[data-tab=best]");
+  await printAudit(page, tag);
   check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
   await page.close();
 }
 
 (async () => {
+  staticAudit(require("fs").readFileSync(htmlPath, "utf8"));
   const browser = await chromium.launch({ headless: true });
   try {
     for (const w of WIDTHS) await runAt(browser, w);

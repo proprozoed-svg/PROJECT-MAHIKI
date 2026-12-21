@@ -414,11 +414,38 @@ button:hover{border-color:var(--blue)}
 .sev-high{color:var(--red)}
 .sev-medium{color:var(--amber)}
 .sev-low{color:var(--green)}
-.linkbtn{display:inline-block;width:auto;min-height:32px;padding:3px 9px;margin:2px 4px 2px 0;font-size:.82rem;color:var(--blue)}
+.linkbtn{display:inline-block;width:auto;min-height:44px;padding:6px 12px;margin:2px 4px 2px 0;font-size:.85rem;color:var(--blue)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px;display:none}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip:focus{left:12px;top:8px;width:auto;height:auto;overflow:visible;z-index:9;background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:10px;border:2px solid var(--blue)}
 .more-btn{margin:16px auto 0;display:block}
 footer{color:var(--muted);font-size:.8rem;margin:26px 0 10px}
 footer table{min-width:0}
+@media (prefers-reduced-motion: reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+@media print{
+ html,body{background:#fff;color:#000;font-size:11pt}
+ .skip,.tabs,#controls,.panel,.banner,footer,#gaps,#more,#empty{display:none!important}
+ body[data-tab="gaps"] #gaps{display:block!important}
+ body[data-tab="gaps"] #cards-wrap{display:none!important}
+ .wrap{max-width:none;padding:0}
+ .grid{display:block}
+ .card,.group{break-inside:avoid}
+ .card{background:#fff;border:1px solid #888;margin:0 0 8px}
+ .card summary{padding:6px 8px}
+ .card summary::after{display:none}
+ .card .body{display:block;padding:0 8px 8px;border-top:1px solid #bbb}
+ h1,h2,h3,h4,.group h2{color:#1a4f8a}
+ .body .def,.jarvis{color:#4b2f96}
+ .badge{color:#000!important;border-color:#555}
+ .dots i{border:1px solid #666;background:#fff}
+ .dots i.on{background:#000}
+ .body a{color:#000}
+ .meta{color:#333}
+ .group{margin:12px 0 4px}
+}
 @media (max-width:480px){
  .wrap{padding:12px}
  h1{font-size:1.35rem}
@@ -427,6 +454,7 @@ footer table{min-width:0}
 </style>
 </head>
 <body>
+<a class="skip" href="#controls">Skip to filters and cards</a>
 <div class="wrap">
   <header>
     <p class="sub" id="gen"></p>
@@ -438,7 +466,7 @@ footer table{min-width:0}
     <strong>Not confirmed.</strong> <span id="banner-text"></span>
   </div>
 
-  <section class="panel" aria-labelledby="sum-h">
+  <section class="panel" id="summary" aria-labelledby="sum-h">
     <h2 id="sum-h">Summary</h2>
     <div class="stats" id="stats"></div>
     <div class="table-wrap"><table id="area-table" aria-label="Cards per area by status"></table></div>
@@ -484,7 +512,7 @@ footer table{min-width:0}
     <div class="grid" id="cards"></div>
     <button type="button" class="more-btn" id="more" hidden></button>
   </main>
-  <p class="empty" id="empty">No card matches these filters. Clear filters or try a shorter search.</p>
+  <p class="empty" id="empty" role="status">No card matches these filters. Clear filters or try a shorter search.</p>
 
   <section id="gaps" hidden>
     <h2>Safety gaps</h2>
@@ -705,6 +733,7 @@ function render() {
   const qs = hashString();
   history.replaceState(null, "", qs ? "#" + qs : location.pathname + location.search);
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  document.body.dataset.tab = tab;
   const showGaps = tab === "gaps";
   document.getElementById("gaps").hidden = !showGaps;
   document.getElementById("controls").hidden = showGaps;
@@ -810,9 +839,9 @@ function setup() {
   const head = el("tr", {}, el("th", {text: "Area"}), el("th", {class: "num", text: "Cards"}),
     ...STATUS_ORDER.map(s => el("th", {class: "num", text: STATUS_LABEL[s]})));
   const rows = Object.entries(summary.by_area).map(([area, row]) =>
-    el("tr", {}, el("td", {text: area}), el("td", {class: "num", text: String(row.total)}),
+    el("tr", {}, el("th", {scope: "row", text: area}), el("td", {class: "num", text: String(row.total)}),
       ...STATUS_ORDER.map(s => el("td", {class: "num", text: String(row[s] || 0)}))));
-  const totals = el("tr", {}, el("td", {text: "All areas"}), el("td", {class: "num", text: String(summary.total)}),
+  const totals = el("tr", {}, el("th", {scope: "row", text: "All areas"}), el("td", {class: "num", text: String(summary.total)}),
     ...STATUS_ORDER.map(s => el("td", {class: "num", text: String(summary.by_status[s] || 0)})));
   document.getElementById("area-table").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows, totals));
   document.getElementById("status-key").textContent = "Status key: " +
@@ -853,6 +882,17 @@ function setup() {
   buildGaps();
   render();
 }
+
+// Print opens the cards on screen so the text prints; the state is restored afterwards.
+let printOpened = [];
+window.addEventListener("beforeprint", () => {
+  printOpened = [];
+  document.querySelectorAll("#cards details").forEach(d => { if (!d.open) { d.open = true; printOpened.push(d); } });
+});
+window.addEventListener("afterprint", () => {
+  printOpened.forEach(d => d.open = false);
+  printOpened = [];
+});
 
 setup();
 </script>
