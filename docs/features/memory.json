@@ -2267,6 +2267,115 @@
     "tier": "verified"
   },
   {
+    "id": "M204",
+    "name": "Search inside PDFs, archives and office files at once",
+    "area": "personal search",
+    "jarvis_version": "Jarvis finds a phrase inside a zipped folder of old PDFs",
+    "what_it_does": "Runs a grep-style search that converts PDFs, e-books, Office files, archives and SQLite files to text first.",
+    "real_world_today": "ripgrep-all (opened https://github.com/phiresky/ripgrep-all): adapters for PDF, EPUB, DOCX, ODT, zip, tar, SQLite and video subtitles; recurses into archives; licence not named on the page.",
+    "maturity": 4,
+    "local_doable": "Yes. Install and run locally; no cloud.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Extracting archives can be slow or large; set size limits.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/phiresky/ripgrep-all"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M205",
+    "name": "Embedded vector database for a single app",
+    "area": "vector databases",
+    "jarvis_version": "Jarvis keeps its meaning index inside the app, no server to run",
+    "what_it_does": "Stores vectors, full-text and SQL together in an embedded library that lives in the app process.",
+    "real_world_today": "LanceDB (opened https://github.com/lancedb/lancedb): embedded, vector and full-text search, SQL, Lance columnar format on local disk; Apache-2.0.",
+    "maturity": 3,
+    "local_doable": "Yes. Alternative to sqlite-vec when we need richer vector features.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Second store means second backup path; pick one default (see M10).",
+    "effort": "M",
+    "sources": [
+      "https://github.com/lancedb/lancedb"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M206",
+    "name": "Exact search baseline before compressed indexes (FAISS)",
+    "area": "vector databases",
+    "jarvis_version": "Jarvis checks every memory exactly before it trusts a fast index",
+    "what_it_does": "Runs exact nearest-neighbour search first, then compressed or graph indexes when the collection grows.",
+    "real_world_today": "FAISS (opened https://github.com/facebookresearch/faiss): exact baseline, compressed and HNSW graph indexes, GPU optional; MIT.",
+    "maturity": 4,
+    "local_doable": "Yes on CPU for small collections.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Compressed indexes trade recall for speed; measure recall with M38.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/facebookresearch/faiss"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M207",
+    "name": "Local activity timeline (ActivityWatch model)",
+    "area": "life-logging",
+    "jarvis_version": "Jarvis knows which app you spent the afternoon in, kept on your laptop",
+    "what_it_does": "Records active app, window title, browser tab title and URL, and away-from-keyboard state, stored locally.",
+    "real_world_today": "ActivityWatch (opened https://github.com/ActivityWatch/activitywatch): local storage, MPL-2.0; tracks window titles and URLs, so it is sensitive.",
+    "maturity": 3,
+    "local_doable": "Yes. Local only; sync is not built in.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Window titles and URLs reveal private topics. Ship with pause, app exclusions and a short retention.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ActivityWatch/activitywatch"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M208",
+    "name": "Desktop full-text search across documents and mail",
+    "area": "personal search",
+    "jarvis_version": "Jarvis finds the email attachment you forgot the name of",
+    "what_it_does": "Indexes document contents, file names, email attachments and Thunderbird folders, with decompression, and searches them on the desktop.",
+    "real_world_today": "Recoll (opened https://www.recoll.org/): Xapian index, Qt interface, Linux, Windows and macOS, GPL; indexes attachments, zip members and Thunderbird folders.",
+    "maturity": 3,
+    "local_doable": "Yes. Good model for a local index of the user's own files.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Indexes private files; keep the index encrypted or on an encrypted disk.",
+    "effort": "M",
+    "sources": [
+      "https://www.recoll.org/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M209",
+    "name": "Index email from a Thunderbird-style folder",
+    "area": "email",
+    "jarvis_version": "Jarvis searches the mail you keep in a mail client folder",
+    "what_it_does": "Reads a local mail folder and indexes message text and attachments for search.",
+    "real_world_today": "Recoll indexes Thunderbird folders (opened https://www.recoll.org/); Maildir format (opened https://cr.yp.to/proto/maildir.html): one file per message, tmp then new then cur, no locks.",
+    "maturity": 4,
+    "local_doable": "Yes. Read Maildir files directly.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Mail is the most sensitive private data. Index only mailboxes the user selects.",
+    "effort": "S",
+    "sources": [
+      "https://www.recoll.org/",
+      "https://cr.yp.to/proto/maildir.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M21",
     "name": "Daily digest of what you did and saw",
     "area": "memory",
@@ -2284,6 +2393,96 @@
     "verification": "not opened",
     "tier": "lead",
     "lead_reason": "Lead: daily digest depends on which sources are enabled; design choice, not a source question."
+  },
+  {
+    "id": "M210",
+    "name": "Chat history export and archive (Matrix)",
+    "area": "email",
+    "jarvis_version": "Jarvis keeps a copy of your chat rooms you can search",
+    "what_it_does": "Pulls room history page by page from a chat server into a local archive.",
+    "real_world_today": "Matrix client-server API (opened https://spec.matrix.org/latest/client-server-api/): /sync for state and /rooms/{roomId}/messages for history in pages; whether encrypted events export in plain form is not on the read part of the page.",
+    "maturity": 4,
+    "local_doable": "Yes with a Matrix account and local storage.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Encrypted messages need the room keys; plain export may hide them. Check before promising a full archive.",
+    "effort": "M",
+    "sources": [
+      "https://spec.matrix.org/latest/client-server-api/"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M211",
+    "name": "Graph store as an embedded library (Kuzu, archived)",
+    "area": "knowledge graphs",
+    "jarvis_version": "Jarvis stores the people-and-projects graph in a small local graph engine",
+    "what_it_does": "Embedded property graph queried with Cypher, with vector and full-text search built in.",
+    "real_world_today": "Kuzu (opened https://github.com/kuzudb/kuzu): MIT, Cypher, but the repo was archived on 10 Oct 2025 and is read-only; pin v0.11.3 or move to another store.",
+    "maturity": 2,
+    "local_doable": "Partly. Usable as is, but no new fixes.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Archived projects get no security fixes. Do not build new work on it without a plan B.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/kuzudb/kuzu"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M212",
+    "name": "Standard graph data model (RDF triples)",
+    "area": "knowledge graphs",
+    "jarvis_version": "Jarvis stores facts in a form other tools can read",
+    "what_it_does": "Represents each fact as subject, predicate, object with global IRIs so other tools can reuse the same names.",
+    "real_world_today": "W3C RDF primer (opened https://www.w3.org/TR/rdf12-primer/): triples, IRIs for names, literals only as objects.",
+    "maturity": 4,
+    "local_doable": "Yes. Export triples as a simple file (N-Triples style) for portability.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "IRIs can leak personal names if published; keep private graphs local.",
+    "effort": "S",
+    "sources": [
+      "https://www.w3.org/TR/rdf12-primer/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M213",
+    "name": "OS-level file search index with exclusions",
+    "area": "personal search",
+    "jarvis_version": "Jarvis finds documents using the system's own index",
+    "what_it_does": "Uses the operating system's search index, which covers file contents and properties for common types.",
+    "real_world_today": "Windows Search (opened https://learn.microsoft.com/en-us/windows/win32/search/-search-3x-wds-overview): indexes names, properties and contents; always running; pauses under load. Locations and exclusions are not described on that page.",
+    "maturity": 3,
+    "local_doable": "Partly. Use it as a source, not as our index, because we cannot control its rules.",
+    "hardware": "Windows.",
+    "risks_and_safety": "The index covers all users and private files; do not rely on it for privacy.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/search/-search-3x-wds-overview"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M214",
+    "name": "Local-first notes with plugin API (Logseq model)",
+    "area": "note apps",
+    "jarvis_version": "Jarvis reads your Logseq or Obsidian notes as its memory",
+    "what_it_does": "Keeps notes as Markdown or Org files on disk, with a plugin API for add-ons.",
+    "real_world_today": "Logseq (opened https://github.com/logseq/logseq): local-first, Markdown and Org files, plugin API, AGPL-3.0.",
+    "maturity": 3,
+    "local_doable": "Yes. Read the files directly; do not write while Logseq is open.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Plugins run with the app's power; only install reviewed plugins.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/logseq/logseq"
+    ],
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M22",
