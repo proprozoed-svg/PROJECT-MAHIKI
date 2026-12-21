@@ -69,6 +69,30 @@ class LanguageTests(unittest.TestCase):
                 i18n.TRANSLATIONS = real
 
 
+class HindiCoverageTests(unittest.TestCase):
+    def tearDown(self):
+        i18n.apply_language(app, "en")
+
+    def test_main_labels_show_in_hindi(self):
+        i18n.apply_language(app, "hi")
+        from mahiki_desktop.views.sign_in import SignInView
+        self.assertEqual(i18n.tr("Send"), "भेजें")
+        self.assertEqual(i18n.tr("Deny"), "अस्वीकार करें")
+        sign_in = SignInView()
+        self.assertEqual(sign_in.button.text(), i18n.tr("Continue"))
+
+    def test_every_wrapped_string_has_a_hindi_translation(self):
+        import re
+        from pathlib import Path
+        views = Path(i18n.__file__).parent / "views"
+        wanted = set()
+        for f in views.glob("*.py"):
+            wanted.update(re.findall(r'tr\("((?:[^"\\]|\\.)+)"\)', f.read_text(encoding="utf-8")))
+        i18n.apply_language(app, "hi")
+        untranslated = [s for s in wanted if i18n.tr(s) == s]
+        self.assertEqual(untranslated, [], "strings with no Hindi text yet")
+
+
 class TextSizeTests(unittest.TestCase):
     def setUp(self):
         self.start = QApplication.font()

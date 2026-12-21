@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget
 
+from ..i18n import tr
 from .. import theme
 from ..api import CreditView
 from ..text import plain_label
@@ -50,12 +51,12 @@ class CreditScreen(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("credit")
-        title = plain_label("Credit")
+        title = plain_label(tr("Credit"))
         theme.style_title(title)
-        self.status = plain_label("Press Refresh to read your credit from the server.")
+        self.status = plain_label(tr("Press Refresh to read your credit from the server."))
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
-        self.refresh = QPushButton("Refresh")
+        self.refresh = QPushButton(tr("Refresh"))
         self.refresh.setAccessibleName("Refresh credit")
         self.lines = QListWidget()
         self.lines.setWordWrap(True)

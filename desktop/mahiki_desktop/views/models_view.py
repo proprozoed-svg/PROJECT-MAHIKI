@@ -4,6 +4,7 @@ Built as a grid of plain rows (not a table) so each row can hold its own Copy bu
 """
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from .. import theme
@@ -24,13 +25,13 @@ class ModelsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("models")
-        head = plain_label("Models")
+        head = plain_label(tr("Models"))
         head.setProperty("role", "title")
         theme.style_title(head)
-        self.summary = plain_label("Checking...")
+        self.summary = plain_label(tr("Checking..."))
         self.summary.setProperty("role", "muted")
         self.summary.setWordWrap(True)
-        refresh = QPushButton("Check again")
+        refresh = QPushButton(tr("Check again"))
         refresh.clicked.connect(self.refresh_requested.emit)
         top = QHBoxLayout()
         top.addWidget(self.summary, 1)
@@ -82,7 +83,7 @@ class ModelsView(QWidget):
         cmd = plain_label(row.command)
         cmd.setProperty("role", "mono")
         cmd.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        copy = QPushButton("Copy command")
+        copy = QPushButton(tr("Copy command"))
         copy.setAccessibleName(f"Copy command for {row.name}")
         copy.clicked.connect(lambda _=False, text=row.command: copy_to_clipboard(text))
         line.addWidget(cmd, 1)

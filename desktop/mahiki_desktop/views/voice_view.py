@@ -6,6 +6,7 @@ import threading
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QProgressBar, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
+from ..i18n import tr
 from .. import theme
 from ..tasks import SyncRunner
 from ..text import plain_label
@@ -18,12 +19,12 @@ class VoiceView(QWidget):
         self.setObjectName("voice")
         self.backend = backend
         self._runner = runner or SyncRunner()  # the transcript work runs off the UI thread in the app
-        title = plain_label("Voice")
+        title = plain_label(tr("Voice"))
         theme.style_title(title)
-        self.status = plain_label("")
+        self.status = plain_label(tr(""))
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
-        self.talk = QPushButton("Hold to talk")
+        self.talk = QPushButton(tr("Hold to talk"))
         self.talk.setProperty("role", "primary")
         self.talk.setMinimumHeight(64)
         self.talk.setAccessibleName("Push to talk")
@@ -36,9 +37,9 @@ class VoiceView(QWidget):
         self.meter.setAccessibleName("Microphone level")
         self.transcript = QPlainTextEdit()
         self.transcript.setReadOnly(True)
-        self.transcript.setPlaceholderText("What you say appears here, one line per press.")
+        self.transcript.setPlaceholderText(tr("What you say appears here, one line per press."))
         self.transcript.setAccessibleName("Transcript")
-        note = plain_label("Nothing you say is sent to Mahiki from this screen yet.")
+        note = plain_label(tr("Nothing you say is sent to Mahiki from this screen yet."))
         note.setProperty("role", "muted")
         note.setWordWrap(True)
         self._timer = QTimer(self)

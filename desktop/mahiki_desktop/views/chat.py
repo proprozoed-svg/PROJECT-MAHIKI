@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QPushButton, QTextBro
 
 from .companion import CompanionWidget
 
+from ..i18n import tr
 from ..api import ChatLine
 from ..theme import ACCENT, MUTED, OK
 from .conversations_view import ConversationsPanel
@@ -33,11 +34,11 @@ class ChatView(QWidget):
         self.transcript.setOpenExternalLinks(False)
         self.transcript.setAccessibleName("Conversation")
         self.input = _Input()
-        self.input.setPlaceholderText("Ask Mahiki something. Enter sends, Shift+Enter adds a line.")
+        self.input.setPlaceholderText(tr("Ask Mahiki something. Enter sends, Shift+Enter adds a line."))
         self.input.setAccessibleName("Message")
         self.input.setFixedHeight(self.input.fontMetrics().lineSpacing() * 3 + 20)  # three lines, any font
         self.input.send_requested.connect(self._submit)
-        self.button = QPushButton("Send")
+        self.button = QPushButton(tr("Send"))
         self.button.setProperty("role", "primary")
         self.button.clicked.connect(self._submit)
 

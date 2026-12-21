@@ -1,6 +1,7 @@
 """First screen: the user signs in by name. Every user gets their own name in Mahiki."""
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from .. import theme
@@ -16,32 +17,32 @@ class SignInView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("signIn")
-        title = plain_label("Sign in to Mahiki")
+        title = plain_label(tr("Sign in to Mahiki"))
         title.setProperty("role", "title")
         theme.style_title(title)
-        hint = plain_label("Type your name and the key your admin gave you when your account was made.")
+        hint = plain_label(tr("Type your name and the key your admin gave you when your account was made."))
         hint.setProperty("role", "muted")
         hint.setWordWrap(True)
 
         self.name = QLineEdit()
-        self.name.setPlaceholderText("Your name")
+        self.name.setPlaceholderText(tr("Your name"))
         self.name.setAccessibleName("Your name")
         self.name.setMaxLength(NAME_MAX)
         self.key = QLineEdit()
-        self.key.setPlaceholderText("Key")
+        self.key.setPlaceholderText(tr("Key"))
         self.key.setAccessibleName("Key")
         self.key.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
         self.key.setMaxLength(256)
         self.device = QLineEdit()  # this computer's key, from the owner: mahiki device add
-        self.device.setPlaceholderText("Device key (dk_...)")
+        self.device.setPlaceholderText(tr("Device key (dk_...)"))
         self.device.setAccessibleName("Device key for this computer")
         self.device.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
         self.device.setMaxLength(256)
-        self.error = plain_label("")
+        self.error = plain_label(tr(""))
         self.error.setProperty("role", "warn")
         self.error.setWordWrap(True)
 
-        self.button = QPushButton("Continue")
+        self.button = QPushButton(tr("Continue"))
         self.button.setProperty("role", "primary")
         self.button.setDefault(True)
         self.button.clicked.connect(self._submit)
@@ -54,15 +55,15 @@ class SignInView(QWidget):
         col.setSpacing(10)
         col.addWidget(title)
         col.addWidget(hint)
-        name_label = plain_label("Name")
-        key_label = plain_label("Key")
+        name_label = plain_label(tr("Name"))
+        key_label = plain_label(tr("Key"))
         name_label.setBuddy(self.name)
         key_label.setBuddy(self.key)
         col.addWidget(name_label)
         col.addWidget(self.name)
         col.addWidget(key_label)
         col.addWidget(self.key)
-        device_label = plain_label("Device key for this computer")
+        device_label = plain_label(tr("Device key for this computer"))
         device_label.setBuddy(self.device)
         col.addWidget(device_label)
         col.addWidget(self.device)

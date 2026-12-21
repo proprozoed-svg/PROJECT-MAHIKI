@@ -4,6 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QFrame, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
+from ..i18n import tr
 from .. import theme
 from ..text import plain_label
 
@@ -51,12 +52,12 @@ class WelcomeDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Welcome to Mahiki")
         self.setObjectName("welcome")
-        title = plain_label("Welcome to Mahiki")
+        title = plain_label(tr("Welcome to Mahiki"))
         theme.style_title(title)
         holder = QWidget()
         col = QVBoxLayout(holder)
         col.addWidget(title)
-        col.addWidget(plain_label("Here is what works today, and what is not built yet."))
+        col.addWidget(plain_label(tr("Here is what works today, and what is not built yet.")))
         col.addWidget(_heading("What you can do now"))
         for line in CAN_DO:
             col.addWidget(_item(line))
@@ -68,7 +69,7 @@ class WelcomeDialog(QDialog):
         scroll.setWidgetResizable(True)
         scroll.setWidget(holder)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
-        got = QPushButton("Got it")
+        got = QPushButton(tr("Got it"))
         got.setProperty("role", "primary")
         got.setAccessibleName("Got it: close the welcome")
         got.clicked.connect(self.accept)

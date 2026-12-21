@@ -1,6 +1,7 @@
 """Approvals screen: each tier-3 action shows its exact text. Nothing runs until the user presses Approve."""
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from PySide6.QtCore import QTimer, Signal
@@ -27,26 +28,26 @@ class _Card(QFrame):
         head = plain_label(f"Approval needed  ·  tier {approval.tier}  ·  tool {approval.tool}")
         head.setProperty("role", "warn")
         head.setWordWrap(True)
-        what = plain_label("Exact action. This is the only thing that will run:")
+        what = plain_label(tr("Exact action. This is the only thing that will run:"))
         what.setProperty("role", "muted")
         what.setWordWrap(True)
         exact = plain_label(approval.action)
         exact.setProperty("role", "mono")
         exact.setWordWrap(True)
         exact.setAccessibleName("Exact action")
-        consequence = plain_label("Approve runs this one action once. Deny stops it, and nothing runs.")
+        consequence = plain_label(tr("Approve runs this one action once. Deny stops it, and nothing runs."))
         consequence.setProperty("role", "muted")
         consequence.setWordWrap(True)
-        approve = QPushButton("Approve")
+        approve = QPushButton(tr("Approve"))
         approve.setProperty("role", "primary")
         approve.setAccessibleName(f"Approve: {approval.action}")
-        deny = QPushButton("Deny")
+        deny = QPushButton(tr("Deny"))
         deny.setProperty("role", "danger")
         deny.setAccessibleName(f"Deny: {approval.action}")
         approve.clicked.connect(lambda: on_decide(approval.id, True))
         deny.clicked.connect(lambda: on_decide(approval.id, False))
         self._approve, self._deny = approve, deny
-        self.countdown = plain_label("")
+        self.countdown = plain_label(tr(""))
         self.countdown.setProperty("role", "warn")
         self.countdown.setWordWrap(True)
         self.countdown.setAccessibleName("Time left to answer")
@@ -105,7 +106,7 @@ class ApprovalsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("approvals")
-        self.status = plain_label("Nothing waiting for you.")
+        self.status = plain_label(tr("Nothing waiting for you."))
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
         self._holder = QWidget()
