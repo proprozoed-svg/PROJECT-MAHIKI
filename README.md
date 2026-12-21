@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 266 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 297 tests, all offline. Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -58,6 +58,21 @@ Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key ru
 
 Things this round does not do, and what would be needed.
 
+- **Desktop control.** Not built. The background queue has no desktop tools: the only tools are
+  `fs.read`, `fs.write` and `fs.delete` inside each user's sandbox. Screen, mouse, keyboard and app
+  control need their own tools, each at its tier, and an owner decision on what they may touch.
+- **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
+  Models do not plan or create tasks.
+- **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.
+  No push, email or desktop alert.
+- **Background restart.** A step in flight at a crash counts as one failed attempt and may run
+  again. Writes in the sandbox overwrite, so a repeat is harmless; any future step with an outside
+  effect needs its own idempotency key first.
+- **Background approvals.** An approval covers one exact action and is spent once it runs. Pending
+  approvals and given approvals are stored in the database and survive a restart. An approval is
+  dropped if its step was in flight at a crash, so that action must be approved again.
+- **Background worker.** One worker thread per server process, started by `serve`. Not a separate
+  service. Tasks do not run while the server is off.
 - **Desktop app.** Built by another thread against docs/API.md.
 - **Real-network TLS.** TLS is built and tested with a throwaway certificate (tests/test_tls.py).
   Not yet tried from a phone or another computer on a home network. Self-signed only: no

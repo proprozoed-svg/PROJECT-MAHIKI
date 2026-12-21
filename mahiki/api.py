@@ -9,6 +9,7 @@ Safety:
 - Every route except health, create-user and login needs a bearer token from login.
 - No CORS headers are sent, so a browser page from another site cannot read responses.
 - Bodies are capped at 16 KB. Logs never record request bodies.
+- Background tasks: see docs/API.md. Only the owner can see or change a task. Grants cannot be changed.
 """
 from __future__ import annotations
 
@@ -55,6 +56,13 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/approvals/" + INT, "decide", True),
     ("GET", API + "/settings", "get_settings", True),
     ("PUT", API + "/settings", "put_settings", True),
+    ("POST", API + "/tasks", "task_create", True),
+    ("GET", API + "/tasks", "task_list", True),
+    ("GET", API + "/tasks/" + HEX32, "task_get", True),
+    ("POST", API + "/tasks/" + HEX32 + "/cancel", "task_cancel", True),
+    ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
+    ("GET", API + "/kill-switch", "kill_get", True),
+    ("PUT", API + "/kill-switch", "kill_put", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
@@ -270,6 +278,40 @@ class Handler(BaseHTTPRequestHandler):
 
     def _h_put_settings(self, user, body, found):
         return 200, self.service.put_settings(user, body)
+
+    def _h_task_create(self, user, body, found):
+        return 201, self.service.create_task(user, body)
+
+    def _h_task_list(self, user, body, found):
+        return 200, {"tasks": self.service.list_tasks(user)}
+
+    def _h_task_get(self, user, body, found):
+        task = self.service.get_task(user, found.group(1))
+        if task is None:
+            raise ApiError(404, "no such task")
+        return 200, task
+
+    def _h_task_cancel(self, user, body, found):
+        if not self.service.cancel_task(user, found.group(1)):
+            raise ApiError(404, "no such active task")
+        return 200, {"ok": True}
+
+    def _h_task_decide(self, user, body, found):
+        decision = body.get("decision")
+        if decision not in ("approve", "deny"):
+            raise ApiError(400, "decision must be approve or deny")
+        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+            raise ApiError(404, "no such task waiting for approval")
+        return 200, {"ok": True}
+
+    def _h_kill_get(self, user, body, found):
+        return 200, self.service.kill_status()
+
+    def _h_kill_put(self, user, body, found):
+        if body.get("engaged") is not True:
+            # Release is local only, so a stolen login cannot restart stopped work.
+            raise ApiError(403, "the kill switch is released from the command line: python -m mahiki kill off")
+        return 200, self.service.kill_engage(user)
 
 
 def _digest(value: str) -> bytes:

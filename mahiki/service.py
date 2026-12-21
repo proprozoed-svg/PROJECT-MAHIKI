@@ -18,6 +18,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .history import ConversationLimit
 from .journal import Journal
@@ -49,6 +50,8 @@ class Service:
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
+        self.background = BackgroundStore(root / "background.db")
+        self.worker = BackgroundWorker(self.background, self.workspaces)  # recovers tasks left by a restart
 
     # --- users and sessions ----------------------------------------------
 
@@ -216,7 +219,48 @@ class Service:
             ws.journal.append(user.id, "settings_changed", reason="settings updated")
             return saved
 
+    # --- background tasks -----------------------------------------------
+
+    def create_task(self, user: User, body: object) -> dict[str, Any]:
+        try:
+            fields = validate_new_task(body)
+            task_id = self.background.create(user.id, fields)
+        except TaskError as exc:
+            raise ApiError(409 if "kill switch" in str(exc) else 400, str(exc)) from None
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
+        return self.background.get(user.id, task_id)
+
+    def list_tasks(self, user: User) -> list[dict[str, Any]]:
+        return self.background.list(user.id)
+
+    def get_task(self, user: User, task_id: str) -> dict[str, Any] | None:
+        return self.background.get(user.id, task_id)
+
+    def cancel_task(self, user: User, task_id: str) -> bool:
+        return self.background.cancel(user.id, task_id)
+
+    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
+        return self.background.decide(user.id, task_id, approve)
+
+    def kill_status(self) -> dict[str, Any]:
+        return self.background.kill_status()
+
+    def kill_engage(self, user: User) -> dict[str, Any]:
+        """Any signed-in user can stop everything. Only the command line can turn it back off."""
+        cancelled = self.background.set_kill(True, user.id)
+        self.auth_journal.append(user.id, "kill_switch_on", reason=f"{cancelled} tasks cancelled")
+        return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def kill_release_local(self) -> dict[str, Any]:
+        """Called from the local command line only."""
+        self.background.set_kill(False, "local command line")
+        self.auth_journal.append("server", "kill_switch_off", reason="local command line")
+        return self.background.kill_status()
+
     def close(self) -> None:
+        self.worker.stop()
+        self.background.close()
         self.workspaces.close()
         with self._users_lock:
             self.users.close()

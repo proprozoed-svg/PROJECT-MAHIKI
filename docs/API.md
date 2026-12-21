@@ -239,6 +239,59 @@ Request: `{"rules": "Answer in short bullets."}`
 
 Response 200: the saved settings. Response 400 for an unknown key or too many lines.
 
+## Background tasks
+
+A background task is a short goal plus a fixed list of steps. Only a signed-in user can create one,
+and only that user can see or change it. Tasks run one at a time in the server process.
+
+Fields when creating a task (`POST /tasks`):
+
+| Field | Default | Rule |
+|---|---|---|
+| `goal` | required | text, 1 to 200 characters |
+| `steps` | required | 1 to 50 steps, each `{"tool": "...", "args": {...}}`, at most 8 KB in all |
+| `grants` | `[]` | tools the task may use. Every step's tool must be in here. Known tools only. |
+| `dry_run` | `true` | when true, each step is logged as "would run" and no tool is called |
+| `max_steps` | 10 | 1 to 50, and at least the number of steps |
+| `max_seconds` | 300 | 1 to 3600 of active run time (waiting for approval does not count) |
+| `max_retries` | 2 | 0 to 5 retries for a step that raised an error |
+
+Unknown fields are refused. Grants cannot be changed after creation: there is no route that edits a
+task (PUT and PATCH on a task answer 405).
+
+### `POST /tasks`
+Creates a task. 201 with the task. 400 for bad input, 409 while the kill switch is on.
+
+### `GET /tasks`
+Your tasks, newest first, without logs.
+
+### `GET /tasks/{task_id}`
+One task with its activity log (`log`: time, event, short detail). 404 for another user's task.
+`pending_approval` shows the exact action when the state is `needs_approval`.
+
+### `POST /tasks/{task_id}/cancel`
+Cancels an active task. A step already running finishes first. 404 when not active or not yours.
+
+### `POST /tasks/{task_id}/decide`
+Body: `{"decision": "approve"}` or `{"decision": "deny"}`. Only for `needs_approval`.
+Approve allows that one exact action once; the task then runs it. Deny cancels the task.
+
+Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
+
+Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
+
+### `GET /kill-switch`
+`{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
+
+### `PUT /kill-switch`
+Body: `{"engaged": true}`. Any signed-in user can turn it on. Turning it on cancels every active
+task on the server and stops the worker within about half a second. New tasks get 409 while it is on.
+It cannot be turned off over HTTP: release it from the command line, which is local only:
+
+```
+python -m mahiki kill on|off|status
+```
+
 ## Status codes used
 
 | Code | Meaning |
@@ -248,9 +301,9 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
 | 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
-| 403 | bad Host header or missing `X-Requested-With` |
+| 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
-| 409 | name taken |
+| 409 | name taken, or the kill switch is on (for new tasks) |
 | 413 | body over 16 KB |
 
 ## Binding

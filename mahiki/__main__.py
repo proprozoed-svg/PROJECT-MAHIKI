@@ -6,6 +6,7 @@
     python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
+    python -m mahiki kill on|off|status      background kill switch (off is local only)
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -19,6 +20,7 @@ from pathlib import Path
 
 from .models import build_models
 from .service import ApiError, Service
+from .users import User
 
 
 def default_home() -> Path:
@@ -39,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
+    kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -70,6 +74,17 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
         print(done["key"])
         return 0
+    if args.cmd == "kill":
+        if args.state == "on":
+            status = service.kill_engage(User(id="local", name="local command line"))
+            print(f"Kill switch ON. {status.get('cancelled', 0)} active tasks cancelled.")
+        elif args.state == "off":
+            service.kill_release_local()
+            print("Kill switch OFF. Cancelled tasks stay cancelled; new tasks can be created.")
+        else:
+            status = service.kill_status()
+            print("Kill switch " + ("ON" if status["engaged"] else "off"))
+        return 0
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 
@@ -87,6 +102,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         scheme = "https" if tls else "http"
         reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
         service.auth_journal.append("server", "server_started", reason=reason)
+        service.worker.start()
         warning = plain_http_warning(args.host, tls is not None)
         if warning:
             print("=" * 72)
