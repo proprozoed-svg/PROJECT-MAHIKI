@@ -1,7 +1,7 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 177,
+  "count": 186,
   "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit).",
   "cards": [
     {
@@ -2286,22 +2286,6 @@
       "license": ""
     },
     {
-      "id": "VC-217",
-      "name": "Speaker tracking in a room",
-      "area": "listening",
-      "jarvis_version": "Knows who is moving around the room.",
-      "what_it_does": "Tracks a speaker across a room.",
-      "real_world_today": "Not checked this round.",
-      "maturity": 1,
-      "local_doable": "Research.",
-      "hardware": "Mic array.",
-      "risks_and_safety": "Recording consent.",
-      "effort": "L",
-      "sources": [],
-      "verified": "speculation: not sourced",
-      "license": ""
-    },
-    {
       "id": "VC-218",
       "name": "Mac loopback and mic permission",
       "area": "devices",
@@ -2337,6 +2321,187 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "opened both",
+      "license": ""
+    },
+    {
+      "id": "VC-220",
+      "name": "Piper Hindi voices",
+      "area": "personality",
+      "jarvis_version": "Speaks Hindi with a light local voice.",
+      "what_it_does": "Two Piper Hindi voices, medium quality.",
+      "real_world_today": "Piper VOICES.md: Hindi (hi_IN) with voices pratham and priyamvada, both medium quality.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU (Piper).",
+      "hardware": "CPU.",
+      "risks_and_safety": "Piper repo archived 6 Oct 2025 (VC-189).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/rhasspy/piper/blob/master/VOICES.md"
+      ],
+      "verified": "opened VOICES.md",
+      "license": "MIT (Piper repo)"
+    },
+    {
+      "id": "VC-221",
+      "name": "Piper language coverage",
+      "area": "personality",
+      "jarvis_version": "One TTS toolkit across many languages.",
+      "what_it_does": "Piper voices span about 40 language sections, from Arabic to Chinese.",
+      "real_world_today": "Piper VOICES.md lists sections such as Arabic, Catalan, Czech, German, Spanish, Hindi, Russian, Chinese.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Piper is archived; check the successor (VC-189).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/rhasspy/piper/blob/master/VOICES.md"
+      ],
+      "verified": "opened VOICES.md",
+      "license": ""
+    },
+    {
+      "id": "VC-222",
+      "name": "Hindi phonemes with espeak-ng",
+      "area": "personality",
+      "jarvis_version": "Says Hindi words with correct sounds.",
+      "what_it_does": "espeak-ng Hindi phoneme support.",
+      "real_world_today": "espeak-ng languages doc: Indic group, code hi, Hindi listed; dev version supports 136 languages and accents.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "CPU.",
+      "risks_and_safety": "GPL-3.0 license (VC-208).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/espeak-ng/espeak-ng"
+      ],
+      "verified": "opened espeak-ng languages doc",
+      "license": ""
+    },
+    {
+      "id": "VC-223",
+      "name": "XTTS v2 voice cloning",
+      "area": "personality",
+      "jarvis_version": "Clones a voice from a short clip.",
+      "what_it_does": "XTTS v2 takes a speaker_wav file to clone the voice.",
+      "real_world_today": "Coqui TTS README: XTTS v2 with 16 languages; code samples use a speaker_wav file; code MPL-2.0.",
+      "maturity": 3,
+      "local_doable": "GPU preferred; CPU fallback in sample code.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Consent: README says nothing about it; add our own rule.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/coqui-ai/TTS/blob/dev/README.md"
+      ],
+      "verified": "opened README",
+      "license": "MPL-2.0 (code); model license not read"
+    },
+    {
+      "id": "VC-224",
+      "name": "XTTS Hindi support check",
+      "area": "personality",
+      "jarvis_version": "Knows if XTTS speaks Hindi.",
+      "what_it_does": "Hindi status for XTTS v2.",
+      "real_world_today": "Coqui README gives 16 languages but does not list them; Hindi unconfirmed.",
+      "maturity": 2,
+      "local_doable": "Unknown until the language list is read.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Do not assume Hindi support.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/coqui-ai/TTS/blob/dev/README.md"
+      ],
+      "verified": "opened README; language list not in page",
+      "license": ""
+    },
+    {
+      "id": "VC-225",
+      "name": "Cloning consent gap in open TTS",
+      "area": "privacy",
+      "jarvis_version": "Clones only with permission.",
+      "what_it_does": "Open toolkits do not enforce consent.",
+      "real_world_today": "Coqui README has no consent rule; RVC page has none; Pocket TTS card has one (HF).",
+      "maturity": 4,
+      "local_doable": "Policy and UI.",
+      "hardware": "Any.",
+      "risks_and_safety": "Legal risk for cloned voices.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/coqui-ai/TTS/blob/dev/README.md",
+        "https://huggingface.co/kyutai/pocket-tts"
+      ],
+      "verified": "opened three pages",
+      "license": ""
+    },
+    {
+      "id": "VC-226",
+      "name": "Diarization model terms",
+      "area": "privacy",
+      "jarvis_version": "Knows the gated terms before using speaker labels.",
+      "what_it_does": "Accept user terms on each gated model.",
+      "real_world_today": "pyannote card: accept terms on speaker-diarization-3.1 and segmentation-3.0 on HF.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Gated access needs HF login.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-227",
+      "name": "Diarization on CPU or GPU",
+      "area": "meetings",
+      "jarvis_version": "Runs on any laptop.",
+      "what_it_does": "Pipeline runs on CPU by default; GPU optional.",
+      "real_world_today": "pyannote card: CPU default; pipeline.to(torch.device('cuda')) for GPU.",
+      "maturity": 3,
+      "local_doable": "Yes on CPU.",
+      "hardware": "CPU or GPU.",
+      "risks_and_safety": "Slow on CPU for long meetings (estimate).",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-228",
+      "name": "Mobile iOS sherpa-onnx build",
+      "area": "listening",
+      "jarvis_version": "Streaming ASR inside an iPhone app.",
+      "what_it_does": "iOS support needs a build from source.",
+      "real_world_today": "sherpa-onnx README: iOS listed; Flutter section says build from source for iOS.",
+      "maturity": 3,
+      "local_doable": "Yes if built.",
+      "hardware": "iPhone.",
+      "risks_and_safety": "Build effort.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-229",
+      "name": "Android sherpa-onnx APK",
+      "area": "devices",
+      "jarvis_version": "Streaming ASR on Android without setup.",
+      "what_it_does": "Prebuilt Android APKs and WearOS listed.",
+      "real_world_today": "sherpa-onnx README: Android and WearOS with pre-built APKs linked.",
+      "maturity": 4,
+      "local_doable": "Yes on Android.",
+      "hardware": "4 GB Android phone (fit not tested).",
+      "risks_and_safety": "Model fit on J6 not tested.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx"
+      ],
+      "verified": "opened README",
       "license": ""
     },
     {
