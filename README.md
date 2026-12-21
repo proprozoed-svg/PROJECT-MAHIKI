@@ -9,7 +9,7 @@ Python 3.11+ and the standard library only. No install step.
 
 ```
 python3 -m mahiki adduser "Your Name"   # prints a key once. Keep it.
-python3 -m mahiki serve                  # http://127.0.0.1:8765/api/v1
+python3 -m mahiki serve                  # http://127.0.0.1:8765/api/v1 (another machine: docs/SERVER.md)
 python3 -m mahiki chat --user "Your Name"  # terminal chat (key from MAHIKI_KEY, or a prompt)
 python3 -m unittest                      # run the tests from the repo root
 ```
@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 224 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 235 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -59,8 +59,9 @@ Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key ru
 Things this round does not do, and what would be needed.
 
 - **Desktop app.** Built by another thread against docs/API.md.
-- **Remote access on a server PC.** `--allow-remote` exists, but there is no TLS. Needs TLS (or a
-  tunnel) before anyone uses it over a network.
+- **Real-network TLS.** TLS is built and tested with a throwaway certificate (tests/test_tls.py).
+  Not yet tried from a phone or another computer on a home network. Self-signed only: no
+  certificate renewal, no client certificates, no HSTS. See docs/SERVER.md.
 - **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
   Needs a per-address limit at the server.
 - **Journal signing.** The journal chain shows edits and deletions, but someone who rewrites the

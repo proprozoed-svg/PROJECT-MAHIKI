@@ -1,7 +1,7 @@
 # MAHIKI local API (v1)
 
 The MAHIKI backend runs as a local server process. The desktop app (any OS) talks to it over
-HTTP with JSON. The server binds to `127.0.0.1` by default. A remote host can be set later
+HTTP with JSON. The server binds to `127.0.0.1` by default. Another address needs TLS (docs/SERVER.md)
 (see "Binding" below). Nothing here is a web page: the app is the UI.
 
 Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server starts).
@@ -246,23 +246,9 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 
 ## Binding
 
-- Default: `127.0.0.1:8765`.
-- `python -m mahiki serve --host <addr>` sets another address. Anything other than a loopback
-  address also needs `--allow-remote`, and the server prints a warning. Remote access has no
-  TLS yet (see README, NOT_BUILT).
-
-## Journal
-
-Each user has an append-only journal (`users/<id>/journal.jsonl`). Login and key events are in
-`auth.jsonl`. One JSON line per event: `seq`, `ts`, `who` (user id, or a hash for a failed login
-name), `event`, and a few fixed fields: `task_id`, `state`, `specialist`, `tool`, `approval_id`,
-`decision`, `reason`, `count`, `item`. Text is cut to 80 characters. Message text, keys, tokens,
-rules and file contents are never written. Each line holds the hash of the line before it, so
-an edit or a removed line is detected by `mahiki.journal.verify`.
-
-Events: `conversation_created`, `conversation_deleted`, `chat`, `approval_requested`, `approval_decided`, `approval_used`, `memory_forgotten`,
-`settings_changed` in the user journal. `user_created`, `login_ok`, `login_failed`,
-`login_locked`, `logout`, `key_reset` in `auth.jsonl`.
+- Default: `127.0.0.1:8765`, plain HTTP, no extra steps.
+- Another address needs TLS (`--tls-cert` and `--tls-key`), or `--accept-plain-http` with a loud
+  warning. See docs/SERVER.md for the rules and for making a certificate.
 
 ## Start the server
 

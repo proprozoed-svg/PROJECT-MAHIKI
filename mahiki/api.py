@@ -1,7 +1,8 @@
 """JSON API v1 over HTTP. Standard library only. See docs/API.md for the contract.
 
 Safety:
-- Binds to 127.0.0.1 by default. Another address needs allow_remote=True.
+- Binds to 127.0.0.1 by default. Any other address needs TLS (certificate and key), or the explicit
+  accept_plain_http flag, which prints a loud warning.
 - The Host header must be a loopback name or the configured bind host (blocks DNS rebinding).
 - Every state-changing request needs the header X-Requested-With: mahiki.
   A cross-site form cannot send it, and this server never grants a preflight.
@@ -13,7 +14,9 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
+import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -71,6 +74,7 @@ def _hostname(header: str) -> str:
 class Handler(BaseHTTPRequestHandler):
     server_version = "Mahiki"
     protocol_version = "HTTP/1.1"
+    timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
 
     def log_message(self, format: str, *args: Any) -> None:  # quiet: no request content in logs
         return
@@ -257,11 +261,39 @@ class _Server(ThreadingHTTPServer):
     daemon_threads = True
 
 
+PLAIN_WARNING = (
+    "WARNING: serving PLAIN HTTP on {host}. Anyone on that network can read passwords, keys and\n"
+    "         chat text in transit. Use --tls-cert and --tls-key, or only use a network you trust."
+)
+
+
+def plain_http_warning(host: str, tls: bool) -> str | None:
+    """The loud line to print at startup, or None when nothing needs saying."""
+    if is_loopback(host) or tls:
+        return None
+    return PLAIN_WARNING.format(host=host)
+
+
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
-                allow_remote: bool = False) -> ThreadingHTTPServer:
-    if not is_loopback(host) and not allow_remote:
-        raise ValueError("binding to a non-loopback address needs allow_remote=True")
+                tls: tuple[str, str] | None = None, accept_plain_http: bool = False) -> ThreadingHTTPServer:
+    """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True."""
+    if not is_loopback(host) and tls is None and not accept_plain_http:
+        raise ValueError(
+            "binding to a non-loopback address needs TLS (tls_cert and tls_key) "
+            "or accept_plain_http=True"
+        )
+    if tls is not None:
+        cert, key = tls
+        for path in (cert, key):
+            if not os.path.isfile(path):
+                raise ValueError(f"TLS file not found: {path}")
     server = _Server((host, port), Handler)
+    if tls is not None:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(certfile=tls[0], keyfile=tls[1])
+        # Handshake happens in the request thread, not in accept(), so one slow client cannot stall the server.
+        server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
     server.service = service  # type: ignore[attr-defined]
     allowed = set(LOOPBACK_NAMES)
     if not is_loopback(host):

@@ -3,7 +3,8 @@
     python -m mahiki adduser NAME            create a named user; prints the key once
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki serve                   API server at http://127.0.0.1:8765
-    python -m mahiki serve --host ADDR --allow-remote
+    python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
+    python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
@@ -34,7 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve = sub.add_parser("serve", help="run the local API server")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
-    serve.add_argument("--allow-remote", action="store_true", help="allow a non-loopback --host")
+    serve.add_argument("--tls-cert", default=os.environ.get("MAHIKI_TLS_CERT"), help="TLS certificate file (PEM)")
+    serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
+    serve.add_argument("--accept-plain-http", action="store_true",
+                       help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -67,12 +71,26 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(done["key"])
         return 0
     if args.cmd == "serve":
-        from .api import make_server
+        from .api import make_server, plain_http_warning
 
-        server = make_server(service, args.host, args.port, allow_remote=args.allow_remote)
-        print(f"MAHIKI API: http://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
-        if args.allow_remote:
-            print("WARNING: remote access has no TLS yet. Only use it on a network you trust.")
+        if bool(args.tls_cert) != bool(args.tls_key):
+            print("Give both --tls-cert and --tls-key, or neither.")
+            return 2
+        tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
+        try:
+            server = make_server(service, args.host, args.port, tls=tls, accept_plain_http=args.accept_plain_http)
+        except ValueError as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
+        scheme = "https" if tls else "http"
+        reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
+        service.auth_journal.append("server", "server_started", reason=reason)
+        warning = plain_http_warning(args.host, tls is not None)
+        if warning:
+            print("=" * 72)
+            print(warning)
+            print("=" * 72)
+        print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
