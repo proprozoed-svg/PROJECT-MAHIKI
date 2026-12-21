@@ -34,3 +34,15 @@ Only the skill folders were copied. Plugins, hooks.json files, MCP configs and a
 | agent-reach | Panniantong/Agent-Reach | 1 | MIT, Python tool, reads cookies/CDP when enabled |
 
 Not included: career-ops (app, not a skill), get-shit-done (installed by npx, no SKILL.md), Agent-Reach's pip runtime.
+
+## Conflict resolution (name-level)
+| Name | Kept | Dropped or renamed | Why |
+|---|---|---|---|
+| test-driven-development | superpowers | addy copy dropped | same job, superpowers has the precise trigger |
+| handoff | claude-mem (121 lines, full HANDOFF.md) | mattpocock copy dropped | same job, claude-mem is fuller |
+| retro | gstack weekly retro | mattpocock renamed `session-retro` | different jobs, same name |
+| design-system | uiux (token architecture) | ecc renamed `design-system-audit` | different jobs (build vs audit) |
+| benchmark | gstack web perf | ecc renamed `performance-baseline` | ecc also covers API latency, kept it |
+
+Note: plugin hooks.json files are still not installed. Only SKILL.md frontmatter hooks are present (taste-skill, gstack guard skills).
+Trigger-level overlap (e.g. several code-review skills across repos) is not resolved here.
