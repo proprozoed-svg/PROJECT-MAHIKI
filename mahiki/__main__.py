@@ -10,12 +10,17 @@
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
     python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
+    python -m mahiki notify test --user NAME       send one test alert to that user's phone (off by default)
+    python -m mahiki notify outbox                 family alerts: queue and recent results (no text, no numbers)
+    python -m mahiki notify contact --user NAME [--phone +E164] [--channel sms|whatsapp]
+                                    [--quiet 22:00-07:00] [--offset-min 330] [--on|--off]
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import getpass
 import os
 import sys
@@ -56,6 +61,20 @@ def build_parser() -> argparse.ArgumentParser:
     desk = sub.add_parser("desktop", help="desktop control: doctor checks the setup")
     dsub = desk.add_subparsers(dest="desk_cmd")
     dsub.add_parser("doctor", help="show the active backend, prompts and a dry-run self-test")
+    notify = sub.add_parser("notify", help="family alerts: what MAHIKI did, by SMS or WhatsApp")
+    nsub = notify.add_subparsers(dest="notify_cmd")
+    ntest = nsub.add_parser("test", help="send one test alert to a user's phone")
+    ntest.add_argument("--user", required=True)
+    nsub.add_parser("outbox", help="queued and recent alerts (no text, no numbers)")
+    ncon = nsub.add_parser("contact", help="set a user's phone, channel, quiet hours and on/off")
+    ncon.add_argument("--user", required=True)
+    ncon.add_argument("--phone", help="E.164, for example +919812345678")
+    ncon.add_argument("--channel", choices=["sms", "whatsapp"])
+    ncon.add_argument("--quiet", help="quiet hours in local time, for example 22:00-07:00")
+    ncon.add_argument("--offset-min", type=int, help="the user's UTC offset in minutes, for example 330 for India")
+    onoff = ncon.add_mutually_exclusive_group()
+    onoff.add_argument("--on", action="store_true", help="turn alerts on")
+    onoff.add_argument("--off", action="store_true", help="turn alerts off")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
@@ -98,6 +117,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "task":
         return _task(service, args)
+    if args.cmd == "notify":
+        return _notify(service, args)
     if args.cmd == "desktop":
         from .desktop_doctor import run_doctor
 
@@ -137,12 +158,14 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         if recovered:
             print(f"Recovered {recovered} background task step(s) left by an earlier run.")
         service.worker.start()
+        service.notify.start()
         warning = plain_http_warning(args.host, tls is not None)
         if warning:
             print("=" * 72)
             print(warning)
             print("=" * 72)
         print(f"Desktop tools: {service.desktop_reason}")
+        print("Family alerts: " + ("on" if service.notify.config().enabled else "off (notify.json)"))
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
         print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
         try:
@@ -188,6 +211,85 @@ def _task(service: Service, args: argparse.Namespace) -> int:
     print(f"Task {task['id']} created: {task['goal']} [{mode}]")
     print("Check it with the API: GET /api/v1/tasks/" + task["id"])
     return 0
+
+
+def _notify(service: Service, args: argparse.Namespace) -> int:
+    from .notify import ConfigError
+    from .notify_store import Contact, ContactError
+
+    if args.notify_cmd in (None, "outbox"):
+        try:
+            config = service.notify.config()
+        except ConfigError as exc:
+            print(f"Refusing to send: {exc}.")
+            return 2
+        print("Family alerts: " + ("on" if config.enabled else "off (set enabled in notify.json)"))
+        rows = service.notify.status()
+        if not rows:
+            print("Outbox is empty.")
+        for row in rows:
+            owner = service.users.get(row["owner"])
+            name = owner.name if owner else "?"
+            when = datetime.fromtimestamp(row["sent_at"] or row["next_at"], timezone.utc).strftime("%d %b %H:%M UTC")
+            made = datetime.fromtimestamp(row["created"], timezone.utc).strftime("%d %b %H:%M UTC")
+            note = f"  {row['last_error']}" if row["last_error"] else ""
+            label = "sent" if row["sent_at"] else "next try"
+            print(f"{row['id'][:8]}  {name:14} {row['channel']:9} {row['state']:7} tries {row['attempts']}  "
+                  f"made {made}  {label} {when}{note}")
+        return 0
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user_id = session["user"]["id"]
+    if args.notify_cmd == "contact":
+        current = service.notify.contacts.get(user_id)
+        if args.phone is not None:
+            current.phone = args.phone
+        if args.channel is not None:
+            current.channel = args.channel
+        if args.quiet is not None:
+            start, _, end = args.quiet.partition("-")
+            current.quiet_start, current.quiet_end = start.strip(), end.strip()
+        if args.offset_min is not None:
+            current.utc_offset_min = args.offset_min
+        if args.on or args.off:
+            current.enabled = bool(args.on)
+        try:
+            service.notify.contacts.set(user_id, current)
+        except ContactError as exc:
+            print(str(exc))
+            return 2
+        print(f"Saved. Alerts {'on' if current.enabled else 'off'}, channel {current.channel}, "
+              f"quiet {current.quiet_start}-{current.quiet_end}.")
+        return 0
+    # notify test
+    text = "MAHIKI test: if you can read this, family alerts work."
+    dedupe = f"test:{user_id}:{os.urandom(6).hex()}"
+    try:
+        queued = service.notify.enqueue(user_id, dedupe, "test", text)
+        if queued != "queued":
+            reasons = {"off": "alerts are off in notify.json",
+                       "no_contact": "no phone is set, or alerts are off for this user (notify contact)",
+                       "no_adapter": "no sender is enabled for this user's channel",
+                       "full": "too many messages are waiting"}
+            print(f"Not queued: {reasons.get(queued, queued)}.")
+            return 1
+        counts = service.notify.flush()
+        row = service.notify.latest_for(dedupe)
+    except ConfigError as exc:
+        print(f"Refusing to send: {exc}.")
+        return 2
+    if row and row["state"] == "sent":
+        print("Sent.")
+        return 0
+    if row and row["state"] == "queued":
+        print("Queued. Not sent yet (the phone or gateway may be offline). It will retry on its own.")
+        return 0
+    print(f"Not sent: {row['last_error'] if row else 'unknown'}.")
+    return 1
 
 
 def _chat(service: Service, name: str) -> int:

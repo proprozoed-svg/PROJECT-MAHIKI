@@ -26,6 +26,7 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "notify.send": 2,  # family alerts: one message through the egress allow-list (notify_store.py)
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
     "screen.focused_window": 0,  # read-only: foreground app, title, pid
     "screen.read_tree": 0,  # read-only: accessibility tree of one window; its text is untrusted data

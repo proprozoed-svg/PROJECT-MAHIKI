@@ -36,6 +36,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 | `mahiki/users.py` | named users, hashed keys, tokens |
 | `mahiki/workspace.py` | per-user folder: memory, tasks, settings, skills, sandbox, approvals |
 | `mahiki/core.py`, `gateway.py`, `memory.py`, ... | the pipeline, unchanged in this round |
+| `mahiki/notify.py`, `notify_store.py`, `notify_summary.py` | family alerts: SMS/WhatsApp senders, outbox, quiet hours, rate limits (off by default; docs/NOTIFY.md) |
 
 ## Safety rules (kept from the blueprint)
 

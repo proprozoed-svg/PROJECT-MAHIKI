@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
+from .notify_store import NotifyService
 from .context import ChatSession
 from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
@@ -57,6 +58,9 @@ class Service:
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+        # Family alerts: a summary is queued after each finished task. Off until notify.json enables it.
+        self.notify = NotifyService(root, self.background, clock=clock)
+        self.background.on_finish = self.notify.on_task_finished
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
@@ -278,6 +282,7 @@ class Service:
 
     def close(self) -> None:
         self.worker.stop()
+        self.notify.stop()
         self.background.close()
         self.workspaces.close()
         with self._users_lock:

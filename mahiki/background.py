@@ -184,6 +184,16 @@ class BackgroundStore:
         self.db.executescript(SCHEMA)
         self.db.execute("INSERT OR IGNORE INTO bg_kill (id, engaged, changed, by_whom) VALUES (1, 0, 0, '')")
         self.db.commit()
+        # Called as on_finish(owner, task_id) after a task ends (done, failed, cancelled). Family alerts use it.
+        self.on_finish = None
+
+    def _announce(self, owner: str, task_id: str) -> None:
+        if self.on_finish is None:
+            return
+        try:
+            self.on_finish(owner, task_id)
+        except Exception:  # a broken listener never breaks the queue
+            pass
 
     def close(self) -> None:
         with self._lock:
@@ -316,6 +326,7 @@ class BackgroundStore:
             self._update_if(task_id, ACTIVE, state="cancelled", detail=detail, pending=None, in_flight=0)
             self._log(task_id, "cancelled", "by you")
             self.db.commit()
+            self._announce(owner, task_id)
             return True
 
     def decide(self, owner: str, task_id: str, approve: bool) -> bool:
@@ -439,10 +450,13 @@ class BackgroundStore:
 
     def finish(self, task_id: str, state: str, detail: str) -> None:
         with self._lock:
+            owner = self._row(task_id)
             ok = self._update_if(task_id, ACTIVE, state=state, detail=detail, in_flight=0, pending=None)
             if ok:
                 self._log(task_id, f"task_{state}", detail)
             self.db.commit()
+            if ok and owner is not None:
+                self._announce(owner["owner"], task_id)
 
     def request_approval(self, task_id: str, tool: str, args: dict[str, Any], fp: str) -> None:
         action = f"{tool} {json.dumps(args, sort_keys=True, default=str)}"
@@ -518,14 +532,17 @@ class BackgroundStore:
             self.db.execute("UPDATE bg_kill SET engaged = ?, changed = ?, by_whom = ? WHERE id = 1",
                             (int(engaged), self.clock(), by[:64]))
             if engaged:
-                ids = [r[0] for r in self.db.execute(
-                    f"SELECT id FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE)]
-                for task_id in ids:
-                    self._update_if(task_id, ACTIVE, state="cancelled", in_flight=0, pending=None,
+                rows = self.db.execute(
+                    f"SELECT id, owner FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE).fetchall()
+                for row in rows:
+                    self._update_if(row["id"], ACTIVE, state="cancelled", in_flight=0, pending=None,
                                     detail="kill switch is on")
-                    self._log(task_id, "cancelled", "kill switch")
-                cancelled = len(ids)
+                    self._log(row["id"], "cancelled", "kill switch")
+                cancelled = len(rows)
             self.db.commit()
+            if engaged:
+                for row in rows:
+                    self._announce(row["owner"], row["id"])
         return cancelled
 
 
