@@ -96,6 +96,32 @@ done about it. Line numbers are from the branch at commit 2e1d2cdc and will drif
 - Create slipping in during a kill: fixed (one write transaction).
 - Journal writes without a lock: fixed (cross-process lock, ported from the backend branch).
 
+## Breaker round (docs/review/queue_break_report.md)
+
+Fixed in this round, each with a red-team regression (tests/test_redteam_regressions.py):
+#11 tools used by absolute path, from folders no other user writes; #12 the program's digest is part of the
+approval, so a swap needs a new one; #17/#18/#25 each desktop handler re-checks the task (running, this lease,
+no kill) right before acting; #37 global active-task cap (500); #38 step threads, zombies included, are capped
+(8); #39 format and control characters removed from names and text; #42 only real newlines split window lines;
+#43 names folded (NFKC, zero-width removed, look-alike letters) before the never-grant check, prefix match;
+#44 the owning application is checked before its tree is read; #45 the program's name is checked too; #58 the
+lease owner is checked by the stop check; #59 log sequence numbers are written in one statement; #10 doctor
+warns about shells and interpreters; #31 a dry run reports what a real run would refuse; #35 each user's
+journal says why their tasks stopped; #48 a key reset stops the user's background tasks.
+
+Still open (expectedFailure in the regression file):
+- **#3** a local attacker who can edit the database can add a step. Needs signed rows (design).
+- **#41** the same bearer token creates and approves its own tier-3 task. Needs a second factor for
+  approval (design decision: local PIN, or a session created after the task).
+- **#25** a step whose backend call itself hangs can still finish its action after the task failed. The
+  X11 open is instant, so the window is the backend's own duration. Killing a hung call needs a subprocess.
+- **#56** an app that starts its own session (setsid) survives the kill switch. Needs cgroups or a scope.
+- **#24** wall-clock jump can reclaim a live step. Leases use time.time.
+- **#34** a crash between the task row and its journal line leaves a task without a journal line.
+- **#47** a chat approval for one task can be used by another task with the same action. Chat turns do
+  not share one task id, so this needs a change in the chat path.
+- **#55** a dead server's task is reclaimed only when a loop pass runs after the lease expires.
+
 ## Tests and what they do not prove
 
 19. **The self-test is a load check, not a proof.** `python -m mahiki task selftest` covers the queue with

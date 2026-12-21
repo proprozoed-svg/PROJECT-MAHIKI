@@ -50,7 +50,8 @@ TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
 TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
 MAX_APP_SCOPE = 20
-MAX_IN_FLIGHT = 8  # steps running at once, across all users: a cap on threads
+MAX_IN_FLIGHT = 8  # step threads alive at once, across all users, zombies included: a cap on threads
+MAX_ACTIVE_TOTAL = 500  # active tasks on the whole server
 DEFAULT_NO_ANSWER_S = 300.0  # a pending approval with no answer is denied after this (env can change it)
 MAX_SAME_IN_A_ROW = 3  # a plan with this many identical steps in a row is refused: it would only repeat
 MAX_RESULT_CHARS = 4_000  # one step's result, stored as JSON text
@@ -217,12 +218,11 @@ class BackgroundStore:
     # --- low-level ------------------------------------------------------
 
     def _log(self, task_id: str, event: str, detail: str = "") -> None:
-        seq = self.db.execute(
-            "SELECT COALESCE(MAX(seq), 0) + 1 FROM bg_log WHERE task_id = ?", (task_id,)
-        ).fetchone()[0]
+        # One statement computes the next seq and inserts it, so two connections cannot pick the same number.
         self.db.execute(
-            "INSERT INTO bg_log (task_id, seq, ts, event, detail) VALUES (?, ?, ?, ?, ?)",
-            (task_id, seq, self.clock(), event[:40], detail[:MAX_LOG_TEXT]),
+            "INSERT INTO bg_log (task_id, seq, ts, event, detail)"
+            " SELECT ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ? FROM bg_log WHERE task_id = ?",
+            (task_id, self.clock(), event[:40], detail[:MAX_LOG_TEXT], task_id),
         )
 
     def _update_if(self, task_id: str, expected: tuple[str, ...], owner: str | None = None, **fields: Any) -> bool:
@@ -303,6 +303,10 @@ class BackgroundStore:
                 (owner, *ACTIVE)).fetchone()[0]
             if active >= MAX_ACTIVE_TASKS:
                 raise TaskError(f"too many active tasks (max {MAX_ACTIVE_TASKS}); wait for some or stop them")
+            everyone = self.db.execute(
+                f"SELECT COUNT(*) FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE).fetchone()[0]
+            if everyone >= MAX_ACTIVE_TOTAL:
+                raise TaskError(f"too many active tasks on this server (max {MAX_ACTIVE_TOTAL}); try again later")
             self._make_room(owner)
             self.db.execute(
                 "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, max_steps, max_seconds,"
@@ -424,10 +428,19 @@ class BackgroundStore:
                             (self.clock() + LEASE_S, task_id, owner_id))
             self.db.commit()
 
-    def is_running(self, task_id: str) -> bool:
+    def is_running(self, task_id: str, owner: str | None = None) -> bool:
+        """True while the task is running. With `owner`, also true only while that worker holds the lease,
+        so a stale worker is told to stop."""
         with self._lock:
-            row = self.db.execute("SELECT state FROM bg_tasks WHERE id = ?", (task_id,)).fetchone()
-            return bool(row and row["state"] == "running")
+            row = self.db.execute("SELECT state, lease_owner FROM bg_tasks WHERE id = ?", (task_id,)).fetchone()
+            if not (row and row["state"] == "running"):
+                return False
+            return owner is None or row["lease_owner"] == owner
+
+    def active_owners(self) -> list[str]:
+        with self._lock:
+            return sorted({r[0] for r in self.db.execute(
+                f"SELECT owner FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE)})
 
     def stop_owner(self, owner: str) -> int:
         """Cancel every active task of one user. Other users' tasks are not touched."""
@@ -468,13 +481,16 @@ class BackgroundStore:
         if ok and row["pos"] + 1 >= len(json.loads(row["steps"])):
             self.finish(task_id, "done", "all steps finished", owner=owner)
 
-    def dry_step(self, task_id: str, tool: str, tier: int, needs_approval: bool) -> None:
-        """Dry run: log the step and move on. No tool is called and no approval is asked for."""
+    def dry_step(self, task_id: str, tool: str, tier: int, needs_approval: bool, refusal: str | None = None) -> None:
+        """Dry run: log the step and move on. No tool is called and no approval is asked for. `refusal` is
+        the reason a real run would refuse this step, so the dry run shows it."""
         with self._lock:
             row = self._row(task_id)
             if row is None:
                 return
             verb = "would wait for approval of" if needs_approval else "would run"
+            if refusal:
+                verb = f"would be refused ({refusal}):"
             ok = self._update_if(task_id, ("queued",), pos=row["pos"] + 1, steps_run=row["steps_run"] + 1)
             if ok:
                 self._log(task_id, "dry_run", f"{verb} {tool} (tier {tier})")
@@ -615,8 +631,8 @@ class BackgroundWorker:
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
         self._locks_guard = threading.Lock()
-        self._inflight = 0
-        self._inflight_guard = threading.Lock()
+        self._attempts: list[threading.Thread] = []  # step threads, alive or hung: they count against the cap
+        self._attempts_guard = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         # Recovery is not run here: a CLI command that builds a Service must not touch a live server's tasks.
@@ -634,7 +650,7 @@ class BackgroundWorker:
             self.desktop.stop_spawned()  # apps opened by this server are stopped while the switch is on
             return False
         if not wait and self._in_flight() >= MAX_IN_FLIGHT:
-            return False
+            return False  # hung step threads count too, so a pile of zombies cannot grow without limit
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
         row = self.store.next_queued(busy)
         if row is None:
@@ -647,12 +663,13 @@ class BackgroundWorker:
             self.workspaces.journal_for(owner).append(owner, "approval_expired", task_id=task_id, decision="expired")
 
     def _in_flight(self) -> int:
-        with self._inflight_guard:
-            return self._inflight
+        with self._attempts_guard:
+            self._attempts = [t for t in self._attempts if t.is_alive()]
+            return len(self._attempts)
 
-    def _count(self, delta: int) -> None:
-        with self._inflight_guard:
-            self._inflight += delta
+    def _track(self, thread: threading.Thread) -> None:
+        with self._attempts_guard:
+            self._attempts.append(thread)
 
     def start(self) -> None:
         if self._thread is not None:
@@ -668,7 +685,14 @@ class BackgroundWorker:
             self._thread = None
 
     def _loop(self) -> None:
+        next_recover = 0.0
         while not self._stop.is_set():
+            if time.monotonic() >= next_recover:  # a lease that expired while this server runs is reclaimed too
+                try:
+                    self.store.recover()
+                except Exception:
+                    pass
+                next_recover = time.monotonic() + LEASE_S
             try:
                 ran = self.run_once(wait=False)
             except Exception:  # a crash in one step must not stop the worker; the task keeps its state
@@ -695,7 +719,8 @@ class BackgroundWorker:
             self.store.finish(task_id, "failed", "refused: tool not granted")
             return
         if row["dry_run"]:
-            self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3)
+            refusal = self._dry_refusal(tool, args, grants, frozenset(json.loads(row["scope"])))
+            self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3, refusal=refusal)
             return
         user_lock = self._user_lock(owner)
         if not user_lock.acquire(blocking=False):
@@ -717,12 +742,13 @@ class BackgroundWorker:
                     folder / "sandbox",
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
-                    handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                    handlers=self._guard(self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                                         task_id),
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
                 )
-                gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
+                gateway.stop_check = lambda: not self.store.is_running(task_id, self.owner_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
                 # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
                 gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
@@ -744,13 +770,10 @@ class BackgroundWorker:
         except Exception:
             user_lock.release()
             raise
-        self._count(1)
+        self._track(worker)
 
         def supervise() -> None:
-            try:
-                self._supervise(task_id, tool, row, worker, result, remaining)
-            finally:
-                self._count(-1)
+            self._supervise(task_id, tool, row, worker, result, remaining)
 
         if wait:
             supervise()
@@ -783,6 +806,22 @@ class BackgroundWorker:
         elif outcome == "error":
             self.store.step_error(task_id, reason, row["max_retries"], elapsed, owner=self.owner_id)
 
+    def _dry_refusal(self, tool: str, args: dict[str, Any], grants: frozenset[str], scope: frozenset[str]) -> str | None:
+        """What a real run would refuse for this step, so a dry run reports it. Same checks as the real run."""
+        if tool not in grants:
+            return "tool not granted"
+        if tool == "app.open":
+            name = args.get("name")
+            if name not in scope:
+                return "app not in this task's scope"
+            if self.desktop.blocked_by(name) or (
+                    isinstance(name, str) and self.desktop.blocked_by(*[
+                        os.path.basename(a) for a in (self.desktop.backend.argv_for(name) or [])[:1]])):
+                return "app is on the never-grant list"
+            if self.desktop.backend.argv_for(name) is None:
+                return "app is not in desktop.json"
+        return None
+
     def _user_lock(self, owner: str) -> threading.Lock:
         with self._locks_guard:
             return self._locks.setdefault(owner, threading.Lock())
@@ -798,7 +837,18 @@ class BackgroundWorker:
 
     def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""
-        return None if self.store.is_running(task_id) else "task was cancelled before this step ran"
+        return None if self.store.is_running(task_id, self.owner_id) else "task was cancelled before this step ran"
+
+    def _guard(self, handlers: dict[str, Any], task_id: str) -> dict[str, Any]:
+        """Each desktop handler re-checks, right before it acts, that the task is still running under this
+        worker. A kill, cancel or timeout that lands after the approval was taken stops the action here."""
+        def wrap(handler):
+            def guarded(args):
+                if not self.store.is_running(task_id, self.owner_id) or self.store.kill_engaged():
+                    raise Denied("task was stopped before this action ran")
+                return handler(args)
+            return guarded
+        return {name: wrap(fn) for name, fn in handlers.items()}
 
     def _approve(self, task_id: str, tool: str, args: dict[str, Any]) -> bool:
         # The approval covers what will really run: for app.open, the argv from desktop.json, not the nickname.

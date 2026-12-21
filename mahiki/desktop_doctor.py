@@ -7,6 +7,7 @@ journal is a temporary one, so nothing is added to any user's journal.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -40,6 +41,12 @@ def run_doctor(desktop: DesktopTools, reason: str, enabled: bool, out: Callable[
     out(f"Backend: {type(backend).__name__}")
     out(f"Enabled: {'yes' if enabled else 'no'} ({reason})")
     out(f"Permission prompts: {_prompt_text()}")
+    shells = {"sh", "bash", "zsh", "dash", "fish", "python", "python3", "perl", "ruby", "node", "env",
+              "osascript", "powershell", "cmd"}
+    for name, argv in sorted(getattr(backend, "apps", {}).items()):
+        program = os.path.basename(argv[0]) if argv else ""
+        if program in shells:
+            out(f"Warning: {name!r} runs {program}, a shell or interpreter. Any argument can run through it.")
     if isinstance(backend, NoBackend) or not enabled:
         out("Self-test: skipped. Desktop control is off. Turn it on in desktop.json to test it.")
         return 0

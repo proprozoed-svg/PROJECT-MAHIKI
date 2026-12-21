@@ -19,6 +19,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 from typing import Callable
@@ -35,7 +36,7 @@ MAX_TITLE = 200
 MAX_APPS = 50
 MAX_ARGS = 32
 REQUIRED_TOOLS = ("wmctrl", "xdotool")
-CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+from .desktop import CONTROL as CONTROL_CHARS  # same set everywhere: C0, C1, format and line separators
 
 
 class ConfigError(ValueError):
@@ -79,15 +80,33 @@ def app_folder() -> str | None:
     return str(home) if home.is_dir() else None
 
 
-def _terminate_group(proc) -> None:
+KILL_GRACE_S = 2.0  # an app that ignores SIGTERM is killed after this long
+
+
+def _signal_group(proc, sig) -> None:
     killpg = getattr(os, "killpg", None)
     try:
         if killpg is not None:
-            killpg(proc.pid, signal.SIGTERM)  # the app was started as its own session leader
-        else:
+            killpg(proc.pid, sig)  # the app was started as its own session leader
+        elif sig == getattr(signal, "SIGTERM", None):
             proc.terminate()
+        else:
+            proc.kill()
     except (OSError, ProcessLookupError):
         pass
+
+
+def _terminate_group(proc) -> None:
+    """Ask the app to stop, then kill it if it is still running after KILL_GRACE_S."""
+    _signal_group(proc, signal.SIGTERM)
+
+    def later() -> None:
+        if proc.poll() is None:
+            _signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+
+    timer = threading.Timer(KILL_GRACE_S, later)
+    timer.daemon = True
+    timer.start()
 
 
 class SubprocessRunner:
@@ -170,7 +189,7 @@ class AtspiReader:
         except Exception:
             return ""
 
-    def read_tree(self, window: str, depth: int, max_nodes: int) -> dict:
+    def read_tree(self, window: str, depth: int, max_nodes: int, check=None) -> dict:
         atspi = self._load()
         try:
             desktop = atspi.Registry.getDesktop(0)
@@ -186,6 +205,8 @@ class AtspiReader:
                 break
         if frame is None:
             raise DesktopUnavailable("no window with that name in the accessibility tree")
+        if check is not None and not check(self._attr(lambda: app.name)):
+            raise DesktopUnavailable("that application is on the never-grant list")
         nodes: list[dict] = []
         truncated = False
         stack = [(frame, 0)]  # depth-first, in the order the tree shows them
@@ -216,12 +237,16 @@ def _comm(pid: int | None) -> str:
 class X11Backend(DesktopBackend):
     def __init__(self, apps: dict[str, list[str]], runner=None, which: Callable[[str], str | None] = shutil.which,
                  config_path: str | Path | None = None, config_digest: str | None = None,
-                 accessibility: bool = False, atspi: AtspiReader | None = None) -> None:
+                 accessibility: bool = False, atspi: AtspiReader | None = None,
+                 tool_paths: dict[str, str] | None = None, app_digests: dict[str, str] | None = None) -> None:
         self.apps = apps
         self.runner = runner or SubprocessRunner()
         self._which = which
         self.config_path = config_path
         self.config_digest = config_digest
+        self.pinned = tool_paths is not None  # built by build_desktop: tools come only from tool_paths
+        self.tool_paths = dict(tool_paths or {})  # resolved at start; see build_desktop
+        self.app_digests = dict(app_digests or {})  # sha256 of each mapped program, taken at start
         self.accessibility = accessibility  # off unless desktop.json says "accessibility": true
         self.atspi = atspi or AtspiReader()
         self._spawned: list = []  # apps this backend opened, so the kill switch can stop them
@@ -229,22 +254,22 @@ class X11Backend(DesktopBackend):
     def focused_window(self) -> dict:
         self._check_config()
         self._need_tools()
-        wid = self.runner.run(["xdotool", "getwindowfocus"]).strip()
+        wid = self.runner.run([self._tool("xdotool"), "getwindowfocus"]).strip()
         if not wid.isdigit():
             raise DesktopUnavailable("no focused window")
         try:
-            pid_text = self.runner.run(["xdotool", "getwindowpid", wid]).strip()
+            pid_text = self.runner.run([self._tool("xdotool"), "getwindowpid", wid]).strip()
             pid = int(pid_text) if pid_text.isdigit() else None
         except DesktopUnavailable:  # some windows do not publish a pid
             pid = None
-        title = self.runner.run(["xdotool", "getwindowname", wid]).rstrip("\n")
+        title = self.runner.run([self._tool("xdotool"), "getwindowname", wid]).rstrip("\n")
         return {"app": _comm(pid), "title": title, "pid": pid}
 
-    def read_tree(self, window: str, depth: int, max_nodes: int) -> dict:
+    def read_tree(self, window: str, depth: int, max_nodes: int, check=None) -> dict:
         self._check_config()
         if not self.accessibility:
             raise DesktopUnavailable('accessibility reading is off: set "accessibility": true in desktop.json')
-        return self.atspi.read_tree(window, depth, max_nodes)
+        return self.atspi.read_tree(window, depth, max_nodes, check=check)
 
     def _check_config(self) -> None:
         """Fail closed: if desktop.json changed after start, refuse until the server restarts."""
@@ -252,16 +277,33 @@ class X11Backend(DesktopBackend):
             raise DesktopUnavailable("desktop.json changed since the server started; restart the server to apply it")
 
     def _need_tools(self) -> None:
-        missing = [t for t in REQUIRED_TOOLS if self._which(t) is None]
+        if self.pinned:  # resolved at start: only those count, a PATH lookup now does not
+            missing = [t for t in REQUIRED_TOOLS if t not in self.tool_paths]
+        else:
+            missing = [t for t in REQUIRED_TOOLS if self._which(t) is None]
         if missing:
-            raise DesktopUnavailable(f"not installed: {', '.join(missing)}")
+            raise DesktopUnavailable(f"not installed or not in a safe folder: {', '.join(missing)}")
+
+    def _tool(self, name: str) -> str:
+        """The absolute path resolved at start, so a later PATH change cannot swap the program."""
+        if self.pinned:
+            if name not in self.tool_paths:
+                raise DesktopUnavailable(f"{name} is not available from a safe folder")
+            return self.tool_paths[name]
+        return name
+
+    def program_digest(self, name: str) -> str | None:
+        """Digest of the program an app name runs now. Shown in the approval, so a swap needs a new one."""
+        if name not in self.apps:
+            return None
+        return _digest_file(self.apps[name][0])
 
     def list_windows(self) -> list[str]:
         self._check_config()
         self._need_tools()
-        out = self.runner.run(["wmctrl", "-l"])
+        out = self.runner.run([self._tool("wmctrl"), "-l"])
         titles: list[str] = []
-        for line in out.splitlines()[:MAX_WINDOWS]:
+        for line in out.split("\n")[:MAX_WINDOWS]:  # only real newlines end a window line
             parts = line.split(None, 3)  # id, desktop, host, title
             if len(parts) == 4:
                 # Control characters (newlines, escapes) become spaces, so a title cannot forge a second window line.
@@ -273,7 +315,10 @@ class X11Backend(DesktopBackend):
         self._need_tools()
         if not isinstance(name, str) or not APP_RE.fullmatch(name) or name not in self.apps:
             raise DesktopUnavailable("app is not in the owner's desktop.json map")
-        proc = self.runner.spawn(self.apps[name])
+        argv = self.apps[name]
+        if name in self.app_digests and _digest_file(argv[0]) != self.app_digests[name]:
+            raise DesktopUnavailable(f"the program for {name} changed since the server started; restart to apply it")
+        proc = self.runner.spawn(argv)
         if proc is not None:
             self._spawned = [p for p in self._spawned if p.poll() is None] + [proc]
 
@@ -329,6 +374,22 @@ def load_config(path: str | Path) -> dict:
     return data
 
 
+def _unsafe_folder(path: str) -> bool:
+    """True when the file's folder can be written by other users (group or world write bit), or lies in the
+    server user's home or a temp folder, where a program can be planted."""
+    folder = os.path.dirname(os.path.abspath(path))
+    home = os.path.expanduser("~")
+    tmp = tempfile.gettempdir()
+    for risky in (home, tmp):
+        if risky and (folder == risky or folder.startswith(risky.rstrip(os.sep) + os.sep)):
+            return True
+    try:
+        mode = os.stat(folder).st_mode
+    except OSError:
+        return True
+    return bool(mode & 0o022)
+
+
 def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | None] = shutil.which,
                   environ=os.environ, platform: str = sys.platform,
                   user32=None) -> tuple[DesktopBackend, bool, str]:
@@ -349,18 +410,30 @@ def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | No
     if not environ.get("DISPLAY"):
         return NoBackend(), True, "desktop control is off: no DISPLAY (X11 session) is set"
     apps: dict[str, list[str]] = {}
+    digests: dict[str, str] = {}
     for name, argv in cfg.get("apps", {}).items():
         resolved = list(argv)
         if not os.path.isabs(resolved[0]):
             found = which(resolved[0])
             if found is None:
                 raise ConfigError(f"{Path(path).name}: {resolved[0]!r} for {name!r} is not installed")
-            resolved[0] = found
+            resolved[0] = os.path.abspath(found)
+        if _unsafe_folder(resolved[0]):
+            raise ConfigError(f"{Path(path).name}: the program for {name!r} is in a folder other users can write")
         apps[name] = resolved
+        digest = _digest_file(resolved[0])
+        if digest is not None:  # a program that is not there yet is checked when it is first used
+            digests[name] = digest
     dry_run = cfg.get("dry_run", True)
-    missing = [t for t in REQUIRED_TOOLS if which(t) is None]
-    reason = "X11 on" + (f"; not installed: {', '.join(missing)}" if missing else "")
+    tool_paths: dict[str, str] = {}
+    for tool in REQUIRED_TOOLS:
+        found = which(tool)
+        if found is not None and not _unsafe_folder(os.path.abspath(found)):
+            tool_paths[tool] = os.path.abspath(found)
+    missing = [t for t in REQUIRED_TOOLS if t not in tool_paths]
+    reason = "X11 on" + (f"; not installed or not in a safe folder: {', '.join(missing)}" if missing else "")
     backend = X11Backend(apps, runner=runner, which=which, config_path=path,
                          config_digest=_digest_file(path),
-                         accessibility=cfg.get("accessibility", False) is True)
+                         accessibility=cfg.get("accessibility", False) is True,
+                         tool_paths=tool_paths, app_digests=digests)
     return backend, dry_run, reason

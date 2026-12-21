@@ -118,6 +118,7 @@ class Service:
                 raise ApiError(400, str(exc)) from None
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
+            self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
             return {"user": asdict(user), "key": key}
 
     def user_for_token(self, token: str | None) -> User | None:
@@ -274,9 +275,12 @@ class Service:
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.
         On: every active task on the server is cancelled and new tasks are refused."""
+        owners = self.background.active_owners() if engaged else []
         cancelled = self.background.set_kill(engaged, by)
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
+        for owner in owners:  # each user's own journal says why their tasks stopped
+            self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
         return {**self.background.kill_status(), "cancelled": cancelled}
 
     def close(self) -> None:

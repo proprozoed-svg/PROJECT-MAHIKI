@@ -206,10 +206,10 @@ class CancelStopsAWrite(Base):
         real_running = BackgroundStore.is_running
         calls: list[int] = []
 
-        def cancel_during_write(store, task_id):
+        def cancel_during_write(store, task_id, owner=None):
             calls.append(1)
             if len(calls) == 1:
-                return real_running(store, task_id)  # the pre-action check: still running
+                return real_running(store, task_id, owner)  # the pre-action check: still running
             self.svc.cancel_task(self.alice, task_id)  # the stop lands while the write is under way
             return False
 

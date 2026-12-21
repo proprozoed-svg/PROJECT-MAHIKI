@@ -100,7 +100,19 @@ process name or the title, case ignored.
 - `desktop.json` can add terms with `"blocklist": ["Acme Vault"]` (up to 100 names of 1 to 64 characters). It
   cannot remove built-in terms.
 
+Names are folded before the check: compatibility forms (full-width, ligatures), zero-width and bidi characters
+removed, case ignored, and common look-alike letters mapped to Latin. A term matches at the start of a word, so
+`1Password7` and `xterm2` are caught. The owning application is checked before an accessibility tree is read,
+and the program an app name runs is checked as well as the name.
+
 The list is by name. A window called something else is not caught, so it is a guard, not a sandbox.
+
+## Programs and approvals
+
+The `desktop.json` apps run by absolute path. Tools (`wmctrl`, `xdotool`) are resolved once at start, and a
+folder that another user can write, or that is in the server user's home or a temp folder, is refused. The
+program's digest is part of each approval, so a swapped program needs a new approval, and each open checks the
+digest again.
 
 ## Accessibility tree and secret fields
 
