@@ -14,7 +14,6 @@ the audit exits 1 until a person reads each item and records a verdict.
 | ecc | 39 |
 | graphify | 2 |
 | gstack | 168 |
-| hyperframes | 10 |
 | impeccable | 1 |
 | marketing | 2 |
 | mattpocock | 4 |
@@ -659,19 +658,6 @@ the audit exits 1 until a person reads each item and records a verdict.
 - `gstack/ubicloud/SKILL.md:17` (hidden HTML comment: read by hand): <!-- Regenerate: bun run gen:skill-docs -->
 - `gstack/unfreeze/SKILL.md:13` (hidden HTML comment: read by hand): <!-- AUTO-GENERATED from SKILL.md.tmpl — do not edit directly -->
 - `gstack/unfreeze/SKILL.md:14` (hidden HTML comment: read by hand): <!-- Regenerate: bun run gen:skill-docs -->
-
-## hyperframes (10)
-
-- `hyperframes/hyperframes-cli/SKILL.md:53` (hidden HTML comment: read by hand): <!-- history (trial): remove this block together with the command -->
-- `hyperframes/hyperframes-cli/SKILL.md:59` (hidden HTML comment: read by hand): <!-- /history (trial) -->
-- `hyperframes/hyperframes-cli/references/init-and-scaffold.md:3` (hidden HTML comment: read by hand): <!-- registry-items: allow=blank,landscape-4k,portrait-4k,square-4k,landscape-1440p,portrait-1440p,square-1440p,media-us
-- `hyperframes/hyperframes-registry/references/discovery.md:3` (hidden HTML comment: read by hand): <!-- registry-items: allow=data-composition-id,data-start,data-track-index -->
-- `hyperframes/hyperframes-registry/references/contributing.md:4` (hidden HTML comment: read by hand): <!-- skill-paths: allow=scripts/upload-docs-images.sh,scripts/generate-registry-items.ts,scripts/generate-catalog-pages.
-- `hyperframes/media-use/audio/references/captions/authoring.md:3` (hidden HTML comment: read by hand): <!-- registry-items: allow=max-width,data-composition-src,hyperframes-registry,blend-mode,caption-style,font-family -->
-- `hyperframes/slideshow/references/standalone-harness.md:33` (hidden HTML comment: read by hand): <!--       Load both bundles from packages/player/dist.       The global builds register <hyperframes-player> and <hyper
-- `hyperframes/slideshow/references/standalone-harness.md:59` (hidden HTML comment: read by hand): <!--       tabindex="0" is critical — <hyperframes-slideshow> binds keydown       (ArrowLeft/Right, Space, Backspace) to
-- `hyperframes/slideshow/references/standalone-harness.md:74` (hidden HTML comment: read by hand): <!--         DUPLICATED ISLAND — keep in sync with the island inside index.html.         <hyperframes-slideshow> reads f
-- `hyperframes/slideshow/references/standalone-harness.md:518` (hidden HTML comment: read by hand): <!--   content-visible-at-rest: mark the first scene's elements with their   final non-hidden state so the deck is not b
 
 ## impeccable (1)
 

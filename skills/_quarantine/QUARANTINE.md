@@ -32,3 +32,5 @@ the reason below is answered.
 Open for the owner: the quarantine is by folder and was based on which scripts
 write to Claude paths. Some matches are test files only (for example archify,
 hyperframes, agent-cost-report), so those stayed in place. Review them next.
+| hyperframes/ | Every CLI call runs an unpinned npm package (`npx --yes hyperframes@>=0.10.33`) and sends a usage beacon; the CLI is not vendored. Restore only with an exact pinned version vendored in the repo. |
+| understand/ | Publish step contacts a third-party cloud host before any consent, and reads ~/.understand-anything credentials. Restore only behind an explicit Mahiki approval. |

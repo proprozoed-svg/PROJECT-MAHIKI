@@ -2,6 +2,8 @@
 
 ## Status (Dec 21, 2026)
 
+- Footprint: `skills/` is about 350 MB on disk (taste, pptmaster and archify are the largest). Install only the packs you use; copy SKILL.md and the files it references.
+
 - Skills: 709 SKILL.md files in this branch, from 28 upstream repos plus three Mahiki skills (`mahiki-safe-tools`, `mahiki-local-models`, `mahiki-memory-rules`) and `mahiki-desktop-control`.
 - Dropped as duplicates: 23 (see "Overlap pass" below). Their history stays in git.
 - Not installed: career-ops (an app, not a skill), get-shit-done (installed by npx, no SKILL.md), and plugin hooks (`hooks.json` files were left out; only SKILL.md frontmatter hooks remain).

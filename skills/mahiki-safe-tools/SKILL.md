@@ -1,6 +1,6 @@
 ---
 name: mahiki-safe-tools
-description: "Use when adding or changing a Mahiki tool, gateway tier, approval, allow-list, or tool request, or when a task needs a tool that could touch files, the shell, the network or the desktop. Covers tiers, deny-by-default, one-time approvals, model text as data, and the checks a new tool must pass. Not for desktop app opening alone, which has its own skill."
+description: "Use when adding or changing a Mahiki tool, gateway tier, approval, allow-list, or tool request, or when a task needs a tool that could touch files, the shell, the network or the desktop. Covers tiers, deny-by-default, one-time approvals, model text as data, and the checks a new tool must pass. Not for desktop app opening alone, which has its own skill. Also covers the Mahiki gateway tiers, one-time approval for delete, shell and email send, the allow-list, owner policy and rate limits, and never a fast or no-approval path."
 ---
 
 # Mahiki safe tools
