@@ -28,6 +28,12 @@ chat message
 The Rust candidates sit behind plain interfaces (`ToolGateway.call`, `run_command`), so a
 Rust version can replace one file without touching Core.
 
+## Models: local first
+
+- `mahiki/models.py` builds the stack. Route 1 is **local**: an OpenAI-compatible server (Ollama on 11434 or llama.cpp on 8080). Default model `qwen2.5` is a placeholder until you confirm the exact Qwen tag.
+- Route 2 is **cloud (Claude)**, optional, off unless `MAHIKI_ENABLE_CLOUD=1` and `ANTHROPIC_API_KEY` is set.
+- `mahiki/resilience.py` `RoutedModel`: tries routes in order. Each route has its own circuit breaker (3 failures opens, 30 s cool-down, one trial call) and a cached health check (10 s). A broken route never blocks another.
+
 ## Decisions
 
 - **Python first, stdlib only.** Fastest route to a working slice. No FastAPI yet: the slice has no server.

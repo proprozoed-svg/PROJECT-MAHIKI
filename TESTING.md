@@ -6,7 +6,11 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key. All 29 tests use a scripted model.
+Needs only Python 3.11+. No network, no API key, no local model. All 43 tests run offline:
+the local-model tests use a fake OpenAI-style server inside the test process.
+
+**Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
+installed. Real-model checks need you to run `ollama pull <qwen tag>` and then `python3 -m mahiki`.
 
 ## What the tests cover, against the blueprint gates
 

@@ -89,6 +89,7 @@ class SliceTests(unittest.TestCase):
         core, _ = make_core(self.root, good_responder, store=store2)
         self.assertEqual(core.recover(), ["t-1"])
         self.assertEqual(store2.get("t-1")["state"], "interrupted")
+        store2.db.close()
 
     def test_retry_does_not_repeat_a_write(self):
         core, gw = make_core(self.root, good_responder)

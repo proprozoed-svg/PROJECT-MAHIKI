@@ -5,16 +5,16 @@ import os
 import sys
 from pathlib import Path
 
-from .adapters import ClaudeAdapter
 from .core import Core
 from .gateway import ToolGateway
+from .models import build_model
 from .store import TaskStore
 
 
 def main() -> int:
     home = Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
     home.mkdir(parents=True, exist_ok=True)
-    core = Core(TaskStore(home / "tasks.db"), ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl"), ClaudeAdapter())
+    core = Core(TaskStore(home / "tasks.db"), ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl"), build_model())
     for task_id in core.recover():
         print(f"(task {task_id} was unfinished and is now marked interrupted)")
     print("MAHIKI first slice. Empty line to quit.")
