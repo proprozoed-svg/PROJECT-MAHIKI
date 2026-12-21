@@ -47,7 +47,18 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 MIN_PASSPHRASE = 8
 JOURNALS = ("journal.jsonl", "auth.jsonl")
+MAX_RESTORE_BYTES = 2 * 1024 ** 3  # total data a restore will write
+MAX_MANIFEST_BYTES = 64 * 1024 ** 2
+CHUNK = 1 << 20
+_DRIVE = re.compile(r"^[A-Za-z]:")
 SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".partial")
+
+
+def safe_rel(name: str) -> bool:
+    """A relative, forward-slash path with no '..' part, no drive letter and no backslash."""
+    if not name or name.startswith("/") or "\\" in name or _DRIVE.match(name):
+        return False
+    return ".." not in name.split("/") and "" not in name.split("/")[:-1]
 
 
 class BackupError(Exception):
@@ -166,9 +177,15 @@ def _zip(manifest: dict[str, Any], data_dir: Path) -> bytes:
 
 def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
     """Raise BackupError unless the extracted folder matches the manifest and passes every check."""
-    files = manifest.get("files")
+    files = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(files, dict) or manifest.get("format") != "mahiki-backup":
         raise BackupError("manifest is missing or not a MAHIKI backup")
+    for rel, meta in files.items():
+        if not isinstance(rel, str) or not safe_rel(rel) or rel.startswith("data/"):
+            raise BackupError(f"unsafe path in manifest: {rel!r}")
+        if (not isinstance(meta, dict) or not isinstance(meta.get("bytes"), int)
+                or isinstance(meta.get("bytes"), bool) or not isinstance(meta.get("sha256"), str)):
+            raise BackupError(f"manifest entry is malformed: {rel}")
     present = {p.relative_to(data).as_posix() for p in data.rglob("*") if p.is_file()}
     extra = present - set(files)
     if extra:
@@ -198,30 +215,62 @@ def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
                 raise BackupError(f"journal hash chain is broken: {rel}")
 
 
+def _read_limited(zf: zipfile.ZipFile, info, limit: int) -> bytes:
+    """Read one member, stopping as soon as it passes `limit` (the header's size can lie)."""
+    out = bytearray()
+    with zf.open(info) as src:
+        while chunk := src.read(CHUNK):
+            out += chunk
+            if len(out) > limit:
+                raise BackupError(f"archive member is larger than the limit: {info.filename}")
+    return bytes(out)
+
+
 def _extract(raw: bytes, root: Path) -> Path:
-    """Extract a zip into root/data after checking every member name. Returns the data folder."""
+    """Extract a zip into root/data after checking every member. Returns the data folder.
+
+    Refused: absolute, drive-letter, backslash or ".." names; symlinks; duplicate names; anything
+    outside data/ and manifest.json; more than MAX_RESTORE_BYTES in total (checked on the declared
+    sizes and again while reading). Nothing is written until every name has passed.
+    """
     try:
         zf = zipfile.ZipFile(io.BytesIO(raw))
     except zipfile.BadZipFile:
         raise BackupError("archive is not a valid zip file") from None
     with zf:
-        for info in zf.infolist():
+        infos = zf.infolist()
+        names = [i.filename for i in infos]
+        if len(set(names)) != len(names):
+            raise BackupError("archive has a duplicate entry")
+        declared = 0
+        for info in infos:
             name = info.filename
-            if name.startswith("/") or ".." in Path(name).parts or "\\" in name:
+            if not safe_rel(name.rstrip("/")) or "\\" in name:
                 raise BackupError(f"unsafe path in archive: {name}")
+            if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                raise BackupError(f"symlink in archive refused: {name}")
+            if name != "manifest.json" and not info.is_dir() and not name.startswith("data/"):
+                raise BackupError(f"unexpected entry in archive: {name}")
+            declared += info.file_size
+        if declared > MAX_RESTORE_BYTES:
+            raise BackupError(f"backup is larger than the restore limit ({MAX_RESTORE_BYTES} bytes)")
         try:
-            manifest = json.loads(zf.read("manifest.json"))
+            manifest = json.loads(_read_limited(zf, zf.getinfo("manifest.json"), MAX_MANIFEST_BYTES))
         except (KeyError, ValueError):
             raise BackupError("archive has no readable manifest") from None
         data = root / "data"
-        for info in zf.infolist():
+        written = 0
+        for info in infos:
             if info.filename == "manifest.json" or info.is_dir():
                 continue
-            if not info.filename.startswith("data/"):
-                raise BackupError(f"unexpected entry in archive: {info.filename}")
             target = root / info.filename
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(zf.read(info))
+            with zf.open(info) as src, target.open("wb") as dst:
+                while chunk := src.read(CHUNK):
+                    written += len(chunk)
+                    if written > MAX_RESTORE_BYTES:
+                        raise BackupError("archive expands beyond the restore limit")
+                    dst.write(chunk)
     verify_tree(data, manifest)
     return data
 

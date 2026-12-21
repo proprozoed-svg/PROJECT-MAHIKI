@@ -131,7 +131,11 @@ def _run_export(service: Service, args: argparse.Namespace) -> int:
     from .export import write_export
 
     key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
-    session = service.login(args.user, key)  # the key proves whose data this is
+    try:
+        session = service.login(args.user, key)  # the key proves whose data this is
+    except ApiError as exc:
+        print(exc.message)
+        return 1
     user = service.users.get(session["user"]["id"])
     try:
         data, manifest = service.export_user(user)
