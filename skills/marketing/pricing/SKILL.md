@@ -212,7 +212,7 @@ A price change is a rollout, not a switch you flip. Sequence it to de-risk:
 
 Expect — and accept — some churn. The customers most likely to leave over a justified increase are usually your least-profitable, highest-support, most price-sensitive accounts.
 
-For existing-customer communication, use the **emails** skill's [price-change sequence](../emails/references/price-change-sequence.md): heads-up, reminder, and effective-date templates with permanent or temporary grandfathering variants. Honor the actual contract and account-level billing dates when choosing the branch.
+For existing-customer communication, use the **emails** skill's price-change sequence (skill: references): heads-up, reminder, and effective-date templates with permanent or temporary grandfathering variants. Honor the actual contract and account-level billing dates when choosing the branch.
 
 ---
 

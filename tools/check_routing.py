@@ -43,6 +43,8 @@ def tokens(text):
 def load_skills():
     skills = {}
     for dirpath, _d, files in os.walk(SKILLS):
+        if dirpath == SKILLS:  # quarantined skills are not part of the tree
+            _d[:] = [d for d in _d if d != "_quarantine"]
         if "SKILL.md" not in files:
             continue
         rel = os.path.relpath(dirpath, SKILLS).replace(os.sep, "/")
@@ -117,7 +119,8 @@ def main():
             for s, i in top:
                 print(f"             {s:.3f}  {i}")
     print(f"prompts: {len(cases)}  close: {close}  miss: {miss}  pass: {len(cases) - sum(1 for r in rows if r[3])}")
-    return 0
+    # A miss is a routing failure: exit non-zero so a red result cannot pass unnoticed.
+    return 1 if miss else 0
 
 
 if __name__ == "__main__":

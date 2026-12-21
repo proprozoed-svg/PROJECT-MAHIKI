@@ -15,17 +15,17 @@ hooks:
     - matcher: "Edit"
       hooks:
         - type: command
-          command: 'bash -c "exec bash \"$HOME/.claude/skills/gstack/freeze/bin/check-freeze.sh\""'
+          command: "bash -c 'S=\"${CLAUDE_SKILL_DIR}/bin/check-freeze.sh\"; if [ -f \"$S\" ]; then exec bash \"$S\"; fi; echo \"guard script missing; blocking this call\" >&2; exit 2'"
           statusMessage: "Checking freeze boundary..."
     - matcher: "Write"
       hooks:
         - type: command
-          command: 'bash -c "exec bash \"$HOME/.claude/skills/gstack/freeze/bin/check-freeze.sh\""'
+          command: "bash -c 'S=\"${CLAUDE_SKILL_DIR}/bin/check-freeze.sh\"; if [ -f \"$S\" ]; then exec bash \"$S\"; fi; echo \"guard script missing; blocking this call\" >&2; exit 2'"
           statusMessage: "Checking freeze boundary..."
     - matcher: "NotebookEdit"
       hooks:
         - type: command
-          command: 'bash -c "exec bash \"$HOME/.claude/skills/gstack/freeze/bin/check-freeze.sh\""'
+          command: "bash -c 'S=\"${CLAUDE_SKILL_DIR}/bin/check-freeze.sh\"; if [ -f \"$S\" ]; then exec bash \"$S\"; fi; echo \"guard script missing; blocking this call\" >&2; exit 2'"
           statusMessage: "Checking freeze boundary..."
 ---
 <!-- AUTO-GENERATED from SKILL.md.tmpl — do not edit directly -->
@@ -48,7 +48,7 @@ Once the user provides a directory path:
 
 Set the user-selected boundary with the shared state writer. It resolves the physical absolute path and serializes replacement with investigation cleanup:
 ```bash
-bash "$HOME/.claude/skills/gstack/freeze/bin/freeze-state.sh" set "<user-provided-path>"
+bash "${CLAUDE_SKILL_DIR}/bin/freeze-state.sh" set "<user-provided-path>"
 ```
 
 Only report success if the helper succeeds. On `FREEZE_BUSY` or unexpected state, preserve it and ask the user to inspect recovery after any active writer finishes; never write or delete the state file directly.

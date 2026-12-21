@@ -213,7 +213,7 @@ Showcase your product UI in context. AI models hallucinate UI — don't use them
 - **Avoid five failures:** too much detail, a wireframe look, a boxed-in frame, flat lighting with no depth, and bland copy.
 - **Stay honest:** it's a marketing illustration of the product, not a claim it looks exactly like this. Use your real colors, type, and components, and don't show features you don't have.
 
-The video equivalent is [code-rendered product films](../video/references/code-rendered-product-films.md). For a ready-made kit, [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) is an optional third-party install.
+The video equivalent is code-rendered product films (skill: references). For a ready-made kit, [Stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) is an optional third-party install.
 
 ### Profile & Listing Banners
 

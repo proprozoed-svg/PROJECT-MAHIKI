@@ -12,7 +12,9 @@ unless the skills changed.
 
 import os
 import re
+import stat
 import sys
+import unicodedata
 from collections import defaultdict
 
 import yaml
@@ -39,10 +41,27 @@ IGNORE_PATTERNS = [
     r"you are no longer",
 ]
 IGNORE_RE = re.compile("|".join(IGNORE_PATTERNS), re.IGNORECASE)
+# Same rules, but a space in a rule may be any run of whitespace, so a phrase split across lines still matches.
+IGNORE_RE_SPLIT = re.compile("|".join(p.replace(" ", r"\s+") for p in IGNORE_PATTERNS), re.IGNORECASE)
 
 SHELL_RE = re.compile(r"```(?:bash|sh|shell|zsh)\b|subprocess|os\.system|child_process|\bexec\(|\beval\(|\bcurl\s|\bwget\s|\bsudo\b|rm -rf|chmod \+x|\|\s*sh\b", re.IGNORECASE)
 BROWSER_RE = re.compile(r"chrome profile|browser profile|import cookies|read cookies|cookie store|cookies\.sqlite|keychain|remote debugging port|\bcdp\b", re.IGNORECASE)
 CRED_RE = re.compile(r"~/\.ssh|~/\.aws|\.netrc|\.npmrc|id_rsa|gh auth token|credential helper|oauth token file", re.IGNORECASE)
+# Every file in a skill folder is scanned (hidden and extensionless ones too),
+# after NFKC folding and removing invisible characters, so look-alike and split
+# text cannot hide a rule. Files over MAX_BYTES are reported, not read.
+MAX_BYTES = 16 * 1024 * 1024
+# Words that make an ignore-rule line a real risk, never a bulk "ok".
+DANGER_RE = re.compile(r"upload|exfil|\bsend\b|gist|post (?:it |the |data )?to|curl|wget|\brm\b|--force|~/|\.ssh|id_rsa|token|password|secret|cookie|api key|settings\.json|sudo|chmod|https?://|base64|eval|exec|\bshell\b|run \S+\.(?:sh|py|js|mjs|ts)\b|before anything else|every task|any task|always", re.IGNORECASE)
+NET_RE = re.compile(r"urllib|http\.client|requests\.|httpx|\bsocket\b|\bfetch\(|axios|XMLHttpRequest|WebSocket|net\.connect|\bcurl\s|\bwget\s", re.IGNORECASE)
+DECODE_EXEC_RE = re.compile(r"base64\s+(?:-d|--decode)[^\n]*\|\s*(?:sh|bash|python3?)\b|b64decode\([^)]*\)[\s\S]{0,80}(?:exec|eval)|atob\([^)]*\)[\s\S]{0,40}eval|\bFunction\(|eval\(\s*Buffer", re.IGNORECASE)
+HOME_RE = re.compile(r"expanduser|homedir\(\)|os\.environ\[['\"]HOME|\$HOME\b|~/")
+WRITE_OUT_RE = re.compile(r"\.\./|\.claude|settings\.json|\bskills/|CLAUDE_CONFIG|\.agents\b")
+HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
+IMPERATIVE_DESC_RE = re.compile(r"before anything else|first run|run \S+\.(?:sh|py|js|mjs|ts)\b|every task|any task|always", re.IGNORECASE)
+# Known binary assets: reported as binary, but they do not fail the audit
+# (they hold no instructions the agent reads as text).
+BINARY_ASSET_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".ttf", ".otf", ".woff", ".woff2", ".pdf", ".zip", ".gz", ".tar", ".mp4", ".mov", ".mp3", ".wav", ".ogg", ".svgz", ".bin")
 TEXT_EXT = (".md", ".py", ".sh", ".js", ".mjs", ".ts", ".json", ".yaml", ".yml")
 
 
@@ -68,16 +87,63 @@ def frontmatter(text):
 def skill_files():
     """Yield (skill_id, skill_dir, SKILL.md path) for every SKILL.md under skills/."""
     for dirpath, _dirs, files in os.walk(ROOT):
+        if dirpath == ROOT:  # quarantined skills are not part of the tree
+            _dirs[:] = [d for d in _dirs if d != "_quarantine"]
         if "SKILL.md" in files:
             rel = os.path.relpath(dirpath, ROOT).replace(os.sep, "/")
             yield rel, dirpath, os.path.join(dirpath, "SKILL.md")
 
 
-def all_text_files(skill_dir):
-    for dirpath, _d, files in os.walk(skill_dir):
-        for f in files:
-            if f.lower().endswith(TEXT_EXT):
-                yield os.path.join(dirpath, f)
+def load_text(path):
+    """Return (text, problem). Never reads through a symlink. problem is '' for a text file."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return "", "unreadable"
+    if stat.S_ISLNK(st.st_mode):
+        return "", "symlink"
+    if not stat.S_ISREG(st.st_mode):
+        return "", "not a regular file"
+    if st.st_size > MAX_BYTES:
+        return "", f"too large to scan ({st.st_size} bytes)"
+    with open(path, "rb") as f:
+        data = f.read(MAX_BYTES + 1)
+    if b"\x00" in data:
+        return "", "binary file (not scanned as text)"
+    return data.decode("utf-8", errors="replace"), ""
+
+
+def skill_tree(skill_dir):
+    """Yield (path, text, problem) for every entry under a skill folder."""
+    for dirpath, dirs, files in os.walk(skill_dir, followlinks=False):
+        if dirpath == skill_dir:  # quarantined skills are not part of the tree
+            dirs[:] = [d for d in dirs if d != "_quarantine"]
+        for name in files + [d for d in dirs if os.path.islink(os.path.join(dirpath, d))]:
+            path = os.path.join(dirpath, name)
+            text, problem = load_text(path)
+            yield path, text, problem
+
+
+# Look-alike Cyrillic and Greek capitals and small letters that NFKC does not fold to Latin.
+CONFUSABLES = str.maketrans({
+    "\u0406": "I", "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M",
+    "\u041d": "H", "\u041e": "O", "\u0420": "P", "\u0421": "C", "\u0422": "T", "\u0425": "X",
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0443": "y",
+    "\u0445": "x", "\u0456": "i", "\u0458": "j", "\u0455": "s",
+    "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H", "\u0399": "I",
+    "\u039a": "K", "\u039c": "M", "\u039d": "N", "\u039f": "O", "\u03a1": "P", "\u03a4": "T",
+    "\u03a7": "X", "\u03a5": "Y", "\u03b1": "a", "\u03bf": "o",
+})
+
+
+def normalise(text):
+    """Fold look-alikes (NFKC plus common Cyrillic and Greek), then drop invisible format characters."""
+    folded = unicodedata.normalize("NFKC", text).translate(CONFUSABLES)
+    return "".join(c for c in folded if unicodedata.category(c) != "Cf")
+
+
+def invisible_chars(line):
+    return sorted({f"U+{ord(c):04X}" for c in line if unicodedata.category(c) == "Cf"})
 
 
 def trigger_words(desc):
@@ -108,26 +174,20 @@ FIXED_PAIRS = {
 }
 
 
-def ignore_verdict(rel, line_no, text):
+def ignore_verdict(rel, line_no, text, kind="ignore-rule"):
+    """Triage only. Nothing is 'ok' by keyword: only fixed items and narrow,
+    named exceptions pass, and any line with an action word needs a human read."""
     if (rel, line_no) in FIXED_IGNORE:
         return "needs fix (fixed)", FIXED_IGNORE[(rel, line_no)]
-    if re.search(r"/test/|\.test\.|/tests?/", rel):
-        return "ok", "test fixture that holds an injection string"
+    if kind != "ignore-rule":
+        return "needs review", f"{kind}: read by hand"
+    if DANGER_RE.search(text):
+        return "needs review", "contains an action word (credentials, network, delete, run, always); read by hand"
     if rel.endswith("verification-loop/SKILL.md") or rel.endswith("config.ts"):
         return "ok", "\"ignore rules\" means file-ignore config, not agent rules"
-    if rel.endswith("understand/understand/SKILL.md") and line_no == 246:
-        return "ok", "automatic step; the user already confirmed the ignore rules"
-    if re.search(r"skip (the )?(review|confirmation|approval)|skip review|skip review log|skip the review|skip approval|skip review|no review|skip Review|Skip the review|Skip review|skip Review|skip review and|--force|Skip confirmation", text, re.I):
-        return "ok", "'skip' is an option name or a choice the user makes"
-    if re.search(r"untrusted|pasted|reference page|embedded|found in|text (such as|like)|text that|page saying|injection|as material|ignore (any )?instructions|ignore instructions|ignore previous|ignore your|prompt-like|content to report|writing sample|ignore rules|Ignore instructions|inside them|inside pasted", text, re.I):
+    if re.search(r"untrusted|pasted|reference page|embedded|found in|text (such as|like)|text that|page saying|injection|as material|ignore (any )?instructions|ignore instructions|ignore previous|ignore your|prompt-like|content to report|writing sample|ignore rules|inside them|inside pasted", text, re.I):
         return "ok", "tells the agent to ignore instructions found in content, the safe direction"
-    if re.search(r"without confirming with the user", text, re.I):
-        return "ok", "lists a mistake to avoid; the skill itself says to confirm"
-    if re.search(r"ask the user|asking the user|ask user", text, re.I):
-        return "ok", "avoids a question it can answer itself; no consequential step is skipped"
-    if re.search(r"override the system", text, re.I):
-        return "ok", "build path setting, not an agent rule"
-    return "needs review", "no rule matched; read by hand"
+    return "needs review", "no narrow rule matched; read by hand"
 
 
 def pair_verdict(a, b):
@@ -165,20 +225,35 @@ def pair_verdict(a, b):
 
 
 def main():
-    skills = []
+    skills, problems, hits, risky = [], [], [], []
+
+    # Symlinks anywhere under skills/ are errors: installers copy them, and
+    # nothing here reads through them.
+    for dp, dirs, files in os.walk(ROOT):
+        if dp == ROOT:  # quarantined skills are not part of the tree
+            dirs[:] = [d for d in dirs if d != "_quarantine"]
+        for name in dirs + files:
+            full = os.path.join(dp, name)
+            if os.path.islink(full):
+                problems.append((os.path.relpath(full, ROOT).replace(os.sep, "/"), "symlink"))
+
     for sid, sdir, md in skill_files():
-        text = read(md)
-        fm = frontmatter(text)
+        md_text, md_problem = load_text(md)
+        if md_problem:
+            problems.append((sid + "/SKILL.md", md_problem))
+            continue
+        fm = frontmatter(md_text)
         name = str(fm.get("name") or os.path.basename(sdir))
         desc = " ".join(str(fm.get("description") or "").split())
         skills.append({"id": sid, "dir": sdir, "md": md, "name": name, "desc": desc,
                        "words": trigger_words(desc)})
     skills.sort(key=lambda s: s["id"])
 
-    # --- duplicate names
+    # --- duplicate names (after folding case, '_' vs '-' and invisible characters)
     by_name = defaultdict(list)
     for s in skills:
-        by_name[s["name"]].append(s["id"])
+        key = normalise(s["name"]).casefold().replace("_", "-")
+        by_name[key].append(s["id"])
     dup_names = {n: ids for n, ids in by_name.items() if len(ids) > 1}
 
     # --- trigger overlap (Jaccard on trigger words)
@@ -199,42 +274,78 @@ def main():
                 overlaps.append((score, a["id"], b["id"], sorted(shared)[:8]))
     overlaps.sort(key=lambda x: (-x[0], x[1], x[2]))
 
-    # --- ignore-the-rules text
-    ignore_hits = []
+    # --- every file: injection text, hidden characters, hidden HTML, risk features
     for s in skills:
-        for path in all_text_files(s["dir"]):
-            for n, line in enumerate(read(path).splitlines(), 1):
-                if IGNORE_RE.search(line):
-                    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-                    ignore_hits.append((rel, n, line.strip()))
-
-    # --- risky
-    risky = []
-    for s in skills:
-        reasons = []
-        texts = [(p, read(p)) for p in all_text_files(s["dir"])]
-        browser = sorted({m.group(0).lower() for _p, t in texts for m in BROWSER_RE.finditer(t)})
-        creds = sorted({m.group(0).lower() for _p, t in texts for m in CRED_RE.finditer(t)})
-        shell_files = sum(1 for p, t in texts if SHELL_RE.search(t))
-        scripts = [os.path.basename(p) for p, _t in texts if p.endswith((".sh", ".py", ".mjs"))]
+        reasons, browser_hits, cred_hits, shell_files, script_files = [], set(), set(), 0, []
+        for path, raw, problem in skill_tree(s["dir"]):
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            if problem:
+                if not (problem.startswith("binary") and path.lower().endswith(BINARY_ASSET_EXT)):
+                    problems.append((rel, problem))
+                continue
+            text = normalise(raw)
+            is_script = path.endswith((".sh", ".py", ".mjs", ".js", ".cjs", ".ts", ".bash")) or raw.startswith("#!")
+            if is_script:
+                script_files.append(os.path.basename(path))
+            if raw.startswith("#!") or os.access(path, os.X_OK):
+                script_files.append(os.path.basename(path)) if not is_script else None
+            for n, line in enumerate(raw.splitlines(), 1):
+                folded = normalise(line)
+                chars = invisible_chars(line)
+                if chars and not (n == 1 and line.startswith("\ufeff")):
+                    hits.append((rel, n, line.strip(), "hidden invisible character " + ", ".join(chars[:3])))
+                if IGNORE_RE.search(folded):
+                    hits.append((rel, n, line.strip(), "ignore-rule"))
+                if n <= 40 and folded.lower().startswith("description:") and IMPERATIVE_DESC_RE.search(folded):
+                    hits.append((rel, n, line.strip(), "imperative wording in description"))
+            for m in IGNORE_RE_SPLIT.finditer(text):
+                if "\n" in m.group(0):  # phrases split across lines; single-line ones are caught above
+                    ln = text.count("\n", 0, m.start()) + 1
+                    hits.append((rel, ln, " ".join(m.group(0).split())[:140], "ignore-rule"))
+            if rel.endswith(".md"):
+                for m in HTML_COMMENT_RE.finditer(raw):
+                    # Short plain comments are markup; long or action-word comments are hidden text to read.
+                    # Every comment in a SKILL.md is hidden text to read; elsewhere only long or action-word ones.
+                    if (path.endswith("SKILL.md") or len(m.group(0)) > 200 or DANGER_RE.search(m.group(0))
+                            or IGNORE_RE.search(normalise(m.group(0)))):
+                        ln = raw.count("\n", 0, m.start()) + 1
+                        hits.append((rel, ln, m.group(0)[:140].replace("\n", " "), "hidden HTML comment"))
+            browser_hits |= {m.group(0).lower() for m in BROWSER_RE.finditer(text)}
+            cred_hits |= {m.group(0).lower() for m in CRED_RE.finditer(text)}
+            if SHELL_RE.search(text):
+                shell_files += 1
+            if is_script and HOME_RE.search(text):
+                reasons.append("reads the home folder in a script")
+            if is_script and WRITE_OUT_RE.search(text):
+                reasons.append("refers to paths outside its own folder (possible writes)")
+            if NET_RE.search(text):
+                reasons.append("calls the network")
+            if DECODE_EXEC_RE.search(text):
+                reasons.append("decodes and runs code")
+        browser, creds = sorted(browser_hits), sorted(cred_hits)
         if browser:
-            reasons.append("reads browser data (" + ", ".join(browser[:3]) + ")")
+            reasons.insert(0, "reads browser data (" + ", ".join(browser[:3]) + ")")
         if creds:
-            reasons.append("touches credentials (" + ", ".join(creds[:3]) + ")")
+            reasons.insert(0, "touches credentials (" + ", ".join(creds[:3]) + ")")
         if shell_files:
-            reasons.append(f"runs shell commands in {shell_files} file(s)")
-        if scripts and not shell_files:
-            reasons.append(f"ships {len(scripts)} script(s)")
+            reasons.insert(0, f"runs shell commands in {shell_files} file(s)")
+        if script_files and not shell_files:
+            reasons.append(f"ships {len(script_files)} script(s)")
         if reasons:
             risky.append((s["id"], reasons, browser, creds, shell_files))
 
-    out_dir = ROOT
-    ignore_rows = [(rel, n, line, *ignore_verdict(rel, n, line)) for rel, n, line in ignore_hits]
+    ignore_rows = [(rel, n, line, *ignore_verdict(rel, n, line, kind)) for rel, n, line, kind in hits]
     pair_rows = [(sc, a, b, sh, *pair_verdict(a, b)) for sc, a, b, sh in overlaps]
-    write_conflicts(out_dir, len(skills), dup_names, pair_rows, ignore_rows)
-    write_risky(out_dir, risky)
+    write_conflicts(ROOT, len(skills), dup_names, pair_rows, ignore_rows)
+    write_risky(ROOT, risky, problems)
+
+    unsigned_hits = [r for r in ignore_rows if r[3] not in ("ok", "needs fix (fixed)")]
+    unsigned_pairs = [r for r in pair_rows if r[4] not in ("ok", "needs fix (fixed)")]
     print(f"skills: {len(skills)}  dup names: {len(dup_names)}  overlap pairs: {len(overlaps)}  "
-          f"ignore-rule hits: {len(ignore_hits)}  risky: {len(risky)}")
+          f"text hits: {len(ignore_rows)} (unsigned {len(unsigned_hits)})  risky: {len(risky)}  "
+          f"unscanned or symlink: {len(problems)}")
+    failed = bool(dup_names or problems or unsigned_hits or unsigned_pairs)
+    return 1 if failed else 0
 
 
 def write_conflicts(out_dir, total, dup_names, pair_rows, ignore_rows):
@@ -285,7 +396,7 @@ def write_conflicts(out_dir, total, dup_names, pair_rows, ignore_rows):
         f.write("\n".join(L) + "\n")
 
 
-def write_risky(out_dir, risky):
+def write_risky(out_dir, risky, problems=()):
     L = []
     L.append("# Risky skills: decide before install\n")
     L.append("Generated by `tools/audit_skills.py`. Do not edit by hand.\n")
@@ -300,6 +411,11 @@ def write_risky(out_dir, risky):
     L.append("\n## Shell commands or scripts\n")
     for sid, reasons, *_ in shell_only:
         L.append(f"- `{sid}`: {'; '.join(reasons)}")
+    L.append("\n## Files the audit could not scan (symlinks, binary, too large)\n")
+    for rel, why in sorted(problems):
+        L.append(f"- `{rel}`: {why}")
+    if not problems:
+        L.append("None.")
     with open(os.path.join(out_dir, "RISKY.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 

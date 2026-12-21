@@ -1,5 +1,5 @@
 ---
-name: claude-api
+name: anthropic-claude-api
 description: "Reference for the Claude API and Anthropic SDK (model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, model migration). Use when the prompt names Claude or Anthropic (Opus, Sonnet, Haiku, claude-*), when the user asks about LLM pricing, model choice, limits or caching, or when an LLM-shaped task names no other provider. Skip when OpenAI, Gemini, Llama, Mistral, Cohere or Ollama is the provider in use."
 license: Complete terms in LICENSE.txt
 ---

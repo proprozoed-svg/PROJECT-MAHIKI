@@ -1,5 +1,5 @@
 ---
-name: deep-research
+name: ecc-deep-research
 description: Produce cited research reports from multiple web sources using firecrawl and exa MCP tools — plan sub-questions, search and deep-read sources, then synthesize findings with inline citations and confidence levels. Use when the user asks to research a topic in depth, run a deep dive or investigation, or do competitive analysis, technology evaluation, market sizing, or due diligence on a company. Also covers finding current benchmarks, comparing options with sources, and what other products do. Also covers looking things up, what is known about a topic, and cited reports from recent sources.
 metadata:
   origin: ECC

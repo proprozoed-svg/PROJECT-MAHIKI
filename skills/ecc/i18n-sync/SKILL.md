@@ -136,6 +136,6 @@ modify hooks automatically.
 
 ## Related
 
-- [frontend-patterns](../frontend-patterns/SKILL.md)
-- [seo](../seo/SKILL.md)
+- frontend-patterns (skill: frontend-patterns)
+- seo (skill: seo)
 - [Locakit package reference](https://www.npmjs.com/package/locakit)

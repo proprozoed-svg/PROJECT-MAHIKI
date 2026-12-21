@@ -16,7 +16,7 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: "bash -c 'S=\"$HOME/.claude/skills/gstack/plan-ceo-review/bin/mode-handoff-hook\"\nif [ -f \"$S\" ]; then exec bash \"$S\"; fi\nexit 0'"
+          command: "bash -c 'S=\"${CLAUDE_SKILL_DIR}/bin/mode-handoff-hook\"\nif [ -f \"$S\" ]; then exec bash \"$S\"; fi\necho \"handoff hook missing; blocking\" >&2\nexit 2'"
 triggers:
   - think bigger
   - expand scope
