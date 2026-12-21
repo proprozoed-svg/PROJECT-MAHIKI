@@ -324,8 +324,8 @@ def json_for_script(data: Any) -> str:
                 .replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
-def render_html(cards: list[dict], meta: dict) -> str:
-    payload = {"meta": meta, "cards": cards, "summary": summarise(cards)}
+def render_html(cards: list[dict], meta: dict, gaps: list[dict] | None = None) -> str:
+    payload = {"meta": meta, "cards": cards, "summary": summarise(cards), "gaps": gaps or []}
     return HTML_TEMPLATE.replace("/*__DATA__*/null", json_for_script(payload))
 
 
@@ -358,11 +358,14 @@ p{margin:0}
 .stat span{color:var(--muted);font-size:.85rem}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px;border-radius:10px;border:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--blue);font-weight:600;background:var(--panel2)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--blue);font-weight:600;background:var(--panel2);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr:last-child td{border-bottom:0}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0 8px;align-items:end}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.tabs button{width:auto}
+.tabs button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);background:#17243a}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 8px;align-items:end}
 .filters .wide{grid-column:1/-1}
 label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
 input,select,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
@@ -370,8 +373,13 @@ input:focus,select:focus,button:focus,summary:focus{outline:2px solid var(--blue
 button{width:auto;cursor:pointer;padding:8px 14px}
 button:hover{border-color:var(--blue)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.toolbar .btns{display:flex;gap:8px;flex-wrap:wrap}
 .count{color:var(--muted);font-size:.9rem}
+.linkbox{width:100%;margin-top:8px;font-size:.85rem}
+.note{color:var(--muted);font-size:.85rem;margin-top:6px;min-height:1.2em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.group{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.group .count{font-size:.85rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-width:0}
 .card[open]{border-color:#3d4f75;background:#171f2e}
 .card summary{list-style:none;cursor:pointer;padding:12px 14px;display:block}
@@ -403,8 +411,14 @@ button:hover{border-color:var(--blue)}
 .s-lead{color:var(--grey)}
 .s-fiction{color:var(--purple)}
 .s-design_idea{color:var(--slate)}
+.sev-high{color:var(--red)}
+.sev-medium{color:var(--amber)}
+.sev-low{color:var(--green)}
+.linkbtn{display:inline-block;width:auto;min-height:32px;padding:3px 9px;margin:2px 4px 2px 0;font-size:.82rem;color:var(--blue)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px;display:none}
+.more-btn{margin:16px auto 0;display:block}
 footer{color:var(--muted);font-size:.8rem;margin:26px 0 10px}
+footer table{min-width:0}
 @media (max-width:480px){
  .wrap{padding:12px}
  h1{font-size:1.35rem}
@@ -431,38 +445,64 @@ footer{color:var(--muted);font-size:.8rem;margin:26px 0 10px}
     <p class="sub" style="margin-top:10px" id="status-key"></p>
   </section>
 
-  <h2>Find a feature</h2>
-  <div class="filters" role="search">
-    <div class="wide">
-      <label for="q">Search name, id or text</label>
-      <input id="q" type="search" placeholder="e.g. wake word, memory, kill switch" autocomplete="off">
+  <nav class="tabs" aria-label="Views">
+    <button type="button" data-tab="all" aria-pressed="true">All cards</button>
+    <button type="button" data-tab="best" aria-pressed="false">Best bets</button>
+    <button type="button" data-tab="build" aria-pressed="false">Build order</button>
+    <button type="button" data-tab="gaps" aria-pressed="false">Safety gaps</button>
+  </nav>
+
+  <div id="controls">
+    <div class="filters" role="search">
+      <div class="wide">
+        <label for="q">Search name, id or text</label>
+        <input id="q" type="search" placeholder="e.g. wake word, memory, kill switch" autocomplete="off">
+      </div>
+      <div><label for="f-area">Area</label><select id="f-area"></select></div>
+      <div><label for="f-status">Verification status</label><select id="f-status"></select></div>
+      <div><label for="f-mat">Maturity (0 fiction to 4 solved)</label><select id="f-mat"></select></div>
+      <div><label for="f-local">Runs locally</label><select id="f-local"></select></div>
+      <div><label for="f-fit">Mahiki fit</label><select id="f-fit"></select></div>
+      <div><label for="f-effort">Effort</label><select id="f-effort"></select></div>
+      <div><label for="f-sort">Sort by</label><select id="f-sort"></select></div>
     </div>
-    <div><label for="f-area">Area</label><select id="f-area"></select></div>
-    <div><label for="f-status">Verification status</label><select id="f-status"></select></div>
-    <div><label for="f-mat">Maturity (0 fiction to 4 solved)</label><select id="f-mat"></select></div>
-    <div><label for="f-local">Runs locally</label><select id="f-local"></select></div>
-    <div><label for="f-fit">Mahiki fit</label><select id="f-fit"></select></div>
-    <div><label for="f-effort">Effort</label><select id="f-effort"></select></div>
-    <div><label for="f-sort">Sort by</label><select id="f-sort"></select></div>
-  </div>
-  <div class="toolbar">
-    <p class="count" id="count" aria-live="polite"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" id="expand">Open all shown</button>
-      <button type="button" id="collapse">Close all</button>
-      <button type="button" id="clear">Clear filters</button>
+    <div class="toolbar">
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="btns">
+        <button type="button" id="expand">Open all shown</button>
+        <button type="button" id="collapse">Close all</button>
+        <button type="button" id="csv">Download CSV of this view</button>
+        <button type="button" id="copy-link">Copy link to this view</button>
+        <button type="button" id="clear">Clear filters</button>
+      </div>
     </div>
+    <input id="link-box" class="linkbox" type="text" readonly hidden aria-label="Link to this view">
+    <p class="note" id="note" aria-live="polite"></p>
   </div>
 
-  <main class="grid" id="cards"></main>
+  <main id="cards-wrap">
+    <div class="grid" id="cards"></div>
+    <button type="button" class="more-btn" id="more" hidden></button>
+  </main>
   <p class="empty" id="empty">No card matches these filters. Clear filters or try a shorter search.</p>
 
-  <footer id="foot"></footer>
+  <section id="gaps" hidden>
+    <h2>Safety gaps</h2>
+    <p class="sub">Gaps found by reading the code on backend-users and PR #14. High means data loss or an unsafe action is possible today. Tap a card id to search for it.</p>
+    <div class="table-wrap"><table id="gap-table" aria-label="Safety gaps"></table></div>
+  </section>
+
+  <footer>
+    <p id="built"></p>
+    <div class="table-wrap"><table id="sources" aria-label="Source files and commits"></table></div>
+    <p style="margin-top:10px" id="foot"></p>
+  </footer>
 </div>
 
 <script>
 const DATA = /*__DATA__*/null;
 
+const STATUS_ORDER = ["verified", "corrected", "partial", "unverified", "lead", "fiction", "design_idea"];
 const STATUS_LABEL = {verified:"Verified", corrected:"Corrected", partial:"Partly checked",
   unverified:"Unverified", lead:"Lead", fiction:"Fiction", design_idea:"Design idea"};
 const STATUS_KEY = {verified:"source opened and checked", corrected:"source opened, claim corrected",
@@ -470,7 +510,13 @@ const STATUS_KEY = {verified:"source opened and checked", corrected:"source open
   lead:"a lead with no source yet", fiction:"fiction from a film or story, not real",
   design_idea:"our own proposal; the closest real pattern is named on the card"};
 const LOCAL_LABEL = {yes:"Yes", partly:"Partly", no:"No", other:"Other"};
-const NOT_CONFIRMED = ["lead", "unverified", "design_idea"];
+const RANK = Object.fromEntries(STATUS_ORDER.map((s, i) => [s, i]));
+const FILTER_IDS = ["q", "f-area", "f-status", "f-mat", "f-local", "f-fit", "f-effort", "f-sort"];
+const LIMIT = 120;
+const BEST_PER_AREA = 10;
+
+let tab = "all";
+let limit = LIMIT;
 
 function el(tag, attrs, ...kids) {
   const node = document.createElement(tag);
@@ -478,6 +524,7 @@ function el(tag, attrs, ...kids) {
     if (v === null || v === undefined || v === false) continue;
     if (k === "class") node.className = v;
     else if (k === "text") node.textContent = v;
+    else if (typeof v === "function") node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v === true ? "" : v);
   }
   for (const kid of kids.flat()) {
@@ -492,75 +539,36 @@ const dots = n => {
   for (let i = 0; i < 4; i++) wrap.append(el("i", {class: i < (n || 0) ? "on" : ""}));
   return wrap;
 };
-const areaOf = c => c.area;
 const short = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
-
-function uniq(list) { return [...new Set(list)]; }
+const uniq = list => [...new Set(list)];
 
 function fillSelect(id, options) {
-  const sel = document.getElementById(id);
-  sel.replaceChildren(...options.map(([value, label]) => el("option", {value, text: label})));
+  document.getElementById(id).replaceChildren(...options.map(([value, label]) => el("option", {value, text: label})));
 }
 
-function setup() {
-  const {meta, cards, summary} = DATA;
-  document.getElementById("gen").textContent =
-    "Generated " + meta.generated + " from " + meta.branches.length + " research branches (" +
-    meta.branches.map(b => b.branch.replace("claude/", "") + " @ " + (b.sha || "missing")).join(", ") + ")";
-  document.getElementById("banner-text").textContent =
-    summary.not_confirmed + " of " + summary.total + " cards are lead, unverified or design-idea cards. " +
-    "Their facts are not confirmed. Check the sources before you rely on them. " +
-    "Partly checked cards are only partly confirmed.";
-  document.getElementById("foot").textContent =
-    "Built by tools/build_catalog.py. " + meta.problems + " data problem(s) reported at build time" +
-    (meta.problems ? ": " + meta.problem_list.slice(0, 5).join(" | ") : "") + ".";
+function current() {
+  const v = id => document.getElementById(id).value;
+  return {tab, q: v("q").trim().toLowerCase(), area: v("f-area"), status: v("f-status"), mat: v("f-mat"),
+    local: v("f-local"), fit: v("f-fit"), effort: v("f-effort"), sort: v("f-sort")};
+}
 
-  const stat = (n, label) => el("div", {class: "stat"}, el("b", {text: String(n)}), el("span", {text: label}));
-  document.getElementById("stats").replaceChildren(
-    stat(summary.total, "cards in total"),
-    stat(summary.not_confirmed, "not confirmed"),
-    stat(Object.keys(summary.by_area).length, "areas"),
-    stat(summary.by_status.verified || 0, "verified"),
-  );
+// The hash holds the whole view, so a copied link opens the same filters.
+function hashString() {
+  const s = current(), p = new URLSearchParams();
+  const defaults = {tab: "all", sort: "maturity-desc"};
+  for (const [k, v] of Object.entries(s)) if (v !== "" && v !== defaults[k] && v !== undefined) p.set(k, v);
+  return p.toString();
+}
 
-  const head = el("tr", {}, el("th", {text: "Area"}), el("th", {class: "num", text: "Cards"}),
-    ...STATUSES().map(s => el("th", {class: "num", text: STATUS_LABEL[s]})));
-  const rows = Object.entries(summary.by_area).map(([area, row]) =>
-    el("tr", {}, el("td", {text: area}), el("td", {class: "num", text: String(row.total)}),
-      ...STATUSES().map(s => el("td", {class: "num", text: String(row[s] || 0)}))));
-  const totals = el("tr", {}, el("td", {text: "All areas"}), el("td", {class: "num", text: String(summary.total)}),
-    ...STATUSES().map(s => el("td", {class: "num", text: String(summary.by_status[s] || 0)})));
-  document.getElementById("area-table").replaceChildren(
-    el("thead", {}, head), el("tbody", {}, ...rows, totals));
-  document.getElementById("status-key").textContent = "Status key: " +
-    STATUSES().map(s => STATUS_LABEL[s] + " = " + STATUS_KEY[s]).join("; ") + ".";
-
-  fillSelect("f-area", [["", "All areas"], ...uniq(cards.map(areaOf)).sort().map(a => [a, a])]);
-  fillSelect("f-status", [["", "Any status"], ...STATUSES().map(s => [s, STATUS_LABEL[s]])]);
-  fillSelect("f-mat", [["", "Any maturity"], ...[0, 1, 2, 3, 4].map(n => [String(n), n + " of 4"])]);
-  fillSelect("f-local", [["", "Any"], ...Object.entries(LOCAL_LABEL).map(([k, v]) => [k, v])]);
-  fillSelect("f-fit", [["", "Any fit"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["unrated", "Unrated"]]);
-  fillSelect("f-effort", [["", "Any effort"], ["S", "S (small)"], ["M", "M (medium)"], ["L", "L (large)"]]);
-  fillSelect("f-sort", [["maturity-desc", "Maturity, high first"], ["maturity-asc", "Maturity, low first"],
-    ["name", "Name, A to Z"], ["effort", "Effort, small first"], ["area", "Area, then id"]]);
-
-  for (const id of ["q", "f-area", "f-status", "f-mat", "f-local", "f-fit", "f-effort", "f-sort"]) {
-    document.getElementById(id).addEventListener(id === "q" ? "input" : "change", render);
+function restoreFromHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const map = {q: "q", area: "f-area", status: "f-status", mat: "f-mat", local: "f-local", fit: "f-fit", effort: "f-effort", sort: "f-sort"};
+  for (const [k, id] of Object.entries(map)) {
+    if (p.has(k)) document.getElementById(id).value = p.get(k);
   }
-  document.getElementById("clear").addEventListener("click", () => {
-    for (const id of ["q", "f-area", "f-status", "f-mat", "f-local", "f-fit", "f-effort"])
-      document.getElementById(id).value = "";
-    document.getElementById("f-sort").value = "maturity-desc";
-    render();
-  });
-  document.getElementById("expand").addEventListener("click", () =>
-    document.querySelectorAll("#cards details").forEach(d => d.open = true));
-  document.getElementById("collapse").addEventListener("click", () =>
-    document.querySelectorAll("#cards details").forEach(d => d.open = false));
-  render();
+  const t = p.get("tab");
+  tab = ["all", "best", "build", "gaps"].includes(t) ? t : "all";
 }
-
-function STATUSES() { return ["verified", "corrected", "partial", "unverified", "lead", "fiction", "design_idea"]; }
 
 function matches(c, q, f) {
   if (f.area && c.area !== f.area) return false;
@@ -577,14 +585,46 @@ function matches(c, q, f) {
 }
 
 function sorter(mode) {
-  const rank = {verified:0, corrected:1, partial:2, unverified:3, lead:4, fiction:5, design_idea:6};
   return {
     "maturity-desc": (a, b) => (b.maturity ?? -1) - (a.maturity ?? -1) || a.id.localeCompare(b.id),
     "maturity-asc": (a, b) => (a.maturity ?? 9) - (b.maturity ?? 9) || a.id.localeCompare(b.id),
     "name": (a, b) => a.name.localeCompare(b.name),
-    "effort": (a, b) => "SML?".indexOf(a.effort) - "SML?".indexOf(b.effort) || rank[a.status] - rank[b.status],
+    "effort": (a, b) => "SML?".indexOf(a.effort) - "SML?".indexOf(b.effort) || RANK[a.status] - RANK[b.status],
     "area": (a, b) => a.area.localeCompare(b.area) || a.id.localeCompare(b.id),
   }[mode];
+}
+
+// Best bets: high mahiki fit, maturity 3 or 4, verified; top ten per area.
+function bestBets(pass) {
+  const eligible = pass.filter(c => c.fit_level === "high" && c.maturity !== null && c.maturity >= 3 && c.status === "verified");
+  const byArea = new Map();
+  for (const c of eligible) {
+    if (!byArea.has(c.area)) byArea.set(c.area, []);
+    byArea.get(c.area).push(c);
+  }
+  const items = [];
+  for (const area of [...byArea.keys()].sort((a, b) => a.localeCompare(b))) {
+    const top = byArea.get(area).sort(sorter("maturity-desc")).slice(0, BEST_PER_AREA);
+    items.push({head: area, count: top.length});
+    for (const c of top) items.push({card: c});
+  }
+  return items;
+}
+
+// Build order: small effort, runs locally, most mature first.
+function buildOrder(pass) {
+  return pass
+    .filter(c => c.effort === "S" && c.local_level === "yes")
+    .sort((a, b) => (b.maturity ?? -1) - (a.maturity ?? -1) || RANK[a.status] - RANK[b.status] || a.name.localeCompare(b.name))
+    .map(c => ({card: c}));
+}
+
+function viewItems() {
+  const f = current();
+  const pass = DATA.cards.filter(c => matches(c, f.q, f));
+  if (tab === "best") return bestBets(pass);
+  if (tab === "build") return buildOrder(pass);
+  return pass.sort(sorter(f.sort)).map(c => ({card: c}));
 }
 
 function sectionText(title, text, cls) {
@@ -632,17 +672,186 @@ function buildCard(c) {
 }
 
 function render() {
-  const {cards} = DATA;
-  const q = document.getElementById("q").value.trim().toLowerCase();
-  const f = {
-    area: document.getElementById("f-area").value, status: document.getElementById("f-status").value,
-    mat: document.getElementById("f-mat").value, local: document.getElementById("f-local").value,
-    fit: document.getElementById("f-fit").value, effort: document.getElementById("f-effort").value,
-  };
-  const shown = cards.filter(c => matches(c, q, f)).sort(sorter(document.getElementById("f-sort").value));
-  document.getElementById("cards").replaceChildren(...shown.map(buildCard));
-  document.getElementById("count").textContent = "Showing " + shown.length + " of " + cards.length + " cards";
-  document.getElementById("empty").style.display = shown.length ? "none" : "block";
+  const f = current();
+  const items = viewItems();
+  const cards = items.filter(i => i.card).map(i => i.card);
+  const shownItems = items.slice(0, limit);
+  const nodes = [];
+  for (const item of shownItems) {
+    if (item.head !== undefined) {
+      nodes.push(el("div", {class: "group"}, el("h2", {text: item.head}), el("span", {class: "count", text: item.count + " best bet" + (item.count === 1 ? "" : "s")})));
+    } else {
+      nodes.push(buildCard(item.card));
+    }
+  }
+  // Groups are a flat list of nodes in one grid; headings span the whole row.
+  const wrap = document.getElementById("cards");
+  wrap.replaceChildren(...nodes);
+  for (const n of wrap.querySelectorAll(".group")) n.style.gridColumn = "1 / -1";
+
+  const more = document.getElementById("more");
+  const left = items.length - shownItems.length;
+  more.hidden = left <= 0;
+  more.textContent = "Show more (" + left + " left)";
+
+  const total = DATA.cards.length;
+  let text = "Showing " + cards.length + " of " + total + " cards";
+  if (tab === "best") text = cards.length + " best bets (top " + BEST_PER_AREA + " per area, high fit, maturity 3-4, verified)";
+  if (tab === "build") text = cards.length + " cards to build first (effort S, runs locally, most mature first)";
+  document.getElementById("count").textContent = text;
+  document.getElementById("empty").style.display = cards.length ? "none" : "block";
+  document.getElementById("csv").dataset.count = String(cards.length);
+
+  const qs = hashString();
+  history.replaceState(null, "", qs ? "#" + qs : location.pathname + location.search);
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  const showGaps = tab === "gaps";
+  document.getElementById("gaps").hidden = !showGaps;
+  document.getElementById("controls").hidden = showGaps;
+  document.getElementById("cards-wrap").hidden = showGaps;
+  document.getElementById("empty").style.display = !showGaps && !cards.length ? "block" : "none";
+}
+
+function resetAndRender() { limit = LIMIT; render(); }
+
+function setTab(t) {
+  tab = t;
+  limit = LIMIT;
+  render();
+  window.scrollTo({top: document.getElementById("controls").offsetTop - 8});
+}
+
+function csvCell(v) {
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stop spreadsheet formula injection
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function toCsv(cards) {
+  const cols = ["id", "name", "area", "status", "maturity", "effort", "local", "fit", "jarvis", "what", "real_world",
+    "hardware", "risks", "licence", "sources", "source_file"];
+  const rows = cards.map(c => [c.id, c.name, c.area, STATUS_LABEL[c.status] || c.status, c.maturity ?? "", c.effort,
+    LOCAL_LABEL[c.local_level] || "Other", c.fit_level, c.jarvis, c.what, c.real_world, c.hardware, c.risks, c.licence,
+    c.sources.map(s => s.url || s.label).join(" "), c.source]);
+  return "\uFEFF" + [cols, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n");
+}
+
+function downloadCsv() {
+  const items = viewItems();
+  const cards = items.filter(i => i.card).map(i => i.card);
+  const blob = new Blob([toCsv(cards)], {type: "text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = el("a", {href: url, download: "mahiki-features-" + tab + ".csv"});
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setNote("CSV downloaded: " + cards.length + " cards.");
+}
+
+function setNote(text) { document.getElementById("note").textContent = text; }
+
+async function copyLink() {
+  const url = location.href.split("#")[0] + (hashString() ? "#" + hashString() : "");
+  const box = document.getElementById("link-box");
+  box.value = url;
+  box.hidden = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    setNote("Link copied.");
+  } catch (err) {
+    box.select();
+    setNote("Could not copy automatically. The link is selected; press Ctrl+C.");
+  }
+}
+
+function openCardSearch(id) {
+  document.getElementById("q").value = id;
+  tab = "all";
+  limit = LIMIT;
+  render();
+  window.scrollTo({top: document.getElementById("controls").offsetTop - 8});
+}
+
+function buildGaps() {
+  const rows = (DATA.gaps || []).map(g => el("tr", {},
+    el("td", {}, el("b", {text: g.id})),
+    el("td", {class: "sev-" + g.severity, text: g.severity}),
+    el("td", {text: g.gap}),
+    el("td", {text: g.next}),
+    el("td", {}, g.closest.length ? g.closest.map(id => el("button", {type: "button", class: "linkbtn", text: id,
+      onclick: () => openCardSearch(id)})) : el("span", {text: "none listed"}))));
+  document.getElementById("gap-table").replaceChildren(
+    el("thead", {}, el("tr", {}, el("th", {text: "Gap"}), el("th", {text: "Severity"}), el("th", {text: "What is missing"}),
+      el("th", {text: "Smallest next step"}), el("th", {text: "Closest cards"}))),
+    el("tbody", {}, ...rows));
+}
+
+function setup() {
+  const {meta, cards, summary} = DATA;
+  document.getElementById("gen").textContent = "Last built " + meta.generated + " from " + meta.branches.length + " research branches.";
+  document.getElementById("built").textContent = "Last built " + meta.generated + ". Commit ids per source file:";
+  document.getElementById("banner-text").textContent =
+    summary.not_confirmed + " of " + summary.total + " cards are lead, unverified or design-idea cards. " +
+    "Their facts are not confirmed. Check the sources before you rely on them. " +
+    "Partly checked cards are only partly confirmed.";
+  document.getElementById("foot").textContent =
+    "Built by tools/build_catalog.py. " + meta.problems + " data problem(s) reported at build time" +
+    (meta.problems ? ": " + meta.problem_list.slice(0, 5).join(" | ") : "") + ".";
+
+  const stat = (n, label) => el("div", {class: "stat"}, el("b", {text: String(n)}), el("span", {text: label}));
+  document.getElementById("stats").replaceChildren(
+    stat(summary.total, "cards in total"),
+    stat(summary.not_confirmed, "not confirmed"),
+    stat(Object.keys(summary.by_area).length, "areas"),
+    stat(summary.by_status.verified || 0, "verified"),
+  );
+
+  const head = el("tr", {}, el("th", {text: "Area"}), el("th", {class: "num", text: "Cards"}),
+    ...STATUS_ORDER.map(s => el("th", {class: "num", text: STATUS_LABEL[s]})));
+  const rows = Object.entries(summary.by_area).map(([area, row]) =>
+    el("tr", {}, el("td", {text: area}), el("td", {class: "num", text: String(row.total)}),
+      ...STATUS_ORDER.map(s => el("td", {class: "num", text: String(row[s] || 0)}))));
+  const totals = el("tr", {}, el("td", {text: "All areas"}), el("td", {class: "num", text: String(summary.total)}),
+    ...STATUS_ORDER.map(s => el("td", {class: "num", text: String(summary.by_status[s] || 0)})));
+  document.getElementById("area-table").replaceChildren(el("thead", {}, head), el("tbody", {}, ...rows, totals));
+  document.getElementById("status-key").textContent = "Status key: " +
+    STATUS_ORDER.map(s => STATUS_LABEL[s] + " = " + STATUS_KEY[s]).join("; ") + ".";
+
+  const srcRows = (meta.files || []).map(f => el("tr", {},
+    el("td", {text: f.file}), el("td", {class: "num", text: String(f.cards)}), el("td", {text: f.commit || "local folder"})));
+  document.getElementById("sources").replaceChildren(
+    el("thead", {}, el("tr", {}, el("th", {text: "Source file"}), el("th", {class: "num", text: "Cards"}), el("th", {text: "Commit"}))),
+    el("tbody", {}, ...srcRows));
+
+  fillSelect("f-area", [["", "All areas"], ...uniq(cards.map(c => c.area)).sort().map(a => [a, a])]);
+  fillSelect("f-status", [["", "Any status"], ...STATUS_ORDER.map(s => [s, STATUS_LABEL[s]])]);
+  fillSelect("f-mat", [["", "Any maturity"], ...[0, 1, 2, 3, 4].map(n => [String(n), n + " of 4"])]);
+  fillSelect("f-local", [["", "Any"], ...Object.entries(LOCAL_LABEL).map(([k, v]) => [k, v])]);
+  fillSelect("f-fit", [["", "Any fit"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["unrated", "Unrated"]]);
+  fillSelect("f-effort", [["", "Any effort"], ["S", "S (small)"], ["M", "M (medium)"], ["L", "L (large)"]]);
+  fillSelect("f-sort", [["maturity-desc", "Maturity, high first"], ["maturity-asc", "Maturity, low first"],
+    ["name", "Name, A to Z"], ["effort", "Effort, small first"], ["area", "Area, then id"]]);
+
+  restoreFromHash();
+  for (const id of FILTER_IDS) {
+    document.getElementById(id).addEventListener(id === "q" ? "input" : "change", resetAndRender);
+  }
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  document.getElementById("more").addEventListener("click", () => { limit += LIMIT; render(); });
+  document.getElementById("clear").addEventListener("click", () => {
+    for (const id of FILTER_IDS) document.getElementById(id).value = "";
+    document.getElementById("f-sort").value = "maturity-desc";
+    resetAndRender();
+  });
+  document.getElementById("expand").addEventListener("click", () =>
+    document.querySelectorAll("#cards details").forEach(d => d.open = true));
+  document.getElementById("collapse").addEventListener("click", () =>
+    document.querySelectorAll("#cards details").forEach(d => d.open = false));
+  document.getElementById("csv").addEventListener("click", downloadCsv);
+  document.getElementById("copy-link").addEventListener("click", copyLink);
+  buildGaps();
+  render();
 }
 
 setup();
@@ -652,17 +861,45 @@ setup();
 """
 
 
+# ---------------------------------------------------------------- safety gaps
+
+def extract_gaps(payload: Any, source: str) -> tuple[list[dict], list[str]]:
+    """Read the safety gap list (mahiki_gap_list.items) if a file has one."""
+    if not isinstance(payload, dict):
+        return [], []
+    block = payload.get("mahiki_gap_list")
+    if not isinstance(block, dict) or not isinstance(block.get("items"), list):
+        return [], []
+    gaps, problems = [], []
+    for raw in block["items"]:
+        if not isinstance(raw, dict) or not as_text(raw.get("id")) or not as_text(raw.get("gap")):
+            problems.append(f"{source}: gap item without id or gap text, dropped")
+            continue
+        closest = [x.strip() for x in as_text(raw.get("closest_card")).split(",") if x.strip()]
+        gaps.append({
+            "id": as_text(raw["id"]),
+            "gap": as_text(raw["gap"]),
+            "severity": as_text(raw.get("severity")).lower() or "unrated",
+            "next": as_text(raw.get("smallest_next_step")),
+            "closest": closest,
+            "source": source,
+        })
+    return gaps, problems
+
+
 # ---------------------------------------------------------------- main
 
 def build(source_dir: Path | None, fetch: bool, branches: list[str]) -> tuple[str, dict]:
     warnings: list[str] = []
     files: list[tuple[str, Any]] = []
+    file_commits: dict[str, str | None] = {}
     branch_meta = []
 
     if source_dir is not None:
         for name, blob in read_folder(source_dir):
             try:
                 files.append((name, json.loads(blob.decode("utf-8"))))
+                file_commits[name] = None
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 warnings.append(f"{name}: not valid JSON ({exc}), skipped")
         branch_meta.append({"branch": str(source_dir), "sha": None})
@@ -671,21 +908,31 @@ def build(source_dir: Path | None, fetch: bool, branches: list[str]) -> tuple[st
             sha, blobs = read_branch(branch, fetch, warnings)
             branch_meta.append({"branch": branch, "sha": sha})
             for path, blob in blobs:
+                label = f"{branch}:{path}"
                 try:
-                    files.append((f"{branch}:{path}", json.loads(blob.decode("utf-8"))))
+                    files.append((label, json.loads(blob.decode("utf-8"))))
+                    file_commits[label] = sha
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    warnings.append(f"{branch}:{path}: not valid JSON ({exc}), skipped")
+                    warnings.append(f"{label}: not valid JSON ({exc}), skipped")
 
     cards, report = merge_cards(files)
+    gaps: list[dict] = []
+    for source, payload in files:
+        found, gap_problems = extract_gaps(payload, source)
+        gaps.extend(found)
+        warnings.extend(gap_problems)
     problems = warnings + report["problems"] + [f"duplicate {d}" for d in report["duplicates"]]
     meta = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
         "branches": branch_meta,
-        "files": report["files"],
+        "files": [
+            {"file": name, "cards": count, "commit": file_commits.get(name)}
+            for name, count in report["files"].items()
+        ],
         "problems": len(problems),
         "problem_list": problems,
     }
-    return render_html(cards, meta), {"cards": cards, "report": report, "problems": problems}
+    return render_html(cards, meta, gaps), {"cards": cards, "gaps": gaps, "report": report, "problems": problems}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -710,6 +957,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Cards: {summary['total']} total, {summary['not_confirmed']} not confirmed")
     for status in STATUSES:
         print(f"  {status}: {summary['by_status'][status]}")
+    print(f"Safety gaps: {len(result['gaps'])}")
     print("Per file:")
     for name, count in result["report"]["files"].items():
         print(f"  {name}: {count}")

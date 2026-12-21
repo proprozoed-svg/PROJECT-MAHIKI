@@ -169,6 +169,43 @@ class EndToEndTests(unittest.TestCase):
         self.assertFalse(out.exists())
 
 
+class GapTests(unittest.TestCase):
+    def test_reads_gap_items(self):
+        payload = {"mahiki_gap_list": {"items": [
+            {"id": "G-01", "gap": "No kill switch", "severity": "High", "smallest_next_step": "land PR",
+             "closest_card": "S-001, S-002"},
+        ]}}
+        gaps, problems = bc.extract_gaps(payload, "safety.json")
+        self.assertEqual(problems, [])
+        self.assertEqual(gaps[0]["severity"], "high")
+        self.assertEqual(gaps[0]["closest"], ["S-001", "S-002"])
+
+    def test_bad_gap_item_is_reported_and_dropped(self):
+        payload = {"mahiki_gap_list": {"items": [{"gap": "no id"}, {"id": "G-2", "gap": "ok"}]}}
+        gaps, problems = bc.extract_gaps(payload, "x.json")
+        self.assertEqual([g["id"] for g in gaps], ["G-2"])
+        self.assertEqual(len(problems), 1)
+
+    def test_file_without_gap_list_gives_nothing(self):
+        self.assertEqual(bc.extract_gaps([{"id": "A"}], "a.json"), ([], []))
+
+
+class BuildMetaTests(unittest.TestCase):
+    def test_folder_build_records_files_and_gaps(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        src = tmp / "src"
+        src.mkdir()
+        (src / "one.json").write_text(json.dumps({
+            "cards": [card(id="E-1")],
+            "mahiki_gap_list": {"items": [{"id": "G-9", "gap": "gap text", "closest_card": "E-1"}]},
+        }), encoding="utf-8")
+        html, result = bc.build(src, fetch=False, branches=[])
+        self.assertEqual(result["gaps"][0]["id"], "G-9")
+        self.assertIn('"commit": null', html)
+        self.assertIn('"file": "one.json"', html)
+
+
 class LayoutCheckTests(unittest.TestCase):
     """Headless browser check at 390px and 820px. Skips when Playwright for Node is missing."""
 

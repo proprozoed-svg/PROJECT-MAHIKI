@@ -89,6 +89,74 @@ async function runAt(browser, width) {
   check(`${tag} no horizontal scroll with card open`, overflow <= 0, `overflow ${overflow}px`);
   if (shotDir) await page.screenshot({ path: path.join(shotDir, `card-${width}.png`), fullPage: false });
 
+  // Lazy rendering: only the first page of cards is in the DOM at start.
+  await page.click("#clear");
+  const firstPage = await page.evaluate(() => document.querySelectorAll("#cards details.card").length);
+  const moreVisible = await page.isVisible("#more");
+  check(`${tag} lazy: first page only`, firstPage > 0 && firstPage <= 120 && moreVisible, `${firstPage} in DOM`);
+  await page.click("#more");
+  const secondPage = await page.evaluate(() => document.querySelectorAll("#cards details.card").length);
+  check(`${tag} show more adds cards`, secondPage > firstPage, `${secondPage} in DOM`);
+
+  // Best bets: grouped, at most 10 per area, every card verified and high fit.
+  await page.click("[data-tab=best]");
+  const bestOk = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll("#cards details.card")];
+    const groups = document.querySelectorAll("#cards .group").length;
+    return {groups, n: cards.length, allVerified: cards.every(d => d.querySelector(".badge").textContent === "Verified")};
+  });
+  check(`${tag} best bets grouped by area`, bestOk.groups > 0 && bestOk.allVerified, `${bestOk.groups} areas`);
+
+  // Build order: every card is effort S and runs locally.
+  await page.click("[data-tab=build]");
+  const buildOk = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll("#cards details.card")];
+    return cards.length > 0 && cards.every(d => d.textContent.includes("effort S") && d.textContent.includes("local: Yes"));
+  });
+  check(`${tag} build order = effort S and local`, buildOk);
+
+  // Safety gaps: the 14 gap rows are shown and the card grid is hidden.
+  await page.click("[data-tab=gaps]");
+  const gapRows = await page.evaluate(() => document.querySelectorAll("#gap-table tbody tr").length);
+  const gridHidden = await page.evaluate(() => document.getElementById("cards-wrap").hidden);
+  check(`${tag} safety gaps tab lists 14 gaps`, gapRows === 14 && gridHidden, `${gapRows} rows`);
+  await page.click("#gap-table tbody tr:first-child button.linkbtn");
+  const searched = await page.inputValue("#q");
+  check(`${tag} gap card id opens a search`, searched.length > 0 && (await countText()).includes("Showing"), `searched "${searched}"`);
+
+  // Hash links: the filter state survives a reload.
+  await page.click("#clear");
+  await page.selectOption("#f-status", "lead");
+  const hash = await page.evaluate(() => location.hash);
+  check(`${tag} filters written to URL hash`, hash.includes("status=lead"), hash);
+  await page.goto(pathToFileURL(htmlPath).href + hash);
+  await page.waitForSelector("#cards details.card");
+  const restored = await page.inputValue("#f-status");
+  check(`${tag} hash link restores filters`, restored === "lead" && (await countText()).includes("Showing 44"));
+
+  // CSV of the current view downloads with a header row.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.click("#csv"),
+  ]);
+  const csvPath = await download.path();
+  const fs = require("fs");
+  const csvText = fs.readFileSync(csvPath, "utf8");
+  const lines = csvText.split("\r\n");
+  check(`${tag} CSV download has header and 44 rows`,
+    lines[0].includes('"id"') && lines.length - 1 === 44 && download.suggestedFilename().endsWith(".csv"),
+    `${lines.length - 1} rows`);
+
+  // Copy link fills the link box with a URL that carries the hash.
+  await page.click("#copy-link");
+  const linkValue = await page.inputValue("#link-box");
+  check(`${tag} copy link shows a hash link`, linkValue.includes("#") && linkValue.includes("status=lead"));
+
+  await page.goto(pathToFileURL(htmlPath).href);
+  await page.waitForSelector("#cards details.card");
+  overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`${tag} no horizontal scroll on gaps and links views`, overflow <= 0, `overflow ${overflow}px`);
+
   check(`${tag} no page errors`, errors.length === 0, errors.join(" | "));
   await page.close();
 }
