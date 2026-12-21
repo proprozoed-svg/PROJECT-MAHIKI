@@ -14,6 +14,17 @@ from mahiki.backup import BackupError, create_backup, plan_restore, restore_back
 from mahiki.schedule import parse_time, render_all, render_launchd, render_schtasks
 from tests.test_backup import make_home
 
+from tests.backup_key import stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 
 def _snapshot_tree(root: Path) -> dict[str, str]:
     if not root.is_dir():

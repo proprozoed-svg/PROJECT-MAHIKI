@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import calendar
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -45,11 +46,14 @@ NAME_RE = re.compile(r"mahiki-backup-\d{8}-\d{6}(?:-[0-9a-f]{4})?\.zip(?:\.enc)?
 MAGIC = b"MAHIKI-BK1\n"
 SALT_BYTES = 16
 NONCE_BYTES = 12
-SCRYPT_N = 2 ** 15
+SCRYPT_N = 2 ** 17  # ~128 MiB per derivation; a stolen file takes far longer to try passphrases against
 SCRYPT_R = 8
 SCRYPT_P = 1
-MIN_PASSPHRASE = 8
+MIN_PASSPHRASE = 12
 JOURNALS = ("journal.jsonl", "auth.jsonl")
+DB_COPY_DEADLINE_S = 30  # a database held exclusively this long fails the backup instead of hanging it
+KEY_NAME = "backup.key"  # the server's signing key: never copied into a backup
+MAC_FIELD = "mac"
 MAX_RESTORE_BYTES = 2 * 1024 ** 3  # total data a restore will write
 MAX_MANIFEST_BYTES = 64 * 1024 ** 2
 MAX_MEMBERS = 10_000  # files in one backup; checked before anything is written
@@ -106,7 +110,7 @@ def _aesgcm():
 def _derive(passphrase: str, salt: bytes) -> bytes:
     return hashlib.scrypt(
         passphrase.encode("utf-8"), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P,
-        dklen=32, maxmem=128 * 1024 * 1024,
+        dklen=32, maxmem=256 * 1024 * 1024,
     )
 
 
@@ -146,6 +150,32 @@ def _write_private(path: Path, data: bytes) -> None:
     with os.fdopen(fd, "wb") as fh:
         fh.write(data)
     os.chmod(path, 0o600)  # the umask cannot widen it
+
+
+def load_key(home: str | Path | None, create: bool = False) -> bytes:
+    """The server's signing key, kept in the data folder and never copied into a backup."""
+    if home is None:
+        raise BackupError("no server key given: pass the key file kept for this server (--key-file)")
+    path = Path(home) / KEY_NAME
+    if path.is_file():
+        data = path.read_bytes()
+        if len(data) != 32:
+            raise BackupError(f"{KEY_NAME} is not a 32-byte key; nothing done")
+        return data
+    if not create:
+        raise BackupError(f"no server key at {path}: give --key-file with the key file kept for this server")
+    key = os.urandom(32)
+    _write_private(path, key)
+    return key
+
+
+def _restore_key(home: Path, key: bytes | None) -> bytes:
+    return key if key is not None else load_key(home)
+
+
+def _mac(key: bytes, manifest: dict[str, Any]) -> str:
+    body = {k: v for k, v in manifest.items() if k != MAC_FIELD}
+    return hmac.new(key, json.dumps(body, sort_keys=True).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _secure_tree(root: Path) -> None:
@@ -201,6 +231,8 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 if report is not None:
                     report.append(f"skipped symlink (not followed, not copied): {rel}")
                 continue
+            if name == KEY_NAME and here == home:
+                continue  # the signing key stays out of every backup
             if name.endswith(SKIP_SUFFIXES):
                 if report is not None and not name.endswith(".head"):
                     report.append(f"not copied (temporary or journal-sidecar name): {rel}")
@@ -215,10 +247,20 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 shutil.copyfile(src, dst)  # not a database: copied as the bytes it is
             elif name.endswith(".db"):
                 source = sqlite3.connect(f"file:{src}?mode=ro", uri=True, timeout=5)  # never hang on a lock
+                deadline = time.monotonic() + DB_COPY_DEADLINE_S
+
+                def give_up(_status, _left, _total):
+                    # SQLite's backup retries a busy database forever; the progress hook ends it.
+                    if time.monotonic() > deadline:
+                        raise TimeoutError(name)
+
                 try:
                     target = sqlite3.connect(str(dst))
                     try:
-                        source.backup(target)  # one step: a consistent copy, even with a writer
+                        source.backup(target, pages=-1, sleep=0.1, progress=give_up)  # consistent, even with a writer
+                    except TimeoutError:
+                        raise BackupError(f"{name} stayed locked for {DB_COPY_DEADLINE_S} s; backup given up, "
+                                          "nothing kept") from None
                     finally:
                         target.close()
                 finally:
@@ -342,6 +384,9 @@ def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
         if rel.endswith(".db") and _is_sqlite(path):
             db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
             try:
+                extra = db.execute("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall()
+                if extra:
+                    raise BackupError(f"database has a trigger or view that MAHIKI never creates ({extra[0][0]}): {rel}")
                 result = db.execute("PRAGMA integrity_check").fetchone()[0]
             except sqlite3.DatabaseError:
                 result = "unreadable"
@@ -366,16 +411,16 @@ def _read_limited(zf: zipfile.ZipFile, info, limit: int) -> bytes:
     return bytes(out)
 
 
-def _extract(raw: bytes, root: Path) -> Path:
+def _extract(raw: bytes, root: Path, key: bytes | None = None) -> Path:
     try:
-        return _extract_checked(raw, root)
+        return _extract_checked(raw, root, key)
     except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError) as exc:
         raise BackupError(f"archive is damaged or unreadable: {exc}") from None
     except OSError as exc:
         raise BackupError(f"could not write the restore or check folder: {exc}") from None
 
 
-def _extract_checked(raw: bytes, root: Path) -> Path:
+def _extract_checked(raw: bytes, root: Path, key: bytes | None = None) -> Path:
     """Extract a zip into root/data after checking every member. Returns the data folder.
 
     Refused: absolute, drive-letter, backslash or ".." names; symlinks; duplicate names; anything
@@ -397,10 +442,10 @@ def _extract_checked(raw: bytes, root: Path) -> Path:
         folders = {n.rstrip("/") for n, i in zip(names, infos) if i.is_dir()}
         seen: dict[str, str] = {}
         for n in files | folders:
-            key = unicodedata.normalize("NFC", n).casefold()
-            if key in seen and seen[key] != n:
-                raise BackupError(f"names collide on some systems: {seen[key]} and {n}; nothing written")
-            seen[key] = n
+            folded = unicodedata.normalize("NFC", n).casefold()
+            if folded in seen and seen[folded] != n:
+                raise BackupError(f"names collide on some systems: {seen[folded]} and {n}; nothing written")
+            seen[folded] = n
         if files & folders:
             raise BackupError(f"names collide: {sorted(files & folders)[0]} is both a file and a folder")
         for n in files:
@@ -424,6 +469,10 @@ def _extract_checked(raw: bytes, root: Path) -> Path:
             manifest = json.loads(_read_limited(zf, zf.getinfo("manifest.json"), MAX_MANIFEST_BYTES))
         except (KeyError, ValueError):
             raise BackupError("archive has no readable manifest") from None
+        key = key if key is not None else load_key(None)
+        if not isinstance(manifest, dict) or not hmac.compare_digest(str(manifest.get(MAC_FIELD, "")),
+                                                                      _mac(key, manifest)):
+            raise BackupError("the backup is not signed by this server's key: it was changed, or made by another server")
         data = root / "data"
         written = 0
         for info in infos:
@@ -462,7 +511,8 @@ def _read_archive(path: Path, passphrase: str | None) -> bytes:
 # --- backup ---------------------------------------------------------------
 
 def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
-                  passphrase: str | None = None, clock=time.time, report: list[str] | None = None) -> Path:
+                  passphrase: str | None = None, clock=time.time, report: list[str] | None = None,
+                  key: bytes | None = None) -> Path:
     home, dest = Path(home), Path(dest)
     if not home.is_dir() or not any(home.iterdir()):
         raise BackupError(f"nothing to back up: {home} is empty or missing")
@@ -498,11 +548,13 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
             raise BackupError(f"could not read the data folder: {exc}; nothing kept") from None
         if not entries:
             raise BackupError("nothing to back up: no files were found in the data folder")
-        raw = _zip(_manifest(entries, clock), stage / "data")
+        signed = _manifest(entries, clock)
+        signed[MAC_FIELD] = _mac(key if key is not None else load_key(home, create=True), signed)
+        raw = _zip(signed, stage / "data")
         # Verify the artifact itself: extract it into a fresh folder and run every check.
         with tempfile.TemporaryDirectory(prefix="mahiki-backup-check-") as check:
             try:
-                _extract(raw, Path(check))
+                _extract(raw, Path(check), key if key is not None else load_key(home))
             except BackupError as exc:
                 raise BackupError(f"backup failed verification, nothing kept: {exc}") from None
         blob = encrypt(raw, passphrase) if passphrase else raw
@@ -582,28 +634,45 @@ def _has_data(home: Path) -> bool:
 
 
 def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None = None,
-                   overwrite: bool = False, clock=time.time) -> Path | None:
-    """Restore into `home`. Returns the path the old folder was moved to, if there was one."""
+                   overwrite: bool = False, clock=time.time, key: bytes | None = None) -> Path | None:
+    """Restore into `home`. Returns the path the old folder was moved to, if there was one.
+
+    Refused while a server (or another restore) holds the data folder's lock. A marker is written
+    before the first move and removed after the last, so a crash in between blocks the next start.
+    """
+    from .serverlock import DataLock, LockHeld, clear_marker, write_marker
+
     home = Path(home)
-    if _has_data(home) and not overwrite:
-        raise RestoreRefused(f"{home} already has data; restore refuses to overwrite it (use --overwrite)")
-    raw = _read_archive(Path(archive), passphrase)
-    parent = home.parent
-    parent.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".mahiki-restore-", dir=parent))
     try:
-        data = _extract(raw, staging)  # verified before anything in `home` is touched
-        aside = None
-        if home.exists():
-            if _has_data(home):
-                aside = home.with_name(f"{home.name}.replaced-{_stamp(clock)}")
-                os.replace(home, aside)
-            else:
-                home.rmdir()
-        os.replace(data, home)
-        return aside
+        lock = DataLock(home).acquire()
+    except LockHeld as exc:
+        raise RestoreRefused(f"{exc}. Stop the server first; nothing was changed.") from None
+    try:
+        if _has_data(home) and not overwrite:
+            raise RestoreRefused(f"{home} already has data; restore refuses to overwrite it (use --overwrite)")
+        raw = _read_archive(Path(archive), passphrase)
+        parent = home.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".mahiki-restore-", dir=parent))
+        try:
+            used = _restore_key(home, key)
+            data = _extract(raw, staging, key=used)  # verified before `home` is touched
+            aside = None
+            if home.exists():
+                if _has_data(home):
+                    aside = home.with_name(f"{home.name}.replaced-{_stamp(clock)}")
+                    write_marker(home, str(aside))  # a crash from here on is reported at the next start
+                    os.replace(home, aside)
+                else:
+                    home.rmdir()
+            os.replace(data, home)
+            _write_private(home / KEY_NAME, used)  # the same server key, so later backups verify
+            clear_marker(home)
+            return aside
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
+        lock.release()
 
 
 # --- check, verify, plan ----------------------------------------------------
@@ -612,14 +681,15 @@ def _sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None = None) -> dict[str, Any]:
+def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None = None,
+                 key: bytes | None = None) -> dict[str, Any]:
     """What a restore would do, without writing to `home`. The archive is still fully verified."""
     home = Path(home)
     raw = _read_archive(Path(archive), passphrase)
     in_home = {p.relative_to(home).as_posix(): p for p in home.rglob("*") if p.is_file()} if home.is_dir() else {}
     new, changed, same = [], [], []
     with tempfile.TemporaryDirectory(prefix="mahiki-restore-check-") as tmp:
-        data = _extract(raw, Path(tmp))  # verified; the temp copy is removed when this block ends
+        data = _extract(raw, Path(tmp), _restore_key(Path(home), key))  # verified; the temp copy is removed when done
         in_backup = {p.relative_to(data).as_posix(): p for p in data.rglob("*") if p.is_file()}
         for rel in sorted(in_backup):
             if rel not in in_home:
@@ -638,7 +708,8 @@ def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None =
     }
 
 
-def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tuple[str, bool, str]]:
+def verify_backups(path: str | Path, passphrase: str | None = None,
+                   key: bytes | None = None, home: str | Path | None = None) -> list[tuple[str, bool, str]]:
     """Check one backup file, or every backup with this module's names in a folder. Writes nothing
     into the folder: each archive is extracted into a temp folder and checked there."""
     p = Path(path)
@@ -655,7 +726,7 @@ def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tupl
         try:
             raw = _read_archive(target, passphrase)
             with tempfile.TemporaryDirectory(prefix="mahiki-verify-") as tmp:
-                _extract(raw, Path(tmp))
+                _extract(raw, Path(tmp), key if key is not None else load_key(home))
             results.append((target.name, True, "ok"))
         except BackupError as exc:
             results.append((target.name, False, str(exc)))
@@ -665,13 +736,16 @@ def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tupl
 # --- offsite copy ---------------------------------------------------------
 
 def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = None,
-                 passphrase: str | None = None, now: float | None = None, home: str | Path | None = None) -> Path:
+                 passphrase: str | None = None, now: float | None = None, home: str | Path | None = None,
+                 key: bytes | None = None, same_disk_ok: bool = False) -> Path:
     """Copy a finished backup into a second folder (for example a mounted drive) and check the copy.
 
     - The folder must already exist. If a drive is not mounted, the path is an empty folder on the
       local disk, and writing there would look like a good copy. So nothing is created.
     - The copy is compared by SHA-256 with its source, then checked the same way as any backup.
     - A failed copy is removed. The local backup is never touched.
+    - Refused on the same disk as the local backup (an empty unmounted mount point looks like that),
+      unless same_disk_ok is given.
     - Local copy only. No network code here: the folder can be a mount, a synced folder, or a USB drive.
     """
     source, target_dir = Path(archive), Path(offsite)
@@ -683,6 +757,10 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
         raise BackupError("the offsite folder must not be the data folder or inside it")
     if target_dir.resolve() == source.parent.resolve():
         raise BackupError("the offsite folder must be a different folder from the local backup folder")
+    if not same_disk_ok and target_dir.stat().st_dev == source.parent.stat().st_dev:
+        # An unmounted drive leaves an empty folder on the local disk. A copy there is no offsite copy.
+        raise BackupError("the offsite folder is on the same disk as the local backup, so a disk failure "
+                          "would take both. Mount the drive first, or pass --offsite-same-disk if that is deliberate.")
     target = target_dir / source.name
     if os.path.lexists(target):
         raise BackupError(f"{target.name} already exists in the offsite folder; nothing copied")
@@ -691,7 +769,7 @@ def copy_offsite(archive: str | Path, offsite: str | Path, keep: int | None = No
         _write_private(partial, source.read_bytes())
         if _sha256_of(partial) != _sha256_of(source):
             raise BackupError("offsite copy does not match its source (hash differs)")
-        failed = [name for name, ok, message in verify_backups(partial, passphrase) if not ok]
+        failed = [name for name, ok, message in verify_backups(partial, passphrase, key, home) if not ok]
         if failed:
             raise BackupError(f"offsite copy failed verification: {failed[0]}")
         os.replace(partial, target)

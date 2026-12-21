@@ -153,7 +153,7 @@ Things this round does not do, and what would be needed.
 - **Conversation encryption.** Chat history is plain text in each user's `conversations.db`. Needs
   encryption at rest with a key the user holds.
 - **Conversation search.** Not built. History is listed and opened by id only. Per-user export
-  exists (`GET /export`, `python -m mahiki export`).
+  exists (`POST /export` with the key again, one per 10 minutes; `python -m mahiki export`).
 - **Backup limits.** Each backup is a full copy: no incremental or deduplicated backups yet. The
   copy is not atomic across files (each file is copied at its own moment). Without `--encrypt` the
   backup holds the data in plain text. Encryption needs the optional `cryptography` package.

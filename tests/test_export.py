@@ -35,6 +35,8 @@ class ExportTests(unittest.TestCase):
         self.alice_token = self.svc.login("Alice", self.alice_key)["token"]
         self._fill(self.alice, ALICE_NOTE)
         self._fill(self.bob, BOB_NOTE)
+        self.now = [1_800_000_000.0]
+        self.svc.export_clock = lambda: self.now[0]  # tests move this clock past the 10 minute limit
 
     def tearDown(self):
         self.svc.close()
@@ -50,7 +52,7 @@ class ExportTests(unittest.TestCase):
                                                                         "args": {"path": "a.txt"}}]})
 
     def test_export_has_only_the_named_users_data(self):
-        raw, manifest = self.svc.export_user(self.alice)
+        raw, manifest = self.svc.export_user(self.alice, self.alice_key)
         files = _read_zip(raw)
         blob = b"".join(files.values()).decode("utf-8", "replace")
         self.assertIn(ALICE_NOTE, blob)
@@ -68,7 +70,7 @@ class ExportTests(unittest.TestCase):
     def test_manifest_hashes_match_files(self):
         import hashlib
 
-        raw, manifest = self.svc.export_user(self.alice)
+        raw, manifest = self.svc.export_user(self.alice, self.alice_key)
         files = _read_zip(raw)
         self.assertIn("manifest.json", files)
         for name, meta in manifest["files"].items():
@@ -79,7 +81,7 @@ class ExportTests(unittest.TestCase):
     def test_size_cap_refuses_before_building(self):
         with mock.patch.object(export_mod, "MAX_EXPORT_BYTES", 10):
             with self.assertRaises(ApiError) as ctx:
-                self.svc.export_user(self.alice)
+                self.svc.export_user(self.alice, self.alice_key)
         self.assertEqual(ctx.exception.status, 413)
 
     def test_counts_match_files_while_the_server_writes(self):
@@ -96,7 +98,8 @@ class ExportTests(unittest.TestCase):
         thread.start()
         try:
             for _ in range(3):
-                raw, manifest = self.svc.export_user(self.alice)
+                self.now[0] += 601  # one export per 10 minutes: the test moves past the limit each time
+                raw, manifest = self.svc.export_user(self.alice, self.alice_key)
                 files = _read_zip(raw)
                 convs = json.loads(files["conversations.json"])
                 self.assertEqual(manifest["counts"]["conversations"], len(convs))
@@ -112,12 +115,14 @@ class ExportTests(unittest.TestCase):
         port = server.server_address[1]
         try:
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-            conn.request("GET", "/api/v1/export", headers={"X-Requested-With": "mahiki"})
+            conn.request("POST", "/api/v1/export", body=json.dumps({"key": self.alice_key}), headers={
+                "X-Requested-With": "mahiki", "Content-Type": "application/json"})
             self.assertEqual(conn.getresponse().status, 401)
             conn.close()
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-            conn.request("GET", "/api/v1/export", headers={
-                "X-Requested-With": "mahiki", "Authorization": f"Bearer {self.alice_token}"})
+            conn.request("POST", "/api/v1/export", body=json.dumps({"key": self.alice_key}), headers={
+                "X-Requested-With": "mahiki", "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.alice_token}"})
             resp = conn.getresponse()
             body = resp.read()
             conn.close()
@@ -130,8 +135,31 @@ class ExportTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_export_needs_the_key_again_and_a_wrong_key_is_refused(self):
+        with self.assertRaises(ApiError) as ctx:
+            self.svc.export_user(self.alice, self.bob_key)  # Bob's key does not open Alice's data
+        self.assertEqual(ctx.exception.status, 401)
+        self.svc.export_user(self.alice, self.alice_key)  # the right key still works afterwards
+
+    def test_key_step_up_does_not_start_a_session(self):
+        with mock.patch.object(self.svc.users, "_issue") as issue:
+            self.svc.export_user(self.alice, self.alice_key)
+        issue.assert_not_called()
+        self.assertIsNotNone(self.svc.user_for_token(self.alice_token))
+
+    def test_one_export_per_user_per_ten_minutes(self):
+        now = [1_800_000_000.0]
+        self.svc.export_clock = lambda: now[0]
+        self.svc.export_user(self.alice, self.alice_key)
+        with self.assertRaises(ApiError) as ctx:
+            self.svc.export_user(self.alice, self.alice_key)
+        self.assertEqual(ctx.exception.status, 429)
+        self.svc.export_user(self.bob, self.bob_key)  # the limit is per user
+        now[0] += 601
+        self.svc.export_user(self.alice, self.alice_key)
+
     def test_export_is_journaled_without_content(self):
-        self.svc.export_user(self.alice)
+        self.svc.export_user(self.alice, self.alice_key)
         lines = Path(self.tmp.name, "users").rglob("journal.jsonl")
         text = "".join(p.read_text(encoding="utf-8") for p in lines)
         self.assertIn("export_created", text)

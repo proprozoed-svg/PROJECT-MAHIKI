@@ -13,6 +13,17 @@ from mahiki import backup as B
 from mahiki.journal import Journal
 from tests.test_backup import make_home
 
+from tests.backup_key import stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 POSIX = os.name == "posix"
 
 
@@ -110,7 +121,7 @@ class SymlinkTests(Base):
         victim = self.root / "victim2.txt"
         victim.write_text("precious")
         os.symlink(victim, drive / f".{archive.name}.partial")
-        B.copy_offsite(archive, drive)
+        B.copy_offsite(archive, drive, same_disk_ok=True)
         self.assertEqual(victim.read_bytes(), b"precious")
 
 

@@ -74,10 +74,14 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument("--keep", type=int, default=None, help="keep only the newest N backups in that folder")
     backup.add_argument("--offsite", help="also copy the backup into this existing folder, e.g. a mounted drive; "
                                           "the copy is checked by SHA-256 and verification")
+    backup.add_argument("--offsite-same-disk", action="store_true",
+                        help="allow --offsite on the same disk as the local backup (not a real offsite copy)")
+    backup.add_argument("--key-file", help="the server key file (default: backup.key in the data folder)")
     backup.add_argument("--encrypt", action="store_true",
                         help="encrypt with a passphrase (MAHIKI_BACKUP_PASSPHRASE or a prompt)")
     restore = sub.add_parser("restore", help="restore a backup into the data folder")
     restore.add_argument("archive")
+    restore.add_argument("--key-file", help="the server key file, needed when the data folder has none")
     restore.add_argument("--check", action="store_true",
                          help="dry run: list what would change in the data folder; writes nothing")
     restore.add_argument("--overwrite", action="store_true",
@@ -95,20 +99,37 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
         return _run_backup(args)
     home = default_home()
+    lock = None
+    if args.cmd == "serve":  # one server or restore per data folder; checked before anything is opened
+        from .serverlock import DataLock, LockHeld, startup_problem
+
+        problem = startup_problem(home)
+        if problem:
+            print(f"Refusing to start: {problem}")
+            return 2
+        try:
+            lock = DataLock(home).acquire()
+        except LockHeld as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
     try:
-        backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
-    except ConfigError as exc:
-        print(f"Refusing to start: {exc}.")
-        return 2
-    service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
-    service.desktop_reason = desktop_reason
-    try:
-        return _run(service, args)
-    except ApiError as exc:
-        print(exc.message)
-        return 1
+        try:
+            backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+        except ConfigError as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
+        service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
+        service.desktop_reason = desktop_reason
+        try:
+            return _run(service, args)
+        except ApiError as exc:
+            print(exc.message)
+            return 1
+        finally:
+            service.close()
     finally:
-        service.close()
+        if lock is not None:
+            lock.release()
 
 
 def _passphrase(confirm: bool) -> str:
@@ -137,6 +158,7 @@ def _run_backup(args: argparse.Namespace) -> int:
 
     home = default_home()
     try:
+        key = _key_arg(args.key_file)
         if args.cmd == "backup":
             if args.words:
                 if args.words[0] != "verify" or len(args.words) != 2:
@@ -144,7 +166,7 @@ def _run_backup(args: argparse.Namespace) -> int:
                     print("       python -m mahiki backup verify FILE_OR_FOLDER")
                     return 2
                 target = Path(args.words[1])
-                results = verify_backups(target, _encrypted_passphrase([target]))
+                results = verify_backups(target, _encrypted_passphrase([target]), key=key, home=home)
                 for name, ok, message in results:
                     print(f"{'OK  ' if ok else 'FAIL'} {name}" + ("" if ok else f": {message}"))
                 failed = sum(1 for _, ok, _ in results if not ok)
@@ -155,7 +177,7 @@ def _run_backup(args: argparse.Namespace) -> int:
                 return 2
             passphrase = _passphrase(confirm=True) if args.encrypt else None
             notes: list[str] = []
-            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase, report=notes)
+            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase, report=notes, key=key)
             for note in notes:
                 print(f"Note: {note}")
             print(f"Backup written and verified: {out}")
@@ -163,7 +185,8 @@ def _run_backup(args: argparse.Namespace) -> int:
                 from .backup import copy_offsite
 
                 try:
-                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase, home=home)
+                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase, home=home,
+                                        key=key, same_disk_ok=args.offsite_same_disk)
                 except BackupError as exc:
                     print(f"Offsite copy failed; the local backup is kept. {exc}")
                     return 1
@@ -172,10 +195,10 @@ def _run_backup(args: argparse.Namespace) -> int:
         archive = Path(args.archive)
         passphrase = _encrypted_passphrase([archive])
         if args.check:
-            plan = plan_restore(archive, home, passphrase=passphrase)
+            plan = plan_restore(archive, home, passphrase=passphrase, key=key)
             _print_plan(plan)
             return 0
-        aside = restore_backup(archive, home, passphrase=passphrase, overwrite=args.overwrite)
+        aside = restore_backup(archive, home, passphrase=passphrase, overwrite=args.overwrite, key=key)
     except RestoreRefused as exc:
         print(exc)
         return 2
@@ -186,6 +209,18 @@ def _run_backup(args: argparse.Namespace) -> int:
     if aside is not None:
         print(f"The old data folder was moved to {aside} (not deleted).")
     return 0
+
+
+def _key_arg(path: str | None) -> bytes | None:
+    """The server key from --key-file. None means: use backup.key in the data folder."""
+    if path is None:
+        return None
+    from .backup import BackupError
+
+    data = Path(path).read_bytes()
+    if len(data) != 32:
+        raise BackupError(f"{path} is not a 32-byte server key; nothing done")
+    return data
 
 
 def _print_plan(plan: dict) -> None:
@@ -247,8 +282,11 @@ def _run_export(service: Service, args: argparse.Namespace) -> int:
         return 1
     user = service.users.get(session["user"]["id"])
     try:
-        data, manifest = service.export_user(user)
+        data, manifest = service.export_user(user, key, "local")
         path = write_export(args.out, data)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
     except FileExistsError as exc:
         print(exc)
         return 1

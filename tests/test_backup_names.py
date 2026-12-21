@@ -9,11 +9,22 @@ from pathlib import Path
 
 from mahiki import backup as B
 
+from tests.backup_key import signed, stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 
 def _zip(names_bodies: list[tuple[str, bytes]], manifest_files: dict | None = None) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        zf.writestr("manifest.json", json.dumps(
+        zf.writestr("manifest.json", signed(
             {"format": "mahiki-backup", "version": 1, "files": manifest_files or {}}))
         for name, body in names_bodies:
             zf.writestr(name, body)

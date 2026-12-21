@@ -44,6 +44,9 @@ def _anon(raw: object) -> str:
     return "anon:" + hashlib.sha256(repr(raw).encode("utf-8")).hexdigest()[:12]
 
 
+EXPORT_GAP_S = 600  # one export per user per 10 minutes
+
+
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
                  desktop_dry_run: bool = True) -> None:
@@ -52,6 +55,9 @@ class Service:
         restrict_process()  # files created from here on are owner-only
         self.models = models
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
+        self._export_lock = threading.Lock()
+        self._export_last: dict[str, float] = {}  # user id -> time of the last export attempt (memory only)
+        self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
@@ -277,8 +283,24 @@ class Service:
                                  reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
 
-    def export_user(self, user: User) -> tuple[bytes, dict[str, Any]]:
-        """This user's data as one zip. Only this user's rows and files are read; see export.py."""
+    def export_user(self, user: User, key: object, source: str = "local") -> tuple[bytes, dict[str, Any]]:
+        """This user's data as one zip. Only this user's rows and files are read; see export.py.
+
+        Needs the user's key again (a step-up, so a stolen session token alone cannot export) and
+        allows one export per EXPORT_GAP_S seconds per user."""
+        with self._users_lock:
+            try:
+                self.users.confirm_key(user, key, source)
+            except LoginFailed:
+                self.auth_journal.append(user.id, "export_refused", reason="key step-up failed")
+                raise ApiError(401, "export needs your key again") from None
+        now = self.export_clock()
+        with self._export_lock:
+            last = self._export_last.get(user.id)
+            if last is not None and now - last < EXPORT_GAP_S:
+                wait = int(EXPORT_GAP_S - (now - last)) + 1
+                raise ApiError(429, f"one export per {EXPORT_GAP_S // 60} minutes; try again in {wait} seconds")
+            self._export_last[user.id] = now
         try:
             data, manifest = build_user_export(user.id, self.workspaces, self.background)
         except ExportTooLarge as exc:

@@ -23,6 +23,17 @@ from mahiki.service import Service
 from tests.support import good_responder
 from tests.test_backup import make_home
 
+from tests.backup_key import signed, stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 BOB_NOTE = "bob quiet orchard note"
 
 
@@ -105,7 +116,7 @@ class TamperedManifestTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _with_manifest(self, manifest: dict, files: dict[str, bytes]):
-        members = [("manifest.json", json.dumps(manifest).encode(), None)]
+        members = [("manifest.json", signed(manifest), None)]
         members += [(f"data/{rel}", body, None) for rel, body in files.items()]
         return _zip_of(members)
 
@@ -199,24 +210,36 @@ class ExportCannotReachOtherUsersTests(unittest.TestCase):
         cls.svc.close()
         cls.tmp.cleanup()
 
-    def _get(self, path: str, token: str) -> bytes:
+    def _post(self, path: str, token: str, payload: dict) -> tuple[int, bytes]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        conn.request("GET", path, headers={"X-Requested-With": "mahiki", "Authorization": f"Bearer {token}"})
+        conn.request("POST", path, body=json.dumps(payload), headers={
+            "X-Requested-With": "mahiki", "Content-Type": "application/json", "Authorization": f"Bearer {token}"})
         resp = conn.getresponse()
         body = resp.read()
         conn.close()
-        self.assertEqual(resp.status, 200)
+        return resp.status, body
+
+    def _get(self, path: str, token: str) -> bytes:
+        status, body = self._post(path, token, {"key": self.alice_key if token == self.alice_token else self.bob_key})
+        self.assertEqual(status, 200)
         return body
 
+    def test_alice_token_with_bobs_key_gets_nothing(self):
+        status, body = self._post("/api/v1/export", self.alice_token, {"key": self.bob_key})
+        self.assertEqual(status, 401)
+        self.assertNotIn(b"PK", body[:2])
+
     def test_route_ignores_any_name_or_user_parameter(self):
-        # Alice asks for Bob by name in the URL and in a body; the answer is still Alice's own data.
-        body = self._get("/api/v1/export?user=Bob&name=Bob", self.alice_token)
+        # Alice asks for Bob by name in the body; the answer is still Alice's own data.
+        status, body = self._post("/api/v1/export", self.alice_token,
+                                  {"key": self.alice_key, "user": "Bob", "name": "Bob"})
+        self.assertEqual(status, 200)
         self.assertNotIn(BOB_NOTE.encode(), body)
         zf = zipfile.ZipFile(io.BytesIO(body))
         self.assertNotIn(BOB_NOTE, zf.read(next(n for n in zf.namelist() if n.endswith("memory.json"))).decode())
 
     def test_bobs_token_gets_bobs_data_only(self):
-        body = self._get("/api/v1/export", self.bob_token)
+        body = self._get("/api/v1/export", self.bob_token)  # Bob's key and token
         self.assertIn(BOB_NOTE.encode(), zipfile.ZipFile(io.BytesIO(body)).read(
             next(n for n in zipfile.ZipFile(io.BytesIO(body)).namelist() if n.endswith("conversations.json"))))
 

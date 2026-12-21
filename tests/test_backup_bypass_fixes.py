@@ -13,6 +13,17 @@ from unittest import mock
 from mahiki import backup as B
 from tests.test_backup import make_home
 
+from tests.backup_key import stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 POSIX = os.name == "posix"
 
 

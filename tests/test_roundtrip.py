@@ -11,6 +11,17 @@ from mahiki.journal import verify as verify_journal
 from mahiki.service import Service
 from tests.support import good_responder
 
+from tests.backup_key import stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 
 def _files(raw: bytes) -> dict[str, bytes]:
     import io
@@ -43,7 +54,7 @@ class RoundTripTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_restored_server_matches_the_original(self):
-        before = _files(self.original.export_user(self.user)[0])
+        before = _files(self.original.export_user(self.user, self.key)[0])
         archive = create_backup(self.home, self.root / "bk")
         fresh_home = self.root / "fresh"
         fresh_home.mkdir()  # an empty data folder, as on a new machine
@@ -53,7 +64,7 @@ class RoundTripTests(unittest.TestCase):
         try:
             session = fresh.login("Asha", self.key)  # the old key works on the restored server
             user = fresh.users.get(session["user"]["id"])
-            after = _files(fresh.export_user(user)[0])
+            after = _files(fresh.export_user(user, self.key)[0])
 
             self.assertEqual(json.loads(after["memory.json"]), json.loads(before["memory.json"]))
             self.assertEqual(json.loads(after["conversations.json"]), json.loads(before["conversations.json"]))

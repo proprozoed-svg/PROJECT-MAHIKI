@@ -87,8 +87,31 @@ def _collect(user_id: str, workspaces, background) -> dict[str, bytes]:
     return files
 
 
+def _estimate(user_id: str, workspaces, background) -> int:
+    """A cheap size estimate from column lengths and file sizes, taken before any row is read into memory."""
+    total = 0
+    with workspaces.locked(user_id) as ws:
+        for db, sql in (
+            (ws.memory.db, "SELECT COALESCE(SUM(LENGTH(text)), 0) FROM memory"),
+            (ws.history.db, "SELECT COALESCE(SUM(LENGTH(text)), 0) FROM turns"),
+            (ws.core.store.db, "SELECT COALESCE(SUM(LENGTH(message)), 0) FROM tasks"),
+        ):
+            total += int(db.execute(sql).fetchone()[0])
+        for path in (ws.folder / "audit.jsonl", ws.journal.path):
+            total += path.stat().st_size if path.is_file() else 0
+    with background._lock:
+        total += int(background.db.execute(
+            "SELECT COALESCE(SUM(LENGTH(goal) + LENGTH(steps) + LENGTH(detail)), 0) FROM bg_tasks WHERE owner = ?",
+            (user_id,),
+        ).fetchone()[0])
+    return total
+
+
 def build_user_export(user_id: str, workspaces, background) -> tuple[bytes, dict[str, Any]]:
-    """Return (zip bytes, manifest). Raises ExportTooLarge before building the zip if over the cap."""
+    """Return (zip bytes, manifest). Refuses before reading rows when the estimate is over the cap."""
+    estimate = _estimate(user_id, workspaces, background)
+    if estimate > MAX_EXPORT_BYTES:
+        raise ExportTooLarge(f"export is too large (about {estimate} bytes; the limit is {MAX_EXPORT_BYTES})")
     files = _collect(user_id, workspaces, background)
     total = sum(len(body) for body in files.values())
     if total > MAX_EXPORT_BYTES:

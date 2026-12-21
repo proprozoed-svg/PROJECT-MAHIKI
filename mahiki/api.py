@@ -73,7 +73,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
-    ("GET", API + "/export", "export", True),
+    ("POST", API + "/export", "export", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
@@ -217,7 +217,8 @@ class Handler(BaseHTTPRequestHandler):
     # --- handlers: each returns (status, payload) -----------------------
 
     def _h_export(self, user, body, found):
-        data, _manifest = self.service.export_user(user)
+        # POST with the key in the body: the key is proven again, and it never goes in a URL or log.
+        data, _manifest = self.service.export_user(user, body.get("key"), self.client_address[0])
         return 200, RawBody(data, "application/zip", "mahiki-export.zip")
 
     def _h_index(self, user, body, found):

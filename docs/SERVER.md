@@ -95,6 +95,8 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
 - `backup --to DIR --offsite OTHER` also copies the finished backup into OTHER, a folder that must
   already exist (a mounted drive, a synced folder). The copy is checked by SHA-256 and by
   verification; a failed copy is removed and the local backup kept. No network code is involved.
+  OTHER must be on a different disk: an unmounted drive leaves an empty folder on the local disk, so
+  a copy there is refused unless you add `--offsite-same-disk`.
 - `restore FILE --check` is a dry run: it lists what would be added, replaced, unchanged, or moved
   aside, and writes nothing. The archive is still fully verified.
 - `backup verify FILE_OR_FOLDER` checks every backup with this name pattern in a folder, or one file.
@@ -102,7 +104,15 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
 - `schedule-backup --to FOLDER [--time HH:MM] [--every daily|weekly] [--keep N]` prints a cron line,
   a launchd plist and a Windows `schtasks` command. It installs nothing and runs nothing. The
   Windows line was written, not run on Windows.
-- Backups contain everything in the data folder, including key hashes (not keys). Store them as
+- Every backup is signed with the server key (`backup.key` in the data folder, 32 bytes, mode 0600).
+  The key is never copied into a backup. A backup that was changed, or made by another server, is
+  refused by restore and reported by `backup verify`. Keep a copy of `backup.key` somewhere safe:
+  without it you can check backups only with the key file, and a new server key cannot restore an old
+  backup. Restoring into a folder that has no `backup.key` needs `--key-file PATH`.
+- `serve` takes a lock on the data folder. A restore is refused while a server is running, and a server
+  is refused while a restore holds the lock. If a restore crashes between its two renames, a marker file
+  stays and `serve` will not start until the folder is checked by hand.
+- Backups contain everything else in the data folder, including key hashes (not keys). Store them as
   you would the data itself. Use `--encrypt` for copies that leave the machine.
 
 ## Limits

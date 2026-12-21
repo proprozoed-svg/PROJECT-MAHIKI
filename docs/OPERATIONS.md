@@ -133,12 +133,12 @@ Practise the restore before you need it. Use a second data folder, not the real 
 3. Restore into a test folder and start a server on it:
    ```
    export MAHIKI_HOME=/tmp/restore-test
-   python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip
+   python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip --key-file /secure/backup.key
    python3 -m mahiki serve
    ```
-   Log in with a real user's key. Check their memory and conversations look right. Then stop that server and set `MAHIKI_HOME` back to the real folder.
+   The empty test folder has no `backup.key`, so `--key-file` (the server's key file, kept outside the data folder) is required. Log in with a real user's key. Check their memory and conversations look right. Then stop that server and set `MAHIKI_HOME` back to the real folder.
 
-**For a real restore:** stop the server first. **Not built:** restore does not stop a running server for you. Then:
+**For a real restore:** stop the server first. A running server holds the data folder lock, so restore refuses to run while it is up; it never stops the server for you. Then:
 
 ```
 python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip --overwrite

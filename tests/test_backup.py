@@ -19,6 +19,17 @@ from mahiki.backup import (
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
+from tests.backup_key import signed, stop_test_key, use_test_key
+
+
+def setUpModule():
+    use_test_key()
+
+
+def tearDownModule():
+    stop_test_key()
+
+
 try:
     import cryptography  # noqa: F401
     HAS_CRYPTO = True
@@ -133,7 +144,7 @@ class BackupTests(unittest.TestCase):
         new_body = ("\n".join(lines) + "\n").encode()
         members["data/" + target] = new_body
         manifest["files"][target] = {"sha256": hashlib.sha256(new_body).hexdigest(), "bytes": len(new_body)}
-        members["manifest.json"] = json.dumps(manifest).encode()
+        members["manifest.json"] = signed(manifest)  # the forger has the new hash, but not the server key
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for name, body in members.items():

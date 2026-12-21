@@ -335,10 +335,15 @@ python -m mahiki kill on|off|status
 
 ## Export
 
-### `GET /export`
+### `POST /export`
 
-Signed in. Returns this user's data as one zip (`Content-Type: application/zip`, sent as an
-attachment named `mahiki-export.zip`).
+Signed in, and the body must carry the user's key again: `{"key": "..."}`. This is a step-up: the
+key is checked, but no new session is started. Returns this user's data as one zip
+(`Content-Type: application/zip`, sent as an attachment named `mahiki-export.zip`).
+
+- Wrong key: 401, and the failure counts toward the login lock. A stolen session token alone is not enough.
+- One export per user per 10 minutes: 429 with the seconds to wait. The limit is kept in memory, so a
+  server restart resets it.
 
 - Inside the zip: one folder with `manifest.json` (format, counts, SHA-256 and size of each file,
   and a `not_included` list), `memory.json`, `conversations.json` (with turns), `settings.json`,
@@ -363,6 +368,7 @@ attachment named `mahiki-export.zip`).
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
 | 413 | body over 16 KB, or an export over 128 MiB |
+| 429 | an export was made under 10 minutes ago |
 
 ## Binding
 
