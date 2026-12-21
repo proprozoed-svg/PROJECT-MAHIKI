@@ -3521,5 +3521,175 @@
       "https://www.rfc-editor.org/rfc/rfc9051"
     ],
     "verified": "opened"
+  },
+  {
+    "id": "CTRL-223",
+    "name": "IMAP requires TLS before passwords",
+    "area": "email and calendar",
+    "jarvis_version": "Passwords never travel in the clear.",
+    "what_it_does": "RFC 9051 says servers must not allow plaintext password mechanisms unless STARTTLS, implicit TLS or another session protection is in place. Clients should refuse a server that offers only plaintext login.",
+    "real_world_today": "IMAP4rev2, RFC 9051 security section (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "Plain IMAP on port 143 without STARTTLS exposes the password; block it.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9051"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-224",
+    "name": "JMAP batched mail and calendar calls",
+    "area": "email and calendar",
+    "jarvis_version": "One request fetches the inbox, the calendar and the contacts together.",
+    "what_it_does": "JMAP is a JSON protocol over HTTPS for mail, calendars and contacts, and one request can hold an ordered batch of method calls. Responses come back in the same order, which saves round trips.",
+    "real_world_today": "JMAP, RFC 8620 (RFC Editor, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Client local.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Batch calls can make many changes at once; approve batches that send or delete.",
+    "effort": "M",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc8620"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-225",
+    "name": "JMAP state-based sync and push",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant hears about new mail at once without polling.",
+    "what_it_does": "JMAP clients keep state strings and fetch only changes since the last state, and can open a push channel for notices. This is the efficient sync path for a background assistant.",
+    "real_world_today": "JMAP, RFC 8620 sync and push (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "Push channels keep a connection open; watch battery on a laptop.",
+    "effort": "M",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc8620"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-226",
+    "name": "SMTP send rules for outgoing mail",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant sends a mail only after the right handshake and approval.",
+    "what_it_does": "SMTP sends mail through EHLO, MAIL FROM, RCPT TO and DATA, and the body must end with a line holding only a period. The protocol carries the message as given, so content checks must happen before DATA.",
+    "real_world_today": "SMTP, RFC 5321 (RFC Editor, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client local; server is the provider.",
+    "hardware": "Any.",
+    "risks_and_safety": "Sent mail cannot be recalled; approval first.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc5321"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-227",
+    "name": "CUPS printing over IPP Everywhere",
+    "area": "printing and scanning",
+    "jarvis_version": "The assistant prints a file to any printer on the network.",
+    "what_it_does": "CUPS prints through IPP Everywhere to local and network printers, including AirPrint models, and offers lp and lpr command-line tools. It is Apache-2.0 licensed with a GPL2-only linking exception.",
+    "real_world_today": "CUPS (openprinting.github.io, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Local print server.",
+    "hardware": "Linux, macOS or Unix host.",
+    "risks_and_safety": "A print job can leak a private file; confirm the printer before sending.",
+    "effort": "S",
+    "sources": [
+      "https://openprinting.github.io/cups/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-228",
+    "name": "CUPS admin with a password",
+    "area": "printing and scanning",
+    "jarvis_version": "Printer settings are changed only by an admin.",
+    "what_it_does": "CUPS has a web admin page on localhost port 631 where printers, classes and jobs are managed, and changes need an administrator password.",
+    "real_world_today": "CUPS (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Linux or macOS host.",
+    "risks_and_safety": "Leaving the admin page open on the network exposes printer control.",
+    "effort": "S",
+    "sources": [
+      "https://openprinting.github.io/cups/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-229",
+    "name": "Linux scanner access with SANE",
+    "area": "printing and scanning",
+    "jarvis_version": "The assistant scans a page and saves it as a file.",
+    "what_it_does": "SANE, Scanner Access Now Easy, gives Linux and Unix apps access to scanners through backends for many models, and newer releases added an escl backend for AirPrint-style scanners. The page did not state the licence or the network-scan details.",
+    "real_world_today": "SANE (sane-project.org, opened; partial)",
+    "maturity": 3,
+    "local_doable": "Yes. Local scanner.",
+    "hardware": "Linux with a supported scanner.",
+    "risks_and_safety": "Scans can hold private documents; save to a private folder.",
+    "effort": "M",
+    "sources": [
+      "https://www.sane-project.org/"
+    ],
+    "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-230",
+    "name": "rclone copy and sync to cloud storage",
+    "area": "file sync and backup",
+    "jarvis_version": "The assistant backs up a folder to any cloud drive in one command.",
+    "what_it_does": "rclone copies new or changed files, and sync makes a destination match its source. It supports over 70 cloud storage products, including Google Drive, S3 and Dropbox.",
+    "real_world_today": "rclone (rclone.org, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. CLI on laptop.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Sync can delete files at the destination; use copy first.",
+    "effort": "S",
+    "sources": [
+      "https://rclone.org/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-231",
+    "name": "rclone encrypted cloud backup",
+    "area": "file sync and backup",
+    "jarvis_version": "Cloud backups are unreadable to the provider.",
+    "what_it_does": "rclone's crypt backend encrypts files before they reach the cloud, and the same tool restores and decrypts them. Keep the crypt password in a password manager, not in a script.",
+    "real_world_today": "rclone (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Losing the crypt password means losing the data.",
+    "effort": "S",
+    "sources": [
+      "https://rclone.org/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-232",
+    "name": "restic encrypted, versioned backups",
+    "area": "file sync and backup",
+    "jarvis_version": "Every version of the folder is kept and encrypted.",
+    "what_it_does": "restic keeps backups in repositories with an encryption section, key management, and integrity checks, with many backends from local disks to S3 and Backblaze B2. The docs page is a table of contents, so the detail here is partial.",
+    "real_world_today": "restic docs (restic.readthedocs.io, opened; contents only)",
+    "maturity": 4,
+    "local_doable": "Yes. CLI on laptop.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Repository password loss is fatal; store it safely.",
+    "effort": "S",
+    "sources": [
+      "https://restic.readthedocs.io/en/stable/"
+    ],
+    "verified": "opened (contents only)"
   }
 ]
