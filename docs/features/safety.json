@@ -3569,6 +3569,158 @@
       "mahiki_status": "not_built",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-191",
+      "name": "Stop the confused deputy: act only with the capability you were handed",
+      "area": "autonomy",
+      "jarvis_version": "Jarvis cannot be tricked into using your rights on someone else's request.",
+      "what_it_does": "Every action carries the object and the permission together, so a helper cannot be pointed at a file it was never handed.",
+      "real_world_today": "Confused deputy problem (Wikipedia, opened): the fix is to bundle designation with permission, as a capability does; capability systems remove ambient authority.",
+      "maturity": 4,
+      "local_doable": "Yes as a design rule: pass the file handle, not the path.",
+      "hardware": "Any",
+      "risks_and_safety": "Passing paths instead of handles brings the problem back.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Confused_deputy_problem"
+      ],
+      "mahiki_status": "partial: per-task grants (PR #14)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-192",
+      "name": "Capabilities that can be narrowed but not widened",
+      "area": "autonomy",
+      "jarvis_version": "A task can hand a smaller permission to a helper, never a bigger one.",
+      "what_it_does": "An unforgeable token names an object and its rights; it can be passed on or converted to a less-privileged version, never widened.",
+      "real_world_today": "Capability-based security (Wikipedia, opened): unforgeable tokens; attenuation to less privilege; the OS keeps the list.",
+      "maturity": 3,
+      "local_doable": "Yes in Python as objects with no public setter for rights.",
+      "hardware": "Any",
+      "risks_and_safety": "Python objects can be modified in-process; keep rights in a separate store.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Capability-based_security"
+      ],
+      "mahiki_status": "partial: grants are sorted lists per task (PR #14)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-193",
+      "name": "Layered defenses so one failure is not the end",
+      "area": "threat model",
+      "jarvis_version": "Jarvis has several locks, so one broken lock does not open everything.",
+      "what_it_does": "Several independent controls (approval, sandbox, egress limit, audit) sit in layers, so a bypass of one still meets the others.",
+      "real_world_today": "Defense in depth (Wikipedia, opened): multiple layers; technical, physical and administrative controls; redundancy if one fails.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Layers that share one failure point are not independent; check that.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Defense_in_depth_(computing)"
+      ],
+      "mahiki_status": "partial",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-194",
+      "name": "Prompt injection: no surefire fix, so layer the defenses",
+      "area": "prompt injection",
+      "jarvis_version": "Jarvis is built on the assumption that a clever page can still try to order it around.",
+      "what_it_does": "Indirect injection hides instructions in email, documents or web pages; the defenses listed include input and output filtering, least privilege, human oversight and isolating external content.",
+      "real_world_today": "Prompt injection (Wikipedia, opened): direct and indirect forms; UK NCSC said there are no surefire mitigations; OWASP adds least privilege, human oversight, isolating external content.",
+      "maturity": 3,
+      "local_doable": "Yes as a layered design.",
+      "hardware": "Any",
+      "risks_and_safety": "Filters alone fail; see S-154 and S-164.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Prompt_injection"
+      ],
+      "mahiki_status": "partial",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-195",
+      "name": "Kill switch that acts even when normal stop fails",
+      "area": "emergency stop",
+      "jarvis_version": "Jarvis has a hard stop that works even if its own process is stuck.",
+      "what_it_does": "A kill switch shuts a process down quickly when a normal stop cannot be used; the design accepts that it may damage what it stops.",
+      "real_world_today": "Kill switch (Wikipedia, opened): emergency shut-off for when normal stopping fails; examples include cord-tethered boat switches and machine emergency stops.",
+      "maturity": 4,
+      "local_doable": "Yes: an OS-level kill of the child process, not only a flag.",
+      "hardware": "Any",
+      "risks_and_safety": "A flag checked between steps is not a hard stop; see S-001.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Kill_switch"
+      ],
+      "mahiki_status": "partial: kill flag in PR #14 checks between steps",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-196",
+      "name": "Sandbox limits: it contains failures, it is not a guarantee",
+      "area": "sandboxing",
+      "jarvis_version": "A sandbox makes a mistake smaller, not impossible.",
+      "what_it_does": "A sandbox runs code with limited resources, network and host access; common builds use seccomp, cgroups, namespaces, VMs or jails.",
+      "real_world_today": "Sandbox (computer security) (Wikipedia, opened): restricts resources, network and host access; built with seccomp, cgroups, namespaces, VMs or jails. The page does not list escapes, so escapes are unverified here.",
+      "maturity": 3,
+      "local_doable": "Yes; see S-007, S-008, S-135.",
+      "hardware": "Any",
+      "risks_and_safety": "Escapes exist; the page does not give cases, so do not claim a sandbox is perfect.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sandbox_(computer_security)"
+      ],
+      "mahiki_status": "partial",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-197",
+      "name": "Zero trust: no trust from network location alone",
+      "area": "network",
+      "jarvis_version": "Being on the home Wi-Fi does not make a device trusted.",
+      "what_it_does": "Trust is not granted by network location (LAN or internet) or ownership; authentication and authorization happen for the subject and the device before a session.",
+      "real_world_today": "NIST SP 800-207 Zero Trust Architecture (opened abstract): no implicit trust from network location or ownership; separate authentication and authorization steps.",
+      "maturity": 4,
+      "local_doable": "Yes; apply to the home server and phone.",
+      "hardware": "Home network",
+      "risks_and_safety": "The abstract does not say per-request checks; read the full document before claiming that.",
+      "effort": "M",
+      "sources": [
+        "https://csrc.nist.gov/pubs/sp/800/207/final"
+      ],
+      "mahiki_status": "partial: loopback default and TLS for remote (docs/API.md)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-198",
+      "name": "Audit trail protected from the users it records",
+      "area": "logging and privacy",
+      "jarvis_version": "The people being logged cannot edit their own log.",
+      "what_it_does": "The logging runs in a privileged mode and the trail is not writable by the normal user; it records completed and attempted accesses.",
+      "real_world_today": "Audit trail (Wikipedia, opened): chronological record; logging runs with privilege so normal users cannot stop or alter it; records completed and attempted accesses.",
+      "maturity": 4,
+      "local_doable": "Yes: write the log under a separate key or account.",
+      "hardware": "Any",
+      "risks_and_safety": "Same user account can still delete the file; pair with the hash chain (S-063).",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Audit_trail"
+      ],
+      "mahiki_status": "partial: hash chain in journal.py (PR #14)",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
