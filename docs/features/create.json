@@ -2748,6 +2748,108 @@
         "https://www.trychroma.com"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "RAG-04",
+      "name": "Open-source vector search engine (Qdrant)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the page most like my question in a million chunks.",
+      "what_it_does": "Vector similarity search engine written in Rust.",
+      "real_world_today": "Qdrant (qdrant.tech, opened; Apache 2.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally via Docker or a single binary.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Index files hold private text. Encrypt disk.",
+      "effort": "S",
+      "sources": [
+        "https://qdrant.tech"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ML-01",
+      "name": "Open-source machine learning platform (TensorFlow)",
+      "area": "research",
+      "jarvis_version": "Jarvis trains a small model on my data.",
+      "what_it_does": "End-to-end open-source platform for machine learning; Apache 2.0.",
+      "real_world_today": "TensorFlow (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; large models need GPU.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Version pins matter for old code.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/tensorflow/tensorflow"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ML-02",
+      "name": "Deep learning framework (PyTorch)",
+      "area": "research",
+      "jarvis_version": "Jarvis trains and runs any model in Python.",
+      "what_it_does": "Open-source deep learning framework, now under the PyTorch Foundation.",
+      "real_world_today": "PyTorch (pytorch.org, opened; licence not named on the page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on CPU; GPU faster.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Check the licence in the repo before reuse.",
+      "effort": "M",
+      "sources": [
+        "https://pytorch.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ML-03",
+      "name": "Object detection models (Ultralytics YOLO)",
+      "area": "creation",
+      "jarvis_version": "Jarvis counts the cars in every frame of my video.",
+      "what_it_does": "Family of computer vision models for detection, segmentation, pose and tracking.",
+      "real_world_today": "Ultralytics YOLO (GitHub, opened; AGPL-3.0 or enterprise licence).",
+      "maturity": 4,
+      "local_doable": "Yes. Small models run locally on CPU; GPU faster.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "AGPL-3.0 applies to network use. Check your licence before shipping.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ultralytics/ultralytics"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ML-04",
+      "name": "Transformer model library (Hugging Face Transformers)",
+      "area": "research",
+      "jarvis_version": "Jarvis loads any open text or vision model in three lines.",
+      "what_it_does": "Model-definition framework for text, vision, audio and multimodal models in PyTorch.",
+      "real_world_today": "Transformers (huggingface.co docs, opened index page).",
+      "maturity": 4,
+      "local_doable": "Yes for small models on CPU. Check each model licence.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Models download from the internet once. Verify the source.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/docs/transformers/index"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "OCR-01",
+      "name": "Scanned PDF to searchable PDF (OCRmyPDF, MPL-2.0)",
+      "area": "research",
+      "jarvis_version": "Jarvis makes my scanned notes searchable.",
+      "what_it_does": "Adds a searchable OCR text layer to scanned PDFs; MPL-2.0 licence per the GitHub page.",
+      "real_world_today": "OCRmyPDF (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "OCR errors on poor scans.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ocrmypdf/OCRmyPDF"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
