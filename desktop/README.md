@@ -98,7 +98,8 @@ The PyInstaller spec file is not written yet. See NOT_BUILT.
 
 ## Design notes
 
-- Dark theme, body text contrast above 4.5:1, font 14 px and up.
+- Dark theme. Body and muted text are 7:1 or better on every surface (WCAG AAA), and controls have a visible 2 px accent focus ring.
+- The window opens at 1100x720 and cannot be made smaller than 800x600. Every screen is checked at 800x600 with nothing cut off (`tests/test_small_screens.py`), and every control can take the keyboard. Ctrl+1 to Ctrl+9 switch screens.
 - Each screen has an accessible name. Status is shown with a symbol and text, not color alone.
 - Backend calls run on a worker thread, so the window does not freeze while the model works.
 - Only `api.py` knows the server routes. When `docs/API.md` lands, only that file changes.
