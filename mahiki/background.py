@@ -186,6 +186,16 @@ class BackgroundStore:
         self.db.commit()
         # Called as on_finish(owner, task_id) after a task ends (done, failed, cancelled). Family alerts use it.
         self.on_finish = None
+        # Called as on_urgent(owner, kind, key) for urgent events: "approval_needed" or "kill_switch".
+        self.on_urgent = None
+
+    def _urgent(self, owner: str, kind: str, key: str) -> None:
+        if self.on_urgent is None:
+            return
+        try:
+            self.on_urgent(owner, kind, key)
+        except Exception:  # a broken listener never breaks the queue
+            pass
 
     def _announce(self, owner: str, task_id: str) -> None:
         if self.on_finish is None:
@@ -462,11 +472,14 @@ class BackgroundStore:
         action = f"{tool} {json.dumps(args, sort_keys=True, default=str)}"
         pending = json.dumps({"tool": tool, "action": action, "fp": fp})
         with self._lock:
+            row = self._row(task_id)
             ok = self._update_if(task_id, ("running",), state="needs_approval", pending=pending, in_flight=0,
                                  detail="waiting for your approval of one action")
             if ok:
                 self._log(task_id, "approval_requested", f"{tool} (tier {RISK_TIER[tool]})")
             self.db.commit()
+            if ok and row is not None:
+                self._urgent(row["owner"], "approval_needed", f"{task_id}:{fp}")
 
     def take_approval(self, task_id: str, fp: str) -> bool:
         """Reserve the approval for this exact action. It is spent only if the action succeeds."""
@@ -543,6 +556,8 @@ class BackgroundStore:
             if engaged:
                 for row in rows:
                     self._announce(row["owner"], row["id"])
+                for owner in sorted({row["owner"] for row in rows}):
+                    self._urgent(owner, "kill_switch", f"kill:{self.clock()}")
         return cancelled
 
 

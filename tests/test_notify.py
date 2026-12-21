@@ -366,7 +366,7 @@ class Flow(unittest.TestCase):
             with self.assertRaises(ContactError):
                 notify.contacts.set(OTHER, Contact(enabled=True))  # on, but no phone
             with self.assertRaises(ContactError):
-                notify.contacts.set(OTHER, Contact(phone=PHONE, language="hi"))
+                notify.contacts.set(OTHER, Contact(phone=PHONE, language="fr"))
             notify.contacts.set(OTHER, Contact(phone=PHONE, enabled=True, utc_offset_min=330))
             self.assertEqual(notify.contacts.get(OTHER).utc_offset_min, 330)
             if os.name == "posix":

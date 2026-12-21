@@ -28,6 +28,7 @@ from pathlib import Path
 
 from .desktop_x11 import ConfigError, build_desktop
 from .models import build_models
+from .notify_templates import text_for
 from .service import ApiError, Service
 
 
@@ -65,6 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     nsub = notify.add_subparsers(dest="notify_cmd")
     ntest = nsub.add_parser("test", help="send one test alert to a user's phone")
     ntest.add_argument("--user", required=True)
+    ntest.add_argument("--call", action="store_true", help="test a voice call instead of a text")
     nsub.add_parser("outbox", help="queued and recent alerts (no text, no numbers)")
     ncon = nsub.add_parser("contact", help="set a user's phone, channel, quiet hours and on/off")
     ncon.add_argument("--user", required=True)
@@ -72,6 +74,8 @@ def build_parser() -> argparse.ArgumentParser:
     ncon.add_argument("--channel", choices=["sms", "whatsapp"])
     ncon.add_argument("--quiet", help="quiet hours in local time, for example 22:00-07:00")
     ncon.add_argument("--offset-min", type=int, help="the user's UTC offset in minutes, for example 330 for India")
+    ncon.add_argument("--language", choices=["en", "hi"], help="text language: en or hi")
+    ncon.add_argument("--calls", choices=["on", "off"], help="urgent voice calls for this user (off by default)")
     onoff = ncon.add_mutually_exclusive_group()
     onoff.add_argument("--on", action="store_true", help="turn alerts on")
     onoff.add_argument("--off", action="store_true", help="turn alerts off")
@@ -255,6 +259,10 @@ def _notify(service: Service, args: argparse.Namespace) -> int:
             current.quiet_start, current.quiet_end = start.strip(), end.strip()
         if args.offset_min is not None:
             current.utc_offset_min = args.offset_min
+        if args.language is not None:
+            current.language = args.language
+        if args.calls is not None:
+            current.call_enabled = args.calls == "on"
         if args.on or args.off:
             current.enabled = bool(args.on)
         try:
@@ -266,14 +274,18 @@ def _notify(service: Service, args: argparse.Namespace) -> int:
               f"quiet {current.quiet_start}-{current.quiet_end}.")
         return 0
     # notify test
-    text = "MAHIKI test: if you can read this, family alerts work."
     dedupe = f"test:{user_id}:{os.urandom(6).hex()}"
     try:
-        queued = service.notify.enqueue(user_id, dedupe, "test", text)
+        lang = service.notify.contacts.get(user_id).language
+        if args.call:
+            queued = service.notify.enqueue(user_id, dedupe, "test_call", text_for(lang, "test"), urgent=True)
+        else:
+            queued = service.notify.enqueue(user_id, dedupe, "test", text_for(lang, "test"))
         if queued != "queued":
             reasons = {"off": "alerts are off in notify.json",
                        "no_contact": "no phone is set, or alerts are off for this user (notify contact)",
                        "no_adapter": "no sender is enabled for this user's channel",
+                       "no_call": "voice calls are off for this user (notify contact --calls on)",
                        "full": "too many messages are waiting"}
             print(f"Not queued: {reasons.get(queued, queued)}.")
             return 1

@@ -61,6 +61,7 @@ class Service:
         # Family alerts: a summary is queued after each finished task. Off until notify.json enables it.
         self.notify = NotifyService(root, self.background, clock=clock)
         self.background.on_finish = self.notify.on_task_finished
+        self.background.on_urgent = self.notify.on_urgent_event
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:

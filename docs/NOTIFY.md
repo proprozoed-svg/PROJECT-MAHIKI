@@ -15,12 +15,47 @@ message and sends it by SMS (or WhatsApp). Everything is **off** until you turn 
 - Sent and failed messages lose their text and phone number. The outbox keeps only an id, state, and a short reason.
 - The audit log records `notify.send` with argument names only, never values.
 
+## Urgent voice calls (off by default)
+
+A voice call is used only for three urgent events. Nothing else calls:
+
+| Event | When |
+|---|---|
+| `approval_needed` | A task pauses and needs the owner's OK for one action |
+| `kill_switch` | The kill switch is turned on while the user has an active task |
+| `credit_low` | Trigger exists (`NotifyService.urgent`). **Nothing calls it yet**: the code has no credit-balance source |
+
+Two switches must both be on: the contact's calls (`notify contact --calls on`) and a call sender in `notify.json`.
+Calls go out at most `limits.calls_per_user_per_hour` per user (default 3), and they wait for quiet hours like texts do.
+
+Two call senders exist, and both are off until enabled:
+
+- `android_call`: the phone places the call and reads the text with text-to-speech. **Not verified.** Stock SMS gateway apps are not known to place calls, so this needs a small companion endpoint on the phone. The contract is `POST {base_url}/call` with JSON `{"phoneNumber": "+91...", "text": "...", "language": "hi"}`, Basic auth. Until such an endpoint exists, leave it off.
+- `twilio_voice`: Twilio places the call and reads the text with its own voice (Hindi: `hi-IN`, English: `en-IN`). Costs per call.
+
+```json
+"twilio_voice": {
+  "enabled": true,
+  "account_sid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "auth_token": "your-auth-token",
+  "from": "+14155550100"
+}
+```
+
+Test a call: `python3 -m mahiki notify test --user Asha --call`.
+
+## Hindi and English
+
+- Each contact has one language: `--language hi` or `--language en` (default en). Every message to that contact is in that language: task summaries, test messages, and urgent calls.
+- The Hindi text is a first draft. Have a Hindi speaker check it before relying on it.
+- WhatsApp uses approved templates, one per language. Add `template_hi` (an approved Hindi template with one body variable) to the `whatsapp` section. Without it, a Hindi contact on WhatsApp gets a clear "no Hindi template" failure in the outbox. There is no silent fallback to English.
+
 ## Not built yet
 
-- **Phone calls.** Only text messages (SMS and WhatsApp template messages) are built.
-- **Languages.** Only English text. A contact with another language is refused.
-- **Mobile-data reachability.** The server must be able to reach the phone's gateway app. See "Reaching the phone" below.
-- **Printing, ordering, and payments.** Not part of this change.
+- **Credit-balance check.** The `credit_low` event exists, but nothing measures credit.
+- **More languages.** Only English and Hindi.
+- **Reaching the phone from far away.** Use Tailscale (below), or the server cannot reach the phone's gateway.
+- **Printing, ordering, and payments.** Not part of this feature.
 
 ## Turn it on: step by step
 
@@ -84,15 +119,29 @@ open-source SMS gateway app (for example `capcom6/android-sms-gateway`, on GitHu
    If your version uses a different path or field names, change them in `mahiki/notify.py` (`AndroidSmsGateway.send`) and add a test. This is the one part not verified against a live app.
 5. Turn off battery optimisation for the app, so Android does not stop it.
 
-### Reaching the phone
+### Reaching the phone: Tailscale (recommended)
 
-The server (for example, in India) must be able to reach the phone's gateway. A phone on home Wi-Fi
-has a private address that a server elsewhere cannot reach. Good options:
+The server (for example, in India) must be able to reach the phone's gateway. A phone on home
+Wi-Fi or mobile data has an address that a server elsewhere cannot reach. Tailscale gives both
+devices a private address on one encrypted network (a "tailnet"). It works from India, Bhutan, or anywhere
+the phone has mobile data, and it needs no open ports on your router.
 
-- A VPN mesh such as Tailscale on the phone and the server. The gateway then has a private address that the server can reach. This works from anywhere, including Bhutan.
-- The gateway app's own cloud mode, if your version offers one. Check it carefully.
+1. Create a free Tailscale account at tailscale.com. Use one account for the server and the phone.
+2. **Server:** install Tailscale for your OS and sign in. Run `tailscale status`, and note the server's name.
+3. **Phone:** install the Tailscale app from the Play Store, and sign in with the same account. Keep it connected.
+   Turn off battery optimisation for Tailscale too.
+4. In the Tailscale admin page, note the phone's address (it looks like `100.x.y.z`, or a MagicDNS name such as `family-phone`).
+5. Check from the server: `ping 100.x.y.z`. If that answers, the gateway can be reached.
+6. Put the gateway in `notify.json`, for example `"base_url": "http://100.x.y.z:8080"`.
+   Tailscale encrypts this link, so plain HTTP is acceptable **over the tailnet only**. Set
+   `"allow_plain_http": true` on that one section. Never do this on a public address.
+7. Test: `python3 -m mahiki notify test --user Asha`.
 
-MAHIKI never opens an inbound port on the phone or the server.
+Notes:
+
+- Only the family devices should be on the tailnet. Remove devices you no longer use.
+- If the phone's SIM has no data, nothing gets through. Messages wait in the outbox and retry.
+- MAHIKI never opens an inbound port on the phone or the server.
 
 ## Option B: Twilio SMS (optional)
 
@@ -139,9 +188,9 @@ They break WhatsApp's terms, and they risk Meta banning the number for good. Onl
 
 | Command | What it does |
 |---|---|
-| `python3 -m mahiki notify test --user NAME` | Queue and try one test message |
+| `python3 -m mahiki notify test --user NAME [--call]` | Queue and try one test text (or call) |
 | `python3 -m mahiki notify outbox` | Show alert state, no text and no numbers |
-| `python3 -m mahiki notify contact --user NAME ...` | Set phone, channel, quiet hours, offset, on/off |
+| `python3 -m mahiki notify contact --user NAME ...` | Set phone, channel, quiet hours, offset, language, calls, on/off |
 
 Alerts also send in the background while `python3 -m mahiki serve` runs (every 30 seconds).
 
@@ -150,4 +199,4 @@ Alerts also send in the background while `python3 -m mahiki serve` runs (every 3
 - If the server is off, nothing is sent. Messages wait in the outbox and go out when the server runs again.
 - If the phone or gateway is unreachable, messages retry for up to 72 hours.
 - The summary is a plain line. It is not a full log. Full history stays in the task log in the app.
-- Tests use fakes only. No test has sent a real SMS or WhatsApp message.
+- Tests use fakes only. No test has sent a real SMS, WhatsApp message, or call.

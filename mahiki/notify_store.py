@@ -26,9 +26,11 @@ from .gateway import Denied, ToolGateway
 from .guardrails import default_hooks
 from .notify import CONFIG_NAME, ConfigError, NotifyConfig, NotifyError, Permanent, Transient, load_config, valid_phone
 from .notify_summary import summary_for
+from .notify_templates import LANGUAGES, text_for
 from .workspace import USER_DIR
 
 CHANNELS = ("sms", "whatsapp")
+URGENT_KINDS = ("approval_needed", "kill_switch", "credit_low")
 MAX_ATTEMPTS = 40
 MAX_AGE_S = 72 * 3600
 MAX_BACKOFF_S = 6 * 3600
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS outbox (
     dedupe TEXT NOT NULL UNIQUE,
     kind TEXT NOT NULL,
     channel TEXT NOT NULL,
+    lang TEXT NOT NULL DEFAULT 'en',
     to_number TEXT NOT NULL DEFAULT '',
     body TEXT NOT NULL DEFAULT '',
     state TEXT NOT NULL,
@@ -55,7 +58,7 @@ CREATE TABLE IF NOT EXISTS outbox (
     provider_id TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_at);
-CREATE INDEX IF NOT EXISTS outbox_rate ON outbox (owner, state, sent_at);
+CREATE INDEX IF NOT EXISTS outbox_rate ON outbox (owner, state, sent_at, channel);
 """
 
 
@@ -67,27 +70,28 @@ class ContactError(ValueError):
 class Contact:
     phone: str = ""
     channel: str = "sms"
-    language: str = "en"  # only English text exists so far; other values are refused
+    language: str = "en"  # "en" or "hi": the text language of every message to this contact
     quiet_start: str = "22:00"  # local time; no messages from start to end
     quiet_end: str = "07:00"
     utc_offset_min: int = 0  # fixed offset of the user's local time, for example 330 for India
     enabled: bool = False
+    call_enabled: bool = False  # urgent voice calls only; off by default
 
     def check(self) -> None:
         if self.phone and not valid_phone(self.phone):
             raise ContactError("phone must be E.164, for example +919812345678")
         if self.channel not in CHANNELS:
             raise ContactError("channel must be sms or whatsapp")
-        if self.language != "en":
-            raise ContactError("only language en is available for now")
+        if self.language not in LANGUAGES:
+            raise ContactError("language must be en or hi")
         for value in (self.quiet_start, self.quiet_end):
             if not re.fullmatch(HHMM, str(value)):
                 raise ContactError("quiet hours must be HH:MM")
         if isinstance(self.utc_offset_min, bool) or not isinstance(self.utc_offset_min, int) \
                 or not -720 <= self.utc_offset_min <= 840:
             raise ContactError("utc offset must be whole minutes between -720 and 840")
-        if self.enabled and not valid_phone(self.phone):
-            raise ContactError("a phone number is needed before alerts can be turned on")
+        if (self.enabled or self.call_enabled) and not valid_phone(self.phone):
+            raise ContactError("a phone number is needed before alerts or calls can be turned on")
 
 
 class Contacts:
@@ -175,15 +179,22 @@ class NotifyService:
 
     # --- queueing ----------------------------------------------------------
 
-    def enqueue(self, owner: str, dedupe: str, kind: str, text: str) -> str:
-        """Write one message to the outbox. Returns queued, duplicate, off, no_contact, no_adapter or full."""
+    def enqueue(self, owner: str, dedupe: str, kind: str, text: str, urgent: bool = False) -> str:
+        """Write one message to the outbox. Returns queued, duplicate, off, no_contact, no_adapter,
+        no_call (urgent, but calls are not on for this user) or full. Text is in the contact's language."""
         config = self.config()
         if not config.enabled:
             return "off"
         contact = self.contacts.get(owner)
         if not contact.enabled or not valid_phone(contact.phone):
             return "no_contact"
-        if config.adapter_for(contact.channel) is None:
+        if urgent:
+            if not contact.call_enabled:
+                return "no_call"
+            channel = "call"
+        else:
+            channel = contact.channel
+        if config.adapter_for(channel) is None:
             return "no_adapter"
         with self._lock:
             queued = self.db.execute(
@@ -192,12 +203,28 @@ class NotifyService:
                 return "full"
             now = self.clock()
             cur = self.db.execute(
-                "INSERT OR IGNORE INTO outbox (id, owner, dedupe, kind, channel, to_number, body, state, "
-                "attempts, next_at, created) VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, ?)",
-                (uuid.uuid4().hex, owner, dedupe[:120], kind[:40], contact.channel, contact.phone,
-                 text[:600], now, now))
+                "INSERT OR IGNORE INTO outbox (id, owner, dedupe, kind, channel, lang, to_number, body, state, "
+                "attempts, next_at, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 0, ?, ?)",
+                (uuid.uuid4().hex, owner, dedupe[:120], kind[:40], channel, contact.language,
+                 contact.phone, text[:600], now, now))
             self.db.commit()
             return "queued" if cur.rowcount == 1 else "duplicate"
+
+    def urgent(self, owner: str, kind: str, key: str) -> str:
+        """An urgent event for one user: a voice call, if that user has calls on. Only these kinds exist:
+        approval_needed, kill_switch, credit_low. `key` makes each event send once (dedupe)."""
+        if kind not in URGENT_KINDS:
+            raise ValueError("unknown urgent kind")
+        lang = self.contacts.get(owner).language
+        text = text_for(lang, kind)
+        return self.enqueue(owner, f"urgent:{owner}:{kind}:{key}", f"urgent_{kind}", text, urgent=True)
+
+    def on_urgent_event(self, owner: str, kind: str, key: str) -> None:
+        """Called by the background store. Never raises."""
+        try:
+            self.urgent(owner, kind, key)
+        except Exception as exc:
+            print(f"notify: could not queue an urgent call ({type(exc).__name__})", file=sys.stderr)
 
     def on_task_finished(self, owner: str, task_id: str) -> None:
         """Called by the background store after a task ends. Never raises: it must not break the queue."""
@@ -205,8 +232,8 @@ class NotifyService:
             view = self.background.get(owner, task_id, with_log=False)  # owner-scoped: other users get None
             if view is None:
                 return
-            offset = self.contacts.get(owner).utc_offset_min
-            text = summary_for(view, offset)
+            contact = self.contacts.get(owner)
+            text = summary_for(view, contact.utc_offset_min, contact.language)
             if text is None:
                 return
             self.enqueue(owner, f"task:{task_id}:{view['state']}", "task_summary", text)
@@ -228,14 +255,18 @@ class NotifyService:
                 "WHERE state = 'queued' AND created < ?", (now - MAX_AGE_S,))
             self.db.commit()
 
-    def _over_rate(self, owner: str, config: NotifyConfig, now: float) -> bool:
+    def _over_rate(self, owner: str, config: NotifyConfig, now: float, channel: str) -> bool:
+        """Texts count against per-user and total limits. Calls have their own, lower, per-user limit."""
         since = now - 3600
         with self._lock:
             mine = self.db.execute(
-                "SELECT COUNT(*) FROM outbox WHERE owner = ? AND state = 'sent' AND sent_at >= ?",
-                (owner, since)).fetchone()[0]
+                "SELECT COUNT(*) FROM outbox WHERE owner = ? AND state = 'sent' AND sent_at >= ? "
+                "AND (channel = 'call') = ?", (owner, since, channel == "call")).fetchone()[0]
+            if channel == "call":
+                return mine >= config.calls_per_user_per_hour
             total = self.db.execute(
-                "SELECT COUNT(*) FROM outbox WHERE state = 'sent' AND sent_at >= ?", (since,)).fetchone()[0]
+                "SELECT COUNT(*) FROM outbox WHERE state = 'sent' AND sent_at >= ? AND channel != 'call'",
+                (since,)).fetchone()[0]
         return mine >= config.per_user_per_hour or total >= config.total_per_hour
 
     def _reschedule(self, row_id: str, at: float, attempts: int | None = None, error: str = "") -> None:
@@ -261,9 +292,9 @@ class NotifyService:
             self.root / "notify" / "sandbox",
             audit_path=self.root / "notify" / "audit.jsonl",
             hooks=[*default_hooks(), _egress_hook(self.config().allowed_hosts())],
-            handlers={"notify.send": lambda args: adapter.send(args["to"], args["text"])},
+            handlers={"notify.send": lambda args: adapter.send(args["to"], args["text"], args["lang"])},
         )
-        args = {"to": row["to_number"], "text": row["body"], "host": adapter.host}
+        args = {"to": row["to_number"], "text": row["body"], "lang": row["lang"], "host": adapter.host}
         return gateway.call(row["id"], "notify.send", args, frozenset({"notify.send"}))
 
     def flush(self, now: float | None = None) -> dict[str, int]:
@@ -286,7 +317,7 @@ class NotifyService:
                 self._reschedule(row["id"], until)
                 counts["deferred"] += 1
                 continue
-            if self._over_rate(owner, config, now):
+            if self._over_rate(owner, config, now, row["channel"]):
                 self._reschedule(row["id"], now + RATE_RETRY_S)
                 counts["deferred"] += 1
                 continue
