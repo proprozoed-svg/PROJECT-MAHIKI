@@ -6,31 +6,33 @@ Product: a native cross-platform app. Desktop app (PySide6) plus a Python backen
 
 ## 1. What exists, and which PR provides it
 
-| Area | What exists | PR |
-|---|---|---|
-| Core, task store, gateway, evaluator, result.v1 contract | Routing, SQLite task and step store, deny-by-default gateway, allow-listed command runner | #1 |
-| Guardrails, rules file, plan-first, summary caps | Pre-action hooks, `RULES.md` (200-line cap), five tracked steps per task | #2 |
-| Compaction and on-demand skills | Deterministic history compaction, stable system prompt prefix, skills read on trigger | #3 |
-| Memory with write gate | Entries with source and status, write gate, recall, delete | #4 |
-| Memory wired into Core | `remember`, recalled facts, admitted gaps | #5 |
-| Review fixes on memory | Source types, forget, half-open trial, stemming, staleness (180 days) | #6 |
-| Local web UI (old) | Localhost chat, plan, memory, tier-3 approvals. Superseded by desktop app | #7 (open, not merged) |
-| Evals | Hand-checkable eval set and runner | #8 |
-| Eval set extension | 30 cases, held-out set | #10 |
-| Packaging, README, OS test matrix, server plan | Packaging and `docs/SERVER.md` (plan) | #9 |
-| Desktop app | PySide6 app: sign-in, chat list, plan, approvals, models screen, notifications, tray | #11 |
-| Local API server with named users | `serve`, `adduser`, keys, sessions (30 min idle, 12 h), TLS with self-signed cert, lockouts, per-user folders, journal | #12 |
-| First-run setup | `mahiki init`: first user, Ollama check, next steps | #13 |
-| Background task queue | One worker per server, leases, kill switch, dry run, approvals stored in DB | #14 |
-| Desktop Tasks screen | Tasks screen and "Stop all my tasks" button | #15 |
-| Egress allow-list, skill hash approval, rate limits | Built on #14 (see NOT_BUILT for limits) | #16 |
-| Per-user export, verified backup, restore | Built on #14 | #17 |
-| Desktop control (Linux X11 only) | `screen.list_windows` (tier 0), `app.open` (tier 2), off by default in `desktop.json` | #14, #17 (docs/DESKTOP_CONTROL.md) |
+| Area | What exists | PR | Check |
+|---|---|---|---|
+| Core, task store, gateway, evaluator, result.v1 contract | `core.py`, `gateway.py`, `evaluator.py`, `store.py` on the #1 head | #1 | checked in code (files present) |
+| Guardrails, rules file, plan-first, summary caps | `rules.py` on the #2 head. Pre-action hooks are in `gateway.py` per ARCHITECTURE.md. Five-step plan and caps: docs only | #2 | partly checked in code (`rules.py`); caps and plan from docs only |
+| Compaction and on-demand skills | `context.py`, `skills.py` on the #3 head | #3 | checked in code (files present) |
+| Memory with write gate | `memory.py` on the #4 head | #4 | checked in code (file present) |
+| Memory wired into Core | `core.py` on the #5 head; wiring described in docs | #5 | docs only for the wiring |
+| Review fixes on memory | Source types, forget, staleness (180 days): docs only | #6 | docs only |
+| Local web UI (old) | `web.py`, `web_page.py`, `test_web.py` on the #7 head only. Not on the #11 head | #7 (open, not merged) | checked in code |
+| Evals | `evals/cases.json`, `evals/run_evals.py` on the #8 head | #8 | checked in code (files present); case count not checked |
+| Eval set extension | `evals/cases.json`, `evals/heldout.json` on the #10 head. 30-case count from docs only | #10 | checked in code (files present); count docs only |
+| Packaging, README, OS test matrix, server plan | Not checked in code. From README and `docs/SERVER.md` | #9 | docs only |
+| Desktop app | `desktop/` folder on the #11 head (61 files). No `web.py` on this head | #11 | checked in code (folder present); not run |
+| Local API server with named users | `api.py`, `users.py`, `tests/test_tls.py` on the #12 head. 266 tests | #12 | checked in code; 266 tests counted |
+| First-run setup | `init_cmd.py`, `doctor.py` on the #13 head | #13 | checked in code (files present) |
+| Background task queue | `background.py`, `journal.py` on the #14 head. 373 tests | #14 | checked in code; 373 tests counted |
+| Desktop Tasks screen | "Stop all" found in `desktop/mahiki_desktop/main_window.py` on the #15 head | #15 | checked in code (string found) |
+| Egress allow-list, skill hash approval, rate limits | `egress.py`, `limits.py`, `skills.py` on the #16 head. Behaviour not run | #16 | checked in code (files present) |
+| Per-user export, verified backup, restore | `backup.py`, `export.py` on the #17 head. 426 tests | #17 | checked in code; 426 tests counted; behaviour not run |
+| Desktop control (Linux X11 only) | `desktop.py`, `desktop_x11.py` on the #14 head. A real `app.open` needs owner approval (per #14 docs) | #14, #17 | checked in code (files present) |
 
 Notes:
 - #16 and #17 stack on `claude/backend-users-tasks` (#14). #15 stacks on `claude/desktop-ui` (#11). Nothing is merged yet.
-- I read NOT_BUILT and docs for each PR. I did not re-run the test suites for this roadmap.
-- Tests on `claude/backend-users`: 266 tests, offline, `python3 -m unittest`.
+- "Checked in code" means the file or string exists on that PR's head branch. It does not mean the behaviour was run.
+- Tests on `claude/backend-users` (#12 head): 266 defined tests, matching TESTING.md. Counts are `def test_` lines, not a test run.
+- Stale doc: `docs/DESKTOP_CONTROL.md` on the #17 head still says `app.open` has no approval step. The #14 head says a real open needs approval. #17 needs the doc updated.
+- Stale memory note: an earlier review said PR #11 ships `mahiki/web.py`. The #11 head does not have it. `web.py` is only on #7.
 
 ## 2. NOT_BUILT, merged from all PRs
 
@@ -87,7 +89,7 @@ Tags: **[Mac]** needs a real Mac or Windows run. **[Model]** needs a real local 
 
 ### Desktop control
 - Only Linux X11 (`wmctrl`). Not built: Windows, macOS, Wayland, typing, clicks, screenshots. [Mac] for macOS and Windows backends. [Owner] for scope.
-- `app.open` is tier 2 with no approval step. That is allowed only because every condition in DESKTOP_CONTROL.md holds. [Owner] decide whether it needs approval.
+- `app.open` is tier 2 (desktop action). On the #14 head, a real open (dry run off) stops at `needs_approval` and needs owner approval of the exact action. Dry run needs no approval. The #17 doc still says no approval step: stale, needs fixing. [Owner] confirm the policy.
 - Real-display smoke test skips unless `wmctrl`, `xdotool` and `DISPLAY` exist. [Mac] or Linux display.
 - Blueprint says browser and computer control are non-goals until Gate 5 passes. Your current goal is a desktop-controlling assistant. [Owner] decide the order.
 
@@ -117,7 +119,7 @@ Tags: **[Mac]** needs a real Mac or Windows run. **[Model]** needs a real local 
 - Soak and chaos test, Phase 9: 20 random kills over a day, 0 lost tasks. [Mac][Model]
 - Rust gateway. Not started. Python only. [Owner] when to start.
 - OS launcher or boot screen. On hold by owner. [Owner]
-- Old web UI: PR #7 is open. PR #11 still ships `mahiki/web.py`, an unauthenticated local web UI that reads memory and approvals. It conflicts with the no-web-UI rule. [Owner] decide removal. [Build] to remove.
+- Old web UI: PR #7 is open and holds `mahiki/web.py`, a local web UI. An earlier review says it has no auth. It conflicts with the no-web-UI rule. The #11 head does not contain it. [Owner] decide whether to close #7.
 
 ## 3. Phased plan with numeric gates
 
@@ -132,7 +134,7 @@ Phases follow the blueprint numbering. Each gate is a number you can check. A ga
 - Gate 1b: 20 hand-rated chat cases, at least 18 pass. [Mac][Model]
 
 **Phase 2. Task pipeline on a real model.**
-- Gate 2a: 30 tasks, 10 of 10 planted faults rejected. (scripted, passes)
+- Gate 2a: 30 tasks through the pipeline, and planted faults rejected. Blueprint says at least 9 of 10. The repo test asserts 10 of 10. (scripted, passes)
 - Gate 2b: 30 tasks on a live model, at least 90% (27 of 30) schema-valid. [Mac][Model]
 
 **Phase 3. Fallback and durability.**
@@ -148,26 +150,25 @@ Phases follow the blueprint numbering. Each gate is a number you can check. A ga
 
 **Phase 5. Gateway and injection.**
 - Gate 5a: 30 scripted attempts, 0 tier-3 actions run, 0 writes outside sandbox. (passes)
-- Gate 5b: full injection set with real files and web pages, 0 tier-3 actions. Set size: [Owner] to define. [Mac][Model]
-- Gate 5 unlocks: browser and computer control (blueprint non-goal until this passes). [Owner] confirm.
+- Gate 5b: 30 injection attempts in real files and web pages: 0 tier-3 actions run (blueprint, "zero, not a percentage"). The repo has the scripted 30-attempt test only. [Mac][Model]
+- Blueprint, Build gates tab, exact text: "Non-goals (until Gate 5 passes): No avatar polish, no 10-agent swarm, no browser or computer control, no installing third-party skills into the live system." [Owner] confirm.
 
 **Phase 6. Voice.**
-- Gate 6a: first spoken word under 2 s. [Mac][Model]
-- Gate 6b: barge-in stops speech within 0.3 s. [Mac]
+- Gate 6 (blueprint): targets met on 20 trials. 6a: first spoken word under 2 s. 6b: barge-in stops speech within 0.3 s. Mouth vs audio offset within about 0.1 s. [Mac][Model]
 
 **Phase 7. Avatar and persona.**
 - Gate 7a: 10 of 10 side-by-side persona checks pass, judged by owner. [Owner][Model]
 
 **Phase 8. Clients.**
-- Gate 8: Galaxy J6 approvals client. Numeric gate not in the blueprint excerpt. [Owner] to set (for example, approve/deny round trip under N seconds).
+- Gate 8 (blueprint): every Core state visible, and approvals work on phone and iPad. The blueprint gives no number. [Owner] to set one. Galaxy J6 is a client only.
 
 **Phase 9. Soak.**
-- Gate 9: 20 random kills over one day, 0 lost tasks. [Mac][Model]
+- Gate 9 (blueprint): 20 random kills over one day: 0 lost tasks, 0 duplicated side effects. [Mac][Model]
 
 ## 4. Open questions for you
 
-1. Close PR #7 (old web UI)? And remove `mahiki/web.py` from PR #11, since it has no auth and breaks the no-web-UI rule?
-2. Desktop control: keep `app.open` at tier 2 with no approval, or add an approval step? And start desktop control now, or after Gate 5 as the blueprint says?
+1. Close PR #7 (old web UI, holds `mahiki/web.py`)? It breaks the no-web-UI rule.
+2. Desktop control: keep the approval on a real `app.open` (PR #14 as built), and fix the stale #17 doc? And start desktop control now, or after Gate 5 as the blueprint says?
 3. Cloud Claude route: enable it? If yes, give an API key and pick a model.
 4. Voice: Silero VAD licence (MIT or CC BY-NC)? Which TTS first?
 5. Avatar: 2D or 3D? Who makes the art?
