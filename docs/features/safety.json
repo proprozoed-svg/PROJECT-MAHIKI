@@ -2377,17 +2377,19 @@
       "area": "per-app permissions",
       "jarvis_version": "Jarvis can watch a screen only when you pick it.",
       "what_it_does": "ScreenCaptureKit streams screen content and audio with fine-grained control over what is captured; the app must ask first.",
-      "real_world_today": "ScreenCaptureKit overview: streams screen and audio to the app with control over what is captured. The screen-recording permission was not on the page; use the TCC page (S-009) for that (opened).",
+      "real_world_today": "ScreenCaptureKit streams screen and audio with fine control (opened). The Mac user grants Screen & System Audio Recording under Privacy & Security, toggled per app; third-party apps follow their own privacy terms (Apple help page, opened).",
       "maturity": 3,
       "local_doable": "Yes on a Mac with the owner's grant.",
       "hardware": "Mac",
       "risks_and_safety": "Capturing the whole screen includes password fields; see S-119.",
       "effort": "M",
       "sources": [
-        "https://developer.apple.com/documentation/screencapturekit"
+        "https://developer.apple.com/documentation/screencapturekit",
+        "https://support.apple.com/guide/mac-help/control-access-screen-system-audio-recording-mchld6aa7d23/mac"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "corrected"
     },
     {
       "id": "S-129",
@@ -3197,6 +3199,120 @@
       "effort": "S",
       "sources": [
         "https://gdpr-info.eu/art-5-gdpr/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-173",
+      "name": "Keys the app can use but never read",
+      "area": "credentials",
+      "jarvis_version": "Jarvis can unlock your vault without ever holding the key itself.",
+      "what_it_does": "Android Keystore keeps keys in a protected container; apps run crypto operations through the system, and key material cannot be extracted even from a compromised app.",
+      "real_world_today": "Android Keystore (opened): non-exportable keys, optional hardware-backed storage (TEE or StrongBox), operations performed by a system process.",
+      "maturity": 4,
+      "local_doable": "Yes on the Galaxy J6 (hardware backing depends on the device).",
+      "hardware": "Galaxy J6, Android",
+      "risks_and_safety": "Hardware backing varies by phone; check the key info at runtime.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/articles/keystore"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-174",
+      "name": "Biometric check that unlocks one crypto operation",
+      "area": "credentials",
+      "jarvis_version": "A fingerprint unlocks one specific action, not the whole phone.",
+      "what_it_does": "BiometricPrompt shows the system biometric dialog and releases a cipher or signature only after the user authenticates.",
+      "real_world_today": "Android BiometricPrompt (opened): system prompt with strong or weak biometrics; CryptoObject binds a Cipher, Signature or Mac to a successful authentication.",
+      "maturity": 4,
+      "local_doable": "Yes on Android 6 and later with a fingerprint or face sensor.",
+      "hardware": "Galaxy J6 (sensor needed)",
+      "risks_and_safety": "Weak biometrics can be spoofed; use strong ones for secrets.",
+      "effort": "M",
+      "sources": [
+        "https://developer.android.com/identity/sign-in/biometric-auth"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-175",
+      "name": "Biometric keys cannot fall back to a PIN",
+      "area": "credentials",
+      "jarvis_version": "A key that needs your fingerprint cannot be opened with a PIN guess.",
+      "what_it_does": "A key bound to a crypto object cannot be used with the device-credential fallback; the fallback is only for plain prompts.",
+      "real_world_today": "Android BiometricPrompt (opened): CryptoObject cannot be used with keys that allow the device-credential fallback; combined flags are unsupported on Android 10 and lower.",
+      "maturity": 4,
+      "local_doable": "Yes; check the Android version first.",
+      "hardware": "Galaxy J6",
+      "risks_and_safety": "Older Android needs a different check (isDeviceSecure).",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/identity/sign-in/biometric-auth"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-176",
+      "name": "Secret collections that unlock with the session",
+      "area": "credentials",
+      "jarvis_version": "Jarvis's saved secrets are locked until you log in to your desktop.",
+      "what_it_does": "The freedesktop Secret Service keeps secrets in collections of items with attributes, and locks or unlocks them through prompts over D-Bus.",
+      "real_world_today": "freedesktop Secret Service spec (opened, draft 0.2): collections, items with lookup attributes, sessions, prompts for unlocking.",
+      "maturity": 3,
+      "local_doable": "Yes on Linux desktops with a Secret Service provider.",
+      "hardware": "Linux",
+      "risks_and_safety": "Headless servers have no provider; plan a fallback (see S-027).",
+      "effort": "M",
+      "sources": [
+        "https://specifications.freedesktop.org/secret-service-spec/latest/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-177",
+      "name": "Windows credential store managed by the app, scope unclear",
+      "area": "credentials",
+      "jarvis_version": "Jarvis can store its login in Windows, but the exact scope is not documented on the page I read.",
+      "what_it_does": "The Credentials Management API lets apps obtain and manage user names and passwords, and add information to the user's credentials store.",
+      "real_world_today": "Windows Credentials Management API (opened): obtain and manage credentials, add to the user's store. The page does not say whether reads are limited to the user's own logon session, so that part is unverified.",
+      "maturity": 3,
+      "local_doable": "Yes on Windows.",
+      "hardware": "Windows PC",
+      "risks_and_safety": "Scope unverified; test with a second user before relying on it.",
+      "effort": "M",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/secauthn/credentials-management"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-178",
+      "name": "Linux audit rules and a daemon that logs them",
+      "area": "logging and privacy",
+      "jarvis_version": "The Linux machine keeps a record of who touched which file, set up as a rule.",
+      "what_it_does": "auditctl sets rules for file watches and system calls; auditd writes the events to the audit log and sends them to plugins in real time.",
+      "real_world_today": "Linux audit userspace (opened GitHub README): auditd receives kernel audit events and writes logs; auditctl creates and deletes rules and reports backlog and lost events.",
+      "maturity": 3,
+      "local_doable": "Yes on Linux with root to install rules.",
+      "hardware": "Linux home server",
+      "risks_and_safety": "Rules are noisy; watch only the Mahiki data folder and the keys.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/linux-audit/audit-userspace"
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
