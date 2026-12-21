@@ -203,3 +203,159 @@ class LiveServerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(BACKEND and os.path.isdir(BACKEND), "set MAHIKI_BACKEND_DIR to run the live test")
+class LiveTasksTest(unittest.TestCase):
+    """Background tasks and the kill switch on a server of their own (the kill switch is server-wide)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-tasks-")
+        env = dict(os.environ, MAHIKI_HOME=cls.home)
+        cls.env = env
+        cls.keys = {}
+        for name in ("Asha", "Ben"):
+            out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", name], cwd=BACKEND, env=env,
+                                 capture_output=True, text=True, timeout=60, check=True).stdout
+            cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
+        cls.port = free_port()
+        cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
+                                    cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        deadline = time.time() + 20
+        while True:
+            try:
+                with urllib.request.urlopen(cls.base + "/api/v1/health", timeout=2):
+                    break
+            except OSError:
+                if time.time() > deadline or cls.proc.poll() is not None:
+                    cls.proc.kill()
+                    raise RuntimeError("the MAHIKI server did not start")
+                time.sleep(0.2)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        try:
+            cls.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            cls.proc.kill()
+
+    def _login(self, name):
+        api = HttpApi(self.base)
+        self.assertTrue(api.login(name, self.keys[name]))
+        return api
+
+    def _sandbox(self, api):
+        user_id = api._request("GET", "/me")["user"]["id"]
+        box = os.path.join(self.home, "users", user_id, "sandbox")
+        os.makedirs(box, exist_ok=True)
+        return box
+
+    def _wait_state(self, api, task_id, states, seconds=10):
+        deadline = time.time() + seconds
+        task = api.get_task(task_id)
+        while task.state not in states and time.time() < deadline:
+            time.sleep(0.3)
+            task = api.get_task(task_id)
+        return task
+
+    def test_dry_run_task_logs_steps_and_is_labelled(self):
+        asha = self._login("Asha")
+        task = asha.create_task("read two files", [{"tool": "fs.read", "args": {"path": "a.txt"}},
+                                                   {"tool": "fs.read", "args": {"path": "b.txt"}}],
+                                ["fs.read"], dry_run=True)
+        self.assertTrue(task.id)
+        self.assertTrue(task.dry_run, "a dry-run task must say so")
+        done = self._wait_state(asha, task.id, ("done", "failed", "cancelled"))
+        self.assertEqual(done.state, "done")
+        events = [line.event for line in done.log]
+        self.assertIn("dry_run", events, "a dry run logs what it would do")
+        self.assertFalse(any(e in ("step_done", "called") for e in events))
+        self.assertIn(task.id, [t.id for t in asha.list_tasks()])
+
+    def test_cancel_and_deny_stop_a_task_that_needs_approval(self):
+        asha = self._login("Asha")
+        box = self._sandbox(asha)
+        keep = os.path.join(box, "e2e_task_keep.txt")
+        with open(keep, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        waiting = asha.create_task("delete a test file", [{"tool": "fs.delete",
+                                                          "args": {"path": "e2e_task_keep.txt"}}],
+                                   ["fs.delete"], dry_run=False)
+        waiting = self._wait_state(asha, waiting.id, ("needs_approval",))
+        self.assertEqual(waiting.state, "needs_approval")
+        self.assertIsNotNone(waiting.pending_approval)
+        self.assertIn("e2e_task_keep.txt", waiting.pending_approval)
+        self.assertTrue(os.path.exists(keep), "nothing runs before approval")
+        self.assertTrue(asha.decide_task(waiting.id, False))
+        denied = self._wait_state(asha, waiting.id, ("cancelled",))
+        self.assertEqual(denied.state, "cancelled")
+        self.assertTrue(os.path.exists(keep), "a denied task must not delete the file")
+
+        cancel_me = asha.create_task("delete again", [{"tool": "fs.delete",
+                                                       "args": {"path": "e2e_task_keep.txt"}}],
+                                     ["fs.delete"], dry_run=False)
+        self._wait_state(asha, cancel_me.id, ("needs_approval",))
+        self.assertTrue(asha.cancel_task(cancel_me.id))
+        self.assertEqual(self._wait_state(asha, cancel_me.id, ("cancelled",)).state, "cancelled")
+        self.assertFalse(asha.cancel_task(cancel_me.id), "a finished task cannot be cancelled again")
+        os.remove(keep)
+
+    def test_approve_runs_the_exact_action_once(self):
+        asha = self._login("Asha")
+        box = self._sandbox(asha)
+        target = os.path.join(box, "e2e_task_approve.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        task = asha.create_task("delete one test file", [{"tool": "fs.delete",
+                                                          "args": {"path": "e2e_task_approve.txt"}}],
+                                ["fs.delete"], dry_run=False)
+        self._wait_state(asha, task.id, ("needs_approval",))
+        self.assertTrue(os.path.exists(target), "nothing runs before approval")
+        self.assertTrue(asha.decide_task(task.id, True))
+        self.assertEqual(self._wait_state(asha, task.id, ("done", "failed")).state, "done")
+        self.assertFalse(os.path.exists(target))
+
+    def test_other_users_cannot_see_or_change_a_task(self):
+        asha = self._login("Asha")
+        ben = self._login("Ben")
+        task = asha.create_task("read a file", [{"tool": "fs.read", "args": {"path": "x.txt"}}],
+                                ["fs.read"], dry_run=True)
+        self._wait_state(asha, task.id, ("done", "failed"))
+        self.assertNotIn(task.id, [t.id for t in ben.list_tasks()])
+        with self.assertRaises(ApiError) as caught:
+            ben.get_task(task.id)
+        self.assertEqual(caught.exception.status, 404)
+
+    def test_kill_switch_stops_my_tasks_and_blocks_new_ones_until_released(self):
+        asha = self._login("Asha")
+        box = self._sandbox(asha)
+        target = os.path.join(box, "e2e_kill_keep.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        waiting = asha.create_task("delete under kill", [{"tool": "fs.delete",
+                                                          "args": {"path": "e2e_kill_keep.txt"}}],
+                                   ["fs.delete"], dry_run=False)
+        self._wait_state(asha, waiting.id, ("needs_approval",))
+        try:
+            self.assertFalse(asha.kill_switch().engaged)
+            engaged = asha.engage_kill_switch()
+            self.assertTrue(engaged.engaged)
+            self.assertEqual(self._wait_state(asha, waiting.id, ("cancelled",), seconds=5).state, "cancelled")
+            self.assertTrue(os.path.exists(target), "a stopped task must not delete the file")
+            with self.assertRaises(ApiError) as caught:
+                asha.create_task("new while stopped", [{"tool": "fs.read", "args": {"path": "x.txt"}}],
+                                 ["fs.read"], dry_run=True)
+            self.assertEqual(caught.exception.status, 409)
+        finally:
+            # Release from the command line only; the HTTP route cannot turn the switch off.
+            subprocess.run([sys.executable, "-m", "mahiki", "kill", "off"], cwd=BACKEND, env=self.env,
+                           capture_output=True, text=True, timeout=60)
+            if os.path.exists(target):
+                os.remove(target)
+        self.assertFalse(asha.kill_switch().engaged)
+        again = asha.create_task("after release", [{"tool": "fs.read", "args": {"path": "x.txt"}}],
+                                 ["fs.read"], dry_run=True)
+        self.assertTrue(again.id)

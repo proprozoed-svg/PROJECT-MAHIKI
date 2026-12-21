@@ -61,6 +61,35 @@ class ServerStatus:
     models: tuple[ModelStatus, ...]
 
 
+TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
+ACTIVE_STATES = ("queued", "running", "needs_approval")
+
+
+@dataclass(frozen=True)
+class TaskLogLine:
+    time: str
+    event: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class Task:
+    id: str
+    goal: str
+    state: str
+    dry_run: bool
+    grants: tuple[str, ...] = ()
+    pending_approval: str = ""  # the exact action, when the state is needs_approval
+    log: tuple[TaskLogLine, ...] = ()
+
+
+@dataclass(frozen=True)
+class KillSwitch:
+    engaged: bool
+    changed: str = ""
+    by: str = ""
+
+
 @dataclass(frozen=True)
 class PlanStep:
     text: str
@@ -87,6 +116,13 @@ class MahikiApi(Protocol):
     def login(self, name: str, key: str) -> bool: ...
     def logout(self) -> None: ...
     def status(self) -> ServerStatus: ...
+    def list_tasks(self) -> list[Task]: ...
+    def get_task(self, task_id: str) -> Task: ...
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task: ...
+    def cancel_task(self, task_id: str) -> bool: ...
+    def decide_task(self, task_id: str, approve: bool) -> bool: ...
+    def kill_switch(self) -> KillSwitch: ...
+    def engage_kill_switch(self) -> KillSwitch: ...
     def chat(self, message: str, conversation_id: str = "") -> Reply: ...
     def list_conversations(self) -> list[Conversation]: ...
     def new_conversation(self) -> str: ...
@@ -138,6 +174,88 @@ class MockApi:
 
     def status(self) -> ServerStatus:
         return ServerStatus(True, True, tuple(ModelStatus(m, True, "") for m in ("qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini")))
+
+    # tasks: an in-memory copy of the documented rules, for tests and mock mode
+    def _ensure_tasks(self) -> None:
+        if not hasattr(self, "_tasks"):
+            self._tasks: dict[str, dict] = {}
+            self._task_counter = 0
+            self._kill = KillSwitch(False)
+
+    def list_tasks(self) -> list[Task]:
+        self._ensure_tasks()
+        return [self._as_task(t) for t in reversed(list(self._tasks.values()))]
+
+    def get_task(self, task_id: str) -> Task:
+        self._ensure_tasks()
+        if task_id not in self._tasks:
+            raise ApiError("not found", status=404)
+        return self._as_task(self._tasks[task_id])
+
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
+        self._ensure_tasks()
+        if self._kill.engaged:
+            raise ApiError("Stopped: new tasks cannot start until the kill switch is released on this computer.", status=409)
+        if not goal.strip() or len(goal) > 200:
+            raise ApiError("goal must be 1 to 200 characters", status=400)
+        if not steps:
+            raise ApiError("a task needs at least one step", status=400)
+        self._task_counter += 1
+        tid = f"task{self._task_counter:04d}"
+        log = [TaskLogLine("now", "created", "dry run: each step is only logged" if dry_run else "live run")]
+        state = "done"
+        pending = ""
+        for step in steps:
+            tool = str(step.get("tool", ""))
+            if tool not in grants:
+                raise ApiError(f"tool {tool} is not in grants", status=400)
+            if tool == "fs.delete" and not dry_run:
+                state, pending = "needs_approval", f"{tool} {step.get('args', {})}"
+                log.append(TaskLogLine("now", "needs_approval", pending))
+                break
+            log.append(TaskLogLine("now", "would_run" if dry_run else "ran", tool))
+        self._tasks[tid] = {"id": tid, "goal": goal, "state": state, "dry_run": dry_run,
+                            "grants": tuple(grants), "pending": pending, "log": log}
+        return self._as_task(self._tasks[tid])
+
+    def cancel_task(self, task_id: str) -> bool:
+        self._ensure_tasks()
+        t = self._tasks.get(task_id)
+        if t is None or t["state"] not in ACTIVE_STATES:
+            return False
+        t["state"] = "cancelled"
+        t["log"].append(TaskLogLine("now", "cancelled", "cancelled by you"))
+        return True
+
+    def decide_task(self, task_id: str, approve: bool) -> bool:
+        self._ensure_tasks()
+        t = self._tasks.get(task_id)
+        if t is None or t["state"] != "needs_approval":
+            return False
+        if approve:
+            t["state"] = "done"
+            t["log"].append(TaskLogLine("now", "approved", t["pending"]))
+        else:
+            t["state"] = "cancelled"
+            t["log"].append(TaskLogLine("now", "denied", t["pending"]))
+        return True
+
+    def kill_switch(self) -> KillSwitch:
+        self._ensure_tasks()
+        return self._kill
+
+    def engage_kill_switch(self) -> KillSwitch:
+        self._ensure_tasks()
+        self._kill = KillSwitch(True, "now", "you")
+        for t in self._tasks.values():
+            if t["state"] in ACTIVE_STATES:
+                t["state"] = "cancelled"
+                t["log"].append(TaskLogLine("now", "stopped", "kill switch on"))
+        return self._kill
+
+    @staticmethod
+    def _as_task(t: dict) -> Task:
+        return Task(t["id"], t["goal"], t["state"], t["dry_run"], t["grants"], t["pending"], tuple(t["log"]))
 
     def new_conversation(self) -> str:
         self._conv_counter += 1
@@ -303,6 +421,8 @@ class HttpApi:
                 raise ApiError("not found", status=404) from exc
             if exc.code == 429:
                 raise ApiError(LOCKED, status=429) from exc
+            if exc.code == 405:
+                raise ApiError("This server does not allow that change.", status=405) from exc
             try:
                 message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
             except (json.JSONDecodeError, AttributeError, OSError):
@@ -323,6 +443,50 @@ class HttpApi:
         reachable = ollama.get("reachable")
         return ServerStatus(bool((d.get("server") or {}).get("up", True)),
                             None if reachable is None else bool(reachable), models)
+
+    # Background tasks and the kill switch, as documented in docs/API.md (PR #14).
+    @staticmethod
+    def _task_from(d: dict[str, Any]) -> Task:
+        log = tuple(TaskLogLine(str(x.get("time", "")), str(x.get("event", "")), str(x.get("detail", "")))
+                    for x in d.get("log", []) if isinstance(x, dict))
+        return Task(str(d.get("id", "")), str(d.get("goal", "")), str(d.get("state", "")),
+                    bool(d.get("dry_run", True)), tuple(str(g) for g in d.get("grants", [])),
+                    str(d.get("pending_approval") or ""), log)
+
+    def list_tasks(self) -> list[Task]:
+        return [self._task_from(t) for t in self._request("GET", "/tasks").get("tasks", []) if isinstance(t, dict)]
+
+    def get_task(self, task_id: str) -> Task:
+        return self._task_from(self._request("GET", f"/tasks/{task_id}"))
+
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
+        body = {"goal": goal, "steps": steps, "grants": grants, "dry_run": dry_run}
+        return self._task_from(self._request("POST", "/tasks", body))
+
+    def cancel_task(self, task_id: str) -> bool:
+        try:
+            return bool(self._request("POST", f"/tasks/{task_id}/cancel", {}).get("ok", True))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # not active, or not this user's
+            raise
+
+    def decide_task(self, task_id: str, approve: bool) -> bool:
+        decision = "approve" if approve else "deny"
+        try:
+            return bool(self._request("POST", f"/tasks/{task_id}/decide", {"decision": decision}).get("ok", True))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False
+            raise
+
+    def kill_switch(self) -> KillSwitch:
+        d = self._request("GET", "/kill-switch")
+        return KillSwitch(bool(d.get("engaged")), str(d.get("changed", "")), str(d.get("by", "")))
+
+    def engage_kill_switch(self) -> KillSwitch:
+        d = self._request("PUT", "/kill-switch", {"engaged": True})
+        return KillSwitch(bool(d.get("engaged", True)), str(d.get("changed", "")), str(d.get("by", "")))
 
     def chat(self, message: str, conversation_id: str = "") -> Reply:
         body: dict[str, Any] = {"message": message}

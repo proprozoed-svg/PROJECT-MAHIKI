@@ -4,10 +4,13 @@ from __future__ import annotations
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMenu,
-                               QMessageBox, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout,
+                               QWidget)
+from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
 from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
+from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
@@ -21,7 +24,8 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Models", "Settings")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings")
+STOP_LABEL = "Stop all my tasks"  # halts only this user's tasks; a global stop is CLI and admin only
 POLL_MS = 5000
 
 
@@ -63,7 +67,10 @@ class MainWindow(QMainWindow):
         self.approvals = ApprovalsView()
         self.settings_view = SettingsView()
         self.models_view = ModelsView()
+        self.tasks_view = TasksView()
         self.notice = NoticeBar()
+        self.kill_on = False
+        self.kill_bar = self._make_kill_bar()
         self.probe = build_probe(self.settings, mock)
 
         self.nav = QListWidget()
@@ -74,7 +81,8 @@ class MainWindow(QMainWindow):
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
-        for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view):
+        for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
+                       self.settings_view):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -85,6 +93,7 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout(main)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(0)
+        col.addWidget(self.kill_bar)  # always visible while signed in
         col.addWidget(self.notice)
         col.addLayout(body, 1)
 
@@ -102,13 +111,18 @@ class MainWindow(QMainWindow):
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
         self.models_view.refresh_requested.connect(self.check_health)
+        self.tasks_view.create_requested.connect(self._create_task)
+        self.tasks_view.select_requested.connect(self._select_task)
+        self.tasks_view.decide_requested.connect(self._decide_task)
+        self.tasks_view.cancel_requested.connect(self._cancel_task)
+        self.tasks_view.refresh_requested.connect(self.refresh_tasks)
         self.chat.panel.new_requested.connect(self._new_chat)
         self.chat.panel.open_requested.connect(self._open_chat)
         self.chat.panel.delete_requested.connect(self._delete_chat)
 
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
-        self.timer.timeout.connect(self.refresh_approvals)
+        self.timer.timeout.connect(self._poll)
         self.watch = ApprovalWatch()
         self.backoff = Backoff(base_ms=POLL_MS)
         self.notify = self._notify  # tests replace this to see what would be shown
@@ -135,6 +149,8 @@ class MainWindow(QMainWindow):
             self.refresh_memory()
         elif NAV[row] == "Approvals":
             self.refresh_approvals()
+        elif NAV[row] == "Tasks":
+            self.refresh_tasks()
         elif NAV[row] == "Models":
             self.check_health()
         elif NAV[row] == "Settings":
@@ -150,6 +166,7 @@ class MainWindow(QMainWindow):
         self.refresh_approvals()
         self.check_health()
         self.refresh_conversations()
+        self.refresh_kill()
 
     # --- sign in and settings --------------------------------------------
     def _signed_in(self, name: str, key: str) -> None:
@@ -267,6 +284,8 @@ class MainWindow(QMainWindow):
         menu = QMenu()
         show = menu.addAction("Show Mahiki")
         show.triggered.connect(self._show_window)
+        self.tray_kill = menu.addAction(STOP_LABEL)
+        self.tray_kill.triggered.connect(self.engage_kill)
         quit_action = menu.addAction("Quit")
         quit_action.triggered.connect(QApplication.quit)
         tray.setContextMenu(menu)
@@ -274,6 +293,89 @@ class MainWindow(QMainWindow):
         tray.setToolTip("Mahiki")
         tray.show()
         return tray
+
+    # --- kill switch and background tasks ------------------------------------
+    def _make_kill_bar(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("killBar")
+        self.kill_button = QPushButton(STOP_LABEL)
+        self.kill_button.setProperty("role", "danger")
+        self.kill_button.setMinimumHeight(64)
+        self.kill_button.setMinimumWidth(240)
+        self.kill_button.setAccessibleName(STOP_LABEL)
+        self.kill_button.clicked.connect(self.engage_kill)
+        self.kill_status = plain_label(f"Your tasks run normally. {STOP_LABEL} halts only your own tasks.")
+        self.kill_status.setWordWrap(True)
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(8, 6, 8, 6)
+        row.addWidget(self.kill_button)
+        row.addWidget(self.kill_status, 1)
+        return bar
+
+    def _show_kill(self, state) -> None:
+        self.kill_on = state.engaged
+        if state.engaged:
+            self.kill_status.setText("STOPPED: your tasks are halted and new ones cannot start while this is on. "
+                                     "The server releases it from the command line on that computer: "
+                                     "python -m mahiki kill off")
+            self.kill_button.setText("Stopped")
+            self.kill_button.setEnabled(False)
+        else:
+            self.kill_status.setText(f"Your tasks run normally. {STOP_LABEL} halts only your own tasks.")
+            self.kill_button.setText(STOP_LABEL)
+            self.kill_button.setEnabled(True)
+        if self.tray is not None:
+            self.tray_kill.setText("Stopped: your tasks are halted" if state.engaged else STOP_LABEL)
+            self.tray_kill.setEnabled(not state.engaged)
+        self.tasks_view.set_kill_on(state.engaged)
+
+    def refresh_kill(self) -> None:
+        self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
+
+    def engage_kill(self) -> None:
+        """Stops your own tasks now. No confirmation: stopping is the safe direction and must be quick."""
+        self.statusBar().showMessage("Stopping your tasks...")
+        self.runner.submit(self.api.engage_kill_switch, self._kill_done, self._failed("Kill switch"))
+
+    def _kill_done(self, state) -> None:
+        self._show_kill(state)
+        self.statusBar().showMessage("Your tasks are stopped.", 8000)
+        self.refresh_tasks()
+
+    def refresh_tasks(self) -> None:
+        self.runner.submit(self.api.list_tasks, self._tasks_loaded, self._failed("Tasks"))
+
+    def _tasks_loaded(self, tasks) -> None:
+        self.tasks_view.show_tasks(tasks, self.tasks_view.selected_id())
+
+    def _select_task(self, task_id: str) -> None:
+        self.runner.submit(lambda: self.api.get_task(task_id), self.tasks_view.show_task, self._failed("Task"))
+
+    def _create_task(self, goal, steps, grants, dry_run) -> None:
+        def created(task) -> None:
+            self.tasks_view.clear_form()
+            self.statusBar().showMessage("Task created" + (" as a dry run" if task.dry_run else ""), 4000)
+            self.refresh_tasks()
+            self.tasks_view.show_task(task)
+        self.runner.submit(lambda: self.api.create_task(goal, steps, grants, dry_run),
+                           created, self._failed("Create task"))
+
+    def _decide_task(self, task_id: str, approve: bool) -> None:
+        self.runner.submit(lambda: self.api.decide_task(task_id, approve),
+                           lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
+                           self._failed("Decision"))
+
+    def _cancel_task(self, task_id: str) -> None:
+        self.runner.submit(lambda: self.api.cancel_task(task_id),
+                           lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
+                           self._failed("Cancel"))
+
+    def _poll(self) -> None:
+        """One tick: approvals, the kill switch, and tasks while that screen is open. Polls politely."""
+        self.refresh_approvals()
+        self.refresh_kill()
+        if NAV[self.nav.currentRow()] == "Tasks":
+            self.refresh_tasks()
 
     def _set_tray_tooltip(self, count: int) -> None:
         if self.tray is not None:

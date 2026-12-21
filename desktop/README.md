@@ -9,9 +9,23 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Plan**: the tracked steps of the latest task.
 - **Memory**: what Mahiki remembers, with Forget per fact.
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
+- **Tasks**: background tasks with a goal and a fixed list of steps. See Tasks below.
+- **Models**: which local models are installed, with copy-command buttons for missing ones.
 - **Settings**: server address, chat / code / small model names, sign out.
 
-Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
+Shortcuts: Ctrl+1 to Ctrl+7 switch sections.
+
+Stop all my tasks: a red button on every screen, and an item in the tray menu. It stops only your own tasks and blocks new ones until the kill switch is released. The status line says so while it is on.
+
+## Tasks
+
+- Create a task: a goal (1 to 200 characters), steps (one per line, `tool {json args}`, for example `fs.read {"path": "notes.txt"}`), and grants (the tools the task may use, separated by commas). Every step's tool must be granted.
+- Dry run is on by default. A dry-run task logs what each step would do and calls no tool. Each dry-run task is labelled `[DRY RUN]` in the list and has a banner in its detail pane. A live task says `LIVE`.
+- The detail pane shows state, the exact action waiting for approval (Approve / Deny), Cancel task, and the activity log.
+- Grants cannot be changed after a task is created: the server has no route for it.
+- Routes (PR #14, `claude/backend-users-tasks`): `GET/POST /tasks`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`, `POST /tasks/{id}/decide`, `GET/PUT /kill-switch`.
+- The kill switch: `PUT /kill-switch` with `{"engaged": true}` stops active tasks and returns 409 for new ones. It can be released only from the command line on the server computer: `python -m mahiki kill off`.
+- Known gap: PR #14 currently cancels every user's active tasks when the switch is turned on. The coordinator says this will change to the signed-in user's own tasks only. Until that lands, "Stop all my tasks" is wider than its label says. The live test checks only the user's own task, so it passes either way.
 
 ## First run and errors
 
@@ -65,6 +79,8 @@ git worktree add --detach /tmp/backend origin/claude/backend-users
 MAHIKI_BACKEND_DIR=/tmp/backend QT_QPA_PLATFORM=offscreen python -m unittest tests.test_e2e -v
 ```
 
+Live task and kill-switch tests (`LiveTasksTest`) run on their own server, because the kill switch is server-wide. They need the PR #14 backend: `git worktree add --detach /tmp/backend origin/claude/backend-users-tasks`.
+
 `QT_QPA_PLATFORM=offscreen` lets the UI tests run without a display (CI and headless Linux). On Linux the Qt libraries (libEGL, libxkbcommon, libdbus, libfontconfig) must be installed.
 
 Screenshots of each screen: `python tools/screenshots.py` writes PNGs to `screenshots/`.
@@ -89,6 +105,7 @@ The PyInstaller spec file is not written yet. See NOT_BUILT.
 Things this slice does not do yet:
 
 - **Live approvals.** The end-to-end test (`tests/test_e2e.py`) runs against the real server and passes login, memory, chat plumbing, plan, rules and the dead-session check. It cannot produce a tier-3 approval: no chat path in the backend raises one yet (specialists return files, which Core writes as tier-1 sandbox writes). So the approval screen is only checked against an empty queue and the unknown-id refusal.
+- **Tray on a real desktop.** The Stop all my tasks item is checked offscreen, where no tray exists.
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.

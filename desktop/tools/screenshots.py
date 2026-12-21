@@ -45,6 +45,16 @@ def main(out):
         win.nav.setCurrentRow(i)
         app.processEvents()
         win.grab().save(os.path.join(out, f"{i + 2:02d}-{name.lower()}.png"))
+    # Tasks: a dry-run task (DRY RUN label) and the stop button after it is pressed.
+    win.api.create_task("tidy the notes folder", [{"tool": "fs.read", "args": {"path": "notes.txt"}}],
+                        ["fs.read"], True)
+    win.nav.setCurrentRow(NAV.index("Tasks"))
+    app.processEvents()
+    win.grab().save(os.path.join(out, "11-tasks-dry-run.png"))
+    win.engage_kill()
+    app.processEvents()
+    win.grab().save(os.path.join(out, "12-stop-all-my-tasks-on.png"))
+    win.nav.setCurrentRow(0)
     # Ollama not running: the chat banner names the fix.
     win.probe = FakeProbe(server=True, ollama_running=False)
     win.check_health()

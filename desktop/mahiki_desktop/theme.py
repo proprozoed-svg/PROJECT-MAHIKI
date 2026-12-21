@@ -38,6 +38,7 @@ QPushButton:hover {{ border-color: {ACCENT}; }}
 QPushButton:focus {{ border: 2px solid {ACCENT}; }}
 QPushButton:disabled {{ color: {MUTED}; }}
 QPushButton[role="primary"] {{ background: {ACCENT}; color: {BG}; font-weight: 600; border: none; }}
+QPushButton[role="primary"]:disabled {{ background: {SURFACE_2}; color: {MUTED}; border: 1px solid {BORDER}; }}
 QPushButton[role="danger"] {{ border-color: {DANGER}; color: {DANGER}; }}
 QFrame[role="card"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
 QStatusBar {{ background: {SURFACE}; color: {MUTED}; }}
