@@ -1,56 +1,99 @@
 """Run MAHIKI.
 
-    python -m mahiki          chat in the terminal
-    python -m mahiki --web    local web UI at http://127.0.0.1:8765 (localhost only)
+    python -m mahiki adduser NAME            create a named user; prints the key once
+    python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
+    python -m mahiki serve                   API server at http://127.0.0.1:8765
+    python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
+    python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
+    python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
+
+Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
 from __future__ import annotations
 
+import argparse
+import getpass
 import os
 import sys
 from pathlib import Path
 
-from .approvals import ApprovalQueue
-from .context import ChatSession
-from .core import Core
-from .gateway import RISK_TIER, ToolGateway
-from .memory import Memory
 from .models import build_models
-from .rules import load_rules
-from .skills import SkillRegistry
-from .store import TaskStore
+from .service import ApiError, Service
 
 
-def build_app(home: Path, models=None):
-    """Wire every part together from one home folder. Returns (core, memory, approvals)."""
-    home.mkdir(parents=True, exist_ok=True)
-    approvals = ApprovalQueue(tiers=dict(RISK_TIER))
-    gateway = ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl", approver=approvals.approver)
-    memory = Memory(str(home / "memory.db"))
-    core = Core(
-        TaskStore(home / "tasks.db"),
-        gateway,
-        models if models is not None else build_models(),
-        rules=load_rules(home / "RULES.md"),  # loaded once per session, under 200 lines
-        session=ChatSession(),
-        skills=SkillRegistry(home / "skills"),
-        memory=memory,
-    )
-    return core, memory, approvals
+def default_home() -> Path:
+    return Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="mahiki")
+    sub = parser.add_subparsers(dest="cmd")
+    add = sub.add_parser("adduser", help="create a named user")
+    add.add_argument("name")
+    reset = sub.add_parser("reset-key", help="admin: new key for a user; ends their sessions")
+    reset.add_argument("name")
+    serve = sub.add_parser("serve", help="run the local API server")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--tls-cert", default=os.environ.get("MAHIKI_TLS_CERT"), help="TLS certificate file (PEM)")
+    serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
+    serve.add_argument("--accept-plain-http", action="store_true",
+                       help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    chat = sub.add_parser("chat", help="terminal chat for one user")
+    chat.add_argument("--user", required=True)
+    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    home = Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
-    core, memory, approvals = build_app(home)
-    for task_id in core.recover():
-        print(f"(task {task_id} was unfinished and is now marked interrupted)")
+    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    if args.cmd is None:
+        build_parser().print_help()
+        return 0
+    service = Service(default_home(), build_models())
+    try:
+        return _run(service, args)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    finally:
+        service.close()
 
-    if "--web" in argv:
-        from .web import make_server
 
-        server = make_server(core, memory, approvals)
-        port = server.server_address[1]
-        print(f"MAHIKI web UI: http://127.0.0.1:{port}  (Ctrl+C to stop)")
+def _run(service: Service, args: argparse.Namespace) -> int:
+    if args.cmd == "adduser":
+        created = service.create_user(args.name)
+        print(f"Created user {created['user']['name']}.")
+        print(f"Key (shown once, keep it safe): {created['key']}")
+        return 0
+    if args.cmd == "reset-key":
+        done = service.reset_key(args.name)
+        print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
+        print(done["key"])
+        return 0
+    if args.cmd == "serve":
+        from .api import make_server, plain_http_warning
+
+        if bool(args.tls_cert) != bool(args.tls_key):
+            print("Give both --tls-cert and --tls-key, or neither.")
+            return 2
+        tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
+        admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
+        try:
+            server = make_server(service, args.host, args.port, tls=tls,
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+        except ValueError as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
+        scheme = "https" if tls else "http"
+        reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
+        service.auth_journal.append("server", "server_started", reason=reason)
+        warning = plain_http_warning(args.host, tls is not None)
+        if warning:
+            print("=" * 72)
+            print(warning)
+            print("=" * 72)
+        print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
+        print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -58,20 +101,30 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             server.server_close()
         return 0
+    return _chat(service, args.user)
 
-    print("MAHIKI first slice. Empty line to quit.")
+
+def _chat(service: Service, name: str) -> int:
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(name, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    print("MAHIKI terminal chat. Empty line to quit.")
     while True:
         try:
-            line = input("you> ")
+            line = input(f"{user.name}> ")
         except EOFError:
             return 0
         if not line.strip():
             return 0
-        reply = core.handle(line)
-        print(f"mahiki> {reply.text}  [{reply.state}, {reply.specialist}]")
-        for step in reply.plan:
+        reply = service.chat(user, line)
+        print(f"mahiki> {reply['text']}  [{reply['state']}, {reply['specialist']}]")
+        for step in reply["plan"]:
             print(f"   plan {step}")
-        for check in reply.checks:
+        for check in reply["checks"]:
             print(f"   {check}")
 
 

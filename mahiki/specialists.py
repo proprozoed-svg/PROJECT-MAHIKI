@@ -4,13 +4,14 @@ from __future__ import annotations
 import json
 
 from .adapters import ModelAdapter
-from .contracts import ContractError, SpecialistResult, TaskRequest, parse_result
+from .contracts import MAX_OUTPUT_CHARS, ContractError, SpecialistResult, TaskRequest, parse_result
 
 RESULT_SHAPE = (
     '{"task_id": "<echo task_id>", "status": "ok|failed|needs_input", '
     '"artifacts": [{"path": "<exact output path or none>", "content": "<text>"}], '
     '"claims": [{"text": "<one point>", "evidence_ref": "<check:N or null>"}], '
-    '"self_report": "<short note>"}'
+    '"self_report": "<short note>", '
+    '"tool_request": null or {"tool": "fs.delete", "args": {"path": "<sandbox path>"}, "reason": "<one line>"}}'
 )
 
 
@@ -18,6 +19,8 @@ def parse_model_text(text: str, task_id: str) -> SpecialistResult:
     """Pull the JSON object out of model text and validate it. Raises ContractError."""
     if not isinstance(text, str):
         raise ContractError("model output is not text")
+    if len(text) > MAX_OUTPUT_CHARS:
+        raise ContractError(f"output too large (max {MAX_OUTPUT_CHARS} chars)")
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end <= start:
         raise ContractError("no JSON object in output")
