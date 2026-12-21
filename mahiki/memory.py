@@ -13,8 +13,14 @@ import time
 from dataclasses import dataclass
 
 TRUSTED_AUTHORS = {"user", "core"}
-REPEATS_TO_ACCEPT = 2
+REPEATS_TO_ACCEPT = 2  # from two different source TYPES, e.g. web and specialist
+STALE_AFTER_S = 180 * 24 * 3600
 WORD = re.compile(r"[a-z0-9]+")
+
+
+def source_type(source: str) -> str:
+    """'web:site-a' -> 'web'. Two sites of one type are still one independent source."""
+    return source.split(":", 1)[0].strip().lower()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory (
@@ -37,6 +43,7 @@ class Entry:
     source: str
     author: str
     status: str  # "accepted" or "candidate"
+    stale: bool = False  # older than STALE_AFTER_S: check it before relying on it
 
 
 def _norm(text: str) -> str:
@@ -44,10 +51,11 @@ def _norm(text: str) -> str:
 
 
 class Memory:
-    def __init__(self, path: str = ":memory:") -> None:
+    def __init__(self, path: str = ":memory:", clock=time.time) -> None:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        self.clock = clock
 
     def close(self) -> None:
         self.db.close()
@@ -60,7 +68,7 @@ class Memory:
         status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
         cur = self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (text, _norm(text), source, author, time.time(), status, source),
+            (text, _norm(text), source, author, self.clock(), status, source),
         )
         self.db.commit()
         entry = Entry(cur.lastrowid, text, source, author, status)
@@ -72,10 +80,8 @@ class Memory:
         rows = self.db.execute(
             "SELECT id, sources FROM memory WHERE norm = ? AND status = 'candidate'", (norm,)
         ).fetchall()
-        distinct = set()
-        for r in rows:
-            distinct.update(s for s in r["sources"].split("|") if s)
-        if len(distinct) >= REPEATS_TO_ACCEPT:
+        types = {source_type(r["sources"]) for r in rows if r["sources"]}
+        if len(types) >= REPEATS_TO_ACCEPT:
             self.db.execute("UPDATE memory SET status = 'accepted' WHERE norm = ?", (norm,))
             self.db.commit()
 
@@ -87,7 +93,7 @@ class Memory:
         self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources)"
             " SELECT text, norm, ?, author, ?, 'candidate', ? FROM memory WHERE id = ?",
-            (source, time.time(), source, entry_id),
+            (source, self.clock(), source, entry_id),
         )
         self.db.commit()
         self._maybe_promote(row["norm"])
@@ -112,6 +118,7 @@ class Memory:
         if not words:
             return []
         rows = self.db.execute("SELECT * FROM memory WHERE status = 'accepted'").fetchall()
+        now = self.clock()
         scored = []
         for r in rows:
             ratio = len(words & set(r["norm"].split())) / len(words)
@@ -123,7 +130,8 @@ class Memory:
             if r["norm"] in seen:
                 continue
             seen.add(r["norm"])
-            out.append(Entry(r["id"], r["text"], r["source"], r["author"], r["status"]))
+            stale = now - r["created"] > STALE_AFTER_S
+            out.append(Entry(r["id"], r["text"], r["source"], r["author"], r["status"], stale))
             if len(out) == limit:
                 break
         return out

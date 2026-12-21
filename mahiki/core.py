@@ -61,7 +61,10 @@ class Core:
         if self.memory is not None:
             hits = self.memory.recall(text)
             if hits:
-                lines = [f"- {h.text} (source: {h.source})" for h in hits]
+                lines = [
+                    f"- {h.text} (source: {h.source}{', STALE: check before relying on it' if h.stale else ''})"
+                    for h in hits
+                ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
@@ -74,13 +77,22 @@ class Core:
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
 
+    FORGET = re.compile(r"^forget\s+#?(\d+)\s*$", re.IGNORECASE)
+
     def _remember_command(self, text: str) -> Reply | None:
-        """'remember <fact>' is your own statement, so it is accepted at once. Nothing else is saved automatically."""
-        match = self.REMEMBER.match(text)
-        if not match or self.memory is None:
+        """'remember <fact>' and 'forget #<id>' are your own commands. Nothing else touches memory."""
+        if self.memory is None:
             return None
-        entry = self.memory.write(match.group(1), source="user", author="user")
-        return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
+        match = self.REMEMBER.match(text)
+        if match:
+            entry = self.memory.write(match.group(1), source="user", author="user")
+            return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
+        match = self.FORGET.match(text)
+        if match:
+            gone = self.memory.forget(int(match.group(1)))
+            words = "Forgotten. It is gone from memory." if gone else "No fact with that number."
+            return Reply("", "memory", "done" if gone else "rejected", words)
+        return None
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
