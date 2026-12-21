@@ -59,13 +59,17 @@ class Service:
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
         # Family alerts: a summary is queued after each finished task. Off until notify.json enables it.
-        self.notify = NotifyService(root, self.background, clock=clock)
+        self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
         self.background.on_finish = self.notify.on_task_finished
         self.background.on_urgent = self.notify.on_urgent_event
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
             self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
+
+    def _user_id_by_name(self, name: str) -> str | None:
+        user = self.users.find_by_name(name)
+        return user.id if user else None
 
     # --- users and sessions ----------------------------------------------
 

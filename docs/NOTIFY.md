@@ -50,7 +50,8 @@ Only the person who asked for a task is messaged about it. Other family members 
 
 - A task's summary goes to its owner only.
 - An approval call goes to the owner of the task that needs approval.
-- The kill switch calls each owner who has an active task, once, for their own tasks. A kill switch with no active task messages nobody. The switch is a local command and does not name a user.
+- The kill switch calls each owner who has an active task, once, for their own tasks.
+- A kill switch that affects no task texts the user named by `owner_contact` in `notify.json`. If it is not set, nobody is messaged. Add `"owner_contact": "Asha"` (a user name) to `notify.json` to set it.
 - `credit_low` and test messages go to the one named user.
 
 Tests that prove this are in `tests/test_notify_calls.py` (`OnlyTheRequesterIsMessaged`).

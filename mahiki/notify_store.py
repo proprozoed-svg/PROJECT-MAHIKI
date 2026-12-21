@@ -156,10 +156,12 @@ def _egress_hook(allowed: frozenset[str]):
 
 
 class NotifyService:
-    def __init__(self, root: str | Path, background, clock=time.time, config: NotifyConfig | None = None) -> None:
+    def __init__(self, root: str | Path, background, clock=time.time, config: NotifyConfig | None = None,
+                 resolve_user=None) -> None:
         self.root = Path(root)
         self.clock = clock
         self.background = background
+        self.resolve_user = resolve_user  # name -> user id, or None; used for owner_contact only
         self.contacts = Contacts(self.root / "users")
         self._fixed_config = config  # tests pass one; the server reads notify.json on every pass
         self._lock = threading.Lock()
@@ -221,8 +223,15 @@ class NotifyService:
         return self.enqueue(owner, f"urgent:{owner}:{kind}:{key}", f"urgent_{kind}", text, urgent=True)
 
     def on_urgent_event(self, owner: str, kind: str, key: str) -> None:
-        """Called by the background store. Never raises."""
+        """Called by the background store. Never raises.
+
+        An idle kill switch (no task affected) has no owner of its own. It goes as a text to the user
+        named by owner_contact in notify.json, and to nobody if that is not set.
+        """
         try:
+            if kind == "kill_switch_idle":
+                self._idle_kill_notice(key)
+                return
             self.urgent(owner, kind, key)
         except Exception as exc:
             print(f"notify: could not queue an urgent call ({type(exc).__name__})", file=sys.stderr)
@@ -240,6 +249,16 @@ class NotifyService:
             self.enqueue(owner, f"task:{task_id}:{view['state']}", "task_summary", text)
         except Exception as exc:  # the reason is logged by type only; no message text
             print(f"notify: could not queue a summary ({type(exc).__name__})", file=sys.stderr)
+
+    def _idle_kill_notice(self, key: str) -> None:
+        name = self.config().owner_contact
+        if not name or self.resolve_user is None:
+            return
+        owner = self.resolve_user(name)
+        if not owner:
+            return
+        lang = self.contacts.get(owner).language
+        self.enqueue(owner, f"kill_idle:{owner}:{key}", "kill_switch_idle", text_for(lang, "kill_switch"))
 
     # --- sending -----------------------------------------------------------
 

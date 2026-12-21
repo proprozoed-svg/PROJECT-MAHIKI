@@ -244,6 +244,66 @@ class OnlyTheRequesterIsMessaged(unittest.TestCase):
             self.assertEqual([to for to, _ in calls.sent], [PHONE])
 
 
+class IdleKillSwitch(unittest.TestCase):
+    def setup_owner(self, tmp: str, owner_contact: str | None):
+        texts = FakeNotifier()
+        config = NotifyConfig(enabled=True, adapters={"android_sms": texts, "android_call": FakeNotifier(channel="call")},
+                              owner_contact=owner_contact)
+        root = Path(tmp)
+        bg = BackgroundStore(root / "background.db", clock=Clock(NOON))
+        names = {"Asha": OWNER, "Ravi": OTHER}
+        notify = NotifyService(root, bg, clock=Clock(NOON), config=config, resolve_user=names.get)
+        bg.on_finish = notify.on_task_finished
+        bg.on_urgent = notify.on_urgent_event
+        notify.contacts.set(OWNER, Contact(phone=PHONE, enabled=True))
+        notify.contacts.set(OTHER, Contact(phone="+14155550100", enabled=True))
+        return bg, notify, texts
+
+    def test_idle_kill_switch_texts_the_owner_contact(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bg, notify, texts = self.setup_owner(tmp, "Asha")
+            bg.set_kill(True, "local command line")
+            rows = notify.status()
+            self.assertEqual([r["owner"] for r in rows], [OWNER])
+            self.assertEqual(rows[0]["channel"], "sms")  # a text, not a call
+            notify.flush()
+            self.assertEqual([to for to, _ in texts.sent], [PHONE])
+            self.assertIn("kill switch", texts.sent[0][1])
+
+    def test_idle_kill_switch_messages_nobody_without_owner_contact(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bg, notify, texts = self.setup_owner(tmp, None)
+            bg.set_kill(True, "local command line")
+            self.assertEqual(notify.status(), [])
+            notify.flush()
+            self.assertEqual(texts.sent, [])
+
+    def test_owner_contact_is_not_texted_when_a_task_was_affected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bg, notify, texts = self.setup_owner(tmp, "Asha")
+            bg.create(OTHER, task_body("Ravi job"))
+            bg.set_kill(True, "local command line")
+            self.assertNotIn(OWNER, {r["owner"] for r in notify.status() if r["channel"] == "sms"})
+            self.assertEqual({r["owner"] for r in notify.status()}, {OTHER})
+
+    def test_unknown_owner_contact_messages_nobody(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bg, notify, texts = self.setup_owner(tmp, "Nobody")
+            bg.set_kill(True, "local command line")
+            self.assertEqual(notify.status(), [])
+
+    def test_owner_contact_must_be_a_name(self) -> None:
+        from mahiki.notify import load_config
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notify.json"
+            path.write_text(json.dumps({"enabled": True, "owner_contact": ""}))
+            path.chmod(0o600)
+            with self.assertRaises(ConfigError):
+                load_config(path)
+            path.write_text(json.dumps({"enabled": True, "owner_contact": "Asha"}))
+            self.assertEqual(load_config(path).owner_contact, "Asha")
+
+
 class Languages(unittest.TestCase):
     def test_english_and_hindi_summaries(self) -> None:
         view = {"goal": "Print the form", "state": "done", "detail": "", "steps_done": 1, "steps_total": 1,

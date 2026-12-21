@@ -558,6 +558,8 @@ class BackgroundStore:
                     self._announce(row["owner"], row["id"])
                 for owner in sorted({row["owner"] for row in rows}):
                     self._urgent(owner, "kill_switch", f"kill:{self.clock()}")
+                if not rows:  # no task affected: the listener decides who hears about it (owner_contact)
+                    self._urgent("", "kill_switch_idle", f"kill:{self.clock()}")
         return cancelled
 
 

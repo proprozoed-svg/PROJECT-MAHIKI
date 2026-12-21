@@ -303,6 +303,7 @@ class NotifyConfig:
     per_user_per_hour: int = DEFAULT_PER_USER_PER_HOUR
     total_per_hour: int = DEFAULT_TOTAL_PER_HOUR
     calls_per_user_per_hour: int = DEFAULT_CALLS_PER_USER_PER_HOUR
+    owner_contact: str | None = None  # user name told when the kill switch fires with no task affected
 
     def __post_init__(self) -> None:
         if self.adapters is None:
@@ -363,4 +364,13 @@ def load_config(path: str | Path) -> NotifyConfig:
         per_user_per_hour=_limit(limits, "per_user_per_hour", DEFAULT_PER_USER_PER_HOUR),
         total_per_hour=_limit(limits, "total_per_hour", DEFAULT_TOTAL_PER_HOUR),
         calls_per_user_per_hour=_limit(limits, "calls_per_user_per_hour", DEFAULT_CALLS_PER_USER_PER_HOUR),
+        owner_contact=_owner_contact(raw.get("owner_contact")),
     )
+
+
+def _owner_contact(value: object) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 64:
+        raise ConfigError("owner_contact must be the name of one user (1 to 64 characters)")
+    return value.strip()
