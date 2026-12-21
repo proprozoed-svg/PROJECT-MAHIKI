@@ -23,6 +23,25 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def stop(proc: subprocess.Popen) -> None:
+    """Stop the server and anything it started.
+
+    A PyInstaller one-file build on Windows runs the real program in a child
+    process. Ending only the launcher leaves the child holding users.db open,
+    so on Windows the whole tree is ended with taskkill.
+    """
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=10)
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
@@ -33,7 +52,8 @@ def main(argv: list[str]) -> int:
         return 1
     port = free_port()
     url = f"http://127.0.0.1:{port}/api/v1/health"
-    with tempfile.TemporaryDirectory() as home:
+    # ignore_cleanup_errors: a late file lock must not fail the check after it passed.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         env = dict(os.environ, MAHIKI_HOME=home)
         proc = subprocess.Popen(
             [binary, "serve", "--port", str(port)],
@@ -60,11 +80,7 @@ def main(argv: list[str]) -> int:
             print(f"health check failed: {last_error}")
             return 1
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+            stop(proc)
 
 
 if __name__ == "__main__":
