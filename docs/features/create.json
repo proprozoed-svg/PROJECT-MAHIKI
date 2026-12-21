@@ -3192,23 +3192,6 @@
       "source_check": "opened"
     },
     {
-      "id": "RAG-05",
-      "name": "Chat with documents using Ollama (AnythingLLM)",
-      "area": "research",
-      "jarvis_version": "Jarvis answers from my study folder with my local model.",
-      "what_it_does": "Document chat app that lists Ollama as a supported chat model and embedder (opened README).",
-      "real_world_today": "AnythingLLM (GitHub, opened README).",
-      "maturity": 4,
-      "local_doable": "Yes. Ollama is listed as supported.",
-      "hardware": "Mac or Windows PC.",
-      "risks_and_safety": "Check which provider is set before sending documents.",
-      "effort": "S",
-      "sources": [
-        "https://github.com/Mintplex-Labs/anything-llm/blob/master/README.md"
-      ],
-      "source_check": "opened"
-    },
-    {
       "id": "GAME-08",
       "name": "Classic adventure game engine (ScummVM)",
       "area": "creation",
@@ -3239,6 +3222,210 @@
       "effort": "S",
       "sources": [
         "https://lichess.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-35",
+      "name": "Self-hosted Git forge (Gitea)",
+      "area": "coding",
+      "jarvis_version": "Jarvis hosts my repos on my own box, no cloud.",
+      "what_it_does": "Self-hosted Git hosting with code review, packages and CI, open source.",
+      "real_world_today": "Gitea (about.gitea.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a home server.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Backups and access control are yours.",
+      "effort": "M",
+      "sources": [
+        "https://about.gitea.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-36",
+      "name": "Self-hosted Git forge, fully free (Forgejo)",
+      "area": "coding",
+      "jarvis_version": "Jarvis runs my own forge on a Pi.",
+      "what_it_does": "Self-hosted software forge that says it will always be free and open source.",
+      "real_world_today": "Forgejo (forgejo.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a home server.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Keep up with upgrades.",
+      "effort": "M",
+      "sources": [
+        "https://forgejo.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-37",
+      "name": "Automatic dependency update PRs (Renovate)",
+      "area": "coding",
+      "jarvis_version": "Jarvis opens the upgrade PR every Monday.",
+      "what_it_does": "Open-source tool that opens pull requests to update packages and lock files.",
+      "real_world_today": "Renovate (docs.renovatebot.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs as a bot.",
+      "hardware": "Any server.",
+      "risks_and_safety": "Noisy PRs. Group updates.",
+      "effort": "S",
+      "sources": [
+        "https://docs.renovatebot.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SEC-06",
+      "name": "Python security linter (Bandit)",
+      "area": "coding",
+      "jarvis_version": "Jarvis flags the eval call in my script.",
+      "what_it_does": "Tool that finds common security issues in Python code.",
+      "real_world_today": "Bandit (GitHub PyCQA, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "False positives on test code.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/PyCQA/bandit"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SEC-07",
+      "name": "Container and repo vulnerability scanner (Trivy)",
+      "area": "coding",
+      "jarvis_version": "Jarvis checks my Docker image before deploy.",
+      "what_it_does": "Scanner for container images, filesystems, Git repos and Kubernetes for CVEs, misconfigurations, secrets and licences.",
+      "real_world_today": "Trivy (GitHub aquasecurity, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; vulnerability DB needs an update.",
+      "hardware": "Any laptop with Docker.",
+      "risks_and_safety": "Missed zero-days. Keep the DB updated.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/aquasecurity/trivy"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SEC-08",
+      "name": "Query-based code security analysis (CodeQL)",
+      "area": "coding",
+      "jarvis_version": "Jarvis searches my code for every SQL injection pattern.",
+      "what_it_does": "Open-source code analysis libraries and queries used by security scanners.",
+      "real_world_today": "CodeQL (GitHub, opened).",
+      "maturity": 3,
+      "local_doable": "Partly. CLI can run locally; the query packs take setup.",
+      "hardware": "Mac or Linux.",
+      "risks_and_safety": "Setup is heavier than linters.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/github/codeql"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RES-20",
+      "name": "Visual paper map (Connected Papers)",
+      "area": "research",
+      "jarvis_version": "Jarvis shows me the cluster of papers around my topic.",
+      "what_it_does": "Visual tool that helps researchers find and explore related papers.",
+      "real_world_today": "Connected Papers (connectedpapers.com, opened; page needs JavaScript and does not describe the graph).",
+      "maturity": 3,
+      "local_doable": "Online service. No local option verified.",
+      "hardware": "Any browser.",
+      "risks_and_safety": "Data goes to a web service.",
+      "effort": "S",
+      "sources": [
+        "https://www.connectedpapers.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MATH-04",
+      "name": "Free graphing and math tools (Desmos)",
+      "area": "research",
+      "jarvis_version": "Jarvis plots the function I type and shows the root.",
+      "what_it_does": "Free graphing, scientific, geometry and 3D calculators, and a notebook.",
+      "real_world_today": "Desmos (desmos.com, opened; free per meta description).",
+      "maturity": 4,
+      "local_doable": "Web tool. Runs in a browser.",
+      "hardware": "Any device with a browser.",
+      "risks_and_safety": "Students should check their own steps.",
+      "effort": "S",
+      "sources": [
+        "https://www.desmos.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MATH-05",
+      "name": "Interactive geometry and algebra (GeoGebra)",
+      "area": "research",
+      "jarvis_version": "Jarvis draws the triangle and changes it live.",
+      "what_it_does": "Interactive math platform with calculators, apps and classroom tools.",
+      "real_world_today": "GeoGebra (geogebra.org, opened; free for non-commercial use).",
+      "maturity": 4,
+      "local_doable": "Yes, web and desktop. Commercial use needs a licence.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Non-commercial terms only.",
+      "effort": "S",
+      "sources": [
+        "https://www.geogebra.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WRITE-04",
+      "name": "Browser LaTeX editor (Overleaf)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the paper with my group in one browser tab.",
+      "what_it_does": "Browser-based LaTeX editor for writing and collaborating.",
+      "real_world_today": "Overleaf (overleaf.com, opened).",
+      "maturity": 4,
+      "local_doable": "Cloud service. No local option checked.",
+      "hardware": "Any browser.",
+      "risks_and_safety": "Documents are stored online. Check privacy terms.",
+      "effort": "S",
+      "sources": [
+        "https://www.overleaf.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WRITE-05",
+      "name": "Markdown writing workbench (Zettlr)",
+      "area": "creation",
+      "jarvis_version": "Jarvis drafts my thesis from my notes in one app.",
+      "what_it_does": "Markdown publication workbench for notes, papers, journals and books; open source.",
+      "real_world_today": "Zettlr (zettlr.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Export templates need tuning.",
+      "effort": "S",
+      "sources": [
+        "https://www.zettlr.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CRE-14B",
+      "name": "Desktop diagram editor (draw.io desktop)",
+      "area": "creation",
+      "jarvis_version": "Jarvis draws the flowchart from my bullet list.",
+      "what_it_does": "Electron app for creating diagrams, GPL-3.0.",
+      "real_world_today": "draw.io desktop (GitHub jgraph, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Cloud save is optional. Choose local files.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/jgraph/drawio-desktop"
       ],
       "source_check": "opened"
     }
