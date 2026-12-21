@@ -3469,6 +3469,82 @@
       "mahiki_status": "partial: JSON files use os.replace per README; SQLite for the store is a design choice",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-187",
+      "name": "Device-to-device rules that deny by default",
+      "area": "network",
+      "jarvis_version": "Your phone reaches the home server only if a rule says so.",
+      "what_it_does": "Tailscale ACLs allow specific users or devices to reach specific ports; devices without an explicit rule cannot talk.",
+      "real_world_today": "Tailscale ACLs (opened): allow specific sources to reach ports; deny by default; direction matters; each device enforces the rules.",
+      "maturity": 4,
+      "local_doable": "Yes on a home server with Tailscale.",
+      "hardware": "Home server, phone",
+      "risks_and_safety": "An ACL file with no acls section allows everything; always write the section.",
+      "effort": "S",
+      "sources": [
+        "https://tailscale.com/kb/1018/acls"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-188",
+      "name": "Small VPN with public-key peers",
+      "area": "network",
+      "jarvis_version": "Only devices you have added by key can reach the home server.",
+      "what_it_does": "WireGuard identifies each peer by its public key and maps it to allowed IP addresses; it uses modern cryptography.",
+      "real_world_today": "WireGuard (opened): peers identified by public keys; cryptokey routing; Noise framework with Curve25519, ChaCha20-Poly1305, BLAKE2.",
+      "maturity": 4,
+      "local_doable": "Yes on Linux, Mac, Windows and Android.",
+      "hardware": "Home server, phone",
+      "risks_and_safety": "Keys must be kept private; rotate on loss.",
+      "effort": "M",
+      "sources": [
+        "https://www.wireguard.com/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-189",
+      "name": "Default seccomp profile blocks about 44 risky system calls",
+      "area": "sandboxing",
+      "jarvis_version": "Docker containers come with a default list of dangerous kernel calls turned off.",
+      "what_it_does": "Docker's default seccomp profile blocks roughly 44 of 300-plus system calls, including mount, reboot, kexec_load, bpf and io_uring calls.",
+      "real_world_today": "Docker seccomp docs (opened): default profile denies unlisted calls; blocks about 44 calls; custom profiles via --security-opt; unconfined runs without one.",
+      "maturity": 4,
+      "local_doable": "Yes; the default is on in Docker.",
+      "hardware": "Any with Docker",
+      "risks_and_safety": "Do not use unconfined; the docs advise against changing the default.",
+      "effort": "S",
+      "sources": [
+        "https://docs.docker.com/engine/security/seccomp/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-190",
+      "name": "Gatekeeper checks the developer signature and notarization on first run",
+      "area": "distribution",
+      "jarvis_version": "A downloaded Mac app is checked for a known developer and known malware before it opens.",
+      "what_it_does": "Gatekeeper checks for a developer ID, Apple's notarization, that the software is unaltered, and asks for approval the first time an app opens.",
+      "real_world_today": "Apple Gatekeeper (opened): developer identification, notarization, integrity check, first-run approval.",
+      "maturity": 4,
+      "local_doable": "Yes; sign and notarize the Mahiki app (see S-062).",
+      "hardware": "Mac",
+      "risks_and_safety": "Users can click through a warning; do not train them to.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
