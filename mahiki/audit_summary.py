@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterator
 
+from .chainlog import verify_log as verify_audit_chain
 from .journal import verify
 
 LIMIT_PHRASES = ("rate limit", "daily limit", "daily cap", "token cap")
@@ -38,6 +39,8 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     folder = Path(folder)
     journal_path = folder / "journal.jsonl"
     intact, count = verify(journal_path)
+    audit_intact, _ = verify_audit_chain(folder / "audit.jsonl")
+    intact = intact and audit_intact
     journal = list(_records(journal_path))
     events = Counter(str(r.get("event", "")) for r in journal)
     decided = Counter(str(r.get("decision", "")) for r in journal if r.get("event") == "approval_decided")
@@ -105,7 +108,7 @@ def route_contract(summary: dict[str, Any]) -> dict[str, Any]:
         "denials": sum(summary["refused_calls"].values()),
         "egress_hosts": list(summary["egress"]["hosts"].keys()),
         "limit_refusals": sum(summary["limit_refusals"].values()),
-        "chain_ok": bool(summary["chain"]["intact"]),
+        "chain_ok": bool(summary["chain"]["intact"]),  # journal and audit file together
         "safe_mode": bool(summary.get("safe_mode", False)),
     }
 

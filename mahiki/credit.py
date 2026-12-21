@@ -150,8 +150,12 @@ def _digest(prev: str, seq: int, ts: float, kind: str, amount: int, ref: str, no
 
 class Credit:
     def __init__(self, folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time,
-                 synchronous: str = "FULL") -> None:
+                 synchronous: str = "FULL", on_low: Callable[..., Any] | None = None) -> None:
         self.folder = Path(folder)
+        # Low-balance alert. Same shape as the notifier's enqueue(owner, dedupe, kind, text, urgent).
+        # None means no alert is sent. Wire it to the notifier with one line in the server.
+        self.on_low = on_low
+        self.hook_errors: list[str] = []
         self.folder.mkdir(parents=True, exist_ok=True)
         # No real gateway is built. Without one passed in, every online payment is refused, its hold is
         # returned, and nothing is ever confirmed by accident. Tests pass a FakeGateway explicitly.
@@ -255,6 +259,7 @@ class Credit:
                 self._append(conn, "topup", amount, f"owner-{uuid.uuid4().hex[:12]}", note or "owner top-up")
         except sqlite3.Error as exc:
             raise CreditError(f"top-up NOT recorded ({type(exc).__name__}). Nothing was added. Try again.") from None
+        self._maybe_low()
         return {"amount": amount, "balance": self.balance()}
 
     # -- payments -----------------------------------------------------------------
@@ -381,7 +386,9 @@ class Credit:
                 note = f"confirmed at {actual}; {left} paise returned" if left else "confirmed"
                 self._move(conn, pid, ("submitted",), "confirmed", note, cost=actual)
             self._hit("confirm:committed")
-            return self._public(self._row(conn, pid))
+            out = self._public(self._row(conn, pid))
+        self._maybe_low()
+        return out
 
     def fail(self, pid: str, reason: str) -> dict[str, Any]:
         """Owner or reconciliation: the payment will not happen. Its hold returns to the balance in full."""
@@ -566,6 +573,27 @@ class Credit:
         if problems:
             _atomic_write(self.folder / FREEZE_FILE, json.dumps({"at": self._now(), "problems": problems}, indent=2))
         return result
+
+    def _maybe_low(self) -> None:
+        """After money moves: if the balance is under the owner's line, ask the hook once a day. Never fails the
+        money movement that already happened; a hook error is kept in hook_errors and printed."""
+        if self.on_low is None:
+            return
+        rules = load_rules(self.folder)
+        if not rules.low_balance:
+            return
+        balance = self.balance()
+        if balance >= rules.low_balance:
+            return
+        day = _day(self._now())
+        text = f"Your Mahiki balance is {rupees(balance)}, below {rupees(rules.low_balance)}."
+        try:
+            self.on_low(self.folder.name, f"credit-low:{self.folder.name}:{day}", "credit_low", text, False)
+        except Exception as exc:  # the alert failed: say so, do not hide it
+            message = f"low-balance alert NOT sent for {self.folder.name}: {type(exc).__name__}"
+            self.hook_errors.append(message)
+            import sys
+            print(message, file=sys.stderr)
 
     def _sum(self, conn: sqlite3.Connection, kind: str) -> int:
         return int(conn.execute("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE kind=?", (kind,)).fetchone()[0])

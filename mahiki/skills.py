@@ -71,10 +71,25 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
 )
 
 
+# Cyrillic, Greek and Armenian letters that look like Latin ones. Folded before the rules run, so an
+# instruction written with them is still read as the English words it looks like.
+_LOOKALIKES = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+    "һ": "h", "ԁ": "d", "ԛ": "q", "ԝ": "w", "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H",
+    "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "У": "Y", "І": "I", "Ѕ": "S", "Ј": "J",
+    "α": "a", "ο": "o", "ν": "v", "ι": "i", "κ": "k", "ρ": "p", "τ": "t", "χ": "x", "Ο": "O", "Α": "A",
+    "օ": "o", "ս": "u", "ɩ": "i",
+})
+
+
 def scan(text: str) -> list[str]:
-    """Labels of every rule the text trips. An empty list means no finding."""
+    """Labels of every rule the text trips, on the text as written and on a copy with lookalike letters
+    folded to Latin. An empty list means no finding."""
     normal = unicodedata.normalize("NFKC", text)  # full-width and compatibility forms become plain
-    return [label for label, pattern in FINDINGS if pattern.search(normal)]
+    folded = normal.translate(_LOOKALIKES)
+    # The mixed-script rule reads the text as written only: folding makes ordinary Russian look mixed.
+    return [label for label, pattern in FINDINGS
+            if pattern.search(normal) or (not label.startswith("mixed-script") and pattern.search(folded))]
 
 
 def digest_of(raw: bytes) -> str:

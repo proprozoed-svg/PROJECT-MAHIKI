@@ -151,7 +151,7 @@ class ToolGateway:
             raise Denied("network tools are not enabled yet")
         if self.limits is not None:
             try:
-                self.limits.admit(tool, tier)
+                self.limits.admit(tool, tier, stage="request")
             except LimitExceeded as exc:
                 raise Denied(str(exc)) from None
         if tool == "fs.delete":
@@ -171,6 +171,11 @@ class ToolGateway:
                     raise Denied(why)
             approved = True
         try:
+            if self.limits is not None:
+                try:
+                    self.limits.admit(tool, tier, stage="execute")  # the daily total counts what really runs
+                except LimitExceeded as exc:
+                    raise Denied(str(exc)) from None
             value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)
         except BaseException:
             if approved and self.on_release is not None:
@@ -262,5 +267,5 @@ class ToolGateway:
             "arg_keys": sorted(args) if isinstance(args, dict) else [],
             **(extra or {}),  # egress only: host, byte counts and scrub count. Never content.
         }
-        with self.audit_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record) + "\n")
+        from .chainlog import ChainLog
+        ChainLog(self.audit_path).append(record)  # hash-chained: an edited or deleted line is detected

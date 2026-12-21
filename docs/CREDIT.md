@@ -70,6 +70,16 @@ needed, and each one must be verified with a real account:
 Allowed moves: created to submitted or failed; held to submitted, failed or expired; submitted to confirmed or
 failed; confirmed to refunded. Any other move is refused.
 
+## Daily job and low-balance alert
+
+- **Daily report.** The server's idle loop runs the daily job once per UTC day for every user: reconcile, write
+  `reports/<day>.txt`, run the money check. A marker file in `users/_daily/` stops a second run that day. It is not
+  on the task queue, which has no recurring schedule yet.
+- **Low-balance alert.** `Credit(..., on_low=...)` takes a callable with the notifier's shape
+  `(owner, dedupe, kind, text, urgent)`, called with kind `credit_low` once a day while the balance is under the
+  owner's `low_balance` rule. It is `None` (no message) until the server wires it to the notifier. A failed
+  alert prints `low-balance alert NOT sent` to stderr; it never undoes the money movement.
+
 ## Owner commands
 
 ```

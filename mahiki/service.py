@@ -60,6 +60,7 @@ class Service:
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+        self.worker.idle_hook = self.run_due_jobs  # the daily credit report runs on idle ticks, once a day
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
@@ -288,6 +289,12 @@ class Service:
         from .credit import Credit
         with self.workspaces.locked(user.id) as ws:
             return Credit(ws.folder).view()
+
+    def run_due_jobs(self) -> dict[str, Any]:
+        """Scheduled work the idle loop runs: the daily credit job, once per UTC day."""
+        from .daily import run_daily
+        users = [(u.id, self.workspaces.root / u.id) for u in self.users.all()]
+        return run_daily(self.workspaces.root, users)
 
     def safe_mode_status(self) -> dict[str, Any]:
         from . import safe_mode

@@ -91,28 +91,37 @@ class RateLimits:
         conn.execute("INSERT INTO counters (name, value) VALUES (?, ?) "
                      "ON CONFLICT(name) DO UPDATE SET value = MAX(0, value + ?)", (name, max(0, delta), delta))
 
-    def admit(self, tool: str, tier: int) -> None:
-        """Count one attempt, or raise LimitExceeded with the reason."""
+    def admit(self, tool: str, tier: int, stage: str = "all") -> None:
+        """Count one attempt, or raise LimitExceeded with the reason.
+
+        stage "request": the per-minute window is checked and the call is recorded; the daily totals are
+            checked but not counted. A tier-3 request the owner then refuses uses up nothing daily.
+        stage "execute": the daily totals are checked and counted. Called only when a call really runs.
+        stage "all": both at once (tools that need no approval, and remote calls)."""
+        if stage not in ("all", "request", "execute"):
+            raise ValueError("stage must be all, request or execute")
         refusal: str | None = None
         with self._tx() as conn:
             now = self.clock()
             self._today(conn, now)
             conn.execute("DELETE FROM calls WHERE ts <= ?", (now - 60,))
-            n, oldest = conn.execute("SELECT COUNT(*), MIN(ts) FROM calls WHERE tool = ?", (tool,)).fetchone()
-            limit = PER_TOOL_PER_MINUTE.get(tool, DEFAULT_PER_MINUTE)
-            if n >= limit:
-                wait = max(1, math.ceil(60 - (now - oldest)))
-                refusal = f"Rate limit: {tool} allows {limit} calls per minute. Try again in {wait}s."
-            elif tier == 3 and self._get(conn, "day:tier3") >= TIER3_PER_DAY:
+            if stage in ("all", "request"):
+                n, oldest = conn.execute("SELECT COUNT(*), MIN(ts) FROM calls WHERE tool = ?", (tool,)).fetchone()
+                limit = PER_TOOL_PER_MINUTE.get(tool, DEFAULT_PER_MINUTE)
+                if n >= limit:
+                    wait = max(1, math.ceil(60 - (now - oldest)))
+                    refusal = f"Rate limit: {tool} allows {limit} calls per minute. Try again in {wait}s."
+            if refusal is None and tier == 3 and self._get(conn, "day:tier3") >= TIER3_PER_DAY:
                 refusal = (f"Daily limit: irreversible tools allow {TIER3_PER_DAY} requests per day in total. "
                            "Resets at 00:00 UTC.")
-            elif tier == 2 and self._get(conn, "day:remote") >= REMOTE_PER_DAY:
+            elif refusal is None and tier == 2 and self._get(conn, "day:remote") >= REMOTE_PER_DAY:
                 refusal = f"Daily cap: {REMOTE_PER_DAY} remote calls per day reached. Resets at 00:00 UTC."
-            if refusal is None:
+            if refusal is None and stage in ("all", "execute"):
                 if tier == 3:
                     self._add(conn, "day:tier3", 1)
                 if tier == 2:
                     self._add(conn, "day:remote", 1)
+            if refusal is None and stage in ("all", "request"):
                 conn.execute("INSERT INTO calls (tool, ts) VALUES (?, ?)", (tool, now))
         if refusal is not None:
             raise LimitExceeded(refusal)

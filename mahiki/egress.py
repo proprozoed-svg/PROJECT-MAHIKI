@@ -22,6 +22,7 @@ import re
 import socket
 import ssl
 import tempfile
+import time
 import urllib.parse
 from pathlib import Path
 from typing import Any, Callable
@@ -32,7 +33,8 @@ ALLOW_FILE = "egress.json"  # lives in the user's folder, outside the sandbox th
 MAX_REDIRECTS = 3
 MAX_BODY_BYTES = 200_000
 MAX_RESPONSE_BYTES = 200_000
-TIMEOUT_S = 20.0
+TIMEOUT_S = 20.0  # per socket operation
+REQUEST_DEADLINE_S = 60.0  # the whole reply, however slowly it arrives
 METHODS = frozenset({"GET", "POST"})
 REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 ARG_KEYS = frozenset({"url", "method", "body"})
@@ -107,6 +109,20 @@ class _PinnedHTTPS(http.client.HTTPSConnection):
         self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
 
 
+def _read_limited(resp, limit: int, deadline: float) -> bytes:
+    """Read at most limit bytes, and stop with EgressDenied once the total deadline has passed. A server that
+    sends one byte every few seconds holds the socket open; this makes that call end on time."""
+    data = bytearray()
+    while len(data) < limit:
+        if time.monotonic() > deadline:
+            raise EgressDenied("the reply took too long")
+        chunk = resp.read(min(4096, limit - len(data)))
+        if not chunk:
+            break
+        data.extend(chunk)
+    return bytes(data)
+
+
 def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_ip: str,
                      headers: dict[str, str] | None = None) -> tuple[int, str | None, bytes]:
     """One request to the pinned address. No redirects are followed here and no name lookup happens."""
@@ -116,7 +132,8 @@ def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_
     try:
         conn.request(method, path, body=body, headers={"user-agent": "mahiki-egress/1", **(headers or {})})
         resp = conn.getresponse()
-        return resp.status, resp.getheader("Location"), resp.read(limit)
+        deadline = time.monotonic() + REQUEST_DEADLINE_S
+        return resp.status, resp.getheader("Location"), _read_limited(resp, limit, deadline)
     except (OSError, http.client.HTTPException, ValueError) as exc:
         raise EgressDenied(f"request failed: {type(exc).__name__}") from None
     finally:

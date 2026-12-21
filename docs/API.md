@@ -386,6 +386,12 @@ A tier-2 tool runs only when every one of these holds, checked in this order:
 
 Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
 
+## Audit file chain
+
+Every line of `audit.jsonl` (gateway calls and cloud calls) now links to the one before it, with a SHA-256
+digest. `chain_ok` in the audit summary is true only when the journal and the audit file are both intact. Lines
+written before this change have no digest; they are tolerated only at the top of the file and are not protected.
+
 ## Self-check (owner command line only)
 
 `python -m mahiki selftest` runs 20 quick safety probes in temporary folders (never the real data): deny by

@@ -126,9 +126,9 @@ class RemoteGate:
         return reply
 
     def _audit(self, record: dict[str, Any]) -> None:
-        line = {"ts": round(time.time(), 3), "tool": "model.cloud", **record}
-        with (self.folder / "audit.jsonl").open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(line) + "\n")
+        from .chainlog import ChainLog
+        ChainLog(self.folder / "audit.jsonl").append(
+            {"ts": round(time.time(), 3), "tool": "model.cloud", **record})
 
 
 __all__ = ["RemoteDenied", "RemoteGate", "current", "scope", "EgressDenied", "cloud_enabled", "set_cloud"]

@@ -602,6 +602,8 @@ class BackgroundWorker:
             self._thread.join(timeout)
             self._thread = None
 
+    idle_hook = None  # set by the service: called on idle ticks (scheduled jobs)
+
     def _loop(self) -> None:
         while not self._stop.is_set():
             try:
@@ -609,6 +611,12 @@ class BackgroundWorker:
             except Exception:  # a crash in one step must not stop the worker; the task keeps its state
                 ran = False
             if not ran:
+                if self.idle_hook is not None:
+                    try:
+                        self.idle_hook()  # scheduled jobs such as the daily credit report
+                    except Exception as exc:  # a failing job must not stop the worker; say so
+                        import sys
+                        print(f"scheduled job failed: {type(exc).__name__}", file=sys.stderr)
                 self._stop.wait(TICK_S)
 
     def _run_step(self, row: dict[str, Any]) -> None:
