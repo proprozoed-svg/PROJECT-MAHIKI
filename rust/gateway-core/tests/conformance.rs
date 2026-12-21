@@ -39,12 +39,12 @@ fn policy_decisions() {
 
 #[test]
 fn policy_file_validation() {
-    check("policy_file_validation", run_policy_file(&doc(FILE)), 57);
+    check("policy_file_validation", run_policy_file(&doc(FILE)), 66);
 }
 
 #[test]
 fn rate_limits() {
-    check("rate_limits", run_rate_limits(&doc(LIMITS)), 14);
+    check("rate_limits", run_rate_limits(&doc(LIMITS)), 22);
 }
 
 #[test]

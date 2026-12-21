@@ -1,7 +1,7 @@
 //! Runners for the shared vector files. Used by the tests and by the `mahiki-gate` CLI.
 
 use std::collections::BTreeSet;
-use crate::json::Json;
+use crate::json::{lossy, Json, Text};
 use crate::limits::{self, Admit, LimitState};
 use crate::policy::{policy_decide, quiet_paused, PolicyRules, PolicyState, QuietHours};
 use crate::policy_file::{parse_policy_file, KNOWN_TOOLS, MAX_POLICY_BYTES};
@@ -18,7 +18,7 @@ pub struct CaseResult {
 
 fn set(v: Option<&Json>) -> BTreeSet<String> {
     v.and_then(|a| a.as_array())
-        .map(|a| a.iter().filter_map(|s| s.as_str().map(str::to_string)).collect())
+        .map(|a| a.iter().filter_map(|s| s.as_string()).collect())
         .unwrap_or_default()
 }
 
@@ -29,7 +29,11 @@ fn tiers(v: Option<&Json>) -> BTreeSet<u8> {
 }
 
 fn str_of(v: &Json, key: &str) -> String {
-    v.get(key).and_then(|s| s.as_str()).unwrap_or_default().to_string()
+    v.get(key).and_then(|s| s.as_string()).unwrap_or_default()
+}
+
+fn text_of(v: &Json, key: &str) -> Text {
+    v.get(key).and_then(|s| s.as_str()).cloned().unwrap_or_default()
 }
 
 /// tests/vectors/gateway_decisions.json
@@ -37,9 +41,10 @@ pub fn run_gateway(doc: &Json) -> Vec<CaseResult> {
     let mut registry = Registry::new();
     if let Some(Json::Obj(tools)) = doc.get("registry") {
         for (name, spec) in tools {
+            let name = lossy(name);
             let tier = spec.get("tier").and_then(|t| t.num_value()).unwrap_or(0.0) as u8;
             let handler = spec.get("handler").and_then(|h| h.as_bool()).unwrap_or(false);
-            registry.register(name, tier, handler).expect("registry vector");
+            registry.register(&name, tier, handler).expect("registry vector");
         }
     }
     let cases = doc.get("cases").and_then(|c| c.as_array()).cloned().unwrap_or_default();
@@ -89,9 +94,9 @@ pub fn run_policy_decisions(doc: &Json) -> Vec<CaseResult> {
     cases
         .iter()
         .map(|case| {
-            let state = match case.get("policy_text").and_then(|t| t.as_str()) {
+            let state = match case.get("policy_text").and_then(|t| t.as_string()) {
                 None => PolicyState::Valid(PolicyRules::default()),
-                Some(text) => match parse_policy_file(text) {
+                Some(src) => match parse_policy_file(&src) {
                     Ok(rules) => PolicyState::Valid(rules),
                     Err(_) => PolicyState::Invalid,
                 },
@@ -121,10 +126,10 @@ pub fn run_policy_decisions(doc: &Json) -> Vec<CaseResult> {
 /// tests/vectors/policy_file_validation.json: accept or reject, exact message, and the parsed rules.
 pub fn run_policy_file(doc: &Json) -> Vec<CaseResult> {
     let mut out = Vec::new();
-    let known: Vec<&str> = doc.get("known_tools").and_then(|k| k.as_array()).map(|a| {
-        a.iter().filter_map(|t| t.as_str()).collect()
+    let known: Vec<String> = doc.get("known_tools").and_then(|k| k.as_array()).map(|a| {
+        a.iter().filter_map(|t| t.as_string()).collect()
     }).unwrap_or_default();
-    let mut want_known = KNOWN_TOOLS.to_vec();
+    let mut want_known: Vec<String> = KNOWN_TOOLS.iter().map(|t| t.to_string()).collect();
     want_known.sort();
     let mut have_known = known.clone();
     have_known.sort();
@@ -144,10 +149,10 @@ pub fn run_policy_file(doc: &Json) -> Vec<CaseResult> {
     let cases = doc.get("cases").and_then(|c| c.as_array()).cloned().unwrap_or_default();
     for case in &cases {
         let id = str_of(case, "id");
-        let text = str_of(case, "text");
+        let src = str_of(case, "text");
         let expect = case.get("expect").cloned().unwrap_or(Json::Null);
         let want_valid = expect.get("valid").and_then(|v| v.as_bool()).unwrap_or(false);
-        match parse_policy_file(&text) {
+        match parse_policy_file(&src) {
             Ok(rules) => {
                 let mut ok = want_valid && expect.get("error").map_or(true, |e| *e == Json::Null);
                 let want = expect.get("rules").cloned().unwrap_or(Json::Null);
@@ -169,11 +174,11 @@ pub fn run_policy_file(doc: &Json) -> Vec<CaseResult> {
                 out.push(CaseResult { id, got: "valid".into(), want: "valid".into(), ok });
             }
             Err(msg) => {
-                let want_err = expect.get("error").and_then(|e| e.as_str()).unwrap_or("").to_string();
+                let want_err = text_of(&expect, "error");
                 out.push(CaseResult {
                     id,
-                    got: msg.clone(),
-                    want: want_err.clone(),
+                    got: lossy_debug(&msg),
+                    want: lossy_debug(&want_err),
                     ok: !want_valid && msg == want_err,
                 });
             }
@@ -182,7 +187,19 @@ pub fn run_policy_file(doc: &Json) -> Vec<CaseResult> {
     out
 }
 
-/// tests/vectors/rate_limits.json: each case is a sequence of admit steps from an empty state.
+/// For reports: code points, with surrogates shown as \\uXXXX.
+fn lossy_debug(t: &[u32]) -> String {
+    t.iter()
+        .map(|&c| match char::from_u32(c) {
+            Some(ch) => ch.to_string(),
+            None => format!("\\u{c:04x}"),
+        })
+        .collect()
+}
+
+/// tests/vectors/rate_limits.json: each case is a sequence of steps from an empty state.
+/// A step's op is "admit" (default), "spend_admit", "spend_settle" (reserve_step names the spend step it
+/// settles), or "used" (its value is compared with "value").
 pub fn run_rate_limits(doc: &Json) -> Vec<CaseResult> {
     let cases = doc.get("cases").and_then(|c| c.as_array()).cloned().unwrap_or_default();
     cases
@@ -191,24 +208,57 @@ pub fn run_rate_limits(doc: &Json) -> Vec<CaseResult> {
             let steps = case.get("steps").and_then(|s| s.as_array()).cloned().unwrap_or_default();
             let expects = case.get("expect").and_then(|e| e.as_array()).cloned().unwrap_or_default();
             let mut state = LimitState::default();
+            let mut reservations: Vec<Option<limits::Reservation>> = vec![None; steps.len()];
             let mut got = Vec::new();
             let mut ok = steps.len() == expects.len();
             for (n, step) in steps.iter().enumerate() {
+                let op = step.get("op").and_then(|o| o.as_string()).unwrap_or_else(|| "admit".into());
                 let tool = str_of(step, "tool");
                 let tier = step.get("tier").and_then(|t| t.num_value()).unwrap_or(0.0) as u8;
                 let now = step.get("now").and_then(|t| t.num_value()).unwrap_or(0.0);
-                let (decision, next) = limits::admit(&state, &tool, tier, now);
-                state = next;
-                let (allowed, message) = match &decision {
-                    Admit::Allowed => (true, None),
-                    Admit::Refused(m) => (false, Some(m.clone())),
+                let num = |k: &str| step.get(k).and_then(|v| v.num_value()).unwrap_or(0.0) as i64;
+                let (allowed, message, value) = match op.as_str() {
+                    "spend_admit" => {
+                        let (res, next) = limits::spend_admit(&state, num("estimate"), now);
+                        state = next;
+                        match res {
+                            Ok(r) => {
+                                reservations[n] = Some(r);
+                                (true, None, None)
+                            }
+                            Err(m) => (false, Some(m), None),
+                        }
+                    }
+                    "spend_settle" => {
+                        let held = reservations[num("reserve_step") as usize].clone().expect("reservation");
+                        state = limits::spend_settle(&state, &held, num("actual"), now);
+                        (true, None, None)
+                    }
+                    "used" => {
+                        let (v, next) = limits::tokens_used(&state, now);
+                        state = next;
+                        (true, None, Some(v))
+                    }
+                    _ => {
+                        let (decision, next) = limits::admit(&state, &tool, tier, now);
+                        state = next;
+                        match decision {
+                            Admit::Allowed => (true, None, None),
+                            Admit::Refused(m) => (false, Some(m), None),
+                        }
+                    }
                 };
                 if let Some(want) = expects.get(n) {
                     let want_allowed = want.get("allowed").and_then(|b| b.as_bool()) == Some(true);
-                    let want_msg = want.get("message").and_then(|m| m.as_str()).map(str::to_string);
-                    ok &= allowed == want_allowed && message == want_msg;
+                    let want_msg = want.get("message").and_then(|m| m.as_string());
+                    let want_value = want.get("value").and_then(|v| v.num_value()).map(|v| v as i64);
+                    ok &= allowed == want_allowed && message == want_msg && value == want_value;
                 }
-                got.push(if allowed { "allow".to_string() } else { message.unwrap_or_default() });
+                got.push(match (allowed, message, value) {
+                    (true, _, Some(v)) => format!("value {v}"),
+                    (true, _, None) => "allow".to_string(),
+                    (false, m, _) => m.unwrap_or_default(),
+                });
             }
             CaseResult {
                 id: str_of(case, "id"),
@@ -219,4 +269,3 @@ pub fn run_rate_limits(doc: &Json) -> Vec<CaseResult> {
         })
         .collect()
 }
-

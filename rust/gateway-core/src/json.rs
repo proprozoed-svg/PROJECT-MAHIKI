@@ -1,9 +1,14 @@
 //! Minimal JSON reader for the vector files and policy text. No dependencies.
-//! Accepts what Python's json.loads accepts for these inputs (including NaN and Infinity).
+//! Accepts what Python's json.loads accepts for these inputs: NaN, Infinity, and lone surrogate escapes.
+//! Strings are kept as code points, so a lone surrogate (which Rust String cannot hold) survives.
 //! Duplicate object keys are an error, reported as the first repeated key, as in policy.py.
-//! Nesting limit: MAX_DEPTH (20000). Python accepts about 8100 levels inside the 16 KB policy cap. Nesting is iterative, so depth costs heap, not stack.
+//! Nesting: MAX_DEPTH is Python's observed json.loads limit (first RecursionError at 9,999 levels).
+//! Under the 16 KB policy cap the deepest input is 8,192 levels, so the limit is not reached there.
 
-pub const MAX_DEPTH: usize = 20_000;
+/// A JSON string as code points. Lone surrogates appear as 0xD800..=0xDFFF.
+pub type Text = Vec<u32>;
+
+pub const MAX_DEPTH: usize = 9_999;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Json {
@@ -11,30 +16,52 @@ pub enum Json {
     Bool(bool),
     /// The number text as written. Use `num_value` or `num_is_int`.
     Num(String),
-    Str(String),
+    Str(Text),
     Arr(Vec<Json>),
-    Obj(Vec<(String, Json)>),
+    Obj(Vec<(Text, Json)>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
     Syntax,
     TooDeep,
-    DuplicateKey(String),
+    DuplicateKey(Text),
+}
+
+/// Text from a &str, code point by code point.
+pub fn text(s: &str) -> Text {
+    s.chars().map(|c| c as u32).collect()
+}
+
+pub fn eq_str(t: &[u32], s: &str) -> bool {
+    t.iter().copied().eq(s.chars().map(|c| c as u32))
+}
+
+/// A String for text that has no lone surrogates. Surrogates become U+FFFD.
+pub fn lossy(t: &[u32]) -> String {
+    t.iter().map(|&c| char::from_u32(c).unwrap_or('\u{FFFD}')).collect()
+}
+
+pub fn has_surrogate(t: &[u32]) -> bool {
+    t.iter().any(|&c| (0xD800..=0xDFFF).contains(&c))
 }
 
 impl Json {
     pub fn get(&self, key: &str) -> Option<&Json> {
         match self {
-            Json::Obj(fields) => fields.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            Json::Obj(fields) => fields.iter().find(|(k, _)| eq_str(k, key)).map(|(_, v)| v),
             _ => None,
         }
     }
-    pub fn as_str(&self) -> Option<&str> {
+    pub fn as_str(&self) -> Option<&Text> {
         match self {
             Json::Str(s) => Some(s),
             _ => None,
         }
+    }
+    /// The string as a Rust String, for vectors whose strings are ASCII.
+    pub fn as_string(&self) -> Option<String> {
+        self.as_str().map(|t| lossy(t))
     }
     pub fn as_bool(&self) -> Option<bool> {
         match self {
@@ -77,7 +104,7 @@ struct Parser<'a> {
 /// An open array or object while parsing. The stack holds them, so nesting never uses the call stack.
 enum Frame {
     Arr(Vec<Json>),
-    Obj(Vec<(String, Json)>, String),
+    Obj(Vec<(Text, Json)>, Text),
 }
 
 impl<'a> Parser<'a> {
@@ -137,60 +164,79 @@ impl<'a> Parser<'a> {
 
     fn hex4(&mut self) -> Result<u32, ParseError> {
         let s = self.b.get(self.i..self.i + 4).ok_or(ParseError::Syntax)?;
+        if !s.iter().all(|c| c.is_ascii_hexdigit()) {
+            return Err(ParseError::Syntax);
+        }
         let text = std::str::from_utf8(s).map_err(|_| ParseError::Syntax)?;
         let v = u32::from_str_radix(text, 16).map_err(|_| ParseError::Syntax)?;
         self.i += 4;
         Ok(v)
     }
 
-    fn string(&mut self) -> Result<String, ParseError> {
+    fn string(&mut self) -> Result<Text, ParseError> {
         self.i += 1; // opening quote
-        let mut out: Vec<u8> = Vec::new();
+        let mut out: Text = Vec::new();
         loop {
             let c = *self.b.get(self.i).ok_or(ParseError::Syntax)?;
-            self.i += 1;
             match c {
-                b'"' => break,
+                b'"' => {
+                    self.i += 1;
+                    break;
+                }
                 0..=0x1f => return Err(ParseError::Syntax),
                 b'\\' => {
+                    self.i += 1;
                     let e = *self.b.get(self.i).ok_or(ParseError::Syntax)?;
                     self.i += 1;
-                    let ch = match e {
-                        b'"' => '"',
-                        b'\\' => '\\',
-                        b'/' => '/',
-                        b'b' => '\u{8}',
-                        b'f' => '\u{c}',
-                        b'n' => '\n',
-                        b'r' => '\r',
-                        b't' => '\t',
+                    let cp: u32 = match e {
+                        b'"' => 0x22,
+                        b'\\' => 0x5c,
+                        b'/' => 0x2f,
+                        b'b' => 0x08,
+                        b'f' => 0x0c,
+                        b'n' => 0x0a,
+                        b'r' => 0x0d,
+                        b't' => 0x09,
                         b'u' => {
                             let hi = self.hex4()?;
                             if (0xD800..0xDC00).contains(&hi) && self.b.get(self.i..self.i + 2) == Some(b"\\u") {
+                                // A high surrogate followed by a low one is one code point. Otherwise both stay as they are.
+                                let save = self.i;
                                 self.i += 2;
                                 let lo = self.hex4()?;
-                                if !(0xDC00..0xE000).contains(&lo) {
-                                    return Err(ParseError::Syntax);
+                                if (0xDC00..0xE000).contains(&lo) {
+                                    0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
+                                } else {
+                                    self.i = save;
+                                    hi
                                 }
-                                let cp = 0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00);
-                                char::from_u32(cp).ok_or(ParseError::Syntax)?
                             } else {
-                                char::from_u32(hi).ok_or(ParseError::Syntax)? // lone surrogates are not supported
+                                hi
                             }
                         }
                         _ => return Err(ParseError::Syntax),
                     };
-                    let mut buf = [0u8; 4];
-                    out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+                    out.push(cp);
                 }
-                _ => out.push(c),
+                _ if c < 0x80 => {
+                    out.push(c as u32);
+                    self.i += 1;
+                }
+                _ => {
+                    // A multi-byte character from valid UTF-8 input.
+                    let len = if c >= 0xF0 { 4 } else if c >= 0xE0 { 3 } else { 2 };
+                    let bytes = self.b.get(self.i..self.i + len).ok_or(ParseError::Syntax)?;
+                    let s = std::str::from_utf8(bytes).map_err(|_| ParseError::Syntax)?;
+                    out.push(s.chars().next().ok_or(ParseError::Syntax)? as u32);
+                    self.i += len;
+                }
             }
         }
-        String::from_utf8(out).map_err(|_| ParseError::Syntax)
+        Ok(out)
     }
 
     /// An object key, then the colon, with whitespace around it.
-    fn key(&mut self) -> Result<String, ParseError> {
+    fn key(&mut self) -> Result<Text, ParseError> {
         if self.b.get(self.i) != Some(&b'"') {
             return Err(ParseError::Syntax);
         }
@@ -205,8 +251,8 @@ impl<'a> Parser<'a> {
     }
 }
 
-pub fn parse(text: &str) -> Result<Json, ParseError> {
-    let mut p = Parser { b: text.as_bytes(), i: 0 };
+pub fn parse(src: &str) -> Result<Json, ParseError> {
+    let mut p = Parser { b: src.as_bytes(), i: 0 };
     let mut stack: Vec<Frame> = Vec::new();
     p.ws();
     'value: loop {
@@ -316,7 +362,7 @@ mod unit {
 
     #[test]
     fn duplicate_keys_are_reported_in_order() {
-        assert_eq!(parse(r#"{"a":1,"a":2}"#), Err(ParseError::DuplicateKey("a".into())));
+        assert_eq!(parse(r#"{"a":1,"a":2}"#), Err(ParseError::DuplicateKey(text("a"))));
     }
 
     #[test]
@@ -336,6 +382,9 @@ mod unit {
 
     #[test]
     fn escapes_and_surrogates() {
-        assert_eq!(parse(r#""\u00e9\ud83d\ude00""#).unwrap(), Json::Str("é😀".into()));
+        assert_eq!(parse(r#""\u00e9\ud83d\ude00""#).unwrap(), Json::Str(text("é😀")));
+        // A lone surrogate is kept as its own code point, as Python keeps it.
+        assert_eq!(parse(r#""\ud800""#).unwrap(), Json::Str(vec![0xD800]));
+        assert_eq!(parse(r#""\ud800\u0041""#).unwrap(), Json::Str(vec![0xD800, 0x41]));
     }
 }

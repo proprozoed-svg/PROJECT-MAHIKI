@@ -19,4 +19,5 @@ Each row says what Python does today and the exact change that would align it. N
 
 ## Mismatches found by running the vectors
 - None between the two languages: 42 decision vectors and 62 policy vectors pass in both.
-- Policy vectors are generated from the real `policy.py` (PR #16). Rust does not re-validate the JSON. Invalid files are taken as `valid: false` from the vector, so JSON validation is tested by Python only.
+- Policy vectors are generated from the real `policy.py` (PR #16). Rust now validates policy.json itself and matches all 65 validation cases, including lone surrogates and the 8,192-level nesting case.
+- Rate limits: the Rust token cap (spend_admit, spend_settle, tokens_used) matches `limits.py` on 22 step sequences. The day rollover resets the token counter too, as Python does.

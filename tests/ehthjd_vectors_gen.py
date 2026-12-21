@@ -43,6 +43,8 @@ def file_cases():
         ("ok-whitespace", ' \n\t{ "version" : 1 }\r\n '),
         # rejected: size, depth, syntax
         ("too-large", big),
+        ("nested-8192-in-cap", "[" * 8192 + "]" * 8192),
+        ("nested-8193-in-cap-too-large", "[" * 8193 + "]" * 8193),
         ("too-deep", deep),
         ("not-json-open", "{"),
         ("empty-text", ""),
@@ -91,6 +93,14 @@ def file_cases():
         ("deny-unknown-sorted", '{"version":1,"deny_tools":["zz","nope"]}'),
         ("ask-unknown", '{"version":1,"ask_tools":["fs.nope"]}'),
         ("tiers-checked-before-quiet", '{"version":1,"ask_tiers":[9],"quiet_hours":[]}'),
+        ("surrogate-unknown-rule", '{"version":1,"\\ud800":1}'),
+        ("surrogate-unknown-rule-sorted", '{"version":1,"\\udc00":1,"\\ud800":1}'),
+        ("surrogate-duplicate-key", '{"version":1,"\\ud800":1,"\\ud800":2}'),
+        ("surrogate-zone", '{"version":1,"quiet_hours":{"start":"23:00","end":"07:00","timezone":"\\ud800"}}'),
+        ("surrogate-zone-pair-escape", '{"version":1,"quiet_hours":{"start":"23:00","end":"07:00","timezone":"\\ud83d\\ude00"}}'),
+        ("literal-backslash-zone", q("23:00", "07:00", "\\\\ud800")),
+        ("surrogate-tool-unknown", '{"version":1,"deny_tools":["\\ud800"]}'),
+        ("surrogate-tool-with-escape-mix", '{"version":1,"ask_tools":["a\\u0000\\ud800"]}'),
         ("quiet-checked-before-tools", '{"version":1,"quiet_hours":[],"deny_tools":["nope"]}'),
     ]
 
@@ -129,48 +139,101 @@ def _t(iso):
     return dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
 
+def A(tool, tier, now):
+    return {"op": "admit", "tool": tool, "tier": tier, "now": now}
+
+
+def SA(estimate, now):
+    return {"op": "spend_admit", "estimate": estimate, "now": now}
+
+
+def SS(reserve_step, actual, now):
+    return {"op": "spend_settle", "reserve_step": reserve_step, "actual": actual, "now": now}
+
+
+def USED(now):
+    return {"op": "used", "now": now}
+
+
 def limit_sequences():
     d1 = _t("2026-12-21T00:10:00Z")
     d2 = _t("2026-12-22T00:10:00Z")
     seqs = []
-
-    seqs.append(("per-minute-default-30", [("fs.read", 0, 1000.0 + i * 0.1) for i in range(31)]))
-    seqs.append(("window-expires-after-60s",
-                 [("fs.read", 0, 1000.0)] * 30 + [("fs.read", 0, 1060.0)]))
-    seqs.append(("window-boundary-kept",
-                 [("fs.read", 0, 1000.0)] * 30 + [("fs.read", 0, 1059.9)]))
-    seqs.append(("net-fetch-six-per-minute", [("net.fetch", 2, 2000.0 + i) for i in range(7)]))
+    seqs.append(("per-minute-default-30", [A("fs.read", 0, 1000.0 + i * 0.1) for i in range(31)]))
+    seqs.append(("window-expires-after-60s", [A("fs.read", 0, 1000.0)] * 30 + [A("fs.read", 0, 1060.0)]))
+    seqs.append(("window-boundary-kept", [A("fs.read", 0, 1000.0)] * 30 + [A("fs.read", 0, 1059.9)]))
+    seqs.append(("net-fetch-six-per-minute", [A("net.fetch", 2, 2000.0 + i) for i in range(7)]))
     seqs.append(("refusal-does-not-extend-window",
-                 [("fs.read", 0, 0.0)] * 30 + [("fs.read", 0, 10.0), ("fs.read", 0, 20.0), ("fs.read", 0, 60.0)]))
-    seqs.append(("remote-daily-cap-50",
-                 [("app.open", 2, d1 + i * 61.0) for i in range(60)]))
+                 [A("fs.read", 0, 0.0)] * 30 + [A("fs.read", 0, 10.0), A("fs.read", 0, 20.0), A("fs.read", 0, 60.0)]))
+    seqs.append(("remote-daily-cap-50", [A("app.open", 2, d1 + i * 61.0) for i in range(60)]))
     seqs.append(("tier3-daily-total-5",
-                 [("fs.delete", 3, d1 + i * 61.0) for i in range(4)] +
-                 [("shell.run", 3, d1 + 300.0 + i * 61.0) for i in range(4)]))
+                 [A("fs.delete", 3, d1 + i * 61.0) for i in range(4)] +
+                 [A("shell.run", 3, d1 + 300.0 + i * 61.0) for i in range(4)]))
     seqs.append(("tier3-refusals-not-counted",
-                 [("fs.delete", 3, d1 + i * 61.0) for i in range(5)] +
-                 [("fs.delete", 3, d1 + 400.0 + i * 61.0) for i in range(3)] +
-                 [("fs.delete", 3, d2 + 60.0)]))
+                 [A("fs.delete", 3, d1 + i * 61.0) for i in range(5)] +
+                 [A("fs.delete", 3, d1 + 400.0 + i * 61.0) for i in range(3)] +
+                 [A("fs.delete", 3, d2 + 60.0)]))
     seqs.append(("day-rollover-resets-tier3",
-                 [("fs.delete", 3, d1 + i * 61.0) for i in range(5)] +
-                 [("fs.delete", 3, d2 + 61.0 * i) for i in range(3)]))
+                 [A("fs.delete", 3, d1 + i * 61.0) for i in range(5)] +
+                 [A("fs.delete", 3, d2 + 61.0 * i) for i in range(3)]))
     seqs.append(("clock-back-keeps-stored-day",
-                 [("fs.delete", 3, d2 + i * 61.0) for i in range(5)] +
-                 [("fs.delete", 3, d1 + 3600.0)]))
+                 [A("fs.delete", 3, d2 + i * 61.0) for i in range(5)] +
+                 [A("fs.delete", 3, d1 + 3600.0)]))
     seqs.append(("tier1-and-tier0-do-not-count-daily",
-                 [("fs.write", 1, d1 + i * 61.0) for i in range(20)] +
-                 [("app.open", 2, d1 + 2000.0 + i * 61.0) for i in range(3)] +
-                 [("fs.delete", 3, d1 + 3000.0)]))
+                 [A("fs.write", 1, d1 + i * 61.0) for i in range(20)] +
+                 [A("app.open", 2, d1 + 2000.0 + i * 61.0) for i in range(3)] +
+                 [A("fs.delete", 3, d1 + 3000.0)]))
     seqs.append(("tiers-share-per-minute-by-tool",
-                 [("fs.read", 0, 5000.0)] * 15 + [("screen.list_windows", 0, 5000.0)] * 15 +
-                 [("fs.read", 0, 5000.5)] + [("screen.list_windows", 0, 5000.5)]))
-    seqs.append(("per-minute-wait-rounds-up",
-                 [("fs.read", 0, 7000.0)] * 30 + [("fs.read", 0, 7000.25)]))
+                 [A("fs.read", 0, 5000.0)] * 15 + [A("screen.list_windows", 0, 5000.0)] * 15 +
+                 [A("fs.read", 0, 5000.5), A("screen.list_windows", 0, 5000.5)]))
+    seqs.append(("per-minute-wait-rounds-up", [A("fs.read", 0, 7000.0)] * 30 + [A("fs.read", 0, 7000.25)]))
     seqs.append(("tier2-cap-counts-only-tier2",
-                 [("net.fetch", 2, d1 + i * 61.0) for i in range(3)] +
-                 [("app.open", 2, d1 + 300.0 + i * 61.0) for i in range(3)] +
-                 [("fs.read", 0, d1 + 600.0)]))
+                 [A("net.fetch", 2, d1 + i * 61.0) for i in range(3)] +
+                 [A("app.open", 2, d1 + 300.0 + i * 61.0) for i in range(3)] +
+                 [A("fs.read", 0, d1 + 600.0)]))
+    # Daily token cap (spend_admit / spend_settle / tokens_used_today)
+    seqs.append(("tokens-cap-and-refusal-left",
+                 [SA(150000, d1), SA(60000, d1 + 1), USED(d1 + 2), SS(0, 100000, d1 + 3), SA(90000, d1 + 4),
+                  USED(d1 + 5), SA(10001, d1 + 6), SA(10000, d1 + 7), USED(d1 + 8)]))
+    seqs.append(("tokens-exact-cap-allowed", [SA(200000, d1), SA(1, d1 + 1), USED(d1 + 2)]))
+    seqs.append(("tokens-reset-next-day",
+                 [SA(200000, d1), SA(1, d1 + 1), SA(1, d2), USED(d2 + 1)]))
+    seqs.append(("tokens-settle-refund-same-day",
+                 [SA(100000, d1), SS(0, 30000, d1 + 1), USED(d1 + 2)]))
+    seqs.append(("tokens-settle-stale-day-counts-full-actual",
+                 [SA(100000, d1), SA(5, d2), SS(0, 50000, d2 + 1), USED(d2 + 2)]))
+    seqs.append(("tokens-admit-rollover-resets-tokens",
+                 [SA(5000, d1), A("fs.read", 0, d2), USED(d2 + 1)]))
+    seqs.append(("tokens-clock-back-keeps-stored-day",
+                 [SA(7000, d2), SA(1000, d1), USED(d1 + 1)]))
+    seqs.append(("tokens-settle-clamps-at-zero",
+                 [SA(10, d1), SS(0, -5, d1 + 1), USED(d1 + 2)]))
     return seqs
+
+
+def _run_steps(steps, folder):
+    clock = {"now": 0.0}
+    limits = RateLimits(folder, clock=lambda: clock["now"])
+    reservations = {}
+    expect = []
+    for n, st in enumerate(steps):
+        clock["now"] = st["now"]
+        op = st.get("op", "admit")
+        try:
+            if op == "admit":
+                limits.admit(st["tool"], st["tier"])
+                expect.append({"allowed": True, "message": None})
+            elif op == "spend_admit":
+                reservations[n] = limits.spend_admit(st["estimate"])
+                expect.append({"allowed": True, "message": None})
+            elif op == "spend_settle":
+                limits.spend_settle(reservations[st["reserve_step"]], st["actual"])
+                expect.append({"allowed": True, "message": None})
+            elif op == "used":
+                expect.append({"allowed": True, "message": None, "value": limits.tokens_used_today()})
+        except PermissionError as exc:  # LimitExceeded
+            expect.append({"allowed": False, "message": str(exc)})
+    return expect
 
 
 def build_limit_vectors():
@@ -178,26 +241,13 @@ def build_limit_vectors():
     for cid, steps in limit_sequences():
         folder = Path(tempfile.mkdtemp(prefix="limits-vec-"))
         try:
-            clock = {"now": 0.0}
-            limits = RateLimits(folder, clock=lambda: clock["now"])
-            expect = []
-            for tool, tier, now in steps:
-                clock["now"] = now
-                try:
-                    limits.admit(tool, tier)
-                    expect.append({"allowed": True, "message": None})
-                except PermissionError as exc:  # LimitExceeded
-                    expect.append({"allowed": False, "message": str(exc)})
+            expect = _run_steps(steps, folder)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
-        cases.append({
-            "id": cid,
-            "steps": [{"tool": t, "tier": tier, "now": now} for t, tier, now in steps],
-            "expect": expect,
-        })
+        cases.append({"id": cid, "steps": steps, "expect": expect})
     return {
         "version": 1,
-        "generated_by": "tests/ehthjd_vectors_gen.py (mahiki/limits.py admit, PR #16)",
+        "generated_by": "tests/ehthjd_vectors_gen.py (mahiki/limits.py, PR #16)",
         "cases": cases,
     }
 

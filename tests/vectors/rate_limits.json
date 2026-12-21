@@ -131,156 +131,187 @@
       "steps": [
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.1,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.2,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.3,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.4,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.5,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.6,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.7,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.8,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.9,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.1,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.2,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.3,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.4,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.5,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.6,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.7,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.8,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1001.9,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.1,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.2,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.3,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.4,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.5,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.6,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.7,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.8,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1002.9,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1003.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
@@ -417,156 +448,187 @@
       "steps": [
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1060.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
@@ -703,156 +765,187 @@
       "steps": [
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 1059.9,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
@@ -893,36 +986,43 @@
       "steps": [
         {
           "now": 2000.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2001.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2002.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2003.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2004.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2005.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 2006.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         }
@@ -1067,166 +1167,199 @@
       "steps": [
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 0.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 10.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 20.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 60.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
@@ -1479,301 +1612,361 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797811983.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812044.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812105.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812166.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812227.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812288.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812349.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812410.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812471.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812532.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812593.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812654.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812715.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812776.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812837.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812898.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812959.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813020.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813081.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813142.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813203.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813264.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813325.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813386.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813447.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813508.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813569.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813630.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813691.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813752.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813813.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813874.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813935.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813996.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814057.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814118.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814179.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814240.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814301.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814362.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814423.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814484.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814545.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814606.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814667.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814728.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814789.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814850.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814911.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814972.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815033.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815094.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815155.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815216.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815277.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815338.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797815399.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         }
@@ -1818,41 +2011,49 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811983.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812100.0,
+          "op": "admit",
           "tier": 3,
           "tool": "shell.run"
         },
         {
           "now": 1797812161.0,
+          "op": "admit",
           "tier": 3,
           "tool": "shell.run"
         },
         {
           "now": 1797812222.0,
+          "op": "admit",
           "tier": 3,
           "tool": "shell.run"
         },
         {
           "now": 1797812283.0,
+          "op": "admit",
           "tier": 3,
           "tool": "shell.run"
         }
@@ -1901,46 +2102,55 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811983.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812044.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812200.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812261.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812322.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898260.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         }
@@ -1985,41 +2195,49 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797811983.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797812044.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898200.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898261.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898322.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         }
@@ -2056,31 +2274,37 @@
       "steps": [
         {
           "now": 1797898200.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898261.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898322.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898383.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797898444.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         },
         {
           "now": 1797815400.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         }
@@ -2189,121 +2413,145 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797811983.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812044.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812105.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812166.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812227.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812288.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812349.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812410.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812471.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812532.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812593.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812654.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812715.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812776.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812837.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812898.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797812959.0,
+          "op": "admit",
           "tier": 1,
           "tool": "fs.write"
         },
         {
           "now": 1797813800.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813861.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797813922.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797814800.0,
+          "op": "admit",
           "tier": 3,
           "tool": "fs.delete"
         }
@@ -2444,161 +2692,193 @@
       "steps": [
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         },
         {
           "now": 5000.5,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 5000.5,
+          "op": "admit",
           "tier": 0,
           "tool": "screen.list_windows"
         }
@@ -2735,156 +3015,187 @@
       "steps": [
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         },
         {
           "now": 7000.25,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
@@ -2925,42 +3236,398 @@
       "steps": [
         {
           "now": 1797811800.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 1797811861.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 1797811922.0,
+          "op": "admit",
           "tier": 2,
           "tool": "net.fetch"
         },
         {
           "now": 1797812100.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812161.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812222.0,
+          "op": "admit",
           "tier": 2,
           "tool": "app.open"
         },
         {
           "now": 1797812400.0,
+          "op": "admit",
           "tier": 0,
           "tool": "fs.read"
         }
       ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily token cap: 200000 tokens per day. This call needs about 60000 and 50000 are left. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 150000
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 190000
+        },
+        {
+          "allowed": false,
+          "message": "Daily token cap: 200000 tokens per day. This call needs about 10001 and 10000 are left. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 200000
+        }
+      ],
+      "id": "tokens-cap-and-refusal-left",
+      "steps": [
+        {
+          "estimate": 150000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 60000,
+          "now": 1797811801.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797811802.0,
+          "op": "used"
+        },
+        {
+          "actual": 100000,
+          "now": 1797811803.0,
+          "op": "spend_settle",
+          "reserve_step": 0
+        },
+        {
+          "estimate": 90000,
+          "now": 1797811804.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797811805.0,
+          "op": "used"
+        },
+        {
+          "estimate": 10001,
+          "now": 1797811806.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 10000,
+          "now": 1797811807.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797811808.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily token cap: 200000 tokens per day. This call needs about 1 and 0 are left. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 200000
+        }
+      ],
+      "id": "tokens-exact-cap-allowed",
+      "steps": [
+        {
+          "estimate": 200000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 1,
+          "now": 1797811801.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797811802.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily token cap: 200000 tokens per day. This call needs about 1 and 0 are left. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 1
+        }
+      ],
+      "id": "tokens-reset-next-day",
+      "steps": [
+        {
+          "estimate": 200000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 1,
+          "now": 1797811801.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 1,
+          "now": 1797898200.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797898201.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 30000
+        }
+      ],
+      "id": "tokens-settle-refund-same-day",
+      "steps": [
+        {
+          "estimate": 100000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "actual": 30000,
+          "now": 1797811801.0,
+          "op": "spend_settle",
+          "reserve_step": 0
+        },
+        {
+          "now": 1797811802.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 50005
+        }
+      ],
+      "id": "tokens-settle-stale-day-counts-full-actual",
+      "steps": [
+        {
+          "estimate": 100000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 5,
+          "now": 1797898200.0,
+          "op": "spend_admit"
+        },
+        {
+          "actual": 50000,
+          "now": 1797898201.0,
+          "op": "spend_settle",
+          "reserve_step": 0
+        },
+        {
+          "now": 1797898202.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 0
+        }
+      ],
+      "id": "tokens-admit-rollover-resets-tokens",
+      "steps": [
+        {
+          "estimate": 5000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797898200.0,
+          "op": "admit",
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1797898201.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 8000
+        }
+      ],
+      "id": "tokens-clock-back-keeps-stored-day",
+      "steps": [
+        {
+          "estimate": 7000,
+          "now": 1797898200.0,
+          "op": "spend_admit"
+        },
+        {
+          "estimate": 1000,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "now": 1797811801.0,
+          "op": "used"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null,
+          "value": 0
+        }
+      ],
+      "id": "tokens-settle-clamps-at-zero",
+      "steps": [
+        {
+          "estimate": 10,
+          "now": 1797811800.0,
+          "op": "spend_admit"
+        },
+        {
+          "actual": -5,
+          "now": 1797811801.0,
+          "op": "spend_settle",
+          "reserve_step": 0
+        },
+        {
+          "now": 1797811802.0,
+          "op": "used"
+        }
+      ]
     }
   ],
-  "generated_by": "tests/ehthjd_vectors_gen.py (mahiki/limits.py admit, PR #16)",
+  "generated_by": "tests/ehthjd_vectors_gen.py (mahiki/limits.py, PR #16)",
   "version": 1
 }
