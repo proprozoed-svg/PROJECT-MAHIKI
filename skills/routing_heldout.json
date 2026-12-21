@@ -1,0 +1,162 @@
+[
+ {
+  "prompt": "have a look at the changes in my latest push and flag anything that could break",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "is this merge request safe, I want a critical read before approving",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "go through the reminder service diff and point out logic errors",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "write unit tests for the date parser before I touch its code",
+  "expected": "superpowers/test-driven-development"
+ },
+ {
+  "prompt": "I keep breaking the sync logic, can we start from tests that describe the behaviour",
+  "expected": "superpowers/test-driven-development"
+ },
+ {
+  "prompt": "add pytest tests for the JSON config loader with a few parametrized cases",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "my CI has intermittent test failures in the Python package, stabilise them",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "make the setup screen look nicer and less cluttered on a phone",
+  "expected": "impeccable/impeccable"
+ },
+ {
+  "prompt": "the onboarding flow feels confusing, suggest visual improvements",
+  "expected": "impeccable/impeccable"
+ },
+ {
+  "prompt": "check the color contrast and focus order on the login screen",
+  "expected": "addy/accessibility-engineering"
+ },
+ {
+  "prompt": "does the chat screen work with a screen reader",
+  "expected": "addy/accessibility-engineering"
+ },
+ {
+  "prompt": "look up what is known about running 3 billion parameter models on phones, with links",
+  "expected": "ecc/deep-research"
+ },
+ {
+  "prompt": "summarise recent reports on tiny language models for mobile with citations",
+  "expected": "ecc/deep-research"
+ },
+ {
+  "prompt": "give me a survey of papers on wake word detection on low power devices",
+  "expected": "mattpocock/research"
+ },
+ {
+  "prompt": "scan the repo for any token or password that got committed by mistake",
+  "expected": "ecc/security-scan"
+ },
+ {
+  "prompt": "the local API accepts requests from any origin, lock it down",
+  "expected": "addy/security-and-hardening"
+ },
+ {
+  "prompt": "check the file upload handler for path traversal problems",
+  "expected": "addy/security-and-hardening"
+ },
+ {
+  "prompt": "the model could be tricked by instructions hidden in a web page it summarises, guard against that",
+  "expected": "ecc/agent-security-hardening"
+ },
+ {
+  "prompt": "write down why we picked a local vector store, so future contributors know",
+  "expected": "addy/documentation-and-adrs"
+ },
+ {
+  "prompt": "create a getting started page for new users of the app",
+  "expected": "anthropic/doc-coauthoring"
+ },
+ {
+  "prompt": "draft the changelog and release notes for version 0.3",
+  "expected": "anthropic/doc-coauthoring"
+ },
+ {
+  "prompt": "lay out the steps to ship the first beta, in order, with owners",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "we need a roadmap for the next month of companion features",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "turn the rough feature idea about daily check-ins into requirements I can build from",
+  "expected": "addy/spec-driven-development"
+ },
+ {
+  "prompt": "design a migration plan for moving memory storage from JSON files to SQLite",
+  "expected": "ecc/blueprint"
+ },
+ {
+  "prompt": "break this spec into small GitHub issues",
+  "expected": "mattpocock/to-tickets"
+ },
+ {
+  "prompt": "the app freezes for a few seconds every time I open the menu, figure out why",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "the sum function returns a float when it should return an int, what is going on",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "the deploy pipeline fails at the packaging step with an error I do not recognise",
+  "expected": "addy/debugging-and-error-recovery"
+ },
+ {
+  "prompt": "a feature that used to work now returns empty results, trace it",
+  "expected": "addy/debugging-and-error-recovery"
+ },
+ {
+  "prompt": "rewrite this Python class so it follows modern typing conventions",
+  "expected": "ecc/python-patterns"
+ },
+ {
+  "prompt": "what is the Pythonic way to read a large file in chunks here",
+  "expected": "ecc/python-patterns"
+ },
+ {
+  "prompt": "structure the Rust crate for the message broker with clear modules",
+  "expected": "ecc/rust-patterns"
+ },
+ {
+  "prompt": "write integration tests for the Rust HTTP client",
+  "expected": "ecc/rust-testing"
+ },
+ {
+  "prompt": "convert my recorded meeting audio into a transcript",
+  "expected": "openmontage/speech-to-text"
+ },
+ {
+  "prompt": "generate a spoken version of this paragraph using ElevenLabs",
+  "expected": "openmontage/elevenlabs"
+ },
+ {
+  "prompt": "read this text aloud with an Azure neural voice",
+  "expected": "openmontage/azure-text-to-speech"
+ },
+ {
+  "prompt": "click through the installer on my Windows PC for me",
+  "expected": "none"
+ },
+ {
+  "prompt": "fill in the form in my browser window and press submit on the desktop app",
+  "expected": "none"
+ },
+ {
+  "prompt": "resize the window of my text editor and move it to the second monitor",
+  "expected": "none"
+ }
+]

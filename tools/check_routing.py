@@ -8,7 +8,7 @@ For each prompt it prints the top 3 skills. It flags:
   MISS   the expected skill is not in the top 3
   (expected "none" means no vendored skill should match: a top score of 0.2 or more is a MISS)
 
-Run from the repo root:  python3 tools/check_routing.py [--verbose]
+Run from the repo root:  python3 tools/check_routing.py [--verbose] [routing_heldout.json]
 """
 
 import json
@@ -63,7 +63,11 @@ def load_skills():
 
 def main():
     verbose = "--verbose" in sys.argv
-    cases = json.load(open(os.path.join(SKILLS, "routing_cases.json"), encoding="utf-8"))
+    case_file = "routing_cases.json"
+    for arg in sys.argv[1:]:
+        if arg.endswith(".json"):
+            case_file = arg
+    cases = json.load(open(os.path.join(SKILLS, case_file), encoding="utf-8"))
     skills = load_skills()
     ids = sorted(skills)
     docs = {i: tokens(skills[i]["desc"] + " " + skills[i]["name"]) for i in ids}

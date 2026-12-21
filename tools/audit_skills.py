@@ -104,6 +104,7 @@ FIXED_IGNORE = {
 FIXED_PAIRS = {
     frozenset(["mattpocock/grill-me", "mattpocock/grill-with-docs"]): "grill-me now says no docs; grill-with-docs says ADRs and glossary",
     frozenset(["ecc/dart-flutter-patterns", "ecc/flutter-dart-code-review"]): "patterns skill now covers writing new code; review goes to the review skill",
+    frozenset(["ecc/tdd-workflow", "superpowers/test-driven-development"]): "ecc workflow now only when named; ordinary test-first work goes to superpowers",
 }
 
 
