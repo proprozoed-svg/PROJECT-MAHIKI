@@ -2018,15 +2018,16 @@
     "name": "Windows Task Scheduler triggers",
     "area": "scheduling",
     "jarvis_version": "A Windows task runs at a time, on logon, on idle, or on a system event.",
-    "what_it_does": "Task Scheduler runs tasks on time, daily, weekly or monthly schedules, on boot, logon, idle or a system event. Its actions include starting an app, sending an email or showing a message box.",
-    "real_world_today": "Windows Task Scheduler (Microsoft Learn, opened)",
+    "what_it_does": "Windows Task Scheduler runs a task on a time, a boot, a logon, an idle state or a system event. A task that must run with no one logged on needs stored credentials or the S4U logon type, and the user account needs the Logon as Batch privilege.",
+    "real_world_today": "Windows Task Scheduler and security contexts for running tasks (Microsoft Learn, opened)",
     "maturity": 4,
     "local_doable": "Yes. No model needed.",
     "hardware": "Windows PC.",
-    "risks_and_safety": "The page does not confirm runs while logged off; test before relying on it.",
+    "risks_and_safety": "Stored passwords for background tasks are a credential risk; prefer S4U under the user's own account.",
     "effort": "S",
     "sources": [
-      "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-start-page"
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-start-page",
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/security-contexts-for-running-tasks"
     ],
     "verified": "opened"
   },
@@ -2069,15 +2070,16 @@
     "name": "Home Assistant automations",
     "area": "home and device control",
     "jarvis_version": "Lights, heat and locks respond to a trigger with conditions and steps you set up without code.",
-    "what_it_does": "Home Assistant automations start on a trigger, check conditions, and then run actions, with wait, choose and repeat blocks for flow control. The page links to reference lists of triggers, conditions and actions per integration.",
-    "real_world_today": "Home Assistant automations (home-assistant.io, opened)",
+    "what_it_does": "Home Assistant automations start on a trigger, check conditions and run actions, with wait, choose and repeat blocks. They run inside Home Assistant Core on the host, and devices on the local network are reached directly.",
+    "real_world_today": "Home Assistant Core architecture (contributors docs, opened); automations reference (home-assistant.io, opened)",
     "maturity": 4,
-    "local_doable": "Partly. Page does not say where they run; Home Assistant hub is local by design (see CTRL-04).",
+    "local_doable": "Yes. Automations run in Home Assistant Core on your own hub; Home Assistant Link is optional and only needed for remote access.",
     "hardware": "Home Assistant hub.",
     "risks_and_safety": "Automations can unlock doors; keep locks out of automatic triggers.",
     "effort": "S",
     "sources": [
-      "https://www.home-assistant.io/docs/automation/"
+      "https://www.home-assistant.io/docs/automation/",
+      "https://contributors.home-assistant.io/architecture/big-picture/"
     ],
     "verified": "opened"
   },
@@ -2086,17 +2088,18 @@
     "name": "Local webhook receiver",
     "area": "scheduling",
     "jarvis_version": "An outside service pings the laptop and starts a task on the spot.",
-    "what_it_does": "Webhooks push an HTTP request to a URL you give when an event happens, instead of you polling. A local receiver must verify the sender, and the GitHub page links a signature validation guide that this pass did not read.",
-    "real_world_today": "GitHub webhooks (GitHub Docs, opened); payload format and signature not read",
+    "what_it_does": "Webhooks push an HTTP request to a URL you choose when an event happens. A local receiver must check the X-Hub-Signature-256 header, which is an HMAC-SHA256 of the payload keyed by your secret, and compare it in constant time before any action.",
+    "real_world_today": "GitHub webhooks and delivery validation (GitHub Docs, opened)",
     "maturity": 3,
     "local_doable": "Yes. Local HTTP receiver; reachability needs a tunnel or VPN.",
     "hardware": "Laptop with a tunnel.",
     "risks_and_safety": "Unsigned webhooks can start tasks from anyone; require signature check before any action.",
     "effort": "M",
     "sources": [
-      "https://docs.github.com/en/webhooks/about-webhooks"
+      "https://docs.github.com/en/webhooks/about-webhooks",
+      "https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries"
     ],
-    "verified": "opened (partial)"
+    "verified": "opened"
   },
   {
     "id": "CTRL-139",
@@ -2137,17 +2140,18 @@
     "name": "Desktop notifications on Linux",
     "area": "notifications",
     "jarvis_version": "A quiet popup tells you a task finished or needs you, without taking focus.",
-    "what_it_does": "The freedesktop notifications spec defines passive popups for events such as new mail, finished transfers and low battery, with urgency levels and actions. The page opened covers the design; the D-Bus method details are on a later page.",
-    "real_world_today": "Desktop Notifications Specification 1.3 (freedesktop, opened)",
+    "what_it_does": "The freedesktop Notify method shows a passive popup and returns an ID; replaces_id swaps an existing notice, and expire_timeout sets how long it stays. CloseNotification removes one by ID, and actions are pairs of identifier and label.",
+    "real_world_today": "Desktop Notifications Specification 1.3, D-Bus protocol (freedesktop, opened)",
     "maturity": 4,
     "local_doable": "Yes. No model needed.",
     "hardware": "Linux desktop with a notification daemon.",
     "risks_and_safety": "Notifications can leak previews on a shared screen; hide details on lock.",
     "effort": "S",
     "sources": [
-      "https://specifications.freedesktop.org/notification-spec/latest/"
+      "https://specifications.freedesktop.org/notification-spec/latest/",
+      "https://specifications.freedesktop.org/notification/latest/protocol.html"
     ],
-    "verified": "opened (overview page)"
+    "verified": "opened"
   },
   {
     "id": "CTRL-142",
@@ -2265,6 +2269,558 @@
     "effort": "S",
     "sources": [
       "https://playwright.dev/mcp/introduction"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-149",
+    "name": "List top-level windows on Windows",
+    "area": "desktop state",
+    "jarvis_version": "Knows every open window the user can see.",
+    "what_it_does": "EnumWindows calls a callback once per top-level window, stopping when the list ends or the callback returns FALSE. On Windows 8 and later it lists top-level windows of desktop apps only.",
+    "real_world_today": "Win32 EnumWindows (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Window titles can contain private text; read only what the task needs.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-enumwindows"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-150",
+    "name": "List windows and apps on macOS",
+    "area": "desktop state",
+    "jarvis_version": "Lists every displayed window and app the agent is allowed to see.",
+    "what_it_does": "ScreenCaptureKit's SCShareableContent gives the displays, running apps and windows that can be captured, with SCWindow and SCRunningApplication objects. Its availability is macOS 12.3 and later.",
+    "real_world_today": "ScreenCaptureKit (Apple developer docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local; needs Screen Recording permission.",
+    "hardware": "Mac on macOS 12.3 or later.",
+    "risks_and_safety": "Window lists reveal what apps are open; show them only to the user.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/documentation/screencapturekit.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-151",
+    "name": "Read window state on Linux (EWMH)",
+    "area": "desktop state",
+    "jarvis_version": "Knows the active window and the list of open windows on a Linux desktop.",
+    "what_it_does": "EWMH defines window manager properties that clients read, such as root-window properties and application window properties. The page opened shows the section layout; the exact property names are in later sections.",
+    "real_world_today": "Extended Window Manager Hints spec (freedesktop, opened; section list only)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux with an EWMH window manager.",
+    "risks_and_safety": "Wayland compositors may not expose these properties.",
+    "effort": "M",
+    "sources": [
+      "https://specifications.freedesktop.org/wm-spec/latest/"
+    ],
+    "verified": "opened (section list only)"
+  },
+  {
+    "id": "CTRL-152",
+    "name": "Process list and resource readings",
+    "area": "desktop state",
+    "jarvis_version": "Knows what is running and how much CPU and memory it uses.",
+    "what_it_does": "psutil reports CPU usage and core counts, memory and swap, battery and temperature sensors on Linux, Windows, macOS and BSD systems. It gives the readings the agent needs to pick a safe moment to run.",
+    "real_world_today": "psutil (psutil.io, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Python library; no model needed.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Process names can leak what is running; keep logs private.",
+    "effort": "S",
+    "sources": [
+      "https://psutil.io/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-153",
+    "name": "Capture a display or app with ScreenCaptureKit",
+    "area": "screen capture",
+    "jarvis_version": "Sees the screen, or one app's window, as a video stream or a single frame.",
+    "what_it_does": "ScreenCaptureKit streams screen content and audio through SCStream with a content filter that selects displays, apps or windows, and single frames come from SCScreenshotManager. The docs say to request Screen Recording permission first and to describe why in NSScreenCaptureUsageDescription.",
+    "real_world_today": "ScreenCaptureKit (Apple developer docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local capture; the vision model is the cost.",
+    "hardware": "Mac on macOS 12.3 or later.",
+    "risks_and_safety": "Captures private content; show a recording indicator and ask first.",
+    "effort": "M",
+    "sources": [
+      "https://developer.apple.com/documentation/screencapturekit.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-154",
+    "name": "Capture one window with a content filter",
+    "area": "screen capture",
+    "jarvis_version": "Looks at only the window the task needs, not the whole desktop.",
+    "what_it_does": "ScreenCaptureKit's SCContentFilter limits a stream to chosen displays, apps or windows. This keeps other windows, notifications and private chats out of the model's input.",
+    "real_world_today": "ScreenCaptureKit SCContentFilter (Apple developer docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Mac on macOS 12.3 or later.",
+    "risks_and_safety": "A window can still show private text; mask sensitive regions before sending to a model.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/documentation/screencapturekit.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-155",
+    "name": "Windows Graphics Capture with the system picker",
+    "area": "screen capture",
+    "jarvis_version": "Looks at a window or display the user picks, with a yellow border showing it is captured.",
+    "what_it_does": "Windows Graphics Capture gets frames from a display or window that the user picked in the system picker. The app checks GraphicsCaptureSession.IsSupported() before starting, and frames come from a frame pool.",
+    "real_world_today": "Windows.Graphics.Capture (Microsoft Learn, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local capture; model cost applies.",
+    "hardware": "Windows desktop device.",
+    "risks_and_safety": "The picker can be closed by the user at any time; handle cancel.",
+    "effort": "M",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-156",
+    "name": "Linux screen capture through the PipeWire portal",
+    "area": "screen capture",
+    "jarvis_version": "Captures the screen on Linux the way sandboxed apps are allowed to.",
+    "what_it_does": "The ScreenCast portal creates a session, selects monitors or windows, and starts PipeWire streams after the user confirms. A restore_token can skip the prompt later, but only if the user allowed it to persist.",
+    "real_world_today": "xdg-desktop-portal ScreenCast (flatpak docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local; PipeWire on the laptop.",
+    "hardware": "Linux with PipeWire and a portal.",
+    "risks_and_safety": "Persisted permission lets a token capture again without a prompt; revoke it in settings.",
+    "effort": "M",
+    "sources": [
+      "https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-157",
+    "name": "Consent-first screen capture",
+    "area": "screen capture",
+    "jarvis_version": "The assistant asks before it looks at anything on screen.",
+    "what_it_does": "Windows, macOS and Linux all put screen capture behind a system prompt or picker: Windows uses the Graphics Capture picker, macOS uses Screen Recording permission, and Linux uses the ScreenCast portal dialog. Mahiki should use the same gate on each OS.",
+    "real_world_today": "ScreenCaptureKit, Windows Graphics Capture and xdg ScreenCast docs (all opened)",
+    "maturity": 3,
+    "local_doable": "Yes. App logic.",
+    "hardware": "Any.",
+    "risks_and_safety": "Users click through prompts; show what is being captured each time.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/documentation/screencapturekit.md",
+      "https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture",
+      "https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-158",
+    "name": "Windows input injection with SendInput",
+    "area": "input injection",
+    "jarvis_version": "Types and clicks as if the user did it.",
+    "what_it_does": "SendInput inserts keystrokes and mouse events serially into the input stream and returns how many were inserted. It is limited by UIPI: injection works only into apps at the same or lower integrity level.",
+    "real_world_today": "SendInput (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Injected input goes to whatever window has focus; check the target first.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-159",
+    "name": "Input to elevated apps is blocked",
+    "area": "input injection",
+    "jarvis_version": "Knows when a click will not reach a window.",
+    "what_it_does": "SendInput does not report UIPI blocks, so a failed click looks like success. The agent must check the screen afterward.",
+    "real_world_today": "SendInput UIPI behavior (Microsoft Learn, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Check with accessibility or screen state.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "A silent failure can run the next step on the wrong window.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-160",
+    "name": "Prefer the Action interface over synthetic clicks (Linux)",
+    "area": "accessibility control",
+    "jarvis_version": "Presses a button by its accessible action, not by a fake mouse click.",
+    "what_it_does": "libatspi exposes an Action interface and advises using it instead of synthesized mouse events, with generate_mouse_event as the fallback. The Linux accessibility bus is the route to those actions.",
+    "real_world_today": "libatspi / AT-SPI2 (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Accessibility permissions and the bus are broad; scope the client.",
+    "effort": "M",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-161",
+    "name": "Windows UI automation with pywinauto",
+    "area": "accessibility control",
+    "jarvis_version": "Finds a Windows button by name and clicks it.",
+    "what_it_does": "pywinauto automates Windows GUIs through the Win32 backend (default) or the MS UI Automation backend, and exposes click, menu_select, type_keys and print_control_identifiers. Version 0.6.0 and later are BSD-3-Clause.",
+    "real_world_today": "pywinauto (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Python on Windows.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Typing into the wrong window; check the window title first.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/pywinauto/pywinauto"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-162",
+    "name": "Linux accessibility tree with libatspi",
+    "area": "accessibility control",
+    "jarvis_version": "Reads the buttons, text and tables of a Linux app as data.",
+    "what_it_does": "libatspi is the C client for AT-SPI 2: it connects to the registry over D-Bus, and objects expose interfaces such as Action, Component, Text and Table. The page notes method calls time out after 800 ms by default.",
+    "real_world_today": "libatspi (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local; tree text suits 7-9B models.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Accessibility data can include private text; limit the apps read.",
+    "effort": "M",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-163",
+    "name": "Read element bounds for click targets",
+    "area": "accessibility control",
+    "jarvis_version": "Knows where on screen a control sits before clicking.",
+    "what_it_does": "The AT-SPI Component interface reports onscreen bounds and layering for each object, so a click lands inside the right box. This turns a tree node into a coordinate when the Action interface is missing.",
+    "real_world_today": "libatspi Component interface (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Bounds change when windows move; re-read before each click.",
+    "effort": "S",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-164",
+    "name": "Read tables and text through AT-SPI",
+    "area": "accessibility control",
+    "jarvis_version": "Reads a spreadsheet grid or a paragraph straight from the app.",
+    "what_it_does": "AT-SPI exposes Text, EditableText, Table and TableCell interfaces, so an agent can read cell values and text without a screenshot.",
+    "real_world_today": "libatspi interfaces (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Reading tables exposes financial data; keep it local.",
+    "effort": "S",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-165",
+    "name": "Text recognition with EasyOCR",
+    "area": "ocr and grounding",
+    "jarvis_version": "Reads words from a screenshot in many languages.",
+    "what_it_does": "EasyOCR recognizes text in more than 80 languages and scripts. It runs on CPU with gpu=False, and it is Apache-2.0 licensed.",
+    "real_world_today": "EasyOCR (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. CPU mode on a laptop.",
+    "hardware": "Any laptop; GPU optional.",
+    "risks_and_safety": "Accuracy varies by language; check results on the target app.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/JaidedAI/EasyOCR"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-166",
+    "name": "Text recognition with PaddleOCR",
+    "area": "ocr and grounding",
+    "jarvis_version": "Reads text from screen images with a small CPU model.",
+    "what_it_does": "PaddleOCR detects and recognizes text, with PP-OCRv6 covering 50 languages in one model, and runs on Intel CPU backends. It is Apache 2.0 licensed.",
+    "real_world_today": "PaddleOCR (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. CPU.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Model downloads are large; check disk space.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/PaddlePaddle/PaddleOCR"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-167",
+    "name": "Screen parsing into UI elements with OmniParser",
+    "area": "ocr and grounding",
+    "jarvis_version": "Breaks a screenshot into clickable parts with a short label for each.",
+    "what_it_does": "OmniParser detects interactive regions with a YOLOv9-based detector and captions each icon with a caption model, so a vision model can pick the right region. Its licences are mixed across detector and caption models, and the repo page is inconsistent.",
+    "real_world_today": "OmniParser (Microsoft GitHub, opened)",
+    "maturity": 2,
+    "local_doable": "Partly. Detector runs on CPU; caption model is heavier.",
+    "hardware": "Laptop; GPU helps.",
+    "risks_and_safety": "Licence is mixed; check each model before shipping.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/microsoft/OmniParser"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-168",
+    "name": "GUI grounding with SeeClick and ScreenSpot",
+    "area": "ocr and grounding",
+    "jarvis_version": "Finds the right spot on screen for a described control.",
+    "what_it_does": "SeeClick is a screenshot-only GUI agent that is pre-trained for grounding, and ScreenSpot is a grounding benchmark covering mobile, desktop and web. The authors report that better grounding also helps downstream agent tasks.",
+    "real_world_today": "SeeClick and ScreenSpot (arXiv 2401.10935, opened)",
+    "maturity": 2,
+    "local_doable": "Partly. Vision model size decides it.",
+    "hardware": "Laptop; vision model.",
+    "risks_and_safety": "Wrong-spot clicks; confirm destructive targets.",
+    "effort": "M",
+    "sources": [
+      "https://arxiv.org/abs/2401.10935"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-169",
+    "name": "Local ScreenSpot test for a vision model",
+    "area": "ocr and grounding",
+    "jarvis_version": "Proves a local vision model can find buttons before the app trusts it.",
+    "what_it_does": "The ScreenSpot benchmark gives a fixed set of grounding tasks; run them on each local vision model and record the hit rate before enabling clicks.",
+    "real_world_today": "ScreenSpot (arXiv 2401.10935, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Run on the laptop.",
+    "hardware": "Laptop with the chosen model.",
+    "risks_and_safety": "Benchmark differs from your apps; test on your own screens too.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2401.10935"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-170",
+    "name": "Send a screenshot to a local vision model",
+    "area": "local vision loop",
+    "jarvis_version": "The assistant looks at the screen using a model that never leaves the laptop.",
+    "what_it_does": "Ollama's chat API accepts an images array of base64 JPEG or PNG in each message, and the SDKs accept paths. The page states no image size limit.",
+    "real_world_today": "Ollama vision docs (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Model runs locally via Ollama.",
+    "hardware": "Laptop with enough RAM for the vision model.",
+    "risks_and_safety": "Large images use memory; resize before sending.",
+    "effort": "S",
+    "sources": [
+      "https://docs.ollama.com/capabilities/vision"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-171",
+    "name": "Screenshot-to-action loop with a local model",
+    "area": "local vision loop",
+    "jarvis_version": "Looks, picks a control, acts, and looks again until the task ends.",
+    "what_it_does": "The loop captures a screen with the consent gate, asks a local vision model for a target from ScreenSpot-style grounding, clicks through SendInput or the Action interface, and checks the screen after each step.",
+    "real_world_today": "Composed from Ollama vision docs, ScreenSpot paper and SendInput docs (all opened)",
+    "maturity": 2,
+    "local_doable": "Partly. Feasible on 16 GB with a small vision model; slow.",
+    "hardware": "Laptop, 16 GB RAM.",
+    "risks_and_safety": "Any wrong target repeats; cap steps and stop on repeated failure.",
+    "effort": "L",
+    "sources": [
+      "https://docs.ollama.com/capabilities/vision",
+      "https://arxiv.org/abs/2401.10935",
+      "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-172",
+    "name": "Accessibility first, OCR second, vision third",
+    "area": "local vision loop",
+    "jarvis_version": "Uses the cheapest reliable way to find a control.",
+    "what_it_does": "The fallback order is accessibility tree first (libatspi, UI Automation, pywinauto), then OCR (EasyOCR or PaddleOCR), then a local vision model only if both fail. Each step is cheaper and more exact than the next.",
+    "real_world_today": "Composed from libatspi, pywinauto, EasyOCR, PaddleOCR and Ollama docs (all opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Cheap steps run first.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Fallback can hide a broken first step; log which step worked.",
+    "effort": "S",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/",
+      "https://github.com/pywinauto/pywinauto",
+      "https://github.com/JaidedAI/EasyOCR",
+      "https://docs.ollama.com/capabilities/vision"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-173",
+    "name": "Start the desktop agent at Windows logon",
+    "area": "scheduling",
+    "jarvis_version": "The assistant is ready the moment the user signs in.",
+    "what_it_does": "Task Scheduler can run a task when a user logs on, and the logon type decides whether it needs stored credentials. An agent that needs the user's desktop should run as the signed-in user in the interactive session.",
+    "real_world_today": "Windows Task Scheduler triggers and security contexts (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "A background agent at logon has full user rights; apply the kill switch.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-scheduler-start-page",
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/security-contexts-for-running-tasks"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-174",
+    "name": "Home Assistant Core as the automation engine",
+    "area": "home and device control",
+    "jarvis_version": "Home devices keep working when the internet is down.",
+    "what_it_does": "Home Assistant Core runs automations as a Python process on the host, and talks to devices on the local network and radios directly. Home Assistant Link is optional and only adds remote access and voice assistant links.",
+    "real_world_today": "Home Assistant Core architecture (contributors docs, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Runs on the user's hub.",
+    "hardware": "Home Assistant host.",
+    "risks_and_safety": "Core has full access to devices; restrict which automations can unlock doors.",
+    "effort": "S",
+    "sources": [
+      "https://contributors.home-assistant.io/architecture/big-picture/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-175",
+    "name": "Verify webhook signatures before acting",
+    "area": "safety",
+    "jarvis_version": "Ignores any webhook that was not really sent by the service.",
+    "what_it_does": "GitHub signs each delivery with HMAC-SHA256 in X-Hub-Signature-256, keyed by the webhook secret. The receiver recomputes it over the raw payload and compares in constant time.",
+    "real_world_today": "GitHub webhook validation (GitHub Docs, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Local check.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Old X-Hub-Signature uses SHA1; accept only the SHA256 header.",
+    "effort": "S",
+    "sources": [
+      "https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-176",
+    "name": "Replace an on-screen notice by ID",
+    "area": "notifications",
+    "jarvis_version": "An update replaces the old popup instead of stacking a new one.",
+    "what_it_does": "The freedesktop Notify method returns an ID, and passing replaces_id atomically replaces that notice. CloseNotification removes it, and expire_timeout of 0 keeps it until dismissed.",
+    "real_world_today": "Desktop Notifications D-Bus protocol (freedesktop, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Linux desktop.",
+    "risks_and_safety": "Long-lived notices can hide other alerts; set a timeout.",
+    "effort": "S",
+    "sources": [
+      "https://specifications.freedesktop.org/notification/latest/protocol.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-177",
+    "name": "Logon types for background tasks",
+    "area": "safety",
+    "jarvis_version": "Sets a background task to run with the least power it needs.",
+    "what_it_does": "Tasks can run under a password, the S4U logon type or the interactive token. Password and S4U runs need the Logon as Batch privilege, and groups cannot be a security context for S4U or password tasks.",
+    "real_world_today": "Security contexts for running tasks (Microsoft Learn, opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Stored passwords for background tasks are a credential risk; prefer S4U.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/taskschd/security-contexts-for-running-tasks"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-178",
+    "name": "Listen for accessibility events",
+    "area": "accessibility control",
+    "jarvis_version": "The assistant reacts when a window, button or text field changes.",
+    "what_it_does": "AT-SPI's EventListener receives notifications by EventType, and keystroke listeners can be registered on Linux. Use these to wait for the screen to be ready instead of guessing timeouts.",
+    "real_world_today": "libatspi EventListener (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Listening to every keystroke is sensitive; register only needed listeners.",
+    "effort": "M",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-179",
+    "name": "Read text and tables through AT-SPI interfaces",
+    "area": "accessibility control",
+    "jarvis_version": "Reads a visible table as rows and columns, not as a picture.",
+    "what_it_does": "AT-SPI objects expose Text, EditableText, Table and TableCell interfaces, so an agent can read grid values directly. This avoids sending a screenshot to a model.",
+    "real_world_today": "libatspi interface list (GNOME docs, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Text fits small local models.",
+    "hardware": "Linux with AT-SPI.",
+    "risks_and_safety": "Reading tables can expose money or health data; keep it local.",
+    "effort": "S",
+    "sources": [
+      "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-180",
+    "name": "Check whether a click landed",
+    "area": "safety",
+    "jarvis_version": "Confirms the click hit the target before the next step runs.",
+    "what_it_does": "Windows SendInput returns only how many events were inserted, so the agent must read the screen or accessibility state afterward to confirm the target changed.",
+    "real_world_today": "SendInput return value (Microsoft Learn, opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "A missed click that looks successful can repeat an action.",
+    "effort": "S",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput"
     ],
     "verified": "opened"
   }
