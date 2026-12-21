@@ -3691,5 +3691,175 @@
       "https://restic.readthedocs.io/en/stable/"
     ],
     "verified": "opened (contents only)"
+  },
+  {
+    "id": "CTRL-233",
+    "name": "BorgBackup deduplicated encrypted archives",
+    "area": "file sync and backup",
+    "jarvis_version": "Backups stay small because repeated data is stored once.",
+    "what_it_does": "Borg splits files into chunks, stores only new chunks across the whole repository, optionally compresses with lz4, zstd, zlib or lzma, and encrypts with 256-bit AES verified by HMAC-SHA256. It runs on Linux, macOS and FreeBSD.",
+    "real_world_today": "BorgBackup docs (borgbackup.readthedocs.io, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. CLI on laptop.",
+    "hardware": "Linux or macOS laptop.",
+    "risks_and_safety": "Windows support is experimental through WSL or Cygwin.",
+    "effort": "S",
+    "sources": [
+      "https://borgbackup.readthedocs.io/en/stable/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-234",
+    "name": "Syncthing peer-to-peer file sync",
+    "area": "file sync and backup",
+    "jarvis_version": "Files stay in sync between your own devices, with no company server in between.",
+    "what_it_does": "Syncthing syncs files continuously between computers with no central server, using TLS with forward secrecy. Each device has a certificate, and only devices you allow can connect.",
+    "real_world_today": "Syncthing (syncthing.net, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Runs on each device.",
+    "hardware": "Each device runs Syncthing.",
+    "risks_and_safety": "Only allowed devices connect; review the list when a device is lost.",
+    "effort": "S",
+    "sources": [
+      "https://syncthing.net/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-235",
+    "name": "Playwright cross-browser automation",
+    "area": "browser automation",
+    "jarvis_version": "The assistant drives Chrome, Firefox or Safari from one script.",
+    "what_it_does": "Playwright runs Chromium, WebKit and Firefox on Windows, Linux and macOS, locally or in CI, headless or headed. Bindings exist for Node.js, Python, Java and .NET.",
+    "real_world_today": "Playwright intro (playwright.dev, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Local browsers.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Automation can read logged-in pages; use a separate profile.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/docs/intro"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-236",
+    "name": "Playwright auto-wait before actions",
+    "area": "browser automation",
+    "jarvis_version": "Clicks wait until the button is ready, so the script does not guess timings.",
+    "what_it_does": "Before a click, Playwright checks that the element is visible, stable across two animation frames, enabled and the hit target at the click point. If the checks fail until the timeout, the action fails with a TimeoutError.",
+    "real_world_today": "Playwright actionability (playwright.dev, opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "Overlays that catch the click block the action; investigate instead of forcing.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/docs/actionability"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-237",
+    "name": "Playwright force option as a risk",
+    "area": "browser automation",
+    "jarvis_version": "The script is told to click anyway, which needs a warning.",
+    "what_it_does": "Playwright's force option skips non-essential checks, and for click() that includes the receives-events check, so a click may land on a covering element.",
+    "real_world_today": "Playwright actionability (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "A forced click can hit a hidden payment or delete button; never use force on destructive targets.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/docs/actionability"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-238",
+    "name": "Playwright mobile emulation",
+    "area": "browser automation",
+    "jarvis_version": "The same script tests how a site looks on a phone.",
+    "what_it_does": "Playwright includes native mobile emulation for Chrome on Android and Mobile Safari, so one script can check layouts at phone sizes.",
+    "real_world_today": "Playwright intro (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Emulation is not a real phone; test on hardware for final checks.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/docs/intro"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-239",
+    "name": "Playwright in Python or Node",
+    "area": "browser automation",
+    "jarvis_version": "Mahiki's own code drives the browser in the language it already uses.",
+    "what_it_does": "Playwright's bindings cover Python, Node.js, Java and .NET, with TypeScript or JavaScript for Node, so Mahiki's Python backend can drive browsers directly.",
+    "real_world_today": "Playwright intro (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any laptop with Python.",
+    "risks_and_safety": "A browser driver in the backend widens the attack surface; keep it sandboxed.",
+    "effort": "S",
+    "sources": [
+      "https://playwright.dev/docs/intro"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-240",
+    "name": "ssh-agent holds decrypted keys in memory",
+    "area": "terminal and ssh",
+    "jarvis_version": "Mahiki uses a server key without asking for the passphrase each time.",
+    "what_it_does": "ssh-agent keeps private keys in memory after they are decrypted, and ssh-add or AddKeysToAgent loads them. It starts with no keys and exposes a Unix socket that ssh uses.",
+    "real_world_today": "ssh-agent (man.openbsd.org, opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any Unix-like laptop.",
+    "risks_and_safety": "Anyone who reaches the socket can use the keys; lock it down.",
+    "effort": "S",
+    "sources": [
+      "https://man.openbsd.org/ssh-agent"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-241",
+    "name": "ssh-agent key lifetime",
+    "area": "terminal and ssh",
+    "jarvis_version": "A key is forgotten after a set time.",
+    "what_it_does": "The -t option sets a default maximum lifetime for keys added to ssh-agent, in seconds or a time format, and a lifetime given to ssh-add overrides it. Without -t the keys stay until removed.",
+    "real_world_today": "ssh-agent (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "Forever-lifetime keys stay usable after a laptop is left open.",
+    "effort": "S",
+    "sources": [
+      "https://man.openbsd.org/ssh-agent"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-242",
+    "name": "ssh-agent socket discovery",
+    "area": "terminal and ssh",
+    "jarvis_version": "Mahiki finds the right agent without a hard-coded path.",
+    "what_it_does": "ssh-agent creates a Unix-domain socket whose path goes into SSH_AUTH_SOCK, and by default the socket lives under the user's .ssh folder.",
+    "real_world_today": "ssh-agent (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any Unix-like laptop.",
+    "risks_and_safety": "A shared socket path can expose keys to other users; keep it private.",
+    "effort": "S",
+    "sources": [
+      "https://man.openbsd.org/ssh-agent"
+    ],
+    "verified": "opened"
   }
 ]
