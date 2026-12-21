@@ -2028,6 +2028,60 @@
     "tier": "verified"
   },
   {
+    "id": "M192",
+    "name": "Path check on every import (zip and folder)",
+    "area": "memory",
+    "jarvis_version": "Jarvis refuses an import file that tries to write outside its own folder",
+    "what_it_does": "Resolves every path in an imported archive and rejects any that leave the import folder, including ../ and symlinks.",
+    "real_world_today": "CWE-22 path traversal (opened https://cwe.mitre.org/data/definitions/22.html): allowlist names, canonicalise with realpath, confirm the result stays under the base folder, map IDs to names.",
+    "maturity": 4,
+    "local_doable": "Yes. Standard library os.path.realpath plus a prefix check.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Symlinks inside archives are a common trap; reject them by default.",
+    "effort": "S",
+    "sources": [
+      "https://cwe.mitre.org/data/definitions/22.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M193",
+    "name": "Keep system prompts free of secrets",
+    "area": "memory",
+    "jarvis_version": "Jarvis's instructions never contain your passwords or key names",
+    "what_it_does": "Keeps API keys, database names and permission rules out of prompts and out of model-visible context, and enforces permissions in code.",
+    "real_world_today": "OWASP LLM07 System Prompt Leakage (opened https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/): keep secrets out of prompts; do not rely on prompts for security.",
+    "maturity": 4,
+    "local_doable": "Yes. Secrets live in the OS keychain (see M132).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "A leaked prompt can still show the rules; assume it will leak.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M194",
+    "name": "Grounded answers with a not-found path",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks its answer against your notes and says so when they do not cover it",
+    "what_it_does": "Answers only from retrieved passages, cites them, and returns not found if the evidence is missing or weak.",
+    "real_world_today": "OWASP LLM09 Misinformation (opened https://genai.owasp.org/llmrisk/llm092025-misinformation/): retrieval grounding, human oversight and output checks reduce hallucination.",
+    "maturity": 3,
+    "local_doable": "Yes. Combine with M88 threshold and M85 explanations.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Users may over-trust answers; show sources every time.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llmrisk/llm092025-misinformation/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M20",
     "name": "Routine learning from behaviour logs",
     "area": "memory",
