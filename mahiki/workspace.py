@@ -24,6 +24,7 @@ from .core import Core
 from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
 from .limits import RateLimits
+from .policy import PolicyEngine
 from .guardrails import default_hooks
 from .history import History
 from .journal import Journal
@@ -89,6 +90,8 @@ class Settings:
 class Workspace:
     def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue) -> None:
         self.folder = folder
+        self.user_id = user_id
+        self.policy = PolicyEngine(folder, journal, user_id)
         folder.mkdir(parents=True, exist_ok=True)
         self.journal = journal
         self.approvals = approvals
@@ -102,6 +105,7 @@ class Workspace:
             on_release=approvals.release,
             egress=EgressPolicy(folder),
             limits=RateLimits(folder),
+            policy=self.policy,
         )
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")

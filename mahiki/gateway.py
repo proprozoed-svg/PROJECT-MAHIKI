@@ -62,8 +62,10 @@ class ToolGateway:
         on_release: Settle | None = None,
         egress: Any = None,
         limits: Any = None,
+        policy: Any = None,
     ) -> None:
         self.sandbox = Path(sandbox).resolve()
+        self.policy = policy  # PolicyEngine: the owner's deny and ask rules, checked before tiers and approval
         self.egress = egress  # EgressPolicy: net.fetch runs only through it, and only to the owner's hosts
         self.limits = limits  # RateLimits: per-tool, per-minute and daily caps
         self.sandbox.mkdir(parents=True, exist_ok=True)
@@ -120,6 +122,9 @@ class ToolGateway:
             raise Denied("not on this task's allow-list")
         self._run_hooks(task_id, tool, args)
         tier = self._tiers[tool]
+        verdict, reason = self.policy.decide(tool, tier, task_id) if self.policy is not None else ("allow", "")
+        if verdict == "deny":
+            raise Denied(reason)
         net_fetch = tool == "net.fetch" and self.egress is not None
         if tier == 2 and tool not in self._handlers and not net_fetch:
             raise Denied("network tools are not enabled yet")
@@ -131,9 +136,11 @@ class ToolGateway:
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
-        if tier == 3:
+        if tier == 3 or verdict == "ask":
             if self.approver is None or self.approver(task_id, tool, args) is not True:
-                raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
+                if tier == 3:
+                    raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
+                raise NeedsApproval("the owner's policy needs an explicit approval; no answer means deny")
             approved = True
         try:
             value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)

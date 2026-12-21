@@ -299,12 +299,21 @@ class BackgroundStore:
 
     # --- worker side ----------------------------------------------------
 
-    def next_queued(self) -> dict[str, Any] | None:
+    def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
+        """The oldest queued task whose owner is not in exclude (owners paused by policy)."""
         with self._lock:
-            row = self.db.execute(
-                "SELECT * FROM bg_tasks WHERE state = 'queued' ORDER BY created LIMIT 1"
-            ).fetchone()
+            skip = sorted(exclude)
+            marks = ",".join("?" * len(skip))
+            sql = "SELECT * FROM bg_tasks WHERE state = 'queued'"
+            if skip:
+                sql += f" AND owner NOT IN ({marks})"
+            row = self.db.execute(sql + " ORDER BY created LIMIT 1", skip).fetchone()
             return dict(row) if row else None
+
+    def queued_owners(self) -> frozenset[str]:
+        with self._lock:
+            rows = self.db.execute("SELECT DISTINCT owner FROM bg_tasks WHERE state = 'queued'").fetchall()
+        return frozenset(r[0] for r in rows)
 
     def mark_running(self, task_id: str, owner_id: str) -> bool:
         ok = self._update_if(task_id, ("queued",), state="running", in_flight=1, lease_owner=owner_id,
@@ -504,14 +513,23 @@ class BackgroundWorker:
         return self.store.recover()
 
     def run_once(self) -> bool:
-        """Run one step of the oldest queued task. Returns False when nothing ran."""
+        """Run one step of the oldest queued task whose owner is not paused. Returns False when nothing ran."""
         if self.store.kill_engaged():
             return False
-        row = self.store.next_queued()
+        paused = frozenset(o for o in self.store.queued_owners() if self._paused(o))
+        row = self.store.next_queued(exclude=paused)
         if row is None:
             return False
         self._run_step(row)
         return True
+
+    def _paused(self, owner: str) -> bool:
+        """Quiet hours or an invalid policy file pause this owner's steps. An unreadable workspace pauses too."""
+        try:
+            with self.workspaces.locked(owner) as ws:
+                return ws.policy.quiet_now()
+        except Exception:
+            return True  # fail closed: if the owner's policy cannot be read, their steps do not run
 
     def start(self) -> None:
         if self._thread is not None:
@@ -573,6 +591,7 @@ class BackgroundWorker:
                         on_release=lambda tid, name, a: self.store.release_approval(tid),
                         egress=EgressPolicy(ws.folder),
                         limits=RateLimits(ws.folder),
+                        policy=ws.policy,
                     )
                     try:
                         gateway.call(task_id, tool, args, grants)

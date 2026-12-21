@@ -11,6 +11,7 @@
     python -m mahiki skill review --user NAME FILE               show a skill's hash, scan and full text
     python -m mahiki skill approve --user NAME FILE --hash HASH  approve one skill by its exact hash
     python -m mahiki audit --user NAME                           plain-language summary of one user's activity
+    python -m mahiki policy check --user NAME                    validate the user's policy.json and show its rules
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -64,6 +65,9 @@ def build_parser() -> argparse.ArgumentParser:
     approve_p.add_argument("--user", required=True)
     audit_p = sub.add_parser("audit", help="owner: plain-language summary of one user's activity (read-only)")
     audit_p.add_argument("--user", required=True)
+    policy_p = sub.add_parser("policy", help="owner: check one user's policy.json (read-only)")
+    policy_p.add_argument("action", choices=["check"])
+    policy_p.add_argument("--user", required=True)
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -108,6 +112,29 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd in ("egress", "skill"):
         return _owner_command(service, args)
+    if args.cmd == "policy":
+        from .policy import POLICY_FILE, load
+        user = service.users.find_by_name(args.user)
+        if user is None:
+            print("No such user.")
+            return 1
+        folder = service.workspaces.root / user.id
+        policy, error = load(folder)
+        if error is not None:
+            print(f"{POLICY_FILE} is INVALID: {error}. Until it is fixed, only reads run and background tasks are paused.")
+            return 2
+        if policy.quiet is None and not (policy.deny_tools or policy.ask_tools or policy.ask_tiers):
+            print(f"{POLICY_FILE} is valid. No rules are set." if (folder / POLICY_FILE).exists()
+                  else f"No {POLICY_FILE} for this user. No rules apply.")
+            return 0
+        print(f"{POLICY_FILE} is valid.")
+        print("Deny tools: " + (", ".join(sorted(policy.deny_tools)) or "none"))
+        print("Ask for these tools: " + (", ".join(sorted(policy.ask_tools)) or "none"))
+        print("Ask for these tiers: " + (", ".join(str(t) for t in sorted(policy.ask_tiers)) or "none"))
+        q = policy.quiet
+        print(f"Quiet hours: {q.start // 60:02d}:{q.start % 60:02d} to {q.end // 60:02d}:{q.end % 60:02d} "
+              f"{q.zone_name}" if q else "Quiet hours: none")
+        return 0
     if args.cmd == "audit":
         user = service.users.find_by_name(args.user)
         if user is None:

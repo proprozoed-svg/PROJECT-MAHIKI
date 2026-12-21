@@ -312,6 +312,36 @@ python -m mahiki kill on|off|status
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
 
+## Owner policy (policy.json, owner command line only)
+
+Each user can have `policy.json` in their folder. The owner writes it; no API route or model can change it.
+Check it with `python -m mahiki policy check --user NAME`.
+
+```json
+{
+  "version": 1,
+  "deny_tools": ["net.fetch"],
+  "ask_tools": ["fs.write"],
+  "ask_tiers": [2],
+  "quiet_hours": {"start": "22:00", "end": "07:00", "timezone": "Europe/London"}
+}
+```
+
+- `version` must be `1`. Every key is optional except `version`. Unknown keys are an error.
+- `deny_tools`: these tools are refused for this user, before any tier or approval check.
+- `ask_tools`: these tools always need the owner's approval first, using the same approval queue as tier 3.
+- `ask_tiers`: every tool of these tiers (0 to 3) needs approval first.
+- `quiet_hours`: background tasks for this user start no new step between `start` and `end` (24-hour
+  `HH:MM`, local time in the named IANA zone). A window whose start is later than its end crosses midnight.
+  Daylight saving follows the zone. Steps already running finish.
+
+**Fail closed.** A file that is present but invalid refuses every tool above read (tier 0), and pauses this
+user's background tasks, until it is fixed. A missing file means no rules. Other users are not affected.
+
+**Journal.** Each rule that fires is written to the user's journal: `policy_deny`, `policy_ask`,
+`policy_quiet` (when quiet hours start or end, or the file becomes invalid) and `policy_invalid` (once per new
+error). A call that no rule touches is not a policy decision, so nothing is written for it.
+
 ## Audit summary
 
 ### `GET /api/v1/audit/summary`

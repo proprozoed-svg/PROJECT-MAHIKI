@@ -130,6 +130,12 @@ Things this round does not do, and what would be needed.
 - **Skill scanner is pattern-based.** It catches the listed patterns, not every hostile text. It is a
   gate before the owner's review, not a boundary. Any link in a skill is flagged, so a skill with a
   reference link must have the link removed before approval. There is no override.
+- **Policy file has no editor.** `policy.json` is written by hand on the server. The CLI only checks it.
+  Edits apply on the next call, with no restart.
+- **Quiet hours pause new steps only.** A step already running finishes. A step that runs for longer than its
+  time limit is still marked failed, as before.
+- **Policy approvals use the tier-3 queue.** `ask` rules add no separate approval screen. The desktop app
+  shows them with the other pending approvals.
 - **Limit counters across processes.** Counters are in each user's `limits.db` (SQLite). Each check and
   count runs in one `BEGIN IMMEDIATE` transaction, so two processes on one data folder cannot both pass
   the same count. Tests cover two real processes (tests/test_limits_processes.py). Users still have
