@@ -15,6 +15,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest, ToolRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, NeedsApproval, ToolGateway
+from . import remote
 from .memory import Memory, MemoryFull
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
@@ -45,7 +46,9 @@ class Core:
         session: ChatSession | None = None,
         skills: SkillRegistry | None = None,
         memory: Memory | None = None,
+        remote_folder=None,
     ) -> None:
+        self.remote_folder = remote_folder  # the user's folder: cloud calls are scoped to it, or refused
         self.memory = memory
         self.store = store
         self.gateway = gateway
@@ -72,7 +75,9 @@ class Core:
             parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
-                parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
+                body = self.skills.body(skill)
+                if body:  # None: the file changed after approval, or fails the scan. It does not load.
+                    parts.append(f"Skill {skill.name}:\n{body}")
         return "\n\n".join(p for p in parts if p)
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
@@ -213,6 +218,10 @@ class Core:
         )
 
     def handle(self, message: str, session: ChatSession | None = None) -> Reply:
+        with remote.scope(self.remote_folder):  # every model call in this turn runs under this user's gate
+            return self._handle(message, session)
+
+    def _handle(self, message: str, session: ChatSession | None = None) -> Reply:
         session = session if session is not None else self.session
         text = (message or "").strip()
         if not text:

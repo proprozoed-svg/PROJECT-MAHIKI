@@ -6,7 +6,7 @@ from pathlib import Path
 from mahiki.memory import STALE_AFTER_S, Memory
 from mahiki.resilience import CircuitBreaker
 from mahiki.skills import SkillRegistry, stem
-from tests.support import good_responder, make_core
+from tests.support import approve_all, good_responder, make_core
 
 SKILL = "---\nname: python-tests\ndescription: unit tests\ntriggers: unittest, test\n---\nbody\n"
 
@@ -121,7 +121,9 @@ class StemmingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "python-tests.md").write_text(SKILL)
-            reg = SkillRegistry(d)
+            approvals = d / "approvals.json"
+            approve_all(d, approvals)
+            reg = SkillRegistry(d, approvals=approvals)
             self.assertEqual([s.name for s in reg.select("write unittests for add")], ["python-tests"])
             self.assertEqual([s.name for s in reg.select("I am testing the parser")], ["python-tests"])
             self.assertEqual(reg.select("explain gravity"), [])

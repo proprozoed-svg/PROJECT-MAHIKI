@@ -26,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import __version__
+from .audit_summary import route_contract
 from .service import ApiError, Service
 
 API = "/api/v1"
@@ -62,6 +64,8 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/" + HEX32 + "/cancel", "task_cancel", True),
     ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
+    ("GET", API + "/audit/summary", "audit_summary", True),
+    ("GET", API + "/policy", "policy", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
 ]
@@ -227,7 +231,10 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"ok": True}
 
     def _h_status(self, user, body, found):
-        return 200, self.service.status()
+        return 200, {**self.service.status(), "version": __version__}
+
+    def _h_policy(self, user, body, found):
+        return 200, self.service.policy_view(user)
 
     def _h_me(self, user, body, found):
         return 200, {"user": {"id": user.id, "name": user.name}}
@@ -314,6 +321,9 @@ class Handler(BaseHTTPRequestHandler):
     def _h_task_stop_mine(self, user, body, found):
         # Stops only the caller's own active tasks. Other users' tasks are not touched.
         return 200, {"stopped": self.service.stop_my_tasks(user)}
+
+    def _h_audit_summary(self, user, body, found):
+        return 200, route_contract(self.service.audit_summary(user))
 
     def _h_kill_get(self, user, body, found):
         return 200, self.service.kill_status()

@@ -84,6 +84,8 @@ Shows whether the server is up, whether Ollama answers, which configured models 
 and each model route's circuit breaker. It probes Ollama's `/api/tags` with a 2-second timeout.
 It sends no prompt to any model. It never includes keys, environment values, or any user's data.
 
+The response also has `"version"`: the server's version string (the same value as `mahiki.__version__`).
+
 Response 200:
 
 ```json
@@ -298,8 +300,8 @@ Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
 - `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
   server's desktop tools are switched from dry run to real. Each open is one journal line:
-  `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
-  until one is added (see README).
+  `dry_run`, `opened` or `failed`. With the default `NoBackend`, a real open is refused; the X11
+  backend is used only when `desktop.json` enables it on Linux.
 
 A running task holds a lease that its process renews while the step runs. Only the server
 recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
@@ -332,6 +334,162 @@ python -m mahiki kill on|off|status
 - A step that runs past the task's `max_seconds` is marked failed at the limit. A step cannot be
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
+
+## Owner policy (policy.json, owner command line only)
+
+Each user can have `policy.json` in their folder. The owner writes it; no API route or model can change it.
+Check it with `python -m mahiki policy check --user NAME`.
+
+```json
+{
+  "version": 1,
+  "deny_tools": ["net.fetch"],
+  "ask_tools": ["fs.write"],
+  "ask_tiers": [2],
+  "quiet_hours": {"start": "22:00", "end": "07:00", "timezone": "Europe/London"}
+}
+```
+
+- `version` must be `1`. Every key is optional except `version`. Unknown keys are an error.
+- `deny_tools`: these tools are refused for this user, before any tier or approval check.
+- `ask_tools`: these tools always need the owner's approval first, using the same approval queue as tier 3.
+- `ask_tiers`: every tool of these tiers (0 to 3) needs approval first.
+- `quiet_hours`: background tasks for this user start no new step between `start` and `end` (24-hour
+  `HH:MM`, local time in the named IANA zone). A window whose start is later than its end crosses midnight.
+  Daylight saving follows the zone. Steps already running finish.
+
+**Fail closed.** A file that is present but invalid refuses every tool above read (tier 0), and pauses this
+user's background tasks, until it is fixed. A missing file means no rules. Other users are not affected.
+
+**Journal.** Each rule that fires is written to the user's journal: `policy_deny`, `policy_ask`,
+`policy_quiet` (when quiet hours start or end, or the file becomes invalid) and `policy_invalid` (once per new
+error). A call that no rule touches is not a policy decision, so nothing is written for it.
+
+## Risk tiers and what a tool needs
+
+The code defines four tiers (`RISK_TIER` in `mahiki/gateway.py`):
+
+| Tier | Meaning | Tools today |
+|---|---|---|
+| 0 | read | `fs.read`, `screen.list_windows` |
+| 1 | write inside the user's sandbox | `fs.write` |
+| 2 | network or desktop action | `net.fetch`, `app.open` |
+| 3 | irreversible | `shell.run`, `pkg.install`, `fs.delete`, `email.send`, `secret.read` |
+
+Desktop actions exist behind the same gateway. `screen.list_windows` (tier 0) and `app.open` (tier 2)
+run only through a server-side backend: `NoBackend` (the default) refuses every call, `FakeBackend`
+is used by tests only, and `X11Backend` (`wmctrl`) runs only when `desktop.json` enables it. See
+docs/DESKTOP_CONTROL.md.
+
+A tier-2 tool runs only when every one of these holds, checked in this order:
+
+1. **It is a known tool** (it has a tier in `RISK_TIER`).
+2. **The task was granted it.** The task's allow-list must contain the tool name.
+3. **The owner's policy allows it.** `deny_tools` refuses it, and `ask_tools` or `ask_tiers` asks first.
+4. **It has an implementation.** For `net.fetch` that is the egress policy. A tier-2 tool with no handler and no
+   egress policy is refused with "network tools are not enabled yet".
+5. **It is within the rate limits.** `net.fetch` gets 6 calls a minute and shares the 50-a-day remote cap.
+6. **For `net.fetch`, the host passes the egress allow-list.** The host must be on the owner's list, resolve to
+   public addresses only, and be reached by a pinned https connection (see "Remote calls" above).
+
+Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
+
+## Policy view
+
+### `GET /api/v1/policy`
+
+Signed-in user only, read-only. Returns this user's own `policy.json` rules in plain words, the same lines
+`python -m mahiki policy explain --user NAME` prints. Nothing from another user, and no paths. The route
+cannot change the policy: `PUT` and `POST` get 404 or 405.
+
+Response 200:
+
+```json
+{"state": "ok", "rules": ["Refused for this user, always: net.fetch.", "..."], "problem": null}
+```
+
+- `state` is `ok` (a policy file is present and valid), `none` (no file, so no rules are set) or
+  `invalid` (the file fails validation).
+- `problem` is set only for `invalid`, with the reason. In that case `rules` is empty, and the server
+  still refuses every tier-1+ tool until the file is fixed.
+
+## Audit summary
+
+### `GET /api/v1/audit/summary`
+
+Signed-in user only, read-only. Returns the user's own summary: nothing from another user, and no message
+text, prompts, request bodies, paths or keys. The field names are a contract with the desktop app.
+
+```json
+{
+  "tools": [{"name": "fs.write", "count": 2}, {"name": "net.fetch", "count": 5}],
+  "approvals": {"asked": 2, "approved": 1, "denied": 0},
+  "denials": 1,
+  "egress_hosts": ["api.example.com", "evil.example.net"],
+  "limit_refusals": 1,
+  "chain_ok": true
+}
+```
+
+- `tools`: allowed calls per tool name, most used first.
+- `approvals`: chat approvals from the journal plus this user's own background-task approvals.
+- `denials`: calls refused for a reason other than a limit or the egress list.
+- `egress_hosts`: every remote host name the user's calls reached or tried, allowed or refused. Host names only.
+- `limit_refusals`: calls refused by a rate limit, a daily limit, the daily remote cap or the token cap.
+- `chain_ok`: `true` when the journal's hash chain is unbroken. `false` means a record was edited, removed or
+  reordered. It cannot say who did it.
+
+The owner command (below) prints more: chat turns, approvals used and unanswered, refused calls by reason,
+cloud calls, and the record number where a broken chain starts.
+
+Owner command, on the server machine:
+
+| Command | What it does |
+|---|---|
+| `python -m mahiki audit --user NAME` | Print the summary as plain sentences, including the journal chain result. |
+
+The chain result is `intact` when every journal record's link matches. A broken chain names the last record that still matches,
+which means something was edited, removed or reordered after it. It cannot prove who did it.
+
+## Remote calls, limits and skill checks (owner, command line only)
+
+These are not HTTP routes. A model or a user over the API cannot change them. Run them on the
+server machine with the owner's name:
+
+| Command | What it does |
+|---|---|
+| `python -m mahiki egress list --user NAME` | Show the host allow-list. Empty by default: every remote call is refused. |
+| `python -m mahiki egress allow HOST --user NAME` | Add one plain host name (for example `api.example.com`). |
+| `python -m mahiki egress deny HOST --user NAME` | Remove one host name. |
+| `python -m mahiki skill review --user NAME FILE` | Print the file's SHA-256, scanner findings and full text. |
+| `python -m mahiki skill approve --user NAME FILE --hash HASH` | Approve one skill by its exact hash. Refused on a hash mismatch or any finding. |
+
+**Remote calls (`net.fetch`, tier 2).** Only https on port 443, to a listed host name that resolves
+only to public addresses. Redirects are checked hop by hop. A request body is scrubbed with the same
+redaction as history before it leaves. Each call writes one audit line: tool, host, byte counts and
+the scrub count. Paths, queries and bodies are never logged. Refused calls say `egress: <reason>`.
+
+**Cloud model route.** The cloud model is called only inside a user's own chat turn, through the same
+allow-list. The prompt is scrubbed with the same redaction before it is sent. The connection goes to the
+address that was checked, so a DNS answer that changes later is not used, and the certificate is checked
+against the host name. Without a signed-in user's scope, the cloud route is refused. The audit line has
+the host and sizes, never the prompt.
+
+**Limits.** Each tool gets 30 calls per minute, and `net.fetch` gets 6. Irreversible (tier-3) tools share
+one total of 5 attempts per UTC day for the user, across all of them. Remote calls get a cap of 50 per UTC
+day per user. A refused call says which limit it hit and when it resets. Counters live in the user's
+`limits.db` (SQLite). Each check and count is one write transaction, so several server processes on one
+data folder share the same counts.
+
+**Token cap.** Each user gets `TOKENS_PER_DAY` (200,000) cloud-model tokens per UTC day. A call is refused
+before it is sent when its estimate would take the day past the cap. The count afterwards uses the
+provider's usage figures. Local models are not counted.
+
+**Skills.** A skill in `skills/` loads only when its SHA-256 matches an entry in the user's
+`skill_approvals.json`. A skill changed after approval stops loading. The scanner flags hidden
+instructions aimed at agents, fetch-and-run commands, credential or cookie reads, hidden characters,
+and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
+exact hash, so the owner must review the text again after every edit.
 
 ## Status codes used
 

@@ -30,8 +30,11 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import fingerprint
+from .egress import EgressPolicy
 from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
+from .limits import RateLimits
+from .policy import PolicyEngine
 from .guardrails import default_hooks
 
 ACTIVE = ("queued", "running", "needs_approval")
@@ -348,6 +351,11 @@ class BackgroundStore:
             row = self.db.execute(sql + " ORDER BY created LIMIT 1", args).fetchone()
             return dict(row) if row else None
 
+    def queued_owners(self) -> frozenset[str]:
+        with self._lock:
+            rows = self.db.execute("SELECT DISTINCT owner FROM bg_tasks WHERE state = 'queued'").fetchall()
+        return frozenset(r[0] for r in rows)
+
     def mark_running(self, task_id: str, owner_id: str) -> bool:
         ok = self._update_if(task_id, ("queued",), state="running", in_flight=1, lease_owner=owner_id,
                              lease_until=self.clock() + LEASE_S)
@@ -499,6 +507,15 @@ class BackgroundStore:
             self.db.commit()
         return count
 
+    def approval_events(self, owner: str) -> dict[str, int]:
+        """Counts of approval events on this owner's tasks only. Another owner's tasks never show here."""
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT l.event, COUNT(*) FROM bg_log l JOIN bg_tasks t ON t.id = l.task_id "
+                "WHERE t.owner = ? AND l.event LIKE 'approval_%' GROUP BY l.event", (owner,)
+            ).fetchall()
+        return {event: int(n) for event, n in rows}
+
     # --- kill switch ----------------------------------------------------
 
     def kill_engaged(self) -> bool:
@@ -550,15 +567,24 @@ class BackgroundWorker:
         return self.store.recover()
 
     def run_once(self) -> bool:
-        """Run one step of the oldest queued task. Returns False when nothing ran."""
+        """Run one step of the oldest queued task whose owner is not paused. Returns False when nothing ran."""
         if self.store.kill_engaged():
             return False
+        paused = frozenset(o for o in self.store.queued_owners() if self._paused(o))
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
-        row = self.store.next_queued(busy)
+        row = self.store.next_queued(paused | busy)
         if row is None:
             return False
         self._run_step(row)
         return True
+
+    def _paused(self, owner: str) -> bool:
+        """Quiet hours or an invalid policy file pause this owner's steps. An unreadable workspace pauses too."""
+        try:
+            with self.workspaces.locked(owner) as ws:
+                return ws.policy.quiet_now()
+        except Exception:
+            return True  # fail closed: if the owner's policy cannot be read, their steps do not run
 
     def start(self) -> None:
         if self._thread is not None:
@@ -627,6 +653,9 @@ class BackgroundWorker:
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
+                    egress=EgressPolicy(folder),
+                    limits=RateLimits(folder),
+                    policy=PolicyEngine(folder, self.workspaces.journal_for(owner), owner),
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses

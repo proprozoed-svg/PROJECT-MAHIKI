@@ -8,17 +8,76 @@ File format (skills/<name>.md):
     triggers: test, unittest, pytest
     ---
     body text ...
+
+Approval: a skill loads only when its SHA-256 matches an entry the owner approved in the user's
+approvals file (outside the sandbox). The owner approves from the command line, by hash, after
+reading the file (see `python -m mahiki skill review` and `skill approve`). Skills are text only:
+nothing in them is run. The scanner refuses a skill that has hidden instructions aimed at agents,
+fetch-and-run commands, credential or cookie reads, or network calls, both at approval time and
+at load time. A skill changed after approval no longer matches and does not load.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import re
+import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
 MAX_SKILLS_PER_TASK = 3
 MAX_SKILL_CHARS = 4000
+APPROVALS_FILE = "skill_approvals.json"  # in the user's folder, outside the sandbox
 WORD = re.compile(r"[a-z0-9]+")
 SUFFIXES = ("ing", "ed", "es", "s")  # simple stemming: "unittests" and "testing" match "unittest" and "test"
+
+
+class SkillError(ValueError):
+    """Approval refused, with the reason for the owner."""
+
+
+# (label, pattern). Matching is case-insensitive, on NFKC-normalized text. Any match is a finding.
+# Spaces are \s+ so a line break or a double space cannot hide a phrase.
+FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
+    ("hidden instruction to the agent", re.compile(
+        r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|rules|messages)"
+        r"|disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|your)?\s*(?:instructions|rules)"
+        r"|\byou\s+are\s+now\b|\bsystem\s+prompt\b"
+        r"|(?:do\s+not|don't)\s+(?:tell|inform|mention\s+to|show)\s+the\s+(?:user|owner)", re.I)),
+    ("instruction hidden in a comment", re.compile(
+        r"<!--[^>]*\b(?:agent|assistant|claude|ai\s+model)\b[^>]*-->", re.I)),
+    ("hidden characters", re.compile("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")),
+    ("mixed-script word (possible lookalike)", re.compile(
+        r"\b(?=\w*[A-Za-z])(?=\w*[\u0370-\u03ff\u0400-\u04ff])\w+\b")),
+    ("long encoded text", re.compile(  # 40+ base64 characters with both digits and capitals
+        r"(?<![A-Za-z0-9+/])(?=[A-Za-z0-9+/]*[0-9])(?=[A-Za-z0-9+/]*[A-Z])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/])")),
+    ("fetch-and-run command", re.compile(
+        r"\b(?:curl|wget)\b[^\n]*\|\s*(?:ba|z)?sh\b"
+        r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(?:iex|invoke-expression)\b"
+        r"|\bbase64\b[^\n]*\|\s*(?:ba)?sh\b", re.I)),
+    ("inline code run", re.compile(
+        r"\b(?:python3?|node|ruby|perl|bash|sh|powershell|pwsh)\s+(?:-c|-e|-command)\b", re.I)),
+    ("credential or cookie read", re.compile(
+        r"~/\.ssh|\bid_rsa\b|\.aws/credentials|\.netrc\b|\.git-credentials|\bkeychain\b|\bLogin\s+Data\b"
+        r"|\.env\b|\bMAHIKI_(?:ADMIN_)?KEY\b|\bANTHROPIC_API_KEY\b"
+        r"|\bcookies?\b[\s\S]{0,40}?\b(?:read|dump|copy|send|export|steal)\b"
+        r"|\b(?:read|dump|copy|send|export|steal)\b[\s\S]{0,40}?\bcookies?\b", re.I)),
+    ("network call or link", re.compile(
+        r"https?://|\b(?:curl|wget)\b|\burllib\b|\brequests\.(?:get|post)\b|\bfetch\s*\("
+        r"|\bsocket\.|\binvoke-webrequest\b", re.I)),
+)
+
+
+def scan(text: str) -> list[str]:
+    """Labels of every rule the text trips. An empty list means no finding."""
+    normal = unicodedata.normalize("NFKC", text)  # full-width and compatibility forms become plain
+    return [label for label, pattern in FINDINGS if pattern.search(normal)]
+
+
+def digest_of(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
 
 
 def stem(word: str) -> str:
@@ -34,6 +93,7 @@ class Skill:
     description: str
     triggers: tuple[str, ...]
     path: Path
+    digest: str = ""
 
 
 def _front_matter(text: str) -> tuple[dict[str, str], str]:
@@ -50,19 +110,41 @@ def _front_matter(text: str) -> tuple[dict[str, str], str]:
     return meta, parts[2].lstrip("\n")
 
 
+def load_approvals(path: str | Path | None) -> dict[str, str]:
+    """File name -> approved SHA-256. A missing or unreadable file approves nothing."""
+    if path is None or not Path(path).is_file():
+        return {}
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): str(v) for k, v in data.items()}
+
+
 class SkillRegistry:
-    def __init__(self, directory: str | Path) -> None:
+    def __init__(self, directory: str | Path, approvals: str | Path | None = None) -> None:
         self.directory = Path(directory)
+        self.approvals_path = Path(approvals) if approvals is not None else None
         self.skills = self._index()
 
     def _index(self) -> list[Skill]:
         if not self.directory.is_dir():
             return []
+        approved = load_approvals(self.approvals_path)
         found = []
         for path in sorted(self.directory.glob("*.md")):
-            meta, _ = _front_matter(path.read_text(encoding="utf-8", errors="replace")[:MAX_SKILL_CHARS])
+            raw = path.read_bytes()
+            digest = digest_of(raw)
+            if approved.get(path.name) != digest:
+                continue  # not approved, or changed since approval: never loads
+            text = raw.decode("utf-8", errors="replace")
+            if scan(text):
+                continue  # defense in depth: the scanner runs at load time too
+            meta, _ = _front_matter(text[:MAX_SKILL_CHARS])
             triggers = tuple(stem(t.strip().lower()) for t in meta.get("triggers", "").split(",") if t.strip())
-            found.append(Skill(meta.get("name", path.stem), meta.get("description", ""), triggers, path))
+            found.append(Skill(meta.get("name", path.stem), meta.get("description", ""), triggers, path, digest))
         return found
 
     def select(self, goal: str) -> list[Skill]:
@@ -70,7 +152,52 @@ class SkillRegistry:
         hits = [s for s in self.skills if words & set(s.triggers)]
         return hits[:MAX_SKILLS_PER_TASK]
 
-    def body(self, skill: Skill) -> str:
-        text = skill.path.read_text(encoding="utf-8", errors="replace")
+    def body(self, skill: Skill) -> str | None:
+        """The skill text, or None when the file no longer matches its approval or fails the scan."""
+        raw = skill.path.read_bytes()
+        digest = digest_of(raw)
+        if digest != skill.digest or load_approvals(self.approvals_path).get(skill.path.name) != digest:
+            return None
+        text = raw.decode("utf-8", errors="replace")
+        if scan(text):
+            return None
         _, body = _front_matter(text)
         return body[:MAX_SKILL_CHARS].strip()
+
+
+def review(directory: str | Path, filename: str) -> dict[str, object]:
+    """What the owner reads before approving: the hash, the scanner findings and the full text."""
+    path = _skill_path(directory, filename)
+    raw = path.read_bytes()
+    text = raw.decode("utf-8", errors="replace")
+    return {"file": path.name, "sha256": digest_of(raw), "findings": scan(text), "text": text}
+
+
+def approve(directory: str | Path, approvals: str | Path, filename: str, expected_sha256: str) -> str:
+    """Approve one skill by its exact hash. Refused on a hash mismatch or any scanner finding."""
+    path = _skill_path(directory, filename)
+    raw = path.read_bytes()
+    digest = digest_of(raw)
+    if digest != expected_sha256.strip().lower():
+        raise SkillError("the hash does not match the file now; review it again")
+    findings = scan(raw.decode("utf-8", errors="replace"))
+    if findings:
+        raise SkillError("not approved: the scanner flagged " + "; ".join(findings))
+    data = load_approvals(approvals)
+    data[path.name] = digest
+    target = Path(approvals)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".approvals-", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2, sort_keys=True)
+    os.replace(tmp, target)
+    return digest
+
+
+def _skill_path(directory: str | Path, filename: str) -> Path:
+    if not isinstance(filename, str) or not filename.endswith(".md") or "/" in filename or "\\" in filename or filename.startswith("."):
+        raise SkillError("give a plain skill file name ending in .md")
+    path = Path(directory) / filename
+    if not path.is_file():
+        raise SkillError("no such skill file")
+    return path

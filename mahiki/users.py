@@ -153,6 +153,11 @@ class Users:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
 
+    def find_by_name(self, raw_name: object) -> User | None:
+        name = normalize_name(raw_name)
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
     # --- login and lockout --------------------------------------------------
 
     def _check_lock(self, key: str, source: str = "local") -> None:
