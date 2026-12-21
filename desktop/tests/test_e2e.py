@@ -143,7 +143,7 @@ class LiveServerTest(unittest.TestCase):
         policy = api.policy()
         self.assertIn(policy.state, ("ok", "none", "invalid"))
         self.assertTrue(all(isinstance(r, str) for r in policy.rules))
-        status = HttpApi(self.base).status()
+        status = api.status()  # /status needs a signed-in session on this server
         self.assertIsInstance(status.safe_mode, bool)
         self.assertTrue(status.version is None or isinstance(status.version, str))
 
