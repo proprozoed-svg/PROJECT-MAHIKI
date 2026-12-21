@@ -1,0 +1,2 @@
+# Build-time only. Runtime needs no third-party packages (stdlib only).
+pyinstaller==6.22.3

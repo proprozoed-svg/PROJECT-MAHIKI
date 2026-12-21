@@ -4,3 +4,6 @@ __pycache__/
 audit.jsonl
 sandbox/
 .venv/
+dist/
+build/
+.build-venv/
