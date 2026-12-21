@@ -68,10 +68,10 @@
     "risks_and_safety": "Provenance can be forged if the app does not sign it. Keep it inside the local database and check the author user.",
     "effort": "S",
     "sources": [
-      "https://sky.cs.berkeley.edu/project/memgpt/"
+      "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M05",
@@ -115,18 +115,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows how people, places and projects connect in your life",
     "what_it_does": "Pulls people, places, projects and dates out of notes and links them. You can ask how two things are related.",
-    "real_world_today": "Obsidian graph view (linking, not AI extraction); Microsoft GraphRAG builds entity graphs from private text https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
+    "real_world_today": "Microsoft GraphRAG blog (opened https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/): an LLM extracts entities and relations from text, communities are summarised, and the main drawback is the upfront indexing cost.",
     "maturity": 2,
     "local_doable": "Yes for small graphs. Store nodes and edges in SQLite. Extraction with qwen2.5-coder:7b or qwen3.5:9b is slow but works overnight.",
     "hardware": "16 GB laptop. Extraction runs in batches.",
     "risks_and_safety": "The model invents links that are not in the text. Show the source sentence for every edge.",
     "effort": "L",
     "sources": [
-      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
-      "https://www.microsoft.com/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/"
+      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M08",
@@ -134,17 +133,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis answers big questions across years of your files, such as what themes ran through my notes",
     "what_it_does": "Groups related text into clusters, writes a summary for each cluster, and answers global questions from those summaries.",
-    "real_world_today": "Microsoft GraphRAG open source https://github.com/microsoft/graphrag (repo link from search, verify before use)",
+    "real_world_today": "Microsoft GraphRAG repo (opened https://github.com/microsoft/graphrag): MIT licence, but the project is in maintenance mode (no new features; bug and CVE fixes only), and indexing can be expensive. Blog (opened) describes global questions and community summaries.",
     "maturity": 2,
     "local_doable": "Partly. Indexing makes many LLM calls, so it is slow on a 16 GB laptop. Use a small corpus or a smaller model.",
     "hardware": "16 GB laptop, long overnight index run.",
-    "risks_and_safety": "Summaries can blend two people's notes. Keep summaries tagged with their source files.",
+    "risks_and_safety": "The project is in maintenance mode, so plan to own the code or pick a maintained alternative.",
     "effort": "L",
     "sources": [
+      "https://github.com/microsoft/graphrag",
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M09",
@@ -177,11 +177,10 @@
     "risks_and_safety": "Early versions can have bugs. Pin the version and test a restore.",
     "effort": "S",
     "sources": [
-      "https://github.com/asg017/sqlite-vec",
-      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+      "https://github.com/asg017/sqlite-vec"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M100",
@@ -605,17 +604,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis explains in plain words what it stores and where, before it stores anything",
     "what_it_does": "Shows a one-screen summary of what is stored, where, how long, and how to delete it.",
-    "real_world_today": "Privacy notices in apps (general practice; GDPR transparency rules, general knowledge)",
+    "real_world_today": "GDPR Article 13 (opened https://gdpr-info.eu/art-13-gdpr/): tell the person purposes, legal basis, retention period, rights, complaint route, and whether automated decisions apply, at collection time.",
     "maturity": 3,
     "local_doable": "Yes. A static page in the app.",
     "hardware": "Any machine.",
     "risks_and_safety": "Long text is ignored. Keep it to one screen.",
     "effort": "S",
     "sources": [
-      "Legal reference from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-13-gdpr/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M122",
@@ -879,17 +878,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps its memory in the standard Mac app folder",
     "what_it_does": "Stores app data in ~/Library/Application Support/<app>.",
-    "real_world_today": "Apple FileManager urls(for:in:) docs: page did not load its text (JavaScript only). Application Support location is general knowledge, not confirmed here.",
+    "real_world_today": "Apple FileManager urls(for:in:) (opened https://developer.apple.com/documentation/foundation/filemanager/urls(for:in:).md): returns URLs for common directories, including applicationSupportDirectory. The page does not give the path itself.",
     "maturity": 4,
     "local_doable": "Yes.",
     "hardware": "Any Mac.",
     "risks_and_safety": "Time Machine and iCloud Drive may back up or sync this folder; check before storing secrets there.",
     "effort": "S",
     "sources": [
-      "https://developer.apple.com/documentation/foundation/filemanager/urls(for:in:)"
+      "https://developer.apple.com/documentation/foundation/filemanager/urls(for:in:).md"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M136",
@@ -1603,7 +1602,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis tests its own memory so it does not drift",
     "what_it_does": "Runs a fixed set of questions with known answers against the memory and reports recall and wrong answers.",
-    "real_world_today": "Retrieval benchmarks such as BEIR and MTEB for embeddings (names from general knowledge; the MTEB leaderboard is in the Ollama embedding search results)",
+    "real_world_today": "MTEB (opened https://github.com/embeddings-benchmark/mteb) and BEIR (opened https://github.com/beir-cellar/beir) provide ready retrieval tasks; LongMemEval (opened) for memory. The harness itself is a plan.",
     "maturity": 2,
     "local_doable": "Yes. Mahiki evals (PRs #8 and #10) can host the harness.",
     "hardware": "Any machine.",
@@ -1612,8 +1611,8 @@
     "sources": [
       "https://www.morphllm.com/ollama-embedding-models (search result)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M39",
@@ -2460,8 +2459,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M86",
@@ -2523,7 +2522,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a web page's claims in a waiting room until you approve them",
     "what_it_does": "Puts memories from web pages, mail and other agents in a quarantine table, and only promotes them after approval or repeat confirmation.",
-    "real_world_today": "Research: arXiv 2606.04329 says memory poisoning succeeds through untrusted write channels and that prompt-injection defences do not cover it; this quarantine is a proposed defence, not a published product",
+    "real_world_today": "Research: arXiv 2606.04329 (opened) shows memory poisoning via untrusted write channels; prompt-injection defences do not cover it. The quarantine is a proposed defence, not a published product.",
     "maturity": 2,
     "local_doable": "Yes. A status column and a gateway rule.",
     "hardware": "Any machine.",
@@ -2532,8 +2531,8 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M90",
@@ -2541,7 +2540,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis will not save 500 facts from one spammy web page",
     "what_it_does": "Caps how many memories a source, task or user can write per hour or per day.",
-    "real_world_today": "Rate limiting in APIs (general practice); the 2606.04329 paper notes aggressive writers are more exploitable",
+    "real_world_today": "arXiv 2606.04329 (opened) reports that agents writing and retrieving memory more aggressively are more exploitable. Caps are a proposed defence.",
     "maturity": 3,
     "local_doable": "Yes. Counters in SQLite.",
     "hardware": "Any machine.",
@@ -2550,8 +2549,8 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M91",
@@ -2614,7 +2613,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis cuts your notes at the right places so each piece still makes sense",
     "what_it_does": "Splits text by headings or paragraphs, with overlap, and keeps the parent section so answers keep context.",
-    "real_world_today": "Chunking in LangChain and LlamaIndex RAG guides (general practice, not opened)",
+    "real_world_today": "LangChain text-splitter docs were not on the pages I could reach (overview page had no chunking). Chunking advice remains unverified.",
     "maturity": 3,
     "local_doable": "Yes. Heading-based splitting in Python, no extra library.",
     "hardware": "Any machine.",
@@ -2623,7 +2622,7 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
-    "verification": "not opened",
+    "verification": "unverified",
     "tier": "lead"
   },
   {
