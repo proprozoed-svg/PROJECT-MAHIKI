@@ -1609,6 +1609,116 @@
     "tier": "verified"
   },
   {
+    "id": "M171",
+    "name": "Use a cryptographic random source for keys and tokens",
+    "area": "memory",
+    "jarvis_version": "Jarvis makes its keys and session tokens unguessable",
+    "what_it_does": "Generates keys, nonces and session tokens with the secrets module, never with random.",
+    "real_world_today": "Python secrets (opened https://docs.python.org/3/library/secrets.html): token_bytes, token_hex, token_urlsafe, compare_digest for constant-time checks; random is for simulation, not security.",
+    "maturity": 4,
+    "local_doable": "Yes. One helper module.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Use compare_digest for token checks to avoid timing leaks.",
+    "effort": "S",
+    "sources": [
+      "https://docs.python.org/3/library/secrets.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M172",
+    "name": "Create temporary files safely",
+    "area": "memory",
+    "jarvis_version": "Jarvis writes exports to a temp file that only you can read, then deletes it",
+    "what_it_does": "Uses mkstemp for temporary export and restore files, with owner-only permissions and explicit cleanup.",
+    "real_world_today": "Python tempfile (opened https://docs.python.org/3/library/tempfile.html): mkstemp returns an fd and path with no creation race; readable only by the creating user; the caller must close and remove it.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "NamedTemporaryFile reopened by name is unsafe in untrusted folders (CWE-377). Prefer mkstemp.",
+    "effort": "S",
+    "sources": [
+      "https://docs.python.org/3/library/tempfile.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M173",
+    "name": "Windows ACL check for the memory folder",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks other Windows accounts cannot read its memory folder",
+    "what_it_does": "Reads the folder's access rules and warns if a broad group (such as Everyone) can read it.",
+    "real_world_today": "Windows access control lists (opened https://learn.microsoft.com/en-us/windows/win32/secauthz/access-control-lists): a DACL lists allowed and denied trustees; no DACL means everyone has full access.",
+    "maturity": 3,
+    "local_doable": "Yes with the pywin32 or icacls route (not verified here).",
+    "hardware": "Windows.",
+    "risks_and_safety": "A folder with no DACL gives everyone full access. Treat that as a failure.",
+    "effort": "M",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/win32/secauthz/access-control-lists"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M174",
+    "name": "Atomic file replace for config and small stores",
+    "area": "memory",
+    "jarvis_version": "Jarvis never leaves a settings file half-written",
+    "what_it_does": "Writes to a temp file, flushes it, then replaces the target in one step.",
+    "real_world_today": "Python os.replace (docs page cut before the entry; not verified here, see tempfile M172 for the safe temp step); SQLite atomic commit (opened https://sqlite.org/atomiccommit.html) for the database itself.",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Only atomic within one filesystem; keep the temp file in the same folder.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/atomiccommit.html",
+      "https://docs.python.org/3/library/tempfile.html"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M175",
+    "name": "Keychain storage on macOS (details unverified)",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps its key in the Mac keychain",
+    "what_it_does": "Stores small secrets in the macOS Keychain through keyring.",
+    "real_world_today": "Python keyring (opened https://pypi.org/project/keyring/) names the macOS Keychain. Apple's Keychain Services page did not load its text (JavaScript only); access control details are unverified.",
+    "maturity": 4,
+    "local_doable": "Yes via keyring.",
+    "hardware": "Mac.",
+    "risks_and_safety": "See M139: same-Python scripts can read secrets.",
+    "effort": "S",
+    "sources": [
+      "https://pypi.org/project/keyring/"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M176",
+    "name": "Schema validation for memory records",
+    "area": "memory",
+    "jarvis_version": "Jarvis rejects a malformed memory before it is saved",
+    "what_it_does": "Validates each record against a typed model before the write, and reports the field that failed.",
+    "real_world_today": "Pydantic (docs redirected to pydantic.dev/docs/validation, not read). Schema check via STRICT tables (M163) is verified instead.",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Validation does not catch wrong facts, only wrong shapes.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/stricttables.html"
+    ],
+    "verification": "unverified",
+    "tier": "lead",
+    "lead_reason": "Pydantic docs did not load; library choice still open. STRICT tables (M163) cover the storage side."
+  },
+  {
     "id": "M18",
     "name": "Flashcard generation from notes",
     "area": "memory",
