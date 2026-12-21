@@ -20,6 +20,7 @@ from typing import Any
 
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
+from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
@@ -43,7 +44,7 @@ def _anon(raw: object) -> str:
 
 
 class Service:
-    def __init__(self, root: str | Path, models, clock=time.time) -> None:
+    def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -53,7 +54,8 @@ class Service:
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
-        self.worker = BackgroundWorker(self.background, self.workspaces)  # recovers tasks left by a restart
+        self.worker = BackgroundWorker(self.background, self.workspaces,
+                                       desktop=DesktopTools(desktop_backend))  # recovery is run by serve only
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:

@@ -26,6 +26,8 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
+    "app.open": 2,
     "shell.run": 3,
     "pkg.install": 3,
     "fs.delete": 3,

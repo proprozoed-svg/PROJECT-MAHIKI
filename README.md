@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 325 tests, all offline. Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 337 tests, all offline. Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -79,6 +79,8 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
   reports symlinks. POSIX only. `tests/test_review_round3.py`
 - **Caps:** active and stored tasks per user, memory facts per user. `tests/test_review_round3.py`
 - **Journal:** a dropped last line or a rewritten line is detected. `tests/test_review_round3.py`
+- **Desktop tools:** deny by default, grant and app scope, dry run by default, no backend refuses,
+  kill switch and stop block an open, each open journaled. Fake backend only. `tests/test_desktop.py`
 
 ---
 
@@ -86,9 +88,11 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 
 Things this round does not do, and what would be needed.
 
-- **Desktop control.** Not built. The background queue has no desktop tools: the only tools are
-  `fs.read`, `fs.write` and `fs.delete` inside each user's sandbox. Screen, mouse, keyboard and app
-  control need their own tools, each at its tier, and an owner decision on what they may touch.
+- **Desktop control.** Two tools exist behind the gateway: `screen.list_windows` (tier 0) and
+  `app.open` (tier 2, dry run by default, per-task app scope, journaled). Tests use a fake backend
+  only. No OS backend is built: the Linux X11 backend (xdotool, wmctrl) plugs into `DesktopBackend`
+  in `mahiki/desktop.py`. Until then the server refuses real window listing and app opening. Mouse
+  and keyboard control are not built.
 - **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.

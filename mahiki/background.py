@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import fingerprint
+from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .guardrails import default_hooks
 
@@ -46,7 +47,8 @@ MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
 MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
-TOP_KEYS = frozenset({"goal", "steps", "grants", "dry_run", "max_steps", "max_seconds", "max_retries"})
+TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
+MAX_APP_SCOPE = 20
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bg_tasks (
@@ -55,6 +57,7 @@ CREATE TABLE IF NOT EXISTS bg_tasks (
     goal TEXT NOT NULL,
     steps TEXT NOT NULL,
     grants TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '[]',
     dry_run INTEGER NOT NULL,
     max_steps INTEGER NOT NULL,
     max_seconds INTEGER NOT NULL,
@@ -120,6 +123,11 @@ def validate_new_task(body: object) -> dict[str, Any]:
         if name not in RISK_TIER:
             raise TaskError(f"unknown tool: {name}")
     grants = sorted(set(grants))
+    app_scope = body.get("app_scope", [])
+    if not isinstance(app_scope, list) or len(app_scope) > MAX_APP_SCOPE or not all(
+            isinstance(a, str) and APP_RE.fullmatch(a) for a in app_scope):
+        raise TaskError(f"app_scope must be up to {MAX_APP_SCOPE} app names")
+    app_scope = sorted(set(app_scope))
     steps = body.get("steps")
     if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_PLAN:
         raise TaskError(f"steps must be a list of 1 to {MAX_PLAN} steps")
@@ -134,6 +142,8 @@ def validate_new_task(body: object) -> dict[str, Any]:
             raise TaskError(f"a step uses {tool}, which is not in the grants")
         if not isinstance(args, dict):
             raise TaskError("step args must be an object")
+        if tool == "app.open" and args.get("name") not in app_scope:
+            raise TaskError(f"app.open uses {args.get('name')!r}, which is not in app_scope")
         clean.append({"tool": tool, "args": args})
     try:
         blob = json.dumps(clean)
@@ -151,6 +161,7 @@ def validate_new_task(body: object) -> dict[str, Any]:
         "goal": goal.strip(),
         "steps": clean,
         "grants": grants,
+        "app_scope": app_scope,
         "dry_run": dry_run,
         "max_steps": max_steps,
         "max_seconds": _int(body, "max_seconds", 300, 1, MAX_SECONDS_CAP),
@@ -215,6 +226,7 @@ class BackgroundStore:
             "detail": row["detail"],
             "dry_run": bool(row["dry_run"]),
             "grants": json.loads(row["grants"]),
+            "app_scope": json.loads(row["scope"]),
             "steps_total": len(steps),
             "steps_done": row["pos"],
             "steps_run": row["steps_run"],
@@ -249,10 +261,10 @@ class BackgroundStore:
                 raise TaskError(f"too many active tasks (max {MAX_ACTIVE_TASKS}); wait for some or stop them")
             self._make_room(owner)
             self.db.execute(
-                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, dry_run, max_steps, max_seconds,"
-                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
+                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, max_steps, max_seconds,"
+                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
                 (task_id, owner, fields["goal"], json.dumps(fields["steps"]), json.dumps(fields["grants"]),
-                 int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
+                 json.dumps(fields["app_scope"]), int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
                  now, now),
             )
             self._log(task_id, "task_created", f"{len(fields['steps'])} steps")
@@ -509,10 +521,11 @@ class BackgroundWorker:
     """Runs queued tasks one step at a time. `workspaces` is the server's per-user workspace registry;
     each step runs under that user's own lock, so it never overlaps that user's chat."""
 
-    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic) -> None:
+    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None) -> None:
         self.store = store
         self.workspaces = workspaces
         self.clock = clock
+        self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
         self._locks_guard = threading.Lock()
@@ -585,6 +598,7 @@ class BackgroundWorker:
             user_lock.release()
             return  # cancelled or changed since it was picked
         remaining = max(row["max_seconds"] - row["active_s"], 0.0)
+        scope = frozenset(json.loads(row["scope"]))
         result: dict[str, str] = {"outcome": "error", "reason": "step did not finish"}
         # The step does not take the user's chat lock, so a slow or stuck step never makes chat wait.
         # Its own per-user lock above is released when the step really ends, even after a timeout.
@@ -597,6 +611,7 @@ class BackgroundWorker:
                     folder / "sandbox",
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
+                    handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
                     hooks=[*default_hooks(), self._still_running],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),

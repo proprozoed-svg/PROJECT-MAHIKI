@@ -254,6 +254,7 @@ Fields when creating a task (`POST /tasks`):
 | `goal` | required | text, 1 to 200 characters |
 | `steps` | required | 1 to 50 steps, each `{"tool": "...", "args": {...}}`, at most 8 KB in all |
 | `grants` | `[]` | tools the task may use. Every step's tool must be in here. Known tools only. |
+| `app_scope` | `[]` | app names `app.open` may open in this task (up to 20). Each `app.open` step must name one of them. |
 | `dry_run` | `true` | when true, each step is logged as "would run" and no tool is called |
 | `max_steps` | 10 | 1 to 50, and at least the number of steps |
 | `max_seconds` | 300 | 1 to 3600 of active run time (waiting for approval does not count) |
@@ -282,6 +283,14 @@ Approve allows that one exact action once; the task then runs it. Deny cancels t
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 
 Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
+
+Desktop tools (tier 0 and 2, behind the gateway):
+
+- `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
+- `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
+  server's desktop tools are switched from dry run to real. Each open is one journal line:
+  `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
+  until one is added (see README).
 
 A running task holds a lease that its process renews while the step runs. Only the server
 recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
