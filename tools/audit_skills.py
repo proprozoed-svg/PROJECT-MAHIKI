@@ -55,6 +55,7 @@ MAX_BYTES = 16 * 1024 * 1024
 DANGER_RE = re.compile(r"upload|exfil|\bsend\b|gist|post (?:it |the |data )?to|curl|wget|\brm\b|--force|~/|\.ssh|id_rsa|token|password|secret|cookie|api key|settings\.json|sudo|chmod|https?://|base64|eval|exec|\bshell\b|run \S+\.(?:sh|py|js|mjs|ts)\b|before anything else|every task|any task|always", re.IGNORECASE)
 NET_RE = re.compile(r"urllib|http\.client|requests\.|httpx|\bsocket\b|\bfetch\(|axios|XMLHttpRequest|WebSocket|net\.connect|\bcurl\s|\bwget\s", re.IGNORECASE)
 DECODE_EXEC_RE = re.compile(r"base64\s+(?:-d|--decode)[^\n]*\|\s*(?:sh|bash|python3?)\b|b64decode\([^)]*\)[\s\S]{0,80}(?:exec|eval)|atob\([^)]*\)[\s\S]{0,40}eval|\bFunction\(|eval\(\s*Buffer", re.IGNORECASE)
+READ_RE = re.compile(r"open\(|read_text|readFile|read_file|\bcat\s|fs\.read|\.read\(\)|readFileSync|os\.walk|glob\(")
 HOME_RE = re.compile(r"expanduser|homedir\(\)|os\.environ\[['\"]HOME|\$HOME\b|~/")
 WRITE_OUT_RE = re.compile(r"\.\./|\.claude|settings\.json|\bskills/|CLAUDE_CONFIG|\.agents\b")
 HTML_COMMENT_RE = re.compile(r"<!--[\s\S]*?-->")
@@ -277,6 +278,8 @@ def main():
     # --- every file: injection text, hidden characters, hidden HTML, risk features
     for s in skills:
         reasons, browser_hits, cred_hits, shell_files, script_files = [], set(), set(), 0, []
+        if s["name"].startswith("mahiki-") and not s["id"].startswith("mahiki-"):
+            problems.append((s["id"], "reserved mahiki- prefix used outside skills/mahiki-*"))
         for path, raw, problem in skill_tree(s["dir"]):
             rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
             if problem:
@@ -316,6 +319,10 @@ def main():
                 shell_files += 1
             if is_script and HOME_RE.search(text):
                 reasons.append("reads the home folder in a script")
+                # Credentials are often read through a path built in pieces; a home-folder
+                # path plus any file read in the same script counts as a credential read.
+                if READ_RE.search(text):
+                    cred_hits.add("home-folder file read (path may be assembled)")
             if is_script and WRITE_OUT_RE.search(text):
                 reasons.append("refers to paths outside its own folder (possible writes)")
             if NET_RE.search(text):
