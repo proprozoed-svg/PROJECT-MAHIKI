@@ -11,7 +11,11 @@
     "hardware": "16 GB laptop or Mac runs it. Galaxy J6 (4 GB) can only sync the store, not run the model.",
     "risks_and_safety": "Stored facts can be wrong or stale. Users must be able to view, edit and delete every memory. Keep memory per named user.",
     "effort": "M",
-    "sources": ["https://sky.cs.berkeley.edu/project/memgpt/", "https://github.com/letta-ai/letta", "https://pypi.org/project/mem0ai/ (search result, not opened)"]
+    "sources": [
+      "https://sky.cs.berkeley.edu/project/memgpt/",
+      "https://github.com/letta-ai/letta",
+      "https://pypi.org/project/mem0ai/ (search result, not opened)"
+    ]
   },
   {
     "id": "M02",
@@ -25,7 +29,10 @@
     "hardware": "16 GB laptop. Works on CPU, slower.",
     "risks_and_safety": "The agent can overwrite good memories with bad ones. Keep an audit trail and an undo step.",
     "effort": "M",
-    "sources": ["https://sky.cs.berkeley.edu/project/memgpt/", "https://docs.letta.com/guides/agents/architectures/memgpt"]
+    "sources": [
+      "https://sky.cs.berkeley.edu/project/memgpt/",
+      "https://docs.letta.com/guides/agents/architectures/memgpt"
+    ]
   },
   {
     "id": "M03",
@@ -39,7 +46,9 @@
     "hardware": "16 GB laptop.",
     "risks_and_safety": "A gate that is too loose stores private data. Too strict and it forgets. Default to ask-first for sensitive categories.",
     "effort": "S",
-    "sources": ["https://pypi.org/project/mem0ai/ (search result, not opened)"]
+    "sources": [
+      "https://pypi.org/project/mem0ai/ (search result, not opened)"
+    ]
   },
   {
     "id": "M04",
@@ -53,7 +62,9 @@
     "hardware": "Any machine.",
     "risks_and_safety": "Provenance can be forged if the app does not sign it. Keep it inside the local database and check the author user.",
     "effort": "S",
-    "sources": ["https://sky.cs.berkeley.edu/project/memgpt/"]
+    "sources": [
+      "https://sky.cs.berkeley.edu/project/memgpt/"
+    ]
   },
   {
     "id": "M05",
@@ -67,7 +78,9 @@
     "hardware": "Any machine.",
     "risks_and_safety": "Forgetting can drop important facts such as allergies or deadlines. Never auto-forget items marked pinned or safety-related.",
     "effort": "S",
-    "sources": ["https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"]
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
   },
   {
     "id": "M06",
@@ -81,7 +94,9 @@
     "hardware": "Any machine.",
     "risks_and_safety": "Backups and the vector index can keep deleted data. Track every store that holds a copy.",
     "effort": "S",
-    "sources": ["https://sqlite.org/vec1/doc/trunk/doc/vec1.md"]
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
   },
   {
     "id": "M07",
@@ -95,7 +110,10 @@
     "hardware": "16 GB laptop. Extraction runs in batches.",
     "risks_and_safety": "The model invents links that are not in the text. Show the source sentence for every edge.",
     "effort": "L",
-    "sources": ["https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/", "https://www.microsoft.com/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/"]
+    "sources": [
+      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
+      "https://www.microsoft.com/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/"
+    ]
   },
   {
     "id": "M08",
@@ -109,7 +127,9 @@
     "hardware": "16 GB laptop, long overnight index run.",
     "risks_and_safety": "Summaries can blend two people's notes. Keep summaries tagged with their source files.",
     "effort": "L",
-    "sources": ["https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"]
+    "sources": [
+      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
+    ]
   },
   {
     "id": "M09",
@@ -123,7 +143,11 @@
     "hardware": "16 GB laptop. Indexing a large folder takes time. Phone cannot index.",
     "risks_and_safety": "Index only folders the user picks. Skip password managers, keychains and browser profiles.",
     "effort": "M",
-    "sources": ["https://github.com/khoj-ai/khoj (search result)", "https://insiderllm.com/guides/embedding-models-rag/", "https://github.com/asg017/sqlite-vec"]
+    "sources": [
+      "https://github.com/khoj-ai/khoj (search result)",
+      "https://insiderllm.com/guides/embedding-models-rag/",
+      "https://github.com/asg017/sqlite-vec"
+    ]
   },
   {
     "id": "M10",
@@ -137,7 +161,10 @@
     "hardware": "Runs on CPU, small memory use. Works on the Galaxy J6 only as a sync target.",
     "risks_and_safety": "Early versions can have bugs. Pin the version and test a restore.",
     "effort": "S",
-    "sources": ["https://github.com/asg017/sqlite-vec", "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"]
+    "sources": [
+      "https://github.com/asg017/sqlite-vec",
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
   },
   {
     "id": "M11",
@@ -151,7 +178,10 @@
     "hardware": "16 GB laptop, scanner or phone photos.",
     "risks_and_safety": "Documents hold IDs, bank and health data. Encrypt at rest and keep off cloud LLMs.",
     "effort": "M",
-    "sources": ["https://github.com/icereed/paperless-gpt (search result)", "https://dev.to/signal-weekly/self-host-paperless-ngx-with-local-ai-private-documents-better-search-zero-cloud-3mim (search result)"]
+    "sources": [
+      "https://github.com/icereed/paperless-gpt (search result)",
+      "https://dev.to/signal-weekly/self-host-paperless-ngx-with-local-ai-private-documents-better-search-zero-cloud-3mim (search result)"
+    ]
   },
   {
     "id": "M12",
@@ -165,7 +195,9 @@
     "hardware": "16 GB laptop. Mail store can be several GB.",
     "risks_and_safety": "Email has the most sensitive private data. Never send replies without a human yes. Keep mail local and encrypted.",
     "effort": "M",
-    "sources": ["Gmail connector in session toolset (not a web source)"]
+    "sources": [
+      "Gmail connector in session toolset (not a web source)"
+    ]
   },
   {
     "id": "M13",
@@ -173,13 +205,16 @@
     "area": "memory",
     "jarvis_version": "Jarvis replays what you were looking at on Tuesday at 3 pm",
     "what_it_does": "Takes periodic snapshots of the screen, runs OCR, and makes the text searchable with a timeline.",
-    "real_world_today": "Microsoft Recall on Copilot+ PCs, with opt-out and encrypted local snapshots https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15 ; screenpipe https://github.com/screenpipe/screenpipe (search result)",
+    "real_world_today": "Microsoft Recall on Copilot+ PCs, with opt-out and encrypted local snapshots https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15 ; screenpipe (search result; the exact repo URL was not opened, check before use)",
     "maturity": 3,
     "local_doable": "Yes, with caution. OCR with Tesseract or a small vision model, search with sqlite-vec. Heavy CPU use on a laptop.",
     "hardware": "16 GB laptop. Storage grows fast: plan for rolling deletion.",
     "risks_and_safety": "Highest privacy risk on the list. Needs pause button, app and site exclusion list, password-field skip, and automatic retention limits.",
     "effort": "L",
-    "sources": ["https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/", "https://www.ycombinator.com/companies/screenpipe (search result)"]
+    "sources": [
+      "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
+      "https://www.ycombinator.com/companies/screenpipe (search result)"
+    ]
   },
   {
     "id": "M14",
@@ -193,7 +228,10 @@
     "hardware": "Phone mic or a laptop mic. Galaxy J6 has weak CPU for transcription, so record only and send to the laptop.",
     "risks_and_safety": "Recording other people is illegal in some places without consent. Show a recording light and give a clear off switch.",
     "effort": "L",
-    "sources": ["https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations", "https://www.limitless.ai/new (search result)"]
+    "sources": [
+      "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations",
+      "https://www.limitless.ai/new (search result)"
+    ]
   },
   {
     "id": "M15",
@@ -207,7 +245,9 @@
     "hardware": "Any 16 GB laptop. Phone too slow for large models.",
     "risks_and_safety": "Transcripts hold private speech. Delete raw audio after transcribing unless the user keeps it.",
     "effort": "S",
-    "sources": ["https://github.com/ggml-org/whisper.cpp (search result)"]
+    "sources": [
+      "https://github.com/ggml-org/whisper.cpp (search result)"
+    ]
   },
   {
     "id": "M16",
@@ -221,7 +261,9 @@
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Recording consent. Show participants the recording state. Summaries can miss or invent action items, so show the transcript link.",
     "effort": "M",
-    "sources": ["https://github.com/ggml-org/whisper.cpp (search result)"]
+    "sources": [
+      "https://github.com/ggml-org/whisper.cpp (search result)"
+    ]
   },
   {
     "id": "M17",
@@ -235,7 +277,10 @@
     "hardware": "Any machine, including the Galaxy J6 for review.",
     "risks_and_safety": "Parameters trained on few reviews are noisy. Use default weights until there is enough data.",
     "effort": "S",
-    "sources": ["https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md", "https://github.com/open-spaced-repetition/fsrs4anki"]
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md",
+      "https://github.com/open-spaced-repetition/fsrs4anki"
+    ]
   },
   {
     "id": "M18",
@@ -249,7 +294,9 @@
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Generated cards can be wrong. Require one human review before a card joins the deck.",
     "effort": "S",
-    "sources": ["https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"]
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
   },
   {
     "id": "M19",
@@ -263,7 +310,9 @@
     "hardware": "Any machine.",
     "risks_and_safety": "A plan that is too rigid causes burnout. Keep time limits and rest days.",
     "effort": "M",
-    "sources": ["https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"]
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
   },
   {
     "id": "M20",
@@ -277,7 +326,9 @@
     "hardware": "Any laptop.",
     "risks_and_safety": "Pattern logs reveal sensitive habits. Keep the data local, let the user switch learning off, and show what it learned.",
     "effort": "M",
-    "sources": ["Product names from general knowledge (not opened)"]
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
   },
   {
     "id": "M21",
@@ -291,7 +342,9 @@
     "hardware": "16 GB laptop, runs once a day.",
     "risks_and_safety": "A digest may repeat private content on a shared screen. Add a privacy mode.",
     "effort": "S",
-    "sources": ["https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"]
+    "sources": [
+      "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
+    ]
   },
   {
     "id": "M22",
@@ -305,7 +358,9 @@
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Surfacing private facts in front of others is a real harm. Only show on the user's own screen.",
     "effort": "M",
-    "sources": ["Product history from general knowledge (not opened)"]
+    "sources": [
+      "Product history from general knowledge (not opened)"
+    ]
   },
   {
     "id": "M23",
@@ -319,7 +374,9 @@
     "hardware": "Any 16 GB machine.",
     "risks_and_safety": "Wrong merges mix two people's private data. Ask before merging ambiguous cases.",
     "effort": "M",
-    "sources": ["https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"]
+    "sources": [
+      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
+    ]
   },
   {
     "id": "M24",
@@ -333,6 +390,345 @@
     "hardware": "Any machine.",
     "risks_and_safety": "Third-party personal data. Keep it private to the owner and let them delete a contact.",
     "effort": "S",
-    "sources": ["Product names from general knowledge (not opened)"]
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M25",
+    "name": "Calendar-aware briefing",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you who you are meeting and what happened last time",
+    "what_it_does": "Reads your calendar and pulls related memories for each event, such as past notes or open tasks.",
+    "real_world_today": "Google Calendar with Gemini summaries and briefing features (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes with an ICS export or a local calendar sync. The Google Calendar connector is currently disconnected for this owner, so use the file route first.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Attendee data belongs to others. Keep briefs private to the owner.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M26",
+    "name": "Obsidian-style second brain with chat",
+    "area": "memory",
+    "jarvis_version": "Jarvis reads your whole notebook and answers from it",
+    "what_it_does": "Connects a markdown notes folder to a chat assistant that cites the note it used.",
+    "real_world_today": "Khoj with its Obsidian plugin https://community.obsidian.md/plugins/khoj (search result) ; Smart Connections plugin (name from general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. Index a markdown folder with embeddings in sqlite-vec and answer with a local model.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Notes may hold secrets. Skip files tagged private.",
+    "effort": "M",
+    "sources": [
+      "https://community.obsidian.md/plugins/khoj",
+      "https://dev.to/jovan_chan_9500711396d4e6/khoj-review-2026-your-self-hosted-ai-second-brain-28mi (search result)"
+    ]
+  },
+  {
+    "id": "M27",
+    "name": "Memory export and import (portable life data)",
+    "area": "memory",
+    "jarvis_version": "Jarvis moves your whole memory to a new computer",
+    "what_it_does": "Exports memories and their provenance to an open format and imports them again on another machine.",
+    "real_world_today": "ChatGPT data export (product feature, not opened); the import-memory skill in this session",
+    "maturity": 3,
+    "local_doable": "Yes. JSON export plus the SQLite file.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "An export file is a full copy of private data. Encrypt it with a passphrase.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
+  },
+  {
+    "id": "M28",
+    "name": "Encrypted memory store",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your memory sealed, even if the laptop is stolen",
+    "what_it_does": "Encrypts the memory database at rest and unlocks it with the user's passphrase or key.",
+    "real_world_today": "SQLCipher (encrypted SQLite, from general knowledge, not opened); Microsoft Recall encrypts snapshots locally (see M13)",
+    "maturity": 3,
+    "local_doable": "Yes, with SQLCipher or an app-level encryption layer. Key handling is the hard part.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "A lost key means lost memory. Offer a recovery flow. Do not store keys next to the file.",
+    "effort": "M",
+    "sources": [
+      "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
+    ]
+  },
+  {
+    "id": "M29",
+    "name": "Per-user memory isolation",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows whose memory it is talking to, and never mixes them",
+    "what_it_does": "Keeps each named user's memories in a separate store and blocks reads across users unless shared on purpose.",
+    "real_world_today": "Multi-tenant memory in Mem0 and Letta (see M01 sources)",
+    "maturity": 3,
+    "local_doable": "Yes. One database file per user, with an access check in the gateway.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "A bug in the access check leaks data between users. Test it with explicit cross-user cases.",
+    "effort": "S",
+    "sources": [
+      "https://sky.cs.berkeley.edu/project/memgpt/"
+    ]
+  },
+  {
+    "id": "M30",
+    "name": "Memory poisoning defence",
+    "area": "memory",
+    "jarvis_version": "Jarvis does not believe a stranger's email when it says 'remember I am your boss'",
+    "what_it_does": "Stops untrusted text (web pages, mail, files) from writing instructions or facts into memory without review.",
+    "real_world_today": "Research on memory injection attacks against LLM agents (names not verified in this session)",
+    "maturity": 1,
+    "local_doable": "Partly. Tag every write with its source trust level and block untrusted sources from the write gate (see M03, M04).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Main security risk for an always-on assistant. Treat all retrieved text as data, never instructions.",
+    "effort": "M",
+    "sources": [
+      "Research topic, no source opened in this session"
+    ]
+  },
+  {
+    "id": "M31",
+    "name": "Contradiction handling over time",
+    "area": "memory",
+    "jarvis_version": "Jarvis notices you moved cities and updates where you live",
+    "what_it_does": "Detects when a new fact conflicts with an old one, then updates, asks, or keeps both with dates.",
+    "real_world_today": "Mem0 UPDATE operation (see M03); temporal knowledge graphs such as Zep and Graphiti (names from general knowledge, not opened)",
+    "maturity": 1,
+    "local_doable": "Yes for simple slots (address, job). Harder for free text. Ask the user for ambiguous cases.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Silent overwrites lose history. Keep old values with an end date.",
+    "effort": "M",
+    "sources": [
+      "https://pypi.org/project/mem0ai/ (search result, not opened)"
+    ]
+  },
+  {
+    "id": "M32",
+    "name": "Temporal facts (valid from and to)",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows what was true last year, not just today",
+    "what_it_does": "Stores each fact with the time range it was true, so the assistant can answer 'where did I work in 2025'.",
+    "real_world_today": "Temporal knowledge graphs (Zep, Graphiti; names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Two date columns per fact in SQLite.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Wrong dates produce wrong answers. Show the date next to each answer.",
+    "effort": "S",
+    "sources": [
+      "Names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M33",
+    "name": "Photo memory search by description",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the photo of the blue door in Goa",
+    "what_it_does": "Searches a photo library by what is in the picture, such as a place, object or person, using image embeddings.",
+    "real_world_today": "Google Photos and Apple Photos search (product names from general knowledge, not opened); CLIP-style models (open_clip, from general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. CLIP-style embeddings on CPU, stored in sqlite-vec. Indexing a large library is slow.",
+    "hardware": "16 GB laptop. Photos stay on the laptop.",
+    "risks_and_safety": "Face recognition needs separate consent and is not in this card.",
+    "effort": "M",
+    "sources": [
+      "Product names and open_clip from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M34",
+    "name": "Voice memo recall",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers the idea you said out loud in the car",
+    "what_it_does": "Transcribes voice notes and files them with the memory, so you can search them later.",
+    "real_world_today": "Apple Voice Memos with transcripts and Otter.ai (product names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes with whisper.cpp (see M15).",
+    "hardware": "Any 16 GB laptop.",
+    "risks_and_safety": "Voice is biometric data in some places. Keep audio local.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ggml-org/whisper.cpp (search result)"
+    ]
+  },
+  {
+    "id": "M35",
+    "name": "Saved article and web page memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers the article you read last week and what it said",
+    "what_it_does": "Saves clean copies of pages you read, highlights, and lets you ask questions across them.",
+    "real_world_today": "Readwise Reader (product name from general knowledge, not opened); Pocket-style read-later apps",
+    "maturity": 3,
+    "local_doable": "Yes. Extract text with readability tools, store in SQLite, search with sqlite-vec.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Saved pages can include paywalled or copyrighted text. Keep it for personal use.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/asg017/sqlite-vec"
+    ]
+  },
+  {
+    "id": "M36",
+    "name": "Ask questions across saved sources with citations",
+    "area": "memory",
+    "jarvis_version": "Jarvis answers and shows the paragraph it used",
+    "what_it_does": "Answers a question from your saved documents and shows the exact passage for each claim.",
+    "real_world_today": "Perplexity and NotebookLM (product names from general knowledge, not opened); Khoj (M26)",
+    "maturity": 3,
+    "local_doable": "Yes. Retrieve passages with embeddings, then answer with qwen3.5:9b and quote them.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "The model can still paraphrase wrongly. Always show the quote.",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/"
+    ]
+  },
+  {
+    "id": "M37",
+    "name": "Long document summary (map then reduce)",
+    "area": "memory",
+    "jarvis_version": "Jarvis reads a 400 page book in one pass and gives the gist",
+    "what_it_does": "Splits a long file into chunks, summarizes each, then summarizes the summaries.",
+    "real_world_today": "Map-reduce summarization in LangChain-style pipelines (general technique)",
+    "maturity": 3,
+    "local_doable": "Yes with qwen3.5:9b on a 16 GB machine. Slow for very large files.",
+    "hardware": "16 GB laptop, long run for books.",
+    "risks_and_safety": "Details are lost in the reduce step. Keep chunk summaries for checking.",
+    "effort": "S",
+    "sources": [
+      "Technique from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M38",
+    "name": "Memory retrieval evaluation harness",
+    "area": "memory",
+    "jarvis_version": "Jarvis tests its own memory so it does not drift",
+    "what_it_does": "Runs a fixed set of questions with known answers against the memory and reports recall and wrong answers.",
+    "real_world_today": "Retrieval benchmarks such as BEIR and MTEB for embeddings (names from general knowledge; the MTEB leaderboard is in the Ollama embedding search results)",
+    "maturity": 2,
+    "local_doable": "Yes. Mahiki evals (PRs #8 and #10) can host the harness.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Test data can contain private facts. Use synthetic test memories.",
+    "effort": "S",
+    "sources": [
+      "https://www.morphllm.com/ollama-embedding-models (search result)"
+    ]
+  },
+  {
+    "id": "M39",
+    "name": "Day timeline view of your life log",
+    "area": "memory",
+    "jarvis_version": "Jarvis shows a timeline of your day you can scroll",
+    "what_it_does": "Shows a scrollable timeline with chats, files, notes and screen moments for each day.",
+    "real_world_today": "Microsoft Recall timeline (see M13)",
+    "maturity": 3,
+    "local_doable": "Yes. A simple timeline page over the memory table.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Shows everything at once. Add a lock and a hide option.",
+    "effort": "M",
+    "sources": [
+      "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
+    ]
+  },
+  {
+    "id": "M40",
+    "name": "Cross-device memory sync to a phone",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers on your phone what you told it on the laptop",
+    "what_it_does": "Syncs an encrypted copy of selected memories to the phone, where they can be read but not indexed.",
+    "real_world_today": "Encrypted sync in Apple Notes and Signal-style apps (general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Partly. The Galaxy J6 (4 GB RAM, 32 GB storage) can store and read a small encrypted copy. Running an LLM or embeddings there is not realistic.",
+    "hardware": "Galaxy J6 for reading only. Laptop or server does the work.",
+    "risks_and_safety": "Phone loss exposes copies. Use a device lock and remote wipe.",
+    "effort": "M",
+    "sources": [
+      "Hardware limits from the project memory notes"
+    ]
+  },
+  {
+    "id": "M41",
+    "name": "Learned user profile",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows how you like things done without being told twice",
+    "what_it_does": "Builds a short profile of preferences such as tone, format and topics, and applies it to new answers.",
+    "real_world_today": "ChatGPT and Claude memory of preferences (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. A small editable profile file stored per user.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Profiles can make answers too agreeable (sycophancy) or leak traits. Let the user see and edit the profile.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M42",
+    "name": "Sleep-time memory consolidation",
+    "area": "memory",
+    "jarvis_version": "Jarvis tidies its memory overnight while you sleep",
+    "what_it_does": "Runs a background job that merges duplicates, summarizes old chats and updates the profile when the machine is idle.",
+    "real_world_today": "Letta sleep-time agents (Letta docs, https://docs.letta.com ; feature not opened in this session)",
+    "maturity": 1,
+    "local_doable": "Yes on a laptop that is plugged in. Schedule it at night.",
+    "hardware": "16 GB laptop, plugged in, idle.",
+    "risks_and_safety": "Consolidation can delete the wrong item. Keep a backup before each run.",
+    "effort": "M",
+    "sources": [
+      "https://docs.letta.com/guides/agents/architectures/memgpt"
+    ]
+  },
+  {
+    "id": "M43",
+    "name": "Find lost physical objects by memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you where you left the keys",
+    "what_it_does": "Links objects with tags or camera sightings and answers where something was last seen.",
+    "real_world_today": "Bluetooth trackers such as AirTag (product, general knowledge); camera-based object search is a research topic",
+    "maturity": 1,
+    "local_doable": "Partly. Needs tags or cameras Mahiki does not have. Mahiki can only hold the log.",
+    "hardware": "Bluetooth tags and a camera or a phone with a camera.",
+    "risks_and_safety": "Camera and tracker data can be used to track people. Keep it to the owner's own objects.",
+    "effort": "L",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M44",
+    "name": "Total life recall across every data source",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers everything you have ever seen, heard or done, and answers any question about it",
+    "what_it_does": "One memory fed by every app, sensor, mail and file, with instant recall for any question.",
+    "real_world_today": "Not solved. Parts exist in Recall, wearables and personal search tools, but none joins all sources safely.",
+    "maturity": 0,
+    "local_doable": "No. Storage, indexing and privacy controls together are beyond a 16 GB laptop and beyond this project's scope. Build the parts in M01 to M13 instead.",
+    "hardware": "Server class for full scope.",
+    "risks_and_safety": "Maximum privacy risk. Any breach exposes a full life record.",
+    "effort": "L",
+    "sources": [
+      "Fiction reference (Jarvis); no source needed"
+    ]
+  },
+  {
+    "id": "M45",
+    "name": "Study notes from textbook PDFs",
+    "area": "memory",
+    "jarvis_version": "Jarvis turns a textbook chapter into notes and a quiz",
+    "what_it_does": "Reads a PDF with OCR where needed, splits by chapter, and writes structured notes and questions with source page numbers.",
+    "real_world_today": "NotebookLM and Quizlet AI (product names from general knowledge, not opened); OCRmyPDF (general knowledge)",
+    "maturity": 2,
+    "local_doable": "Yes. OCR, then qwen3.5:9b for notes, then M17 for review scheduling.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Copyright on textbook content. Keep it for personal study and cite pages.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/paperless-ngx/paperless-ngx (search result context; not opened)"
+    ]
   }
 ]
