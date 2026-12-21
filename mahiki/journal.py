@@ -14,8 +14,9 @@ import hashlib
 import json
 import os
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 GENESIS = "0" * 64
 FIELDS = frozenset({
@@ -52,22 +53,62 @@ class Journal:
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
-        self._prev, self._seq = self._tail()
-        self._seq += 1
-        record = {
-            "seq": self._seq,
-            "ts": round(time.time(), 3),
-            "who": str(who)[:64],
-            "event": str(event)[:40],
-            **clean,
-            "prev": self._prev,
-        }
-        line = json.dumps(record, sort_keys=True)
-        with self.path.open("a", encoding="utf-8") as fh:  # append only
-            fh.write(line + "\n")
-        self._prev = _digest(line)
-        _write_head(self.path, record["seq"], self._prev)
+        # The lock covers reading the tail, writing the line and the head, so no other process or
+        # thread can append between them. Without it two writers could both use the same position.
+        with _file_lock(self.path.with_name(self.path.name + ".lock")):
+            self._prev, self._seq = self._tail()
+            self._seq += 1
+            record = {
+                "seq": self._seq,
+                "ts": round(time.time(), 3),
+                "who": str(who)[:64],
+                "event": str(event)[:40],
+                **clean,
+                "prev": self._prev,
+            }
+            line = json.dumps(record, sort_keys=True)
+            with self.path.open("a", encoding="utf-8") as fh:  # append only
+                fh.write(line + "\n")
+            self._prev = _digest(line)
+            _write_head(self.path, record["seq"], self._prev)
         return record
+
+
+@contextmanager
+def _file_lock(lock_path: Path) -> Iterator[None]:
+    """An exclusive lock held across processes. fcntl.flock on POSIX, msvcrt.locking on Windows.
+    Both are standard library. The lock file is separate from the journal and is never written to."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            while True:  # LK_LOCK retries for about ten seconds, then raises; loop until we get it
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.01)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                import msvcrt
+
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def _last_line(path: Path) -> bytes | None:
