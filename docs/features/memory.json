@@ -187,14 +187,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis deletes everything about a person when asked, and proves it",
     "what_it_does": "Given a person or item, finds every copy across memory, index, backups and exports, deletes them and writes a receipt.",
-    "real_world_today": "GDPR right to erasure (general legal knowledge, not opened; check the regulation text before relying on it). Deletion tools in ChatGPT and Google account settings (product features, not opened).",
+    "real_world_today": "GDPR Article 17 (opened https://gdpr-info.eu/art-17-gdpr/): erasure on six grounds, exceptions (free expression, legal duty, public interest, research, legal claims), and telling other controllers when data was made public. The one-month response deadline is NOT on the Art 17 page; it is in Article 12, not yet checked.",
     "maturity": 3,
     "local_doable": "Yes. Needs a list of all stores (see M06).",
     "hardware": "Any machine.",
     "risks_and_safety": "Legal duty varies by place. Not legal advice. Keep a receipt, not the deleted content.",
     "effort": "M",
     "sources": [
-      "Legal reference from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-17-gdpr/"
     ]
   },
   {
@@ -203,14 +203,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis gives you your whole memory in a format another app can read",
     "what_it_does": "Exports a user's data in a machine-readable format such as JSON or CSV, with a manifest of what is included.",
-    "real_world_today": "Data export tools in Google Takeout and ChatGPT (product features, not opened); GDPR Article 20 (general knowledge)",
+    "real_world_today": "GDPR Article 20 (opened https://gdpr-info.eu/art-20-gdpr/): applies only to consent or contract bases and automated processing; structured, commonly used, machine-readable format; direct transfer where feasible.",
     "maturity": 3,
     "local_doable": "Yes. JSON export plus a manifest (see M27, M74).",
     "hardware": "Any machine.",
     "risks_and_safety": "Exports are full copies. Encrypt and warn the user.",
     "effort": "S",
     "sources": [
-      "Legal reference from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-20-gdpr/"
     ]
   },
   {
@@ -299,14 +299,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis asks before it remembers anything about your health or money",
     "what_it_does": "Tags categories such as health, money, religion and children, and requires a yes before saving each.",
-    "real_world_today": "Sensitive data categories in GDPR Article 9 (general legal knowledge, not opened)",
+    "real_world_today": "GDPR Article 9 (opened https://gdpr-info.eu/art-9-gdpr/): special categories include health, biometric, genetic, religion, politics, union membership, sex life; processing is prohibited unless an exception applies (explicit consent is the main one for a personal app).",
     "maturity": 2,
     "local_doable": "Yes. A category field and a yes-gate in the write path (see M03).",
     "hardware": "Any machine.",
     "risks_and_safety": "Asking too often causes fatigue. Batch the questions.",
     "effort": "S",
     "sources": [
-      "Legal reference from general knowledge (not opened)"
+      "https://gdpr-info.eu/art-9-gdpr/"
     ]
   },
   {
@@ -380,7 +380,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis turns the teacher's lecture into notes you can search",
     "what_it_does": "Transcribes a class recording and produces notes with timestamps for each topic.",
-    "real_world_today": "Otter.ai and Notta lecture transcription (product names, Otter opened via TechCrunch; Notta not opened)",
+    "real_world_today": "Notta (opened https://www.notta.ai/): records calls and in-person speech, 58 languages, summaries and action items; data encrypted and hosted in Japan; Privacy Mode keeps recordings local and turns off AI summaries. Otter (opened via TechCrunch).",
     "maturity": 3,
     "local_doable": "Yes. whisper.cpp plus qwen3.5:9b summary (see M15, M16).",
     "hardware": "16 GB laptop.",
@@ -429,14 +429,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers the paper that said the thing, with page number",
     "what_it_does": "Stores papers, their authors and quotes, and answers with the page and a citation string.",
-    "real_world_today": "Zotero and Semantic Scholar (product names, not opened); Zotero is open source (general knowledge)",
+    "real_world_today": "Zotero (opened https://github.com/zotero/zotero): free, open source research manager for collecting, citing and annotating sources; page shows no AI features and does not state its licence (COPYING file exists).",
     "maturity": 3,
     "local_doable": "Yes. BibTeX import into SQLite plus embeddings (see M36).",
     "hardware": "Any laptop.",
     "risks_and_safety": "Model summaries can misstate a paper. Always quote and check the page.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://github.com/zotero/zotero"
     ]
   },
   {
@@ -882,7 +882,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the photo of the blue door in Goa",
     "what_it_does": "Searches a photo library by what is in the picture, such as a place, object or person, using image embeddings.",
-    "real_world_today": "Google Photos and Apple Photos (product names, not opened) ; OpenCLIP https://github.com/mlfoundations/open_clip (opened: encode_image and encode_text for image and text embeddings; the page does not name the licence, so check it before use)",
+    "real_world_today": "Google Photos help page opened (https://support.google.com/photos/answer/6128858) but it covers deletion only, so search and face-grouping features are NOT confirmed. Apple Photos not opened. OpenCLIP (opened) for image and text embeddings; licence not stated on page.",
     "maturity": 3,
     "local_doable": "Yes. CLIP-style embeddings on CPU, stored in sqlite-vec. Indexing a large library is slow.",
     "hardware": "16 GB laptop. Photos stay on the laptop.",
@@ -1490,7 +1490,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis makes a album of your Goa trip from the photo metadata",
     "what_it_does": "Groups photos by time gaps and GPS data (EXIF) into events, and names each event.",
-    "real_world_today": "Memories and albums in Google Photos and Apple Photos (product features, not opened)",
+    "real_world_today": "Google Photos albums feature not confirmed by the opened help page; treat as unverified.",
     "maturity": 3,
     "local_doable": "Yes. Read EXIF with a local library and cluster by time.",
     "hardware": "Any laptop.",
@@ -1506,7 +1506,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows which photos have your sister in them",
     "what_it_does": "Groups faces across photos so you can name people and search by person.",
-    "real_world_today": "Face grouping in Google Photos and Apple Photos (product features, not opened)",
+    "real_world_today": "Google Photos face grouping: NOT confirmed (help page opened covered deletion only). Treat as unverified.",
     "maturity": 3,
     "local_doable": "Partly. Face embeddings can run locally, but people in the photos have not consented. Off by default.",
     "hardware": "16 GB laptop, GPU helps.",
@@ -1522,14 +1522,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis brings all your old notes into one memory",
     "what_it_does": "Imports note exports into the memory, keeps titles, dates and attachments, and reports anything it could not read.",
-    "real_world_today": "Notion and Evernote export to Markdown or HTML (product features, not opened)",
+    "real_world_today": "Notion export (opened https://www.notion.com/help/export-your-content): PDF, HTML, Markdown and CSV; workspace export by owners on desktop or web; download links expire after 7 days; some limits on database views.",
     "maturity": 3,
     "local_doable": "Yes. Parse exports locally.",
     "hardware": "Any machine.",
     "risks_and_safety": "Old notes contain passwords by accident. Scan for secrets before indexing.",
     "effort": "M",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://www.notion.com/help/export-your-content"
     ]
   },
   {
@@ -1554,13 +1554,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis writes into your notebook and reads your edits back",
     "what_it_does": "Keeps a markdown vault and the memory in sync, with a conflict copy when both change.",
-    "real_world_today": "Obsidian Sync and git-based vault sync (product and tool names from general knowledge, not opened); Khoj Obsidian plugin (see M26)",
+    "real_world_today": "Obsidian Sync (opened https://obsidian.md/sync): AES-256 end-to-end encryption claimed; version history 1 month (Standard) or 12 months (Plus); offline changes merged but conflict rules not explained; $4 to $8 per user per month. Khoj Obsidian plugin (search result).",
     "maturity": 2,
     "local_doable": "Yes. Compare file hashes, write conflict copies.",
     "hardware": "Any laptop.",
     "risks_and_safety": "A sync bug can overwrite notes. Keep a backup before each sync.",
     "effort": "M",
     "sources": [
+      "https://obsidian.md/sync",
       "https://community.obsidian.md/plugins/khoj"
     ]
   },
@@ -1909,14 +1910,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis proves it remembers, with numbers",
     "what_it_does": "Runs fixed memory tests: recall after restart, deletion, poisoning rejection and wrong-answer rate, and reports scores over time.",
-    "real_world_today": "Long-term memory benchmarks such as LongMemEval (name from general knowledge, not opened; verify before use)",
+    "real_world_today": "LongMemEval (opened https://github.com/xiaowu0162/LongMemEval): 500 questions testing five memory abilities (extraction, multi-session reasoning, knowledge updates, temporal reasoning, abstention); MIT licence; 3 variants by size.",
     "maturity": 2,
     "local_doable": "Yes. Build with synthetic memories so no private data is used. Fits the Phase 4 gate in the blueprint.",
     "hardware": "Any machine.",
     "risks_and_safety": "Benchmarks can be gamed by tuning to them. Keep a held-out set (see M38).",
     "effort": "M",
     "sources": [
-      "Benchmark name from general knowledge (not opened)"
+      "https://github.com/xiaowu0162/LongMemEval"
     ]
   },
   {
