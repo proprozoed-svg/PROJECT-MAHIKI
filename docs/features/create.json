@@ -26,7 +26,22 @@
         "https://arxiv.org/html/2506.17208v2",
         "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/reviewing-a-pull-request-created-by-copilot"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CODE-02",
@@ -44,7 +59,24 @@
         "https://github.com/anthropics/claude-code",
         "https://aider.chat/docs/repomap.html"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-03",
@@ -61,7 +93,12 @@
       "sources": [
         "https://aider.chat/docs/repomap.html"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-04",
@@ -80,7 +117,22 @@
         "https://docs.cline.bot/introduction/overview",
         "https://dev.to/jovan_chan_9500711396d4e6/cline-ollama-stuck-in-a-loop-in-2026-the-qwen25-coder-json-tool-call-bug-and-the-90-second-98i"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-06",
@@ -97,7 +149,14 @@
       "sources": [
         "https://docs.github.com/en/copilot/code-review"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-07",
@@ -114,7 +173,23 @@
       "sources": [
         "https://github.com/anthropics/claude-code"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SEC-05",
+        "SEC-06",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CODE-08",
@@ -131,7 +206,12 @@
       "sources": [
         "https://arxiv.org/pdf/2406.01304"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-09",
@@ -149,7 +229,12 @@
         "https://arxiv.org/pdf/2403.17927",
         "https://arxiv.org/pdf/2406.01304"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Research demo only; not safe or reliable to build on."
+      }
     },
     {
       "id": "CODE-10",
@@ -167,7 +252,12 @@
         "https://github.com/All-Hands-AI/OpenHands",
         "https://arxiv.org/abs/2407.16741"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-11",
@@ -185,7 +275,14 @@
         "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/reviewing-a-pull-request-created-by-copilot",
         "https://github.com/anthropics/claude-code"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CODE-12",
@@ -202,7 +299,25 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-13",
@@ -220,7 +335,12 @@
         "https://docs.ollama.com/capabilities/tool-calling",
         "https://www.docker.com/blog/local-llm-tool-calling-a-practical-evaluation/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-14",
@@ -238,7 +358,12 @@
         "https://aider.chat/docs/repomap.html",
         "https://code.claude.com/docs/en/overview.md"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-15",
@@ -255,24 +380,12 @@
       "sources": [
         "https://arxiv.org/abs/2505.22954"
       ],
-      "source_check": "opened"
-    },
-    {
-      "id": "CODE-16",
-      "name": "Vibe-coded web app from one prompt",
-      "area": "coding",
-      "jarvis_version": "Jarvis builds the app while I describe it.",
-      "what_it_does": "From a short prompt, builds a working web app with a database, login and hosting.",
-      "real_world_today": "Bolt (browser-based agent for visual prototypes), Replit (AI Agent plus full IDE), Lovable (full-stack with sign-in, database, payments); opened comparison guide.",
-      "maturity": 3,
-      "local_doable": "Partly. A local model can scaffold a small app with qwen2.5-coder:7b; full-stack apps are too big for 7B models.",
-      "hardware": "Mac 16 GB.",
-      "risks_and_safety": "Security holes in generated auth and database rules.",
-      "effort": "L",
-      "sources": [
-        "https://lovable.dev/guides/bolt-vs-replit-vs-lovable"
-      ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Research demo only; not safe or reliable to build on."
+      }
     },
     {
       "id": "RES-01",
@@ -290,7 +403,14 @@
         "https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents/use-deep-research",
         "https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "RES-02",
@@ -308,7 +428,12 @@
         "https://consensus.app/home/features/literature-review/",
         "https://elicit.com/solutions/literature-review"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-03",
@@ -325,7 +450,12 @@
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "RES-04",
@@ -342,7 +472,12 @@
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "RES-05",
@@ -360,7 +495,12 @@
         "https://sakana.ai/ai-scientist/",
         "https://arxiv.org/abs/2502.14297"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Research demo only; not safe or reliable to build on."
+      }
     },
     {
       "id": "RES-06",
@@ -377,7 +517,25 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [
+        "Consent: needs the person's permission."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-07",
@@ -394,7 +552,12 @@
       "sources": [
         "https://elicit.com/solutions/literature-review"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-08",
@@ -411,7 +574,14 @@
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-09",
@@ -428,7 +598,14 @@
       "sources": [
         "https://realpython.com/ref/ai-coding-tools/julius-ai/"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "RES-11",
@@ -446,24 +623,12 @@
         "https://github.com/google-deepmind/alphafold3",
         "https://ai.meta.com/blog/protein-folding-esmfold-metagenomics/"
       ],
-      "source_check": "opened"
-    },
-    {
-      "id": "RES-12",
-      "name": "Study tutor that asks questions",
-      "area": "research",
-      "jarvis_version": "Jarvis tutors me like a patient teacher and finds my gaps.",
-      "what_it_does": "Asks questions first, gives hints, tracks weak topics and makes quizzes from notes.",
-      "real_world_today": "Khanmigo (opened page: guides learners rather than giving answers; teachers get it free; families and learners pay monthly or yearly).",
-      "maturity": 3,
-      "local_doable": "Yes. qwen3.5:9b with a short system prompt and a local notes folder.",
-      "hardware": "Mac 16 GB.",
-      "risks_and_safety": "Wrong answers stated as fact. Add a self-check step.",
-      "effort": "S",
-      "sources": [
-        "https://www.khanmigo.ai/"
-      ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "RES-13",
@@ -480,7 +645,16 @@
       "sources": [
         "https://obsidian.md/help/plugins/graph"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NOTE-01",
+        "NOTE-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-01",
@@ -497,7 +671,20 @@
       "sources": [
         "https://gamma.app/explore/content/guides/gamma-ai-deck-generator-speed-and-structure"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-11",
+        "SLIDE-01",
+        "SLIDE-02",
+        "SLIDE-03"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-02",
@@ -514,7 +701,21 @@
       "sources": [
         "https://github.com/comfyanonymous/ComfyUI"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-06",
+        "GAME-04",
+        "IMG-01",
+        "IMG-05",
+        "IMG-06"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-03",
@@ -532,7 +733,15 @@
         "https://musicbusinessworldwide.com/suno-v6-ai-music-models-launch-in-partnership-with-wmg-bmg-and-believe",
         "https://www.yahoo.com/entertainment/music/articles/universal-music-ai-song-generator-112138997.html"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Copyright: needs rights to the content.",
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-04",
@@ -549,7 +758,19 @@
       "sources": [
         "https://zoo.dev/research/zookeeper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-02",
+        "CAD-03",
+        "CAD-04",
+        "CRE-05",
+        "PRINT-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-05",
@@ -566,7 +787,21 @@
       "sources": [
         "https://github.com/ahujasid/blender-mcp"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-02",
+        "CAD-03",
+        "CAD-04",
+        "CRE-04",
+        "PRINT-02"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-06",
@@ -583,7 +818,21 @@
       "sources": [
         "https://runway.com/product/ai-video-generator"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-02",
+        "GAME-04",
+        "IMG-01",
+        "IMG-05",
+        "IMG-06"
+      ],
+      "licence_risk": [
+        "Consent: needs the person's permission."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-07",
@@ -600,7 +849,12 @@
       "sources": [
         "https://www.descript.com/video"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-08",
@@ -617,7 +871,20 @@
       "sources": [
         "https://elevenlabs.io/voice-cloning"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "see_also": [
+        "VOICE-01",
+        "VOICE-02",
+        "VOICE-03"
+      ],
+      "licence_risk": [
+        "Consent: needs the person's permission.",
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-09",
@@ -634,7 +901,14 @@
       "sources": [
         "https://www.canva.com/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CRE-12",
@@ -651,7 +925,12 @@
       "sources": [
         "https://www.grammarly.com/features"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-14",
@@ -668,7 +947,12 @@
       "sources": [
         "https://stability.ai/explainers/stable-audio-vs-competitors-licensing-export-rights-and-self-hosting-compared"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "FIC-01",
@@ -685,7 +969,12 @@
       "sources": [
         "https://arxiv.org/html/2506.17208v2"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Research demo only; not safe or reliable to build on."
+      }
     },
     {
       "id": "FIC-02",
@@ -700,7 +989,12 @@
       "risks_and_safety": "None specific.",
       "effort": "L",
       "sources": [],
-      "source_check": "fiction"
+      "source_check": "fiction",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "fiction",
+        "reason": "Fiction or early research; not buildable."
+      }
     },
     {
       "id": "FIC-04",
@@ -717,7 +1011,12 @@
       "sources": [
         "https://docs.github.com/en/copilot/code-review"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "DATA-02",
@@ -734,7 +1033,12 @@
       "sources": [
         "https://www.openrefine.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DATA-03",
@@ -751,7 +1055,14 @@
       "sources": [
         "https://raw.githubusercontent.com/meta/prophet/main/README.md"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "licence_risk": [
+        "Maintenance mode: no new features."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MATH-01",
@@ -769,7 +1080,12 @@
         "https://leanprover-community.github.io",
         "https://arxiv.org/pdf/2410.10878"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "MATH-02",
@@ -786,7 +1102,19 @@
       "sources": [
         "https://products.wolframalpha.com/instant-calculators-api/documentation"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "EDU-02",
+        "MATH-04",
+        "MATH-05"
+      ],
+      "licence_risk": [
+        "Non-commercial terms: not free for business use."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LAB-02",
@@ -803,7 +1131,12 @@
       "sources": [
         "https://consensus.app/home/features/literature-review/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "LAB-03",
@@ -820,7 +1153,12 @@
       "sources": [
         "https://www.statsmodels.org/dev/index.html"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GAME-01",
@@ -838,7 +1176,14 @@
         "https://godotengine.org/asset-library/asset/5086",
         "https://juneaulabs.itch.io/gdsense"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "GAME-04",
@@ -855,7 +1200,21 @@
       "sources": [
         "https://github.com/comfyanonymous/ComfyUI"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-02",
+        "CRE-06",
+        "IMG-01",
+        "IMG-05",
+        "IMG-06"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "PRINT-01",
@@ -873,7 +1232,14 @@
         "https://raw.githubusercontent.com/prusa3d/PrusaSlicer/master/README.md",
         "https://github.com/SoftFever/OrcaSlicer/releases"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRINT-02",
@@ -890,7 +1256,19 @@
       "sources": [
         "https://github.com/cadquery/cadquery"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-02",
+        "CAD-03",
+        "CAD-04",
+        "CRE-04",
+        "CRE-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MUSIC-01",
@@ -908,7 +1286,19 @@
         "https://www.ableton.com/en/live-manual/12/stem-separation/",
         "https://github.com/facebookresearch/demucs"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MEDIA-07",
+        "MUSIC-04"
+      ],
+      "licence_risk": [
+        "Archived or unmaintained project.",
+        "Copyright: needs rights to the content."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MUSIC-03",
@@ -925,7 +1315,12 @@
       "sources": [
         "https://musicbusinessworldwide.com/suno-v6-ai-music-models-launch-in-partnership-with-wmg-bmg-and-believe"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "IMG-01",
@@ -942,7 +1337,21 @@
       "sources": [
         "https://github.com/comfyanonymous/ComfyUI"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-02",
+        "CRE-06",
+        "GAME-04",
+        "IMG-05",
+        "IMG-06"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "VID-01",
@@ -959,7 +1368,23 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VID-02",
@@ -976,7 +1401,19 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MEDIA-01",
+        "SUM-02",
+        "VID-03"
+      ],
+      "licence_risk": [
+        "Consent: needs the person's permission."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "LANG-01",
@@ -993,7 +1430,12 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "EDU-01",
@@ -1010,7 +1452,15 @@
       "sources": [
         "https://www.khanmigo.ai/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "merged_from": [
+        "RES-12"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "EDU-02",
@@ -1027,7 +1477,17 @@
       "sources": [
         "https://pypi.org/project/sympy/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MATH-02",
+        "MATH-04",
+        "MATH-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "APP-01",
@@ -1044,7 +1504,15 @@
       "sources": [
         "https://lovable.dev/guides/bolt-vs-replit-vs-lovable"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "merged_from": [
+        "CODE-16"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "API-01",
@@ -1061,7 +1529,12 @@
       "sources": [
         "https://raw.githubusercontent.com/OpenAPITools/openapi-generator/refs/heads/master/README.md"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "API-02",
@@ -1079,7 +1552,12 @@
         "https://github.com/cline/cline",
         "https://docs.ollama.com/capabilities/tool-calling"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "QA-01",
@@ -1097,7 +1575,20 @@
         "https://code.claude.com/docs/en/chrome",
         "https://playwright.dev"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-23",
+        "CODE-24",
+        "CODE-25",
+        "CODE-27",
+        "CODE-28"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "PRIV-02",
@@ -1114,7 +1605,12 @@
       "sources": [
         "https://www.github.com/microsoft/presidio/blob/main/docs/faq.md"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LANG-04",
@@ -1131,7 +1627,23 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "CW-02",
@@ -1148,7 +1660,12 @@
       "sources": [
         "https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents/use-deep-research"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "SUM-01",
@@ -1165,7 +1682,23 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SUM-02",
@@ -1182,7 +1715,26 @@
       "sources": [
         "https://github.com/openai/whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-01",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "VID-01",
+        "VID-02",
+        "VID-03",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MIG-02",
@@ -1199,7 +1751,12 @@
       "sources": [
         "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SEC-01",
@@ -1216,7 +1773,14 @@
       "sources": [
         "https://github.com/anthropics/claude-code"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "SEC-02",
@@ -1233,7 +1797,21 @@
       "sources": [
         "https://github.com/gitleaks/gitleaks"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-03",
+        "SEC-04",
+        "SEC-05",
+        "SEC-06",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "HW-02",
@@ -1250,7 +1828,15 @@
       "sources": [
         "https://kicad.org/"
       ],
-      "source_check": "corrected"
+      "source_check": "corrected",
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code.",
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LOCAL-01",
@@ -1267,7 +1853,24 @@
       "sources": [
         "https://ollama.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LOCAL-02",
@@ -1284,7 +1887,22 @@
       "sources": [
         "https://github.com/ggml-org/llama.cpp"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LOCAL-03",
@@ -1301,7 +1919,22 @@
       "sources": [
         "https://lmstudio.ai"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-17",
@@ -1318,7 +1951,22 @@
       "sources": [
         "https://www.continue.dev"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "SEC-04",
@@ -1335,7 +1983,23 @@
       "sources": [
         "https://semgrep.dev"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-05",
+        "SEC-06",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "SEC-05",
@@ -1352,7 +2016,21 @@
       "sources": [
         "https://www.zaproxy.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SEC-06",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-05",
@@ -1369,7 +2047,21 @@
       "sources": [
         "https://github.com/tesseract-ocr/tesseract"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-09",
+        "DOC-10",
+        "DOC-12",
+        "DOC-13",
+        "DOC-14",
+        "OCR-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VOICE-01",
@@ -1386,7 +2078,20 @@
       "sources": [
         "https://github.com/rhasspy/piper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-08",
+        "VOICE-02",
+        "VOICE-03"
+      ],
+      "licence_risk": [
+        "Archived or unmaintained project.",
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "IMG-03",
@@ -1403,7 +2108,16 @@
       "sources": [
         "https://github.com/danielgatis/rembg"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "IMG-04",
+        "IMG-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "IMG-04",
@@ -1420,7 +2134,16 @@
       "sources": [
         "https://github.com/xinntao/Real-ESRGAN"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "IMG-03",
+        "IMG-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "RES-15",
@@ -1437,7 +2160,12 @@
       "sources": [
         "https://www.semanticscholar.org/product/api"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "RES-16",
@@ -1454,7 +2182,12 @@
       "sources": [
         "https://www.zotero.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "EDU-03",
@@ -1471,7 +2204,12 @@
       "sources": [
         "https://apps.ankiweb.net"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LANG-06",
@@ -1488,7 +2226,12 @@
       "sources": [
         "https://github.com/argosopentech/argos-translate"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CAD-02",
@@ -1505,7 +2248,19 @@
       "sources": [
         "https://openscad.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-03",
+        "CAD-04",
+        "CRE-04",
+        "CRE-05",
+        "PRINT-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GAME-05",
@@ -1522,7 +2277,12 @@
       "sources": [
         "https://godotengine.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-01",
@@ -1539,7 +2299,19 @@
       "sources": [
         "https://ffmpeg.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "SUM-02",
+        "VID-02",
+        "VID-03"
+      ],
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-02",
@@ -1556,7 +2328,23 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-03",
@@ -1573,7 +2361,23 @@
       "sources": [
         "https://github.com/SYSTRAN/faster-whisper"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-04",
@@ -1590,7 +2394,12 @@
       "sources": [
         "https://kdenlive.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-05",
@@ -1607,7 +2416,12 @@
       "sources": [
         "https://www.shotcut.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-06",
@@ -1624,7 +2438,12 @@
       "sources": [
         "https://www.audacityteam.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-07",
@@ -1641,7 +2460,18 @@
       "sources": [
         "https://github.com/deezer/spleeter"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MUSIC-01",
+        "MUSIC-04"
+      ],
+      "licence_risk": [
+        "Copyright: needs rights to the content."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-08",
@@ -1658,7 +2488,12 @@
       "sources": [
         "https://github.com/jiaaro/pydub"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-09",
@@ -1675,7 +2510,23 @@
       "sources": [
         "https://github.com/Uberi/speech_recognition"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01",
+        "VOICE-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-10",
@@ -1692,7 +2543,15 @@
       "sources": [
         "https://github.com/upscayl/upscayl"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "AGPL: network use can require source release.",
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-11",
@@ -1709,7 +2568,20 @@
       "sources": [
         "https://github.com/blender/blender"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "merged_from": [
+        "CRE-15"
+      ],
+      "see_also": [
+        "3D-01",
+        "3D-02",
+        "3D-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-12",
@@ -1726,7 +2598,12 @@
       "sources": [
         "https://imagemagick.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-13",
@@ -1743,7 +2620,12 @@
       "sources": [
         "https://www.gimp.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-14",
@@ -1760,7 +2642,12 @@
       "sources": [
         "https://www.darktable.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-15",
@@ -1777,7 +2664,12 @@
       "sources": [
         "https://musescore.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-16",
@@ -1794,7 +2686,14 @@
       "sources": [
         "https://github.com/mikf/gallery-dl"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-06",
@@ -1811,7 +2710,12 @@
       "sources": [
         "https://pandoc.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-07",
@@ -1828,24 +2732,12 @@
       "sources": [
         "https://www.libreoffice.org"
       ],
-      "source_check": "opened"
-    },
-    {
-      "id": "DOC-08",
-      "name": "Searchable scanned PDFs (OCRmyPDF)",
-      "area": "research",
-      "jarvis_version": "Jarvis makes the scanned contract searchable.",
-      "what_it_does": "Adds an OCR text layer to scanned PDFs so they can be searched.",
-      "real_world_today": "OCRmyPDF (readthedocs, opened).",
-      "maturity": 4,
-      "local_doable": "Yes. Runs locally.",
-      "hardware": "Mac or Windows PC.",
-      "risks_and_safety": "OCR errors. Check numbers.",
-      "effort": "S",
-      "sources": [
-        "https://ocrmypdf.readthedocs.io/en/latest/"
-      ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-09",
@@ -1862,7 +2754,21 @@
       "sources": [
         "https://github.com/qpdf/qpdf"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-10",
+        "DOC-12",
+        "DOC-13",
+        "DOC-14",
+        "OCR-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-10",
@@ -1879,7 +2785,25 @@
       "sources": [
         "https://github.com/docling-project/docling"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-09",
+        "DOC-12",
+        "DOC-13",
+        "DOC-14",
+        "OCR-01",
+        "RAG-01",
+        "RAG-02",
+        "RAG-03",
+        "RAG-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-11",
@@ -1896,7 +2820,12 @@
       "sources": [
         "https://github.com/mozilla/pdf.js"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "READ-04",
@@ -1913,7 +2842,12 @@
       "sources": [
         "https://calibre-ebook.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SEC-03",
@@ -1930,7 +2864,21 @@
       "sources": [
         "https://github.com/google/osv-scanner"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-04",
+        "SEC-05",
+        "SEC-06",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "PERF-01",
@@ -1947,7 +2895,12 @@
       "sources": [
         "https://github.com/benfred/py-spy"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PERF-02",
@@ -1964,7 +2917,12 @@
       "sources": [
         "https://www.postgresql.org/docs/current/using-explain.html"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "OPS-02",
@@ -1981,7 +2939,12 @@
       "sources": [
         "https://github.com/bridgecrewio/checkov"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRIV-03",
@@ -1998,7 +2961,12 @@
       "sources": [
         "https://www.zetetic.net/sqlcipher/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "ROBO-03",
@@ -2015,7 +2983,12 @@
       "sources": [
         "https://gazebosim.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "HW-03",
@@ -2032,7 +3005,12 @@
       "sources": [
         "https://platformio.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-11",
@@ -2050,7 +3028,18 @@
         "https://python-docx.readthedocs.io/en/latest/",
         "https://python-pptx.readthedocs.io/en/latest/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-01",
+        "SLIDE-01",
+        "SLIDE-02",
+        "SLIDE-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LANG-03",
@@ -2067,7 +3056,12 @@
       "sources": [
         "https://weblate.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "MIG-01",
@@ -2084,7 +3078,12 @@
       "sources": [
         "https://docs.openrewrite.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VID-03",
@@ -2101,7 +3100,17 @@
       "sources": [
         "https://github.com/Breakthrough/PySceneDetect"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MEDIA-01",
+        "SUM-02",
+        "VID-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "IMG-02",
@@ -2118,7 +3127,12 @@
       "sources": [
         "https://www.digikam.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "MUSIC-02",
@@ -2135,7 +3149,16 @@
       "sources": [
         "https://github.com/sergree/matchering"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MUSIC-06",
+        "MUSIC-07"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "FIN-01",
@@ -2152,7 +3175,17 @@
       "sources": [
         "https://www.firefly-iii.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "FIN-03",
+        "FIN-04",
+        "FIN-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "QA-03",
@@ -2169,7 +3202,12 @@
       "sources": [
         "https://github.com/AFLplusplus/AFLplusplus"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-02",
@@ -2186,7 +3224,21 @@
       "sources": [
         "https://github.com/invoice-x/invoice2data"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-05",
+        "DOC-09",
+        "DOC-10",
+        "DOC-12",
+        "DOC-13",
+        "DOC-14",
+        "OCR-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-12",
@@ -2203,7 +3255,21 @@
       "sources": [
         "https://github.com/jsvine/pdfplumber"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-09",
+        "DOC-10",
+        "DOC-13",
+        "DOC-14",
+        "OCR-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "IMG-05",
@@ -2220,7 +3286,23 @@
       "sources": [
         "https://github.com/lllyasviel/Fooocus"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-02",
+        "CRE-06",
+        "GAME-04",
+        "IMG-01",
+        "IMG-03",
+        "IMG-04",
+        "IMG-06"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "IMG-06",
@@ -2237,7 +3319,19 @@
       "sources": [
         "https://github.com/invoke-ai/InvokeAI"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-02",
+        "CRE-06",
+        "GAME-04",
+        "IMG-01",
+        "IMG-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MUSIC-04",
@@ -2254,7 +3348,16 @@
       "sources": [
         "https://github.com/spotify/basic-pitch"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MEDIA-07",
+        "MUSIC-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MUSIC-05",
@@ -2271,7 +3374,14 @@
       "sources": [
         "https://github.com/magenta/magenta"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Archived or unmaintained project."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "MUSIC-06",
@@ -2288,7 +3398,16 @@
       "sources": [
         "https://ardour.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MUSIC-02",
+        "MUSIC-07"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MUSIC-07",
@@ -2305,7 +3424,16 @@
       "sources": [
         "https://lmms.io"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MUSIC-02",
+        "MUSIC-06"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "3D-01",
@@ -2322,7 +3450,17 @@
       "sources": [
         "https://colmap.github.io"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "3D-02",
+        "3D-03",
+        "MEDIA-11"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "3D-02",
@@ -2339,7 +3477,17 @@
       "sources": [
         "https://github.com/nerfstudio-project/nerfstudio"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "3D-01",
+        "3D-03",
+        "MEDIA-11"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "3D-03",
@@ -2356,7 +3504,20 @@
       "sources": [
         "https://www.meshlab.net"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "3D-01",
+        "3D-02",
+        "MEDIA-11"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code.",
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CAD-03",
@@ -2373,7 +3534,19 @@
       "sources": [
         "https://www.freecad.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-02",
+        "CAD-04",
+        "CRE-04",
+        "CRE-05",
+        "PRINT-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CAD-04",
@@ -2390,7 +3563,19 @@
       "sources": [
         "https://github.com/gumyr/build123d"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CAD-02",
+        "CAD-03",
+        "CRE-04",
+        "CRE-05",
+        "PRINT-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SLIDE-01",
@@ -2407,7 +3592,18 @@
       "sources": [
         "https://marp.app"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-01",
+        "CRE-11",
+        "SLIDE-02",
+        "SLIDE-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SLIDE-02",
@@ -2424,7 +3620,18 @@
       "sources": [
         "https://github.com/hakimel/reveal.js"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-01",
+        "CRE-11",
+        "SLIDE-01",
+        "SLIDE-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "SLIDE-03",
@@ -2441,7 +3648,18 @@
       "sources": [
         "https://quarto.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-01",
+        "CRE-11",
+        "SLIDE-01",
+        "SLIDE-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SHEET-01",
@@ -2458,7 +3676,19 @@
       "sources": [
         "https://www.visidata.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-05",
+        "DATA-06",
+        "SHEET-02",
+        "SHEET-03",
+        "SHEET-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SHEET-02",
@@ -2475,7 +3705,19 @@
       "sources": [
         "https://duckdb.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-05",
+        "DATA-06",
+        "SHEET-01",
+        "SHEET-03",
+        "SHEET-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SHEET-03",
@@ -2492,7 +3734,19 @@
       "sources": [
         "https://pola.rs"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-05",
+        "DATA-06",
+        "SHEET-01",
+        "SHEET-02",
+        "SHEET-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SHEET-04",
@@ -2509,7 +3763,19 @@
       "sources": [
         "https://github.com/pandas-dev/pandas"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-05",
+        "DATA-06",
+        "SHEET-01",
+        "SHEET-02",
+        "SHEET-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VOICE-02",
@@ -2526,7 +3792,19 @@
       "sources": [
         "https://github.com/hexgrad/kokoro"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-08",
+        "VOICE-01",
+        "VOICE-03"
+      ],
+      "licence_risk": [
+        "Consent: needs the person's permission."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VOICE-03",
@@ -2543,7 +3821,19 @@
       "sources": [
         "https://github.com/espeak-ng/espeak-ng"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CRE-08",
+        "VOICE-01",
+        "VOICE-02"
+      ],
+      "licence_risk": [
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "VOICE-04",
@@ -2560,7 +3850,23 @@
       "sources": [
         "https://alphacephei.com/vosk/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-12",
+        "LANG-04",
+        "MEDIA-02",
+        "MEDIA-03",
+        "MEDIA-09",
+        "RES-06",
+        "SUM-01",
+        "SUM-02",
+        "VID-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LANG-07",
@@ -2577,7 +3883,14 @@
       "sources": [
         "https://languagetool.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CODE-18",
@@ -2594,7 +3907,12 @@
       "sources": [
         "https://opencv.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-17",
@@ -2611,7 +3929,12 @@
       "sources": [
         "https://scikit-learn.org/stable/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-19",
@@ -2628,7 +3951,22 @@
       "sources": [
         "https://github.com/mozilla-ocho/llamafile"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03",
+        "UI-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RAG-01",
@@ -2645,7 +3983,20 @@
       "sources": [
         "https://github.com/Mintplex-Labs/anything-llm"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-10",
+        "RAG-02",
+        "RAG-03",
+        "RAG-04"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "UI-01",
@@ -2662,7 +4013,22 @@
       "sources": [
         "https://github.com/open-webui/open-webui"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-01",
+        "CODE-02",
+        "CODE-04",
+        "CODE-17",
+        "CODE-19",
+        "LOCAL-01",
+        "LOCAL-02",
+        "LOCAL-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "NOTE-01",
@@ -2679,7 +4045,16 @@
       "sources": [
         "https://logseq.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NOTE-02",
+        "RES-13"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "NOTE-02",
@@ -2696,7 +4071,18 @@
       "sources": [
         "https://joplinapp.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NOTE-01",
+        "RES-13"
+      ],
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-20",
@@ -2713,7 +4099,12 @@
       "sources": [
         "https://jupyter.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RAG-02",
@@ -2730,7 +4121,18 @@
       "sources": [
         "https://www.sbert.net"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-10",
+        "RAG-01",
+        "RAG-03",
+        "RAG-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RAG-03",
@@ -2747,7 +4149,18 @@
       "sources": [
         "https://www.trychroma.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-10",
+        "RAG-01",
+        "RAG-02",
+        "RAG-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RAG-04",
@@ -2764,7 +4177,18 @@
       "sources": [
         "https://qdrant.tech"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-10",
+        "RAG-01",
+        "RAG-02",
+        "RAG-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "ML-01",
@@ -2781,7 +4205,12 @@
       "sources": [
         "https://github.com/tensorflow/tensorflow"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "ML-02",
@@ -2798,7 +4227,12 @@
       "sources": [
         "https://pytorch.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "ML-03",
@@ -2815,7 +4249,15 @@
       "sources": [
         "https://github.com/ultralytics/ultralytics"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "AGPL: network use can require source release.",
+        "GPL: copyleft; check before shipping closed code."
+      ],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     },
     {
       "id": "ML-04",
@@ -2832,7 +4274,12 @@
       "sources": [
         "https://huggingface.co/docs/transformers/index"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "OCR-01",
@@ -2849,7 +4296,24 @@
       "sources": [
         "https://github.com/ocrmypdf/OCRmyPDF"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "merged_from": [
+        "DOC-08"
+      ],
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-09",
+        "DOC-10",
+        "DOC-12",
+        "DOC-13",
+        "DOC-14"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-22",
@@ -2866,7 +4330,20 @@
       "sources": [
         "https://docs.astral.sh/ruff/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-23",
+        "CODE-24",
+        "CODE-25",
+        "CODE-27",
+        "CODE-28",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-23",
@@ -2883,7 +4360,20 @@
       "sources": [
         "https://docs.pytest.org/en/stable/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-24",
+        "CODE-25",
+        "CODE-27",
+        "CODE-28",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-24",
@@ -2900,7 +4390,20 @@
       "sources": [
         "https://github.com/microsoft/pyright"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-23",
+        "CODE-25",
+        "CODE-27",
+        "CODE-28",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-25",
@@ -2917,7 +4420,20 @@
       "sources": [
         "https://github.com/psf/black"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-23",
+        "CODE-24",
+        "CODE-27",
+        "CODE-28",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-26",
@@ -2934,7 +4450,12 @@
       "sources": [
         "https://www.shellcheck.net"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-27",
@@ -2951,7 +4472,20 @@
       "sources": [
         "https://pre-commit.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-23",
+        "CODE-24",
+        "CODE-25",
+        "CODE-28",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-28",
@@ -2968,7 +4502,20 @@
       "sources": [
         "https://github.com/nektos/act"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-22",
+        "CODE-23",
+        "CODE-24",
+        "CODE-25",
+        "CODE-27",
+        "QA-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "WRITE-01",
@@ -2985,7 +4532,12 @@
       "sources": [
         "https://typst.app"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "WRITE-02",
@@ -3002,7 +4554,12 @@
       "sources": [
         "https://www.latex-project.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "RES-18",
@@ -3019,7 +4576,14 @@
       "sources": [
         "https://info.arxiv.org/help/api/index.html"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "WRITE-03",
@@ -3036,7 +4600,12 @@
       "sources": [
         "https://vale.sh"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GAME-06",
@@ -3053,7 +4622,12 @@
       "sources": [
         "https://stockfishchess.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MEDIA-17",
@@ -3070,7 +4644,12 @@
       "sources": [
         "https://jellyfin.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GAME-07",
@@ -3087,7 +4666,14 @@
       "sources": [
         "https://www.retroarch.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Copyright: needs rights to the content."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-29",
@@ -3104,7 +4690,12 @@
       "sources": [
         "https://microsoft.github.io/language-server-protocol/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-30",
@@ -3121,7 +4712,12 @@
       "sources": [
         "https://github.com/astral-sh/uv"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-31",
@@ -3138,7 +4734,12 @@
       "sources": [
         "https://www.gnu.org/software/gdb/"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-32",
@@ -3155,7 +4756,12 @@
       "sources": [
         "https://github.com/cli/cli"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-33",
@@ -3172,7 +4778,12 @@
       "sources": [
         "https://github.com/hadolint/hadolint"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-34",
@@ -3189,7 +4800,14 @@
       "sources": [
         "https://www.mochi.cards"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "GAME-08",
@@ -3206,7 +4824,15 @@
       "sources": [
         "https://www.scummvm.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Copyright: needs rights to the content.",
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GAME-09",
@@ -3223,7 +4849,12 @@
       "sources": [
         "https://lichess.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "CODE-35",
@@ -3240,7 +4871,12 @@
       "sources": [
         "https://about.gitea.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-36",
@@ -3257,7 +4893,12 @@
       "sources": [
         "https://forgejo.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-37",
@@ -3274,7 +4915,12 @@
       "sources": [
         "https://docs.renovatebot.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SEC-06",
@@ -3291,7 +4937,21 @@
       "sources": [
         "https://github.com/PyCQA/bandit"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SEC-05",
+        "SEC-07",
+        "SEC-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SEC-07",
@@ -3308,7 +4968,21 @@
       "sources": [
         "https://github.com/aquasecurity/trivy"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SEC-05",
+        "SEC-06",
+        "SEC-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "SEC-08",
@@ -3325,7 +4999,21 @@
       "sources": [
         "https://github.com/github/codeql"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "CODE-07",
+        "SEC-02",
+        "SEC-03",
+        "SEC-04",
+        "SEC-05",
+        "SEC-06",
+        "SEC-07"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "RES-20",
@@ -3342,7 +5030,12 @@
       "sources": [
         "https://www.connectedpapers.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "MATH-04",
@@ -3359,7 +5052,17 @@
       "sources": [
         "https://www.desmos.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "EDU-02",
+        "MATH-02",
+        "MATH-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "MATH-05",
@@ -3376,7 +5079,19 @@
       "sources": [
         "https://www.geogebra.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "EDU-02",
+        "MATH-02",
+        "MATH-04"
+      ],
+      "licence_risk": [
+        "Non-commercial terms: not free for business use."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "WRITE-04",
@@ -3393,7 +5108,14 @@
       "sources": [
         "https://www.overleaf.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "WRITE-05",
@@ -3410,7 +5132,12 @@
       "sources": [
         "https://www.zettlr.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CRE-14B",
@@ -3427,7 +5154,14 @@
       "sources": [
         "https://github.com/jgraph/drawio-desktop"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-38",
@@ -3444,7 +5178,12 @@
       "sources": [
         "https://github.com/sharkdp/fd"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-39",
@@ -3461,7 +5200,12 @@
       "sources": [
         "https://github.com/BurntSushi/ripgrep"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "CODE-40",
@@ -3478,7 +5222,12 @@
       "sources": [
         "https://github.com/jqlang/jq"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LANG-08",
@@ -3495,7 +5244,14 @@
       "sources": [
         "https://www.duolingo.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "FIN-03",
@@ -3512,7 +5268,17 @@
       "sources": [
         "https://www.gnucash.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "FIN-01",
+        "FIN-04",
+        "FIN-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "FIN-04",
@@ -3529,7 +5295,17 @@
       "sources": [
         "https://github.com/beancount/beancount"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "FIN-01",
+        "FIN-03",
+        "FIN-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "HEALTH-01",
@@ -3546,7 +5322,12 @@
       "sources": [
         "https://github.com/Freeyourgadget/Gadgetbridge"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MAP-01",
@@ -3563,7 +5344,19 @@
       "sources": [
         "https://www.openstreetmap.org/about"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-02",
+        "MAP-03",
+        "MAP-04",
+        "MAP-05",
+        "MAP-06"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MAP-02",
@@ -3580,7 +5373,19 @@
       "sources": [
         "https://project-osrm.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-01",
+        "MAP-03",
+        "MAP-04",
+        "MAP-05",
+        "MAP-06"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MAP-03",
@@ -3597,7 +5402,19 @@
       "sources": [
         "https://nominatim.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-01",
+        "MAP-02",
+        "MAP-04",
+        "MAP-05",
+        "MAP-06"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MAP-04",
@@ -3614,7 +5431,19 @@
       "sources": [
         "https://gtfs.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-01",
+        "MAP-02",
+        "MAP-03",
+        "MAP-05",
+        "MAP-06"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "NEWS-01",
@@ -3631,7 +5460,16 @@
       "sources": [
         "https://freshrss.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NEWS-02",
+        "NEWS-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "NEWS-02",
@@ -3648,7 +5486,16 @@
       "sources": [
         "https://miniflux.app"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NEWS-01",
+        "NEWS-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "WEATHER-01",
@@ -3665,7 +5512,14 @@
       "sources": [
         "https://open-meteo.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [
+        "Non-commercial terms: not free for business use."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "WEATHER-02",
@@ -3682,7 +5536,12 @@
       "sources": [
         "https://www.weather.gov/documentation/services-web-api"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Partly local; test on the Mac server before relying on it."
+      }
     },
     {
       "id": "ACCESS-01",
@@ -3699,7 +5558,16 @@
       "sources": [
         "https://www.nvaccess.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "ACCESS-02",
+        "ACCESS-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "MAP-05",
@@ -3716,7 +5584,21 @@
       "sources": [
         "https://www.mapbox.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-01",
+        "MAP-02",
+        "MAP-03",
+        "MAP-04",
+        "MAP-06"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "MAP-06",
@@ -3733,7 +5615,19 @@
       "sources": [
         "https://maplibre.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "MAP-01",
+        "MAP-02",
+        "MAP-03",
+        "MAP-04",
+        "MAP-05"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "HOME-01",
@@ -3750,7 +5644,12 @@
       "sources": [
         "https://www.home-assistant.io/"
       ],
-      "source_check": "search-only"
+      "source_check": "search-only",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "OFF-01",
@@ -3767,7 +5666,12 @@
       "sources": [
         "https://www.kiwix.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "GEN-01",
@@ -3784,7 +5688,12 @@
       "sources": [
         "https://github.com/gramps-project/gramps"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "EDU-04",
@@ -3801,7 +5710,12 @@
       "sources": [
         "https://www.khanacademy.org/about"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "LEGAL-03",
@@ -3818,7 +5732,12 @@
       "sources": [
         "https://docassemble.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "LEGAL-04",
@@ -3835,7 +5754,12 @@
       "sources": [
         "https://www.law.cornell.edu"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "ACCESS-02",
@@ -3852,7 +5776,16 @@
       "sources": [
         "https://github.com/GNOME/orca"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "ACCESS-01",
+        "ACCESS-03"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "ACCESS-03",
@@ -3869,7 +5802,16 @@
       "sources": [
         "https://github.com/nvaccess/nvda"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "ACCESS-01",
+        "ACCESS-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "FIN-05",
@@ -3886,7 +5828,17 @@
       "sources": [
         "https://www.ledger-cli.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "FIN-01",
+        "FIN-03",
+        "FIN-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "NEWS-03",
@@ -3903,7 +5855,16 @@
       "sources": [
         "https://github.com/tt-rss/tt-rss"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "NEWS-01",
+        "NEWS-02"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRIV-05",
@@ -3920,7 +5881,17 @@
       "sources": [
         "https://www.wireguard.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "PRIV-06",
+        "PRIV-07",
+        "PRIV-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRIV-06",
@@ -3937,7 +5908,17 @@
       "sources": [
         "https://keepassxc.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "PRIV-05",
+        "PRIV-07",
+        "PRIV-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRIV-07",
@@ -3954,7 +5935,17 @@
       "sources": [
         "https://syncthing.net"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "PRIV-05",
+        "PRIV-06",
+        "PRIV-08"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "PRIV-08",
@@ -3971,7 +5962,20 @@
       "sources": [
         "https://www.bitwarden.com"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "PRIV-05",
+        "PRIV-06",
+        "PRIV-07"
+      ],
+      "licence_risk": [
+        "Cloud: data leaves the device.",
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
     },
     {
       "id": "DOC-13",
@@ -3988,7 +5992,21 @@
       "sources": [
         "https://github.com/Kozea/WeasyPrint"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-09",
+        "DOC-10",
+        "DOC-12",
+        "DOC-14",
+        "OCR-01"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DOC-14",
@@ -4005,7 +6023,23 @@
       "sources": [
         "https://github.com/Stirling-Tools/Stirling-PDF"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DOC-02",
+        "DOC-05",
+        "DOC-09",
+        "DOC-10",
+        "DOC-12",
+        "DOC-13",
+        "OCR-01"
+      ],
+      "licence_risk": [
+        "Open-core: some features may be paid."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DATA-05",
@@ -4022,7 +6056,19 @@
       "sources": [
         "https://www.sqlitebrowser.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-06",
+        "SHEET-01",
+        "SHEET-02",
+        "SHEET-03",
+        "SHEET-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DATA-06",
@@ -4039,7 +6085,19 @@
       "sources": [
         "https://www.dbeaver.io"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "see_also": [
+        "DATA-05",
+        "SHEET-01",
+        "SHEET-02",
+        "SHEET-03",
+        "SHEET-04"
+      ],
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "DL-01",
@@ -4056,7 +6114,12 @@
       "sources": [
         "https://www.qbittorrent.org"
       ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     },
     {
       "id": "OS-01",
@@ -4073,24 +6136,12 @@
       "sources": [
         "https://www.kde.org"
       ],
-      "source_check": "opened"
-    },
-    {
-      "id": "CRE-15",
-      "name": "Free 3D suite with no price (Blender licence)",
-      "area": "creation",
-      "jarvis_version": "Jarvis makes a full animation and sells it, with no fee.",
-      "what_it_does": "Blender is GPL software usable for commercial work at no cost, per its about page.",
-      "real_world_today": "Blender about page (blender.org, opened).",
-      "maturity": 4,
-      "local_doable": "Yes. Runs locally.",
-      "hardware": "Mac, Windows or Linux.",
-      "risks_and_safety": "Add-on licences may differ. Check each add-on.",
-      "effort": "M",
-      "sources": [
-        "https://www.blender.org/about/"
-      ],
-      "source_check": "opened"
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
@@ -4264,6 +6315,28 @@
       "id": "RES-10",
       "name": "Fact-checking claims",
       "reason": "source is a Gemini blog that does not cover fact-checking"
+    }
+  ],
+  "merge_log": [
+    {
+      "removed": "DOC-08",
+      "kept": "OCR-01",
+      "reason": "same product and same claim"
+    },
+    {
+      "removed": "RES-12",
+      "kept": "EDU-01",
+      "reason": "same product and same claim"
+    },
+    {
+      "removed": "CODE-16",
+      "kept": "APP-01",
+      "reason": "same product and same claim"
+    },
+    {
+      "removed": "CRE-15",
+      "kept": "MEDIA-11",
+      "reason": "same product and same claim"
     }
   ]
 }
