@@ -544,17 +544,17 @@
       "area": "wearables",
       "jarvis_version": "JARVIS calls for help when you fall",
       "what_it_does": "Detects a hard fall from motion sensors and asks the user if they are okay, then alerts emergency contacts.",
-      "real_world_today": "Apple Watch fall detection (Apple feature). The May 2026 Apple health page does not mention fall detection, so it is not confirmed from that page.",
+      "real_world_today": "Apple Watch Fall Detection: hard-fall alert with alarm and tap; if the wearer stays still about a minute, a 30-second countdown runs, then emergency call and Medical ID contacts unless cancelled. Needs Wrist Detection on, user 18 or older; turns on by default at 55 and over. Apple says it cannot detect all falls.",
       "maturity": 3,
       "local_doable": "No on the Mac. Needs a watch or phone sensor stream. Mahiki could read a watch feed later.",
-      "hardware": "Apple Watch or phone sensors",
+      "hardware": "Apple Watch SE, Series 4 or later, or Ultra.",
       "risks_and_safety": "Medical-adjacent; false alarms and missed falls. Not a medical device for Mahiki.",
       "effort": "L",
       "sources": [
-        "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
+        "https://support.apple.com/en-us/108896"
       ],
-      "verification": "partial: Apple May 2026 page opened; fall detection not on it",
-      "status": "partial"
+      "verification": "opened: Apple Fall Detection support page (countdown, settings, limits)",
+      "status": "verified"
     },
     {
       "id": "SNS-031",
@@ -1539,10 +1539,10 @@
       "risks_and_safety": "Slow answers feel broken; show a thinking indicator.",
       "effort": "M",
       "sources": [
-        "https://huggingface.co/openai/whisper-large-v3-turbo"
+        "https://github.com/openai/whisper"
       ],
-      "verification": "partial: model card opened; budget numbers are general practice",
-      "status": "partial"
+      "verification": "opened: Whisper GitHub README (model sizes, relative speed, MIT licence); absolute latency not given, so the budget is still a design target",
+      "status": "verified"
     },
     {
       "id": "SNS-089",
