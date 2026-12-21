@@ -3904,6 +3904,108 @@
         "https://github.com/tt-rss/tt-rss"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "PRIV-05",
+      "name": "Private VPN tunnel (WireGuard)",
+      "area": "coding",
+      "jarvis_version": "Jarvis keeps my home traffic private when I'm on public Wi-Fi.",
+      "what_it_does": "Fast, simple, modern VPN that encrypts IP packets over UDP; kernel parts GPLv2.",
+      "real_world_today": "WireGuard (wireguard.com, opened; free-software status inferred from licences).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; server on your own box.",
+      "hardware": "Mac, Windows, Linux or phone.",
+      "risks_and_safety": "Key management. Rotate keys.",
+      "effort": "M",
+      "sources": [
+        "https://www.wireguard.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PRIV-06",
+      "name": "Open-source password manager (KeePassXC)",
+      "area": "coding",
+      "jarvis_version": "Jarvis keeps my passwords on my own disk, not a server.",
+      "what_it_does": "Cross-platform password manager that stores passwords encrypted locally; free and open source.",
+      "real_world_today": "KeePassXC (keepassxc.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Local database.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Lost master password means lost data. Back up.",
+      "effort": "S",
+      "sources": [
+        "https://keepassxc.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PRIV-07",
+      "name": "Serverless file sync (Syncthing)",
+      "area": "coding",
+      "jarvis_version": "Jarvis keeps my laptop and phone folders in sync without a cloud.",
+      "what_it_does": "Keeps files in sync across computers in real time with no central server; open source.",
+      "real_world_today": "Syncthing (syncthing.net, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows, Linux or Android.",
+      "risks_and_safety": "Devices must be online to sync.",
+      "effort": "S",
+      "sources": [
+        "https://syncthing.net"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PRIV-08",
+      "name": "Password manager with self-hosting (Bitwarden)",
+      "area": "coding",
+      "jarvis_version": "Jarvis syncs my vault across devices and can host it myself.",
+      "what_it_does": "Password manager for individuals and teams with a public codebase and self-hosting.",
+      "real_world_today": "Bitwarden (bitwarden.com, opened; server open-source status not stated on page).",
+      "maturity": 4,
+      "local_doable": "Partly. Self-host is an option; cloud default.",
+      "hardware": "Any device.",
+      "risks_and_safety": "Check which server you use. Keep backups.",
+      "effort": "S",
+      "sources": [
+        "https://www.bitwarden.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-13",
+      "name": "HTML to PDF rendering (WeasyPrint)",
+      "area": "creation",
+      "jarvis_version": "Jarvis turns my report HTML into a printed PDF.",
+      "what_it_does": "BSD-licensed engine that exports HTML and CSS to PDF for reports and invoices.",
+      "real_world_today": "WeasyPrint (GitHub Kozea, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Some CSS features are missing. Test the output.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Kozea/WeasyPrint"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-14",
+      "name": "PDF editor you can self-host (Stirling-PDF)",
+      "area": "research",
+      "jarvis_version": "Jarvis redacts my scans and signs the form on my server.",
+      "what_it_does": "PDF editing platform for desktop, browser or own server, to edit, sign, redact, convert and automate PDFs; open core.",
+      "real_world_today": "Stirling-PDF (GitHub Stirling-Tools, opened; open-core licence).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Open-core: some features may be paid. Check the licence.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Stirling-Tools/Stirling-PDF"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
