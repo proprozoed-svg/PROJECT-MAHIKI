@@ -130,9 +130,11 @@ class LiveServerTest(unittest.TestCase):
         for _ in range(5):
             self.assertFalse(api.login("Cy", "k_wrong"))
         with self.assertRaises(ApiError) as ctx:
-            HttpApi(self.base).login("Cy", self.keys["Cy"])  # the right key is refused too
+            HttpApi(self.base).login("Cy", "k_wrong_again")  # a wrong key is refused while locked
         self.assertEqual(str(ctx.exception), LOCKED)
         self.assertEqual(ctx.exception.status, 429)
+        # docs/API.md: a correct key always logs in, even while locked, so guessing cannot lock the owner out.
+        self.assertTrue(HttpApi(self.base).login("Cy", self.keys["Cy"]))
 
     def test_logout_ends_the_session_on_the_server(self):
         api = HttpApi(self.base)
