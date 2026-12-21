@@ -11,9 +11,10 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
 - **Tasks**: background tasks with a goal and a fixed list of steps. See Tasks below.
 - **Models**: which local models are installed, with copy-command buttons for missing ones.
+- **Voice**: push to talk, a mic level meter and a transcript. Speech goes through one interface (`mahiki_desktop/voice.py`). This build has no speech engine, so the button is off; mock mode uses a fake one for tests and screenshots.
 - **Settings**: server address, local model route (this computer, or another Ollama address), chat / code / small model names, Test connection, sign out. Test connection checks the addresses as typed, shows a plain result, and saves nothing. Chat still goes through the Mahiki server.
 
-Shortcuts: Ctrl+1 to Ctrl+7 switch sections.
+Shortcuts: Ctrl+1 to Ctrl+8 switch sections.
 
 Stop all my tasks: a red button on every screen, and an item in the tray menu. It calls `POST /tasks/stop`, which stops only your own active tasks. The status line shows the server's global stop as read-only when it is on. This app never turns the global stop on or off.
 
@@ -109,6 +110,7 @@ Things this slice does not do yet:
 - **Tray on a real desktop.** The Stop all my tasks item is checked offscreen, where no tray exists.
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `POST /api/v1/login` is confirmed in `docs/API.md`. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
+- **Voice engine.** The Voice screen and interface exist, but no speech engine or audio library is included. Nothing is recorded or sent from this screen.
 - **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.

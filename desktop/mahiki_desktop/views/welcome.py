@@ -25,7 +25,7 @@ NOT_YET = (
     "The tray icon and desktop notifications are not checked on a real desktop yet.",
     "Stop all my tasks stops only your tasks. A stop for everyone is for the server admin, on the command line.",
     "No backup or export yet.",
-    "Not started: voice, the avatar, browser control, and control of your whole computer.",
+    "Voice has a screen, but no speech engine yet. Not started: the avatar, browser control, and control of your whole computer.",
 )
 
 
