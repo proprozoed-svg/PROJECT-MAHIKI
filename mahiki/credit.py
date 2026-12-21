@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -37,11 +38,16 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .payments import GatewayTimeout, RailError, UnverifiedGateway, ONLINE_METHODS
+from .serverkey import load_key
 
 CURRENCY = "INR"
 DB_FILE = "credit.db"
 RULES_FILE = "credit.json"
 FREEZE_FILE = "credit_frozen.json"
+HEAD_FILE = "credit.head.json"  # the last ledger row (seq, digest), signed with the server's credit key
+KEY_NAME = "credit.key"
+KEY_ENV = "MAHIKI_CREDIT_KEY"
+LAG = "lag"  # a crash after a commit and before its head was written: the head is re-signed, not refused
 REPORT_DIR = "reports"
 HOLD_TTL_S = 900  # a hold not submitted within 15 minutes is released in full
 SUBMIT_WINDOW_S = 86400  # a submitted payment is checked by reconciliation for a day, then it is stuck
@@ -142,6 +148,10 @@ def _day(ts: float) -> str:
     return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
 
 
+def _head_mac(key: bytes, seq: int, digest: str) -> str:
+    return hmac.new(key, f"{seq}:{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def _digest(prev: str, seq: int, ts: float, kind: str, amount: int, ref: str, note: str) -> str:
     body = json.dumps({"seq": seq, "ts": ts, "kind": kind, "amount": amount, "ref": ref, "note": note},
                       sort_keys=True, separators=(",", ":"))
@@ -163,7 +173,7 @@ class Credit:
         self.clock = clock
         self.synchronous = synchronous  # FULL in the server. Tests may use OFF for speed.
         self.faults: Callable[[str], None] | None = None  # test hook: may raise CrashInjected at a named point
-        with self._tx() as conn:
+        with self._tx(check_head=False) as conn:  # the schema comes first; the head check runs on every later step
             for stmt in SCHEMA:
                 conn.execute(stmt)
 
@@ -176,23 +186,92 @@ class Credit:
         return conn
 
     class _Tx:
-        def __init__(self, outer: "Credit") -> None:
+        def __init__(self, outer: "Credit", check_head: bool = True) -> None:
             self.outer = outer
+            self.check_head = check_head
             self.conn: sqlite3.Connection | None = None
 
         def __enter__(self) -> sqlite3.Connection:
             self.conn = self.outer._connect()
-            self.conn.execute("BEGIN IMMEDIATE")  # one writer at a time, across threads and processes
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")  # one writer at a time, across threads and processes
+                if self.check_head:
+                    problem = self.outer._head_problem(self.conn)
+                    if problem == LAG:
+                        self.outer._sign_head(self.conn)  # committed rows the head missed: sign them, then go on
+                    elif problem:
+                        self.conn.execute("ROLLBACK")
+                        raise CreditError(problem)  # refuse to write into a ledger that does not match its head
+            except BaseException:
+                self.conn.close()
+                raise
             return self.conn
 
         def __exit__(self, exc_type, exc, tb) -> None:
             try:
-                self.conn.execute("COMMIT" if exc_type is None else "ROLLBACK")
+                if exc_type is None and self.check_head:
+                    # Sign the head while the write lock is still held, so no other writer can see the new rows
+                    # without their head. If the commit then fails, the head is signed again from what committed.
+                    self.outer._sign_head(self.conn)
+                    try:
+                        self.conn.execute("COMMIT")
+                    except BaseException:
+                        if self.conn.in_transaction:
+                            self.conn.execute("ROLLBACK")
+                        self.outer._sign_head(self.conn)
+                        raise
+                else:
+                    # A read-only check (audit) never signs: that would make a tampered ledger look intact.
+                    self.conn.execute("COMMIT" if exc_type is None else "ROLLBACK")
             finally:
                 self.conn.close()
 
-    def _tx(self) -> "Credit._Tx":
-        return Credit._Tx(self)
+    def _head_problem(self, conn: sqlite3.Connection) -> str | None:
+        """None when the ledger matches its signed head, LAG when only the newest commit lacks its head, or the
+        reason it does not match. Deleting the newest row, or rebuilding the chain after an edit, is caught here."""
+        last = conn.execute("SELECT seq, digest, prev FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
+        head_file = self.folder / HEAD_FILE
+        if not head_file.exists():
+            return None if last is None else "ledger has entries but no signed head (credit.head.json is missing)"
+        try:
+            head = json.loads(head_file.read_text(encoding="utf-8"))
+            key = load_key(KEY_NAME, KEY_ENV, create=False)
+            want = _head_mac(key, int(head["seq"]), str(head["digest"]))
+            if not hmac.compare_digest(str(head.get("mac", "")), want):
+                return "ledger head signature is wrong (the head was forged or edited)"
+        except (OSError, ValueError, KeyError, TypeError):
+            return "ledger head is unreadable or its signing key is missing"
+        if last is None:
+            return None if int(head["seq"]) == 0 else "signed head exists but the ledger is empty (entries were deleted)"
+        if last["seq"] == head["seq"] and last["digest"] == head["digest"]:
+            return None
+        if last["seq"] == int(head["seq"]) + 1 and last["prev"] == head["digest"]:
+            return LAG
+        return (f"ledger does not match its signed head (head at {head['seq']}, ledger at {last['seq']}): "
+                "entries were deleted or edited")
+
+    def _sign_head(self, conn: sqlite3.Connection) -> None:
+        """Write the head for the ledger as it is now. Called after a commit, or for a lagging commit."""
+        last = conn.execute("SELECT seq, digest FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
+        seq, digest = (last["seq"], last["digest"]) if last else (0, GENESIS)
+        key = load_key(KEY_NAME, KEY_ENV, create=True)
+        body = json.dumps({"seq": seq, "digest": digest, "mac": _head_mac(key, seq, digest)})
+        tmp = self.folder / (HEAD_FILE + ".tmp")
+        tmp.write_text(body, encoding="utf-8")
+        os.replace(tmp, self.folder / HEAD_FILE)
+
+    def adopt_head(self) -> dict[str, Any]:
+        """Owner command, for a ledger created before heads existed. Signs the head only when the chain itself
+        verifies, so it cannot bless an edit."""
+        ok, _ = self.verify()
+        if not ok:
+            raise CreditError("the ledger chain is broken; nothing signed")
+        with self._tx(check_head=False) as conn:
+            self._sign_head(conn)
+        return {"signed": True}
+
+    def _tx(self, check_head: bool = True) -> "Credit._Tx":
+        return Credit._Tx(self, check_head)
 
     def _hit(self, point: str) -> None:
         if self.faults is not None:
@@ -537,7 +616,10 @@ class Credit:
     def audit(self) -> dict[str, Any]:
         """The money check. Returns ok and the problems found. On a mismatch it freezes spending."""
         problems: list[str] = []
-        with self._tx() as conn:
+        with self._tx(check_head=False) as conn:
+            head = self._head_problem(conn)
+            if head and head != LAG:
+                problems.append(head)
             topups = self._sum(conn, "topup")
             debits = -self._sum(conn, "debit")
             refunds = self._sum(conn, "refund")

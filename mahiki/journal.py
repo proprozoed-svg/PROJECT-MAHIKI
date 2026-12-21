@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,37 @@ def _clean(value: Any) -> Any:
     return str(value)[:MAX_TEXT]
 
 
+try:  # POSIX only; Windows uses the in-process lock only
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None
+
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def _lock_for(path: Path) -> threading.Lock:
+    key = str(path.resolve())
+    with _locks_guard:
+        return _locks.setdefault(key, threading.Lock())
+
+
+def _last_line_at_end(fh) -> str | None:
+    """The last non-empty line, read from the end of the file (no whole-file read per append)."""
+    fh.seek(0, os.SEEK_END)
+    pos = fh.tell()
+    buf = b""
+    while pos > 0:
+        step = min(65536, pos)
+        pos -= step
+        fh.seek(pos)
+        buf = fh.read(step) + buf
+        stripped = buf.rstrip(b"\n")
+        if b"\n" in stripped or pos == 0:
+            break
+    lines = [x for x in buf.splitlines() if x.strip()]
+    return lines[-1].decode("utf-8") if lines else None
+
 class Journal:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
@@ -53,21 +85,39 @@ class Journal:
         return _digest(last), json.loads(last)["seq"]
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
+        """One line, written atomically. The thread lock serves threads in this process, and flock serves other
+        processes. Under both, the tail is read again, so concurrent writers never share a sequence number,
+        never fork the chain, and never drop a line."""
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
-        self._seq += 1
-        record = {
-            "seq": self._seq,
-            "ts": round(time.time(), 3),
-            "who": str(who)[:64],
-            "event": str(event)[:40],
-            **clean,
-            "prev": self._prev,
-        }
-        line = json.dumps(record, sort_keys=True)
-        with self.path.open("a", encoding="utf-8") as fh:  # append only
-            fh.write(line + "\n")
-        self._prev = _digest(line)
-        _write_head(self.path, record["seq"], self._prev)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock_for(self.path):
+            with open(self.path, "a+b") as fh:
+                if fcntl is not None:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                try:
+                    last = _last_line_at_end(fh)
+                    if last is None:
+                        prev, seq = GENESIS, 0
+                    else:
+                        prev, seq = _digest(last), json.loads(last)["seq"]
+                    record = {
+                        "seq": seq + 1,
+                        "ts": round(time.time(), 3),
+                        "who": str(who)[:64],
+                        "event": str(event)[:40],
+                        **clean,
+                        "prev": prev,
+                    }
+                    line = json.dumps(record, sort_keys=True)
+                    fh.seek(0, os.SEEK_END)
+                    fh.write((line + "\n").encode("utf-8"))
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                    _write_head(self.path, record["seq"], _digest(line))
+                finally:
+                    if fcntl is not None:
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        self._seq, self._prev = record["seq"], _digest(line)
         return record
 
 
