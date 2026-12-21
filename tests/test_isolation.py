@@ -85,7 +85,9 @@ class TwoUsers(unittest.TestCase):
         ws_a = self.svc.workspaces.for_user(self.a.id)
         ws_b = self.svc.workspaces.for_user(self.b.id)
         self.assertNotEqual(ws_a.gateway.sandbox, ws_b.gateway.sandbox)
-        self.assertTrue(str(ws_a.gateway.sandbox).startswith(str(ws_a.folder)))
+        # resolve() both sides: on Windows the folder can carry an 8.3 short name
+        # (RUNNER~1) while the gateway's sandbox is resolved to the long path.
+        self.assertTrue(str(ws_a.gateway.sandbox).startswith(str(ws_a.folder.resolve())))
 
     def test_bad_settings_are_refused_with_400(self):
         with self.assertRaises(ApiError) as err:
