@@ -4006,6 +4006,120 @@
       "mahiki_status": "not_built",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-214",
+      "name": "Incident steps: detect, classify, contain, recover, review",
+      "area": "incident response",
+      "jarvis_version": "When Jarvis misbehaves, the family follows the same steps every time.",
+      "what_it_does": "A response runs detection and classification, then containment, recovery and a post-incident review so the cause does not repeat.",
+      "real_world_today": "Incident response (Wikipedia, opened): lifecycle of detection, classification, response coordination, containment, recovery and post-incident review. The page does not name eradication or preparation as steps.",
+      "maturity": 4,
+      "local_doable": "Yes, as a one-page runbook.",
+      "hardware": "Any",
+      "risks_and_safety": "Review is the step people skip; schedule it.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Incident_response"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-215",
+      "name": "Human in the loop: a person must start the action",
+      "area": "handoff",
+      "jarvis_version": "Jarvis does not start the risky part until a person presses the button.",
+      "what_it_does": "Human-in-the-loop means a human must start the action; human-on-the-loop means a person can abort it; out-of-the-loop means no human action at all.",
+      "real_world_today": "Human-in-the-loop (Wikipedia, opened): human starts the action (in-the-loop), can abort (on-the-loop), or none (out-of-the-loop); the levels come from a 2012 Human Rights Watch classification.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Abort-only control still acts by default; for Mahiki prefer in-the-loop for tier 3.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Human-in-the-loop"
+      ],
+      "mahiki_status": "partial: tier-3 approvals",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-216",
+      "name": "Parental controls: four kinds, and each can be bypassed",
+      "area": "parental controls",
+      "jarvis_version": "The parent knows which kinds of control Jarvis has, and which ones a clever kid can get around.",
+      "what_it_does": "Four kinds: content filters, usage controls (time limits and off-hours), management of software, and monitoring of activity and location; each can be bypassed.",
+      "real_world_today": "Parental controls (Wikipedia, opened): content filters, usage controls, management tools, monitoring; bypasses include Safe Mode, proxies and WebView browsers.",
+      "maturity": 3,
+      "local_doable": "Yes; design each control with a second check.",
+      "hardware": "Any",
+      "risks_and_safety": "Controls can increase anxiety and reduce self-governance (per the page); explain them to the family.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Parental_controls"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-217",
+      "name": "Content-aware leak checks on outbound data",
+      "area": "privacy",
+      "jarvis_version": "Jarvis checks what leaves the house for your details before it is sent.",
+      "what_it_does": "Data loss prevention matches sensitive data by exact match, fingerprints, rules and context, and blocks it at network, endpoint or cloud points.",
+      "real_world_today": "Data loss prevention (Wikipedia, opened): content-aware detection; network, endpoint and cloud DLP; false positives and steganography are limits.",
+      "maturity": 4,
+      "local_doable": "Yes in a small form: exact matches and regex on outbound text (see S-053).",
+      "hardware": "Any",
+      "risks_and_safety": "Broad rules create false positives that wear out the owner.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Data_loss_prevention_software"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-218",
+      "name": "Explanations: per-feature contributions and local models",
+      "area": "explanation",
+      "jarvis_version": "Jarvis can show which parts of its input pushed a decision one way.",
+      "what_it_does": "Explainable AI methods such as SHAP and LIME show per-feature contributions or a simple local model for one prediction.",
+      "real_world_today": "Explainable artificial intelligence (Wikipedia, opened): SHAP, LIME, partial dependence plots and saliency maps; the field is about oversight.",
+      "maturity": 3,
+      "local_doable": "Partly; SHAP and LIME run on small models, not on a large local LLM.",
+      "hardware": "Any",
+      "risks_and_safety": "Explanations can be wrong or misleading; label them as approximate.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Explainable_artificial_intelligence"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-219",
+      "name": "Central log correlation with long retention",
+      "area": "logging and privacy",
+      "jarvis_version": "Jarvis's logs from every device land in one place where patterns are visible.",
+      "what_it_does": "A SIEM stores logs for long-term analysis and correlates events in real time to raise alerts.",
+      "real_world_today": "SIEM (Wikipedia, opened): long-term log storage and analysis plus real-time correlation and alerts; logging every action is generally not recommended because of volume.",
+      "maturity": 2,
+      "local_doable": "Heavy for a home; a small log store with retention rules is enough.",
+      "hardware": "Home server",
+      "risks_and_safety": "Log every action creates noise and privacy risk; log events that matter (S-171).",
+      "effort": "L",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Security_information_and_event_management"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
