@@ -204,11 +204,13 @@ OnChange = Callable[[str, str, str, float | None], None]
 
 class ThermalController:
     def __init__(self, cfg: ThermalConfig, hub: SensorHub, clock: Callable[[], float] = time.monotonic,
-                 on_change: OnChange | None = None) -> None:
+                 on_change: OnChange | None = None, on_critical: Callable[[], None] | None = None) -> None:
         self.cfg = cfg
         self.hub = hub
         self.clock = clock
         self.on_change = on_change
+        self.on_critical = on_critical  # called once each time the level reaches critical (the owner alert hook)
+        self.critical_count = 0
         self.limiter = Limiter(cfg, clock)
         self._lock = threading.Lock()
         self._readings: list[Reading] = []
@@ -238,6 +240,11 @@ class ThermalController:
             level = self.limiter.level
         if change is not None and self.on_change is not None:
             self.on_change(change[0], change[1], source or "none", value)
+        if change is not None and change[1] == "critical":
+            with self._lock:
+                self.critical_count += 1
+            if self.on_critical is not None:
+                self.on_critical()
         return level
 
     def snapshot(self) -> dict[str, Any]:
@@ -253,6 +260,8 @@ class ThermalController:
                 "value": None if value is None else round(value, 2),
                 "temp_c": round(value, 1) if metric == "celsius" and value is not None else None,
                 "proxy": metric == "load",
+                "at_critical": level == "critical",
+                "critical_count": self.critical_count,
                 "source": self._source,
                 "note": None if metric is not None else "no usable source; level unchanged",
                 "readings": [_reading_dict(r) for r in self._readings],

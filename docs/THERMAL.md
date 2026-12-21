@@ -21,8 +21,9 @@ Status: built and tested with fake sensors. Not verified on real hardware (see t
   then fails with a "busy" message.
 - **Small model**: at warm and above, a prompt up to `small_task_chars` (default 2000 characters)
   tries the small local model first. If it fails, the main model is tried as before.
-- **Paused**: no background task is picked up. Tasks stay queued and run again when the level drops.
-  There is no urgent-task exception yet (not built).
+- **Paused**: only urgent tasks are picked up. A task is urgent when it is created with `"urgent": true`
+  (default false). Other tasks stay queued and run again when the level drops. An urgent step still takes
+  one model slot while it runs; if none is free within a second, it waits for the next pass.
 
 ## Going up and down
 
@@ -115,5 +116,11 @@ Everything above was tested with sample text, temp folders and fake sensors. Not
 - Pause at critical with a real queued task on a real run (the test checks the pause flag and the worker's
   pickup, not a live task).
 
-Not built: an urgent-task exception to the pause, a per-user limit, and any alert to the owner when the level
-goes to critical.
+## Owner alert at critical
+
+Each time the level reaches critical, the server writes a `thermal_alert` line to the journal and sets
+`at_critical` and `critical_count` in the status block. It calls `Service.alert_hook` if one is set. The family
+notifier (PR #18) is not merged into this branch yet, so no hook is attached: the journal and the status flag are the
+alert until it is. Wiring it is one line in `Service.__init__`.
+
+Not built: a per-user limit.

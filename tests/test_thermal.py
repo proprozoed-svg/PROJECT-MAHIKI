@@ -444,5 +444,87 @@ class ServiceIntegrationTests(unittest.TestCase):
                 svc.close()
 
 
+class CriticalAlertTests(unittest.TestCase):
+    def test_hook_fires_once_on_entering_critical_and_flag_is_shown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = Service(tmp, {}, thermal_config=ThermalConfig(),
+                          thermal_hub=SensorHub([FakeSensor([95, 95, 95, 60], name="linux-sysfs")], timeout_s=1))
+            calls = []
+            svc.alert_hook = lambda: calls.append(1)
+            try:
+                svc.thermal.poll(now=0)
+                self.assertEqual(calls, [1])
+                svc.thermal.poll(now=10)
+                svc.thermal.poll(now=20)
+                self.assertEqual(calls, [1])  # staying critical is not a new alert
+                thermal = svc.status()["thermal"]
+                self.assertTrue(thermal["at_critical"])
+                self.assertEqual(thermal["critical_count"], 1)
+                events = [json.loads(x) for x in (Path(tmp) / "auth.jsonl").read_text().splitlines()]
+                self.assertEqual(len([e for e in events if e["event"] == "thermal_alert"]), 1)
+            finally:
+                svc.close()
+
+    def test_no_hook_still_journals_the_alert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = Service(tmp, {}, thermal_config=ThermalConfig(),
+                          thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
+            try:
+                svc.thermal.poll(now=0)
+                text = (Path(tmp) / "auth.jsonl").read_text()
+                self.assertIn("thermal_alert", text)
+                self.assertIn("no hook attached", text)
+            finally:
+                svc.close()
+
+
+class UrgentTests(unittest.TestCase):
+    def body(self, **extra):
+        from mahiki.background import validate_new_task
+        return validate_new_task({"goal": "x", "steps": [{"tool": "fs.read", "args": {"path": "a"}}],
+                                  "grants": ["fs.read"], "dry_run": True, **extra})
+
+    def test_urgent_flag_is_validated(self):
+        from mahiki.background import TaskError, validate_new_task
+        self.assertFalse(self.body()["urgent"])
+        self.assertTrue(self.body(urgent=True)["urgent"])
+        with self.assertRaises(TaskError):
+            validate_new_task({"goal": "x", "steps": [{"tool": "fs.read", "args": {}}],
+                               "grants": ["fs.read"], "urgent": "yes"})
+
+    def test_at_critical_only_urgent_tasks_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = Service(tmp, {}, thermal_config=ThermalConfig(),
+                          thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
+            try:
+                normal_id = svc.background.create("u1", self.body())
+                urgent_id = svc.background.create("u1", self.body(urgent=True))
+                svc.thermal.poll(now=0)
+                self.assertTrue(svc.worker.run_once())  # the urgent task runs (dry run)
+                self.assertFalse(svc.worker.run_once())  # the normal one is still waiting
+                self.assertGreater(svc.background.get("u1", urgent_id)["steps_done"], 0)
+                self.assertEqual(svc.background.get("u1", normal_id)["state"], "queued")
+            finally:
+                svc.close()
+
+    def test_urgent_step_waits_for_a_model_slot_at_critical(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = Service(tmp, {}, thermal_config=ThermalConfig(),
+                          thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
+            try:
+                urgent_id = svc.background.create("u1", self.body(urgent=True))
+                svc.thermal.poll(now=0)
+                self.assertTrue(svc.gate.acquire())  # the one critical slot is taken by a chat call
+                try:
+                    self.assertFalse(svc.worker.run_once())  # urgent step does not jump the slot limit
+                    self.assertEqual(svc.background.get("u1", urgent_id)["steps_done"], 0)
+                finally:
+                    svc.gate.release()
+                self.assertTrue(svc.worker.run_once())
+                self.assertGreater(svc.background.get("u1", urgent_id)["steps_done"], 0)
+            finally:
+                svc.close()
+
+
 if __name__ == "__main__":
     unittest.main()

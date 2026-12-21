@@ -61,7 +61,11 @@ class Service:
         self.background = BackgroundStore(root / "background.db")
         # Thermal limiter. Off unless a config is given (the server gives one; tests do not touch hardware).
         self.thermal = ThermalController(thermal_config or ThermalConfig(enabled=False),
-                                         thermal_hub or SensorHub([]), on_change=self._thermal_changed)
+                                         thermal_hub or SensorHub([]), on_change=self._thermal_changed,
+                                         on_critical=self._thermal_critical)
+        # Owner alert hook: called with no arguments when the level reaches critical. Nothing is attached yet;
+        # the family notifier (PR #18) can set it. Until then the journal and the status flag are the alert.
+        self.alert_hook = None
         self.gate = ModelGate(lambda: self.thermal.policy().model_slots)
         for model in (models.values() if isinstance(models, dict) else []):
             if isinstance(model, RoutedModel):
@@ -71,7 +75,7 @@ class Service:
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
                                                                  blocklist=desktop_blocklist),
                                        pace=lambda: self.thermal.policy().pace_s,
-                                       paused=lambda: self.thermal.policy().paused)
+                                       paused=lambda: self.thermal.policy().paused, gate=self.gate)
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
@@ -148,6 +152,13 @@ class Service:
 
     def start_thermal(self) -> None:
         self.thermal.start()
+
+    def _thermal_critical(self) -> None:
+        notified = self.alert_hook is not None
+        self.auth_journal.append("server", "thermal_alert", state="critical",
+                                 reason="owner alert " + ("sent to hook" if notified else "no hook attached"))
+        if notified:
+            self.alert_hook()
 
     def _thermal_changed(self, old: str, new: str, source: str, value: float | None) -> None:
         # Server-wide event: no user, no temperature value, only the two levels and the source name.
