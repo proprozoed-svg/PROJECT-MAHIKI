@@ -6500,7 +6500,7 @@
     {
       "id": "DATA-12",
       "name": "Matlab-style scientific computing (GNU Octave)",
-      "area": "data",
+      "area": "research",
       "jarvis_version": "Jarvis runs quick matrix maths and plots for my lab.",
       "what_it_does": "Free programming language for scientific computing with Matlab-compatible syntax and 2D/3D plotting.",
       "real_world_today": "GNU Octave (octave.org, opened). Licence: GPL, per its page.",
