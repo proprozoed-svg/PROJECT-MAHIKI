@@ -6406,6 +6406,96 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "GAME-10",
+      "name": "Open-source C game library (raylib)",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes a small 2D game in one afternoon.",
+      "what_it_does": "Beginner-friendly library for making video games in C, usable from many languages; free and open source.",
+      "real_world_today": "raylib (raylib.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Engine bugs. Pin the version.",
+      "effort": "M",
+      "sources": [
+        "https://www.raylib.com"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "GAME-11",
+      "name": "Three.js 3D graphics in the browser (three.js)",
+      "area": "creation",
+      "jarvis_version": "Jarvis shows my 3D model on a web page I can share.",
+      "what_it_does": "JavaScript library for 3D graphics in the browser; MIT licence.",
+      "real_world_today": "three.js (GitHub mrdoob, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs in a browser on the device.",
+      "hardware": "Any device with a browser.",
+      "risks_and_safety": "Heavy scenes slow low-end phones. Test on the J6 first.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/mrdoob/three.js"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "medium",
+        "reason": "Cloud or web tool: the phone can use it as a client, but Mahiki cannot run it locally."
+      }
+    },
+    {
+      "id": "GAME-12",
+      "name": "Commercial game engine with royalty terms (Unreal Engine)",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds a AAA-style scene on my Mac.",
+      "what_it_does": "Real-time 3D creation tool; free for developers, with royalties after $1M gross revenue, per its page.",
+      "real_world_today": "Unreal Engine (unrealengine.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; needs a strong GPU.",
+      "hardware": "Mac or Windows PC with strong GPU.",
+      "risks_and_safety": "Royalty terms apply above $1M gross revenue.",
+      "effort": "L",
+      "sources": [
+        "https://www.unrealengine.com"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
+    },
+    {
+      "id": "GAME-13",
+      "name": "Commercial game engine with free tier (Unity)",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds my game for phone and PC.",
+      "what_it_does": "Real-time 3D game engine for many platforms; pricing link on the page, licence terms not stated there.",
+      "real_world_today": "Unity (unity.com, opened; terms not stated on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; GPU helps.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Terms may change. Read the licence before shipping.",
+      "effort": "L",
+      "sources": [
+        "https://unity.com"
+      ],
+      "source_check": "opened",
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "low",
+        "reason": "Needs a GPU; the 16 GB Mac server may be too slow."
+      }
     }
   ],
   "leads": [],
