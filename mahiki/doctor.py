@@ -6,6 +6,7 @@ command exit 1. Nothing is changed, and no database is written: databases are op
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import shutil
 import socket
@@ -228,6 +229,40 @@ def _devices(home: Path, env: Mapping[str, str]) -> list[Check]:
     return [Check(PASS, "devices", detail)]
 
 
+def _alerts(home: Path) -> list[Check]:
+    """Owner alerts from the auth journal, last 24 hours: approvals locked after wrong keys."""
+    path = home / "auth.jsonl"
+    if not path.is_file():
+        return []
+    cutoff = time.time() - 24 * 3600
+    hits: list[tuple[str, float]] = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if rec.get("event") == "approval_locked" and float(rec.get("ts", 0)) >= cutoff:
+            hits.append((str(rec.get("who", "")), float(rec["ts"])))
+    if not hits:
+        return []
+    names: dict[str, str] = {}
+    db = home / "users.db"
+    if db.is_file():
+        try:
+            conn = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
+            try:
+                names = {r[0]: r[1] for r in conn.execute("SELECT id, name FROM users")}
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            pass
+    return [Check(WARN, "alert: approvals locked",
+                  f"{names.get(who, 'a user')} had approvals locked at "
+                  f"{time.strftime('%Y-%m-%d %H:%M', time.localtime(ts))} after wrong approval keys (15 minutes)",
+                  "check the account; if it was not you, disable the user with mahiki disable NAME")
+            for who, ts in hits]
+
+
 def _databases(home: Path) -> list[Check]:
     out = []
     dbs = [p for p in [home / "users.db", *sorted((home / "users").glob("*/*.db"))] if p.is_file()]
@@ -295,7 +330,7 @@ def run_checks(home: Path, env: Mapping[str, str], host: str = "127.0.0.1", port
     tls = bool(env.get("MAHIKI_TLS_CERT") and env.get("MAHIKI_TLS_KEY"))
     checks = _python() + _data_folder(home) + _admin(home, env) + _tls(env)
     checks += _bind(host, port, tls, accept_plain) + _proxies(env) + _packages() + _disk(home)
-    checks += _databases(home) + _devices(home, env)
+    checks += _databases(home) + _devices(home, env) + _alerts(home)
     if check_ollama:
         checks += ollama_checks(env, ollama)
     else:

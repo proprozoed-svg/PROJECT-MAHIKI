@@ -79,7 +79,9 @@ class Service:
         self.admin_keys = AdminKeys(root)
         self._home = root
         self.devices = DeviceStore(self.users.db)  # device keys, in the users database
-        self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.monotonic)  # live: who is active now
+        # Live slots. Wall-clock time, so the saved last-seen times stay comparable across restarts.
+        self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.time)
+        self.slots.restore(self.devices.recently_seen(time.time() - IDLE_TTL_S))  # survive a restart
         self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
         self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
         self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
@@ -223,9 +225,14 @@ class Service:
             try:
                 ok = self.users.check_key(user.id, key, source)
             except LockedOut:
-                raise ApiError(429, "too many attempts; wait and try again") from None
+                raise ApiError(429, "approvals are locked for 15 minutes after wrong keys; logins still work") from None
         if not ok:
             self._auth_fail(user.id, "approval_key_wrong", "approval needs the key again")
+            with self._users_lock:
+                tripped = self.users.approvals_locked(user.id)
+                if tripped:  # the alert: written once, when the lock starts
+                    self.auth_journal.append(user.id, "approval_locked",
+                                             reason="5 wrong approval keys; approvals locked 15 minutes")
             raise ApiError(403, "approving an action needs your key again")
 
     def logout(self, token: str | None) -> None:

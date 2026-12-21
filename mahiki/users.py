@@ -32,6 +32,8 @@ MAX_FAILS = 5
 FAIL_WINDOW_S = 10 * 60
 LOCK_S = 15 * 60
 MAX_TRACKED = 10_000  # login-failure records and live tokens kept in memory, at most
+APPROVAL_MAX_FAILS = 5  # wrong approval keys for one user before approvals lock
+APPROVAL_LOCK_S = 15 * 60  # the approval lock; logins are not affected
 MAX_SRC_FAILS = 20  # wrong logins from one source address, across all names, in one window
 SWEEP_AT = 1_000  # above this many records, stale ones are dropped when a new one is added
 
@@ -105,6 +107,7 @@ class Users:
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
         self._src_fails: dict[str, list[float]] = {}  # source address -> same record shape
+        self._appr_fails: dict[str, list[float]] = {}  # wrong approval keys per user: approvals only
 
     def close(self) -> None:
         self.db.close()
@@ -244,17 +247,23 @@ class Users:
 
     def check_key(self, user_id: str, key: object, source: str = "local") -> bool:
         """Re-check a user's key for a step-up (approving a tier-3 action). No session is made.
-        Wrong keys count toward the same lockout as logins."""
+        Its wrong keys have their own lock (APPROVAL_MAX_FAILS, then APPROVAL_LOCK_S): approvals only.
+        Logins are not affected, so the owner can always log in."""
         row = self.db.execute("SELECT name_key, key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is None or not isinstance(key, str):
             return False
         lock_key = row["name_key"]
+        if _locked(self._appr_fails, lock_key, self.clock()):
+            raise LockedOut("approvals are locked")
         if hmac.compare_digest(row["key_hash"], _hash(key)):
-            self._fails.pop(lock_key, None)
+            self._appr_fails.pop(lock_key, None)
             return True
-        self._check_lock(lock_key, source)
-        self._record_fail(lock_key, source)
+        self._bump(self._appr_fails, lock_key, APPROVAL_MAX_FAILS)
         return False
+
+    def approvals_locked(self, user_id: str) -> bool:
+        row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row is not None and _locked(self._appr_fails, row["name_key"], self.clock())
 
     def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:

@@ -62,6 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
+    policy_p = sub.add_parser("policy", help="a user's policy.json: check it, or explain its rules in plain words")
+    psub = policy_p.add_subparsers(dest="policy_cmd", required=True)
+    for name, text in (("check", "is the file valid? read-only"), ("explain", "print the rules in plain words")):
+        psub.add_parser(name, help=text).add_argument("--user", required=True, help="the user's name")
     safe_p = sub.add_parser("safe-mode", help="server-wide safe mode: on, off or status")
     safe_p.add_argument("action", choices=["on", "off", "status"])
     device_p = sub.add_parser("device", help="devices allowed to use the server: add, list, revoke")
@@ -208,6 +212,27 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             else:
                 state = "not seen recently" if d["last_seen"] else "never used"
             print(f"{d['id'][:12]}  {d['user_name']}  \"{d['name']}\"  {state}")
+        return 0
+    if args.cmd == "policy":
+        from .policy import POLICY_FILE, Policy, explain, load
+
+        user = service.find_user(args.user)
+        if user is None:
+            print("No such user.")
+            return 1
+        folder = service.workspaces.root / user.id
+        policy, error = load(folder)
+        present = (folder / POLICY_FILE).exists()
+        if args.policy_cmd == "check":
+            if error is not None:
+                print(f"Policy for {user.name} is INVALID: {error}")
+                print("Until it is fixed, every tool above tier 0 is refused for this user.")
+                return 1
+            print(f"Policy for {user.name} is valid." if present
+                  else f"No policy file for {user.name}: no extra rules are set.")
+            return 0
+        for line in explain(policy if (policy is not None and present) else Policy()):
+            print(line)
         return 0
     if args.cmd == "safe-mode":
         if args.action == "status":

@@ -272,14 +272,19 @@ in `GET /api/v1/status` (after you log in), which also shows the last error per 
 
 ## Safe mode and policy
 
+Approval lock: five wrong approval keys for one user lock approvals for that user for 15 minutes.
+Logins are not affected. `mahiki doctor` shows a WARN for any such lock in the last 24 hours.
+
+
 - `mahiki safe-mode on|off|status`: server-wide safe mode. On: only read tools (tier 0) run for every
   user, and background tasks do not start. It survives restarts and is journaled. A missing file means
   off; an unreadable file means on, so a damaged file fails closed.
 - Each user's `policy.json` (in their folder on the server) is enforced on every tool call, chat and
   background alike, before the tier check. The `/policy` route shows the rules in force. A quiet-hours
   window or an invalid file pauses that user's background tasks only; other users are not affected.
-- The `policy` command line (`policy check`, `policy explain`) from the app branch is not on this
-  branch. Edit `policy.json` by hand and check it with `GET /policy`.
+- `mahiki policy check --user NAME` says whether a user's `policy.json` is valid (exit 1 and the
+  reason when it is not). `mahiki policy explain --user NAME` prints the rules in plain words. Both are
+  read-only.
 
 ## Devices and the device limit
 
@@ -289,7 +294,8 @@ Every client needs a device key (see API.md, "Devices"):
     mahiki device list
     mahiki device revoke 3ad32202e5f5                       # id or its first 6+ characters
 
-Up to 3 devices are active at once. Change it with `mahiki serve --max-devices 5` or
+Up to 3 devices are active at once. A device's last request is saved in the database, so a restart
+keeps the slots of devices seen in the last 30 minutes (saved at most once a minute per device). Change it with `mahiki serve --max-devices 5` or
 `MAHIKI_MAX_DEVICES=5`. `mahiki doctor` lists the registered devices and how many slots were used
 recently. Doctor reads the database, so it shows "seen in the last 30 minutes", not the live state;
 the live state is in `GET /status` with the admin key.

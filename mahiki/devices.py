@@ -109,6 +109,13 @@ class DeviceStore:
         self.db.execute("UPDATE devices SET revoked = 1 WHERE id = ?", (device_id,))
         self.db.commit()
 
+    def recently_seen(self, since: float) -> list[dict[str, Any]]:
+        """Live devices with a request at or after `since`. Used at startup to rebuild the slots."""
+        rows = self.db.execute(
+            "SELECT id, name, last_seen FROM devices WHERE revoked = 0 AND last_seen >= ? AND last_seen > 0",
+            (since,)).fetchall()
+        return [dict(r) for r in rows]
+
     def touch(self, device_id: str, now: float) -> None:
         self.db.execute("UPDATE devices SET last_seen = ? WHERE id = ?", (now, device_id))
         self.db.commit()
@@ -165,6 +172,13 @@ class DeviceSlots:
             self._last.pop(device_id, None)
             if self._inflight.get(device_id, 0) == 0:
                 self._names.pop(device_id, None)
+
+    def restore(self, rows: list[dict[str, Any]]) -> None:
+        """Put back the sessions saved in the database, so a restart does not free the slots early."""
+        with self._lock:
+            for row in rows:
+                self._last[row["id"]] = float(row["last_seen"])
+                self._names[row["id"]] = row["name"]
 
     def snapshot(self) -> list[dict[str, Any]]:
         with self._lock:
