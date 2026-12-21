@@ -94,6 +94,8 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 
 ## NOT_BUILT
 
+Known test gaps and weaknesses are in [docs/KNOWN_WEAKNESSES.md](docs/KNOWN_WEAKNESSES.md).
+
 Things this round does not do, and what would be needed.
 
 - **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
