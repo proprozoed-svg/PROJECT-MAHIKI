@@ -1716,7 +1716,7 @@
       "sources": [
         "https://www.edpb.europa.eu/documents/195_en"
       ],
-      "verification": "unverified: EDPB guideline page opened but the text was not read; blur claim stays lead",
+      "verification": "unverified: EDPB guideline PDF could not be fetched (client error); blur claim stays lead",
       "status": "lead"
     },
     {
@@ -2026,7 +2026,7 @@
       "risks_and_safety": "Keylogging risk; do not build.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge",
+      "verification": "unverified: privacy-harm card kept as lead only; no source checked",
       "status": "lead"
     },
     {
@@ -2053,15 +2053,17 @@
       "area": "other senses",
       "jarvis_version": "JARVIS smells gas leaks",
       "what_it_does": "Electronic nose sensors detect gas or smoke by smell chemistry.",
-      "real_world_today": "Gas leak sensors exist; general e-nose products are early.",
+      "real_world_today": "E-nose review (Applied Sciences 2024, Rabehi et al.): metal oxide sensors; reported odour ID up to 93.3% for a subset; drift, selectivity and calibration are the main limits.",
       "maturity": 2,
-      "local_doable": "Only with a sensor; no model needed.",
+      "local_doable": "No without a gas sensor; treat as research.",
       "hardware": "Gas sensor",
       "risks_and_safety": "Not a certified gas alarm.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://www.mdpi.com/2802928"
+      ],
+      "verification": "partial: MDPI e-nose review opened; cut off before the conclusions",
+      "status": "partial"
     },
     {
       "id": "SNS-116",
@@ -2621,6 +2623,96 @@
         "https://support.apple.com/HT203184"
       ],
       "verification": "opened: Apple Activity Monitor support page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-147",
+      "name": "Mac dictation with an on-device option",
+      "area": "speech",
+      "jarvis_version": "JARVIS takes dictation without sending audio",
+      "what_it_does": "Mac Dictation can be turned on in Keyboard settings, and a setting shows whether text dictation is processed on the device.",
+      "real_world_today": "Apple Mac user guide (Dictation).",
+      "maturity": 4,
+      "local_doable": "Yes as a reference; Mahiki uses Whisper for its own speech (SNS-017).",
+      "hardware": "Mac",
+      "risks_and_safety": "Audio sharing is opt-in during setup; check the setting.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/mac-help/mh40584"
+      ],
+      "verification": "opened: Apple Mac user guide (Dictation)",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-148",
+      "name": "Mac Live Captions for any app",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS writes what is said on the screen",
+      "what_it_does": "Live Captions show real-time captions for spoken and computer audio on Apple silicon Macs, limited to FaceTime if chosen.",
+      "real_world_today": "Apple Mac user guide (Live Captions).",
+      "maturity": 4,
+      "local_doable": "Yes as a feature to link to; Mahiki can build its own with Whisper.",
+      "hardware": "Apple silicon Mac",
+      "risks_and_safety": "Apple says accuracy varies; not for emergencies.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/mac-help/mchla0b36db8"
+      ],
+      "verification": "opened: Apple Mac user guide (Live Captions)",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-149",
+      "name": "Pinch-to-select gesture set",
+      "area": "gesture and gaze",
+      "jarvis_version": "JARVIS selects with a pinch and scrolls with a flick",
+      "what_it_does": "Visionos gesture set: pinch to select, pinch and drag to move, pinch and flick to scroll, palm to open a menu.",
+      "real_world_today": "Apple Vision Pro gesture guide.",
+      "maturity": 4,
+      "local_doable": "Design reference for Mahiki's webcam gestures (SNS-025, SNS-026).",
+      "hardware": "Webcam or Vision Pro",
+      "risks_and_safety": "Gesture false triggers; require a hold for risky actions.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/en-mt/117741"
+      ],
+      "verification": "opened: Apple Vision Pro gesture guide",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-150",
+      "name": "On-device subtitles on Mac",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS subtitles the video call",
+      "what_it_does": "Generated subtitles use on-device speech recognition, so audio stays on the device (English in the US and Canada).",
+      "real_world_today": "Apple May 2026 accessibility newsroom.",
+      "maturity": 4,
+      "local_doable": "Yes as a pattern: on-device speech for captions.",
+      "hardware": "Mac",
+      "risks_and_safety": "English only in named regions.",
+      "effort": "S",
+      "sources": [
+        "https://apple.com/newsroom/2026/05/apple-unveils-new-accessibility-features-and-updates-with-apple-intelligence"
+      ],
+      "verification": "opened: Apple May 2026 accessibility newsroom",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-151",
+      "name": "On-demand article summaries in Accessibility Reader",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS reads the long article to you in short",
+      "what_it_does": "Accessibility Reader on Mac adds on-demand summaries and translation through Apple Intelligence.",
+      "real_world_today": "Apple May 2026 accessibility newsroom.",
+      "maturity": 4,
+      "local_doable": "Possible via a local LLM on Mac; Apple's version needs Apple Intelligence hardware.",
+      "hardware": "Mac",
+      "risks_and_safety": "Summary may drop facts; show the source text.",
+      "effort": "S",
+      "sources": [
+        "https://apple.com/newsroom/2026/05/apple-unveils-new-accessibility-features-and-updates-with-apple-intelligence"
+      ],
+      "verification": "opened: Apple May 2026 accessibility newsroom",
       "status": "verified"
     }
   ],
