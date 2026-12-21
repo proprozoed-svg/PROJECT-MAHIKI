@@ -20,17 +20,17 @@ from mahiki_desktop.views.audit_view import audit_sentences  # noqa: E402
 APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
-FULL = {"tools": [{"tool": "fs.read", "calls": 3}, {"tool": "fs.write", "calls": 1}],
-        "approvals": {"asked": 2, "approved": 1, "denied": 1}, "denials": 1,
-        "egress_hosts": [{"host": "api.example.com", "calls": 2}], "limit_refusals": 0, "chain_ok": True}
+FULL = {"tools": [{"name": "fs.read", "count": 3}, {"name": "fs.write", "count": 1}],
+        "approvals": {"asked": 2, "approved": 1, "denied": 0}, "denials": 1,
+        "egress_hosts": ["api.example.com", "evil.example.net"], "limit_refusals": 0, "chain_ok": True}
 
 
 class ParseTests(unittest.TestCase):
     def test_a_full_summary_parses(self):
         s = audit_from_json(FULL)
         self.assertEqual(s.tools, (("fs.read", 3), ("fs.write", 1)))
-        self.assertEqual(s.approvals, {"asked": 2, "approved": 1, "denied": 1})
-        self.assertEqual(s.egress_hosts, (("api.example.com", 2),))
+        self.assertEqual(s.approvals, {"asked": 2, "approved": 1, "denied": 0})
+        self.assertEqual(s.egress_hosts, ("api.example.com", "evil.example.net"))
         self.assertIs(s.chain_ok, True)
 
     def test_missing_or_odd_fields_are_left_empty_not_crashed_on(self):
@@ -42,8 +42,8 @@ class SentenceTests(unittest.TestCase):
     def test_the_sentences_say_what_happened(self):
         lines = audit_sentences(audit_from_json(FULL))
         self.assertIn("Tools used: fs.read (3 times), fs.write (1 time).", lines)
-        self.assertIn("Approvals: 2 asked, 1 approved, 1 denied.", lines)
-        self.assertIn("Outside hosts contacted: api.example.com (2 times).", lines)
+        self.assertIn("Approvals: 2 asked, 1 approved, 0 denied.", lines)
+        self.assertIn("Outside hosts contacted: api.example.com, evil.example.net.", lines)
         self.assertIn("Audit log check: intact. No line has been changed, reordered or removed.", lines)
 
     def test_a_failed_chain_is_said_plainly_and_missing_parts_say_not_reported(self):

@@ -215,7 +215,7 @@ class LiveTasksTest(unittest.TestCase):
         env = dict(os.environ, MAHIKI_HOME=cls.home)
         cls.env = env
         cls.keys = {}
-        for name in ("Asha", "Ben"):
+        for name in ("Asha", "Ben", "Cy", "Dee"):
             out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", name], cwd=BACKEND, env=env,
                                  capture_output=True, text=True, timeout=60, check=True).stdout
             cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
@@ -330,21 +330,23 @@ class LiveTasksTest(unittest.TestCase):
         self.assertEqual(caught.exception.status, 404)
 
     def test_stop_my_tasks_stops_only_mine(self):
-        asha = self._login("Asha")
-        ben = self._login("Ben")
-        mine = asha.create_task("delete under stop", [{"tool": "fs.delete", "args": {"path": "e2e_stop_a.txt"}}],
-                                ["fs.delete"], dry_run=False)
-        theirs = ben.create_task("delete for Ben", [{"tool": "fs.delete", "args": {"path": "e2e_stop_b.txt"}}],
-                                 ["fs.delete"], dry_run=False)
-        self._wait_state(asha, mine.id, ("needs_approval",))
-        self._wait_state(ben, theirs.id, ("needs_approval",))
+        # Two fresh users: the server allows 5 irreversible (tier-3) requests per user per UTC day,
+        # and the other tests in this class use up Asha's and Ben's.
+        mine_user = self._login("Cy")
+        other_user = self._login("Dee")
+        mine = mine_user.create_task("delete under stop", [{"tool": "fs.delete", "args": {"path": "e2e_stop_a.txt"}}],
+                                     ["fs.delete"], dry_run=False)
+        theirs = other_user.create_task("delete for Dee", [{"tool": "fs.delete", "args": {"path": "e2e_stop_b.txt"}}],
+                                        ["fs.delete"], dry_run=False)
+        self.assertEqual(self._wait_state(mine_user, mine.id, ("needs_approval",)).state, "needs_approval")
+        self.assertEqual(self._wait_state(other_user, theirs.id, ("needs_approval",)).state, "needs_approval")
         try:
-            self.assertEqual(asha.stop_my_tasks(), 1)
-            self.assertEqual(self._wait_state(asha, mine.id, ("cancelled",), seconds=5).state, "cancelled")
-            self.assertEqual(ben.get_task(theirs.id).state, "needs_approval",
-                             "Asha's stop must not touch Ben's task")
+            self.assertEqual(mine_user.stop_my_tasks(), 1)
+            self.assertEqual(self._wait_state(mine_user, mine.id, ("cancelled",), seconds=5).state, "cancelled")
+            self.assertEqual(other_user.get_task(theirs.id).state, "needs_approval",
+                             "Cy's stop must not touch Dee's task")
         finally:
-            ben.stop_my_tasks()
+            other_user.stop_my_tasks()
 
     def test_global_switch_is_admin_only_and_released_from_the_command_line(self):
         asha = self._login("Asha")
@@ -384,3 +386,15 @@ class LiveTasksTest(unittest.TestCase):
         again = asha.create_task("after release", [{"tool": "fs.read", "args": {"path": "x.txt"}}],
                                  ["fs.read"], dry_run=True)
         self.assertTrue(again.id)
+
+    def test_audit_summary_matches_the_documented_shape(self):
+        asha = self._login("Asha")
+        summary = asha.audit_summary()  # the live route, as docs/API.md describes it
+        self.assertIsInstance(summary.tools, tuple)
+        self.assertTrue(all(isinstance(n, str) and isinstance(c, int) for n, c in summary.tools))
+        self.assertEqual(set(summary.approvals) - {"asked", "approved", "denied"}, set())
+        self.assertIsInstance(summary.egress_hosts, tuple)
+        self.assertIs(summary.chain_ok, True, "a fresh journal must verify")
+        self.assertIsNotNone(summary.denials)
+        self.assertIsNotNone(summary.limit_refusals)
+
