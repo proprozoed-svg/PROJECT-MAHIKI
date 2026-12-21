@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .gateway import RISK_TIER
 
 POLICY_FILE = "policy.json"
+MAX_POLICY_BYTES = 16_384  # a policy is a few lines; anything bigger is refused before it is parsed
 KEYS = frozenset({"version", "deny_tools", "ask_tools", "ask_tiers", "quiet_hours"})
 HHMM = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9])")
 
@@ -78,10 +79,25 @@ def _minutes(value: Any, field_name: str) -> int:
     return int(match.group(1)) * 60 + int(match.group(2))
 
 
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise PolicyError(f"duplicate key {key!r}; a key may appear only once")
+        out[key] = value
+    return out
+
+
 def parse(text: str) -> Policy:
     """Validate the whole file. Any problem raises PolicyError: nothing is half applied."""
+    if len(text.encode("utf-8", errors="replace")) > MAX_POLICY_BYTES:
+        raise PolicyError(f"policy.json is larger than {MAX_POLICY_BYTES} bytes")
     try:
-        data = json.loads(text)
+        data = json.loads(text, object_pairs_hook=_no_duplicate_keys)
+    except RecursionError:
+        raise PolicyError("policy.json is nested too deeply") from None
+    except PolicyError:
+        raise
     except ValueError:
         raise PolicyError("policy.json is not valid JSON") from None
     if not isinstance(data, dict):
@@ -110,19 +126,24 @@ def parse(text: str) -> Policy:
             raise PolicyError("quiet_hours timezone must be an IANA name such as Europe/London")
         try:
             zone = ZoneInfo(name)
-        except (ZoneInfoNotFoundError, ValueError):
+        except (ZoneInfoNotFoundError, ValueError, OSError, TypeError):  # a directory or a NUL is not a zone
             raise PolicyError(f"unknown time zone {name!r}") from None
         quiet = QuietHours(start, end, name, zone)
     return Policy(_tool_list(data, "deny_tools"), _tool_list(data, "ask_tools"), frozenset(tiers), quiet)
 
 
 def load(folder: str | Path) -> tuple[Policy | None, str | None]:
-    """(policy, None) when valid, (None, message) when invalid. A missing file is an empty policy."""
+    """(policy, None) when valid, (None, message) when invalid. Only a true absence is an empty policy:
+    a broken symlink, a directory, a named pipe or an unreadable file is invalid, never silently no rules."""
     path = Path(folder) / POLICY_FILE
-    if not path.exists():
+    if not path.exists() and not path.is_symlink():
         return Policy(), None
+    if not path.is_file():  # a directory, a broken link or a named pipe: never read it, never allow by default
+        return None, "policy.json must be a regular file"
     try:
-        text = path.read_text(encoding="utf-8")
+        with path.open("rb") as fh:
+            raw = fh.read(MAX_POLICY_BYTES + 1)
+        text = raw.decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return None, "policy.json cannot be read"
     try:
@@ -183,3 +204,36 @@ class PolicyEngine:
             self._quiet_state = paused
             self._event("policy_quiet", state="paused" if paused else "resumed", reason=reason)
         return paused
+
+
+def starter(zone: str) -> dict[str, Any]:
+    """The safe starting policy: ask before tier-2 tools, refuse the fetch tool, and pause background
+    steps from 23:00 to 07:00 in the owner's own zone. The zone is checked by the caller with parse()."""
+    return {
+        "version": 1,
+        "deny_tools": ["net.fetch"],
+        "ask_tiers": [2],
+        "quiet_hours": {"start": "23:00", "end": "07:00", "timezone": zone},
+    }
+
+
+def explain(policy: Policy) -> list[str]:
+    """Each rule in plain words, for the owner."""
+    lines = []
+    if policy.deny_tools:
+        lines.append("Refused for this user, always: " + ", ".join(sorted(policy.deny_tools)) + ".")
+    if policy.ask_tools:
+        lines.append("Needs your approval each time: " + ", ".join(sorted(policy.ask_tools)) + ".")
+    if policy.ask_tiers:
+        names = {0: "reads", 1: "writes inside the sandbox", 2: "network tools", 3: "irreversible actions"}
+        lines.append("Needs your approval each time, by risk level: " +
+                     "; ".join(f"tier {t} ({names[t]})" for t in sorted(policy.ask_tiers)) + ".")
+    q = policy.quiet
+    if q is not None:
+        kind = "across midnight" if q.start > q.end else "in one day"
+        lines.append(f"Background tasks pause from {q.start // 60:02d}:{q.start % 60:02d} to "
+                     f"{q.end // 60:02d}:{q.end % 60:02d} {q.zone_name} ({kind}). Running steps finish.")
+    if not lines:
+        lines.append("No rules are set. Every tool runs under the normal tier and approval checks.")
+    return lines
+

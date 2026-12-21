@@ -141,6 +141,10 @@ class ToolGateway:
                 if tier == 3:
                     raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
                 raise NeedsApproval("the owner's policy needs an explicit approval; no answer means deny")
+            if self.policy is not None:
+                again, why = self.policy.decide(tool, tier, task_id)  # the policy may have changed while we waited
+                if again == "deny":
+                    raise Denied(why)
             approved = True
         try:
             value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)

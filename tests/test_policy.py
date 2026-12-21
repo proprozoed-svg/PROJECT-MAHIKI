@@ -177,7 +177,8 @@ class GatewayRuleTests(unittest.TestCase):
         self.gateway(approver=lambda *a: True).call("t", "net.fetch",
                                                     {"url": "https://api.example.com/x"}, {"net.fetch"})
         self.assertEqual(len(self.sent), 1)
-        self.assertEqual(self.events().count("policy_ask"), 2)
+        # the denied call decides once; the approved call decides, and decides again after the approval (re-check)
+        self.assertEqual(self.events().count("policy_ask"), 3)
 
     def test_ask_tools_needs_approval_without_an_approver(self):
         write_policy(self.folder, {"version": 1, "ask_tools": ["fs.write"]})

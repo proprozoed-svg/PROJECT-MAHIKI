@@ -342,6 +342,32 @@ user's background tasks, until it is fixed. A missing file means no rules. Other
 `policy_quiet` (when quiet hours start or end, or the file becomes invalid) and `policy_invalid` (once per new
 error). A call that no rule touches is not a policy decision, so nothing is written for it.
 
+## Risk tiers and what a tool needs
+
+The code defines four tiers (`RISK_TIER` in `mahiki/gateway.py`):
+
+| Tier | Meaning | Tools today |
+|---|---|---|
+| 0 | read | `fs.read` |
+| 1 | write inside the user's sandbox | `fs.write` |
+| 2 | network | `net.fetch` |
+| 3 | irreversible | `shell.run`, `pkg.install`, `fs.delete`, `email.send`, `secret.read` |
+
+Desktop actions are not a tier-2 tool in the code yet. Desktop control is in the README's NOT_BUILT list.
+
+A tier-2 tool runs only when every one of these holds, checked in this order:
+
+1. **It is a known tool** (it has a tier in `RISK_TIER`).
+2. **The task was granted it.** The task's allow-list must contain the tool name.
+3. **The owner's policy allows it.** `deny_tools` refuses it, and `ask_tools` or `ask_tiers` asks first.
+4. **It has an implementation.** For `net.fetch` that is the egress policy. A tier-2 tool with no handler and no
+   egress policy is refused with "network tools are not enabled yet".
+5. **It is within the rate limits.** `net.fetch` gets 6 calls a minute and shares the 50-a-day remote cap.
+6. **For `net.fetch`, the host passes the egress allow-list.** The host must be on the owner's list, resolve to
+   public addresses only, and be reached by a pinned https connection (see "Remote calls" above).
+
+Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
+
 ## Audit summary
 
 ### `GET /api/v1/audit/summary`

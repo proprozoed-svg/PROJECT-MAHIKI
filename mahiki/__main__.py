@@ -11,7 +11,8 @@
     python -m mahiki skill review --user NAME FILE               show a skill's hash, scan and full text
     python -m mahiki skill approve --user NAME FILE --hash HASH  approve one skill by its exact hash
     python -m mahiki audit --user NAME                           plain-language summary of one user's activity
-    python -m mahiki policy check --user NAME                    validate the user's policy.json and show its rules
+    python -m mahiki policy check|explain --user NAME            validate the user's policy.json; explain in plain words
+    python -m mahiki policy init --user NAME --zone ZONE         write a safe starter policy.json (never overwrites)
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import json
 import os
 import sys
 from pathlib import Path
@@ -65,9 +67,10 @@ def build_parser() -> argparse.ArgumentParser:
     approve_p.add_argument("--user", required=True)
     audit_p = sub.add_parser("audit", help="owner: plain-language summary of one user's activity (read-only)")
     audit_p.add_argument("--user", required=True)
-    policy_p = sub.add_parser("policy", help="owner: check one user's policy.json (read-only)")
-    policy_p.add_argument("action", choices=["check"])
+    policy_p = sub.add_parser("policy", help="owner: check, explain or create one user's policy.json")
+    policy_p.add_argument("action", choices=["check", "explain", "init"])
     policy_p.add_argument("--user", required=True)
+    policy_p.add_argument("--zone", help="for init: the IANA time zone for quiet hours, such as Europe/London")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -113,28 +116,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
     if args.cmd in ("egress", "skill"):
         return _owner_command(service, args)
     if args.cmd == "policy":
-        from .policy import POLICY_FILE, load
-        user = service.users.find_by_name(args.user)
-        if user is None:
-            print("No such user.")
-            return 1
-        folder = service.workspaces.root / user.id
-        policy, error = load(folder)
-        if error is not None:
-            print(f"{POLICY_FILE} is INVALID: {error}. Until it is fixed, only reads run and background tasks are paused.")
-            return 2
-        if policy.quiet is None and not (policy.deny_tools or policy.ask_tools or policy.ask_tiers):
-            print(f"{POLICY_FILE} is valid. No rules are set." if (folder / POLICY_FILE).exists()
-                  else f"No {POLICY_FILE} for this user. No rules apply.")
-            return 0
-        print(f"{POLICY_FILE} is valid.")
-        print("Deny tools: " + (", ".join(sorted(policy.deny_tools)) or "none"))
-        print("Ask for these tools: " + (", ".join(sorted(policy.ask_tools)) or "none"))
-        print("Ask for these tiers: " + (", ".join(str(t) for t in sorted(policy.ask_tiers)) or "none"))
-        q = policy.quiet
-        print(f"Quiet hours: {q.start // 60:02d}:{q.start % 60:02d} to {q.end // 60:02d}:{q.end % 60:02d} "
-              f"{q.zone_name}" if q else "Quiet hours: none")
-        return 0
+        return _policy_command(service, args)
     if args.cmd == "audit":
         user = service.users.find_by_name(args.user)
         if user is None:
@@ -248,6 +230,49 @@ def _owner_command(service: Service, args: argparse.Namespace) -> int:
     except SkillError as exc:
         print(f"Not approved: {exc}.")
         return 2
+
+
+def _policy_command(service: Service, args: argparse.Namespace) -> int:
+    """Owner-only: check, explain or create a user's policy.json. Nothing here is reachable from the API."""
+    import tempfile
+    from .policy import POLICY_FILE, PolicyError, explain, load, parse, starter
+
+    user = service.users.find_by_name(args.user)
+    if user is None:
+        print("No such user.")
+        return 1
+    folder = service.workspaces.root / user.id
+    path = folder / POLICY_FILE
+    if args.action == "init":
+        if not args.zone:
+            print("Give the time zone for quiet hours, such as --zone Europe/London.")
+            return 2
+        if path.exists() or path.is_symlink():
+            print(f"{POLICY_FILE} already exists for this user. Edit it or remove it first; init never overwrites.")
+            return 1
+        text = json.dumps(starter(args.zone), indent=2) + "\n"
+        try:
+            parse(text)  # the starter is written only if it is valid, including the zone
+        except PolicyError as exc:
+            print(f"Not written: {exc}.")
+            return 2
+        folder.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".policy-", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+        print(f"Wrote a starter {POLICY_FILE} for {user.name}. Run `policy explain --user {user.name}` to read it.")
+        return 0
+    policy, error = load(folder)
+    if error is not None:
+        print(f"{POLICY_FILE} is INVALID: {error}. Until it is fixed, only reads run and background tasks are paused.")
+        return 2
+    if args.action == "check":
+        print(f"{POLICY_FILE} is valid.")
+        return 0
+    for line in explain(policy):
+        print(line)
+    return 0
 
 
 if __name__ == "__main__":
