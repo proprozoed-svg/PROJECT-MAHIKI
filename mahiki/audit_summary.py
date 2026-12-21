@@ -86,6 +86,18 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     }
 
 
+def route_contract(summary: dict[str, Any]) -> dict[str, Any]:
+    """The fixed JSON the desktop app reads from GET /api/v1/audit/summary. Field names are a contract."""
+    return {
+        "tools": [{"name": name, "count": count} for name, count in summary["tools"].items()],
+        "approvals": {k: summary["approvals"][k] for k in ("asked", "approved", "denied")},
+        "denials": sum(summary["refused_calls"].values()),
+        "egress_hosts": list(summary["egress"]["hosts"].keys()),
+        "limit_refusals": sum(summary["limit_refusals"].values()),
+        "chain_ok": bool(summary["chain"]["intact"]),
+    }
+
+
 def render(summary: dict[str, Any]) -> list[str]:
     """Plain sentences for a person to read."""
     chain = summary["chain"]

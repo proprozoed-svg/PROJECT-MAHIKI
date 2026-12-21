@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from .audit_summary import route_contract
 from .service import ApiError, Service
 
 API = "/api/v1"
@@ -311,7 +312,7 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"stopped": self.service.stop_my_tasks(user)}
 
     def _h_audit_summary(self, user, body, found):
-        return 200, self.service.audit_summary(user)
+        return 200, route_contract(self.service.audit_summary(user))
 
     def _h_kill_get(self, user, body, found):
         return 200, self.service.kill_status()

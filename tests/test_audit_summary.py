@@ -185,10 +185,16 @@ class IsolationTests(unittest.TestCase):
             status, data = get(cy_token)
             self.assertEqual(status, 200)
             self.assertNotIn("other.example.com", data.decode())
+            self.assertEqual(set(json.loads(data)), {"tools", "approvals", "denials", "egress_hosts",
+                                                     "limit_refusals", "chain_ok"})
             ben_token = self.svc.login("Ben", self.svc.users.reset_key("Ben")[1])["token"]
             status, data = get(ben_token)
             self.assertEqual(status, 200)
-            self.assertIn("other.example.com", data.decode())
+            body = json.loads(data)
+            self.assertIn("other.example.com", body["egress_hosts"])
+            self.assertTrue(body["chain_ok"])
+            self.assertEqual(body["approvals"]["approved"], 2)
+            self.assertIn({"name": "fs.write", "count": 2}, body["tools"])
         finally:
             server.shutdown()
             server.server_close()

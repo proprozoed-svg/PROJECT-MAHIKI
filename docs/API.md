@@ -316,25 +316,30 @@ python -m mahiki kill on|off|status
 
 ### `GET /api/v1/audit/summary`
 
-Signed-in user only, read-only. Returns the user's own summary: nothing from another user, no message text,
-prompts, request bodies, paths or keys. Shape:
+Signed-in user only, read-only. Returns the user's own summary: nothing from another user, and no message
+text, prompts, request bodies, paths or keys. The field names are a contract with the desktop app.
 
 ```json
 {
-  "chain": {"intact": true, "records": 42, "last_good_record": 42},
-  "chat_turns": 7,
-  "tools": {"fs.read": 3, "net.fetch": 2},
-  "approvals": {"asked": 2, "approved": 1, "denied": 0, "used": 1, "unanswered": 1},
-  "refused_calls": {"not on this task's allow-list": 1},
-  "limit_refusals": {"rate limit": 1},
-  "egress": {"hosts": {"api.example.com": {"allowed": 2, "refused": 1}}},
-  "cloud_calls": {"allowed": 0, "refused": 0}
+  "tools": [{"name": "fs.write", "count": 2}, {"name": "net.fetch", "count": 5}],
+  "approvals": {"asked": 2, "approved": 1, "denied": 0},
+  "denials": 1,
+  "egress_hosts": ["api.example.com", "evil.example.net"],
+  "limit_refusals": 1,
+  "chain_ok": true
 }
 ```
 
-`approvals` counts chat approvals from the journal and this user's own background-task approvals.
-`unanswered` is asked minus approved minus denied, so it is approximate if an approval was asked more than once.
-The owner command prints the same facts as sentences.
+- `tools`: allowed calls per tool name, most used first.
+- `approvals`: chat approvals from the journal plus this user's own background-task approvals.
+- `denials`: calls refused for a reason other than a limit or the egress list.
+- `egress_hosts`: every remote host name the user's calls reached or tried, allowed or refused. Host names only.
+- `limit_refusals`: calls refused by a rate limit, a daily limit, the daily remote cap or the token cap.
+- `chain_ok`: `true` when the journal's hash chain is unbroken. `false` means a record was edited, removed or
+  reordered. It cannot say who did it.
+
+The owner command (below) prints more: chat turns, approvals used and unanswered, refused calls by reason,
+cloud calls, and the record number where a broken chain starts.
 
 Owner command, on the server machine:
 
