@@ -23,6 +23,10 @@ def audit_sentences(s: AuditSummary) -> list[str]:
     else:
         lines.append("Approvals: not reported by the server.")
     lines.append(f"Denials: {s.denials}." if s.denials is not None else "Denials: not reported by the server.")
+    if s.safe_mode is True:
+        lines.append("Safe mode: ON. Only read tools run, and background tasks wait.")
+    elif s.safe_mode is False:
+        lines.append("Safe mode: off.")
     lines.append("Outside hosts contacted: " + ", ".join(s.egress_hosts) + "." if s.egress_hosts
                  else "No outside hosts were contacted.")
     lines.append(f"Calls refused by a limit: {s.limit_refusals}." if s.limit_refusals is not None

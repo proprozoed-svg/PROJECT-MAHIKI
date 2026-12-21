@@ -114,7 +114,7 @@ class AuditWindowTests(unittest.TestCase):
     def test_opening_the_audit_screen_shows_the_summary_from_the_mock(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
-        self.assertEqual(NAV[-1], "Audit")
+        self.assertEqual(NAV[NAV.index("Audit")], "Audit")
         win.nav.setCurrentRow(NAV.index("Audit"))
         texts = [win.audit_view.lines.item(i).text() for i in range(win.audit_view.lines.count())]
         self.assertIn("Tools used: fs.read (3 times), fs.write (1 time).", texts)

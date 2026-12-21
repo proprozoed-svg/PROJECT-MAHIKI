@@ -107,7 +107,7 @@ class SmallWindowTests(unittest.TestCase):
     def test_each_screen_has_a_ctrl_number_shortcut(self):
         win = self._window()
         shortcuts = {action.shortcut().toString() for action in win.findChildren(QAction)}
-        for i in range(1, len(NAV) + 1):
+        for i in range(1, min(len(NAV), 9) + 1):  # Policy is the tenth screen: reached by clicking, no Ctrl key
             self.assertIn(f"Ctrl+{i}", shortcuts)
 
 

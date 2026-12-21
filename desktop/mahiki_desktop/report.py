@@ -20,7 +20,7 @@ def scrub(text: str, secrets: list[str] | tuple[str, ...] = ()) -> str:
 
 def build_report(*, app_version: str, python_version: str, platform_text: str, qt_version: str,
                  server_url: str, server_api: str, status_lines: list[str],
-                 secrets: list[str] | tuple[str, ...] = ()) -> str:
+                 secrets: list[str] | tuple[str, ...] = (), server_version: str | None = None) -> str:
     lines = [
         "Mahiki problem report",
         f"App version: {app_version}",
@@ -28,7 +28,8 @@ def build_report(*, app_version: str, python_version: str, platform_text: str, q
         f"OS: {platform_text}",
         f"Qt: {qt_version}",
         f"Server address: {scrub(server_url, secrets)}",
-        "Server version: not reported by GET /status",
+        f"Server version: {scrub(server_version, secrets)}" if server_version
+        else "Server version: not reported by GET /status",
         f"Server API: {scrub(server_api, secrets)}",
         "",
         f"Last {MAX_STATUS_LINES} status lines (newest last):",

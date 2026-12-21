@@ -53,3 +53,12 @@ def make_core(tmp: str | Path, responder=good_responder, store: TaskStore | None
     gateway = ToolGateway(tmp / "sandbox", audit_path=tmp / "audit.jsonl", approver=approver, handlers=handlers)
     core = Core(store or TaskStore(":memory:"), gateway, ScriptedModel(responder))
     return core, gateway
+
+
+def approve_all(directory, approvals) -> None:
+    """Test helper: approve every skill file in a folder by its exact hash, as the owner would."""
+    from pathlib import Path
+    from mahiki.skills import approve, digest_of
+
+    for path in sorted(Path(directory).glob("*.md")):
+        approve(directory, approvals, path.name, digest_of(path.read_bytes()))

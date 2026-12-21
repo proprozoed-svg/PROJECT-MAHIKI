@@ -4,11 +4,15 @@ from __future__ import annotations
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMenu,
-                               QMessageBox, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout, QWidget)
+                               QMessageBox, QPushButton, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout,
+                               QWidget)
+from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
 from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
-from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report, health_notice,
+from .views.tasks_view import TasksView
+from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report,
+                     health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
 from .urls import check_url
@@ -21,6 +25,7 @@ import PySide6
 from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
+from .views.policy_view import PolicyView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
@@ -32,7 +37,9 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Models", "Settings", "Voice", "Audit")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy")
+SAFE_MODE_TEXT = "Safe mode is ON, read only. Only read tools run, and background tasks wait."
+STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
 
 
@@ -74,7 +81,10 @@ class MainWindow(QMainWindow):
         self.approvals = ApprovalsView()
         self.settings_view = SettingsView()
         self.models_view = ModelsView()
+        self.tasks_view = TasksView()
         self.notice = NoticeBar()
+        self.kill_on = False
+        self.kill_bar = self._make_kill_bar()
         self.probe = build_probe(self.settings, mock)
 
         self.nav = QListWidget()
@@ -91,8 +101,10 @@ class MainWindow(QMainWindow):
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
         self.audit_view.refresh.clicked.connect(self.refresh_audit)
-        for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view,
-                       self.voice_view, self.audit_view):
+        self.policy_view = PolicyView()
+        self.policy_view.refresh.clicked.connect(self.refresh_policy)
+        for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
+                       self.settings_view, self.voice_view, self.audit_view, self.policy_view):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -103,6 +115,14 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout(main)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(0)
+        col.addWidget(self.kill_bar)  # always visible while signed in
+        self.safe_bar = plain_label(SAFE_MODE_TEXT)  # shown only while the server's safe mode is on
+        self.safe_bar.setObjectName("safeBar")
+        self.safe_bar.setProperty("role", "warn")
+        self.safe_bar.setAccessibleName("Safe mode is on")
+        self.safe_bar.setWordWrap(True)
+        self.safe_bar.hide()
+        col.addWidget(self.safe_bar)
         col.addWidget(self.notice)
         col.addLayout(body, 1)
 
@@ -111,6 +131,7 @@ class MainWindow(QMainWindow):
         self.root.addWidget(main)
         self.setCentralWidget(self.root)
         self._status_lines: deque[str] = deque(maxlen=50)  # the last 50 status lines, for "Report a problem"
+        self._server_version: str | None = None  # from GET /status, for "Report a problem"
         self.statusBar().messageChanged.connect(self._status_lines.append)
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
@@ -125,13 +146,18 @@ class MainWindow(QMainWindow):
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
         self.models_view.refresh_requested.connect(self.check_health)
+        self.tasks_view.create_requested.connect(self._create_task)
+        self.tasks_view.select_requested.connect(self._select_task)
+        self.tasks_view.decide_requested.connect(self._decide_task)
+        self.tasks_view.cancel_requested.connect(self._cancel_task)
+        self.tasks_view.refresh_requested.connect(self.refresh_tasks)
         self.chat.panel.new_requested.connect(self._new_chat)
         self.chat.panel.open_requested.connect(self._open_chat)
         self.chat.panel.delete_requested.connect(self._delete_chat)
 
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
-        self.timer.timeout.connect(self.refresh_approvals)
+        self.timer.timeout.connect(self._poll)
         self.watch = ApprovalWatch()
         self.backoff = Backoff(base_ms=POLL_MS)
         self.notify = self._notify  # tests replace this to see what would be shown
@@ -144,7 +170,7 @@ class MainWindow(QMainWindow):
 
     # --- navigation -------------------------------------------------------
     def _add_shortcuts(self) -> None:
-        for i in range(len(NAV)):
+        for i in range(min(len(NAV), 9)):  # Ctrl+1 to Ctrl+9; later screens are reached by clicking
             act = QAction(self)
             act.setShortcut(QKeySequence(f"Ctrl+{i + 1}"))
             act.triggered.connect(lambda _=False, row=i: self.nav.setCurrentRow(row))
@@ -158,10 +184,14 @@ class MainWindow(QMainWindow):
             self.refresh_memory()
         elif NAV[row] == "Approvals":
             self.refresh_approvals()
+        elif NAV[row] == "Tasks":
+            self.refresh_tasks()
         elif NAV[row] == "Models":
             self.check_health()
         elif NAV[row] == "Audit":
             self.refresh_audit()
+        elif NAV[row] == "Policy":
+            self.refresh_policy()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
@@ -177,6 +207,7 @@ class MainWindow(QMainWindow):
         self.refresh_approvals()
         self.check_health()
         self.refresh_conversations()
+        self.refresh_kill()
 
     # --- sign in and settings --------------------------------------------
     def _signed_in(self, name: str, key: str) -> None:
@@ -238,7 +269,8 @@ class MainWindow(QMainWindow):
         text = build_report(app_version=__version__, python_version=platform.python_version(),
                             platform_text=platform.platform(), qt_version=PySide6.__version__,
                             server_url=self.settings.server_url, server_api="v1",
-                            status_lines=list(self._status_lines), secrets=[s for s in secrets if s])
+                            status_lines=list(self._status_lines), secrets=[s for s in secrets if s],
+                            server_version=self._server_version)
         if copy_report(text):
             self.settings_view.show_report_result("Report copied to the clipboard. Paste it into your message.")
         else:
@@ -332,6 +364,8 @@ class MainWindow(QMainWindow):
         menu = QMenu()
         show = menu.addAction("Show Mahiki")
         show.triggered.connect(self._show_window)
+        self.tray_kill = menu.addAction(STOP_LABEL)
+        self.tray_kill.triggered.connect(self.stop_my_tasks)
         quit_action = menu.addAction("Quit")
         quit_action.triggered.connect(QApplication.quit)
         tray.setContextMenu(menu)
@@ -339,6 +373,83 @@ class MainWindow(QMainWindow):
         tray.setToolTip("Mahiki")
         tray.show()
         return tray
+
+    # --- kill switch and background tasks ------------------------------------
+    def _make_kill_bar(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("killBar")
+        self.kill_button = QPushButton(STOP_LABEL)
+        self.kill_button.setProperty("role", "danger")
+        self.kill_button.setMinimumHeight(64)
+        self.kill_button.setMinimumWidth(240)
+        self.kill_button.setAccessibleName(STOP_LABEL)
+        self.kill_button.clicked.connect(self.stop_my_tasks)
+        self.kill_status = plain_label(f"Your tasks run normally. {STOP_LABEL} stops only your own tasks.")
+        self.kill_status.setWordWrap(True)
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(8, 6, 8, 6)
+        row.addWidget(self.kill_button)
+        row.addWidget(self.kill_status, 1)
+        return bar
+
+    def _show_kill(self, state) -> None:
+        """Shows the server's global switch read-only. Only the admin key changes it, never this app."""
+        self.kill_on = state.engaged
+        if state.engaged:
+            self.kill_status.setText("The server's global stop is ON: new tasks are refused for everyone. "
+                                     "Only the server admin can turn it off. Your own stop button still works.")
+        else:
+            self.kill_status.setText(f"Your tasks run normally. {STOP_LABEL} stops only your own tasks.")
+        self.tasks_view.set_kill_on(state.engaged)
+
+    def refresh_kill(self) -> None:
+        self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
+
+    def stop_my_tasks(self) -> None:
+        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick."""
+        self.statusBar().showMessage("Stopping your tasks...")
+        self.runner.submit(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
+
+    def _stopped(self, count: int) -> None:
+        self.statusBar().showMessage(f"Stopped {count} of your tasks." if count else "You had no active tasks.", 8000)
+        self.refresh_kill()
+        self.refresh_tasks()
+
+    def refresh_tasks(self) -> None:
+        self.runner.submit(self.api.list_tasks, self._tasks_loaded, self._failed("Tasks"))
+
+    def _tasks_loaded(self, tasks) -> None:
+        self.tasks_view.show_tasks(tasks, self.tasks_view.selected_id())
+
+    def _select_task(self, task_id: str) -> None:
+        self.runner.submit(lambda: self.api.get_task(task_id), self.tasks_view.show_task, self._failed("Task"))
+
+    def _create_task(self, goal, steps, grants, dry_run) -> None:
+        def created(task) -> None:
+            self.tasks_view.clear_form()
+            self.statusBar().showMessage("Task created" + (" as a dry run" if task.dry_run else ""), 4000)
+            self.refresh_tasks()
+            self.tasks_view.show_task(task)
+        self.runner.submit(lambda: self.api.create_task(goal, steps, grants, dry_run),
+                           created, self._failed("Create task"))
+
+    def _decide_task(self, task_id: str, approve: bool) -> None:
+        self.runner.submit(lambda: self.api.decide_task(task_id, approve),
+                           lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
+                           self._failed("Decision"))
+
+    def _cancel_task(self, task_id: str) -> None:
+        self.runner.submit(lambda: self.api.cancel_task(task_id),
+                           lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
+                           self._failed("Cancel"))
+
+    def _poll(self) -> None:
+        """One tick: approvals, the kill switch, safe mode, and tasks while that screen is open. Polls politely."""
+        self.refresh_approvals()
+        self.refresh_kill()
+        self.runner.submit(self.api.status, self._status_seen, lambda _e: None)
+        if NAV[self.nav.currentRow()] == "Tasks":
+            self.refresh_tasks()
 
     def _set_tray_tooltip(self, count: int) -> None:
         if self.tray is not None:
@@ -380,7 +491,22 @@ class MainWindow(QMainWindow):
                            self._failed("Forget"))
 
     def refresh_audit(self) -> None:
-        self.runner.submit(self.api.audit_summary, self.audit_view.show_summary, self.audit_view.show_error)
+        self.runner.submit(self.api.audit_summary, self._audit_loaded, self.audit_view.show_error)
+
+    def _audit_loaded(self, summary) -> None:
+        self._set_safe_mode(summary.safe_mode is True)
+        self.audit_view.show_summary(summary)
+
+    def refresh_policy(self) -> None:
+        self.runner.submit(self.api.policy, self.policy_view.show_policy, self.policy_view.show_error)
+
+    def _status_seen(self, status) -> None:
+        """Keeps the safe mode banner and the server version in step with GET /status."""
+        self._server_version = status.version
+        self._set_safe_mode(status.safe_mode)
+
+    def _set_safe_mode(self, on: bool) -> None:
+        self.safe_bar.setVisible(bool(on))
 
     def _failed(self, what: str):
         def show(message: str) -> None:

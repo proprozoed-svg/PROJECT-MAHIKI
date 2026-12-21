@@ -9,11 +9,24 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Plan**: the tracked steps of the latest task.
 - **Memory**: what Mahiki remembers, with Forget per fact.
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
+- **Tasks**: background tasks with a goal and a fixed list of steps. See Tasks below.
+- **Models**: which local models are installed, with copy-command buttons for missing ones.
 - **Voice**: push to talk, a mic level meter and a transcript. Speech goes through one interface (`mahiki_desktop/voice.py`). This build has no speech engine, so the button is off; mock mode uses a fake one for tests and screenshots.
 - **Audit**: the server's audit summary in plain words (tools used, approvals, denials, outside hosts, limit refusals, whether the audit log check passed). Read only. It calls `GET /api/v1/audit/summary`, as documented in PR #16 (`docs/API.md`), and a live test checks it. The app shows "this server is too old" when the route is missing.
 - **Settings**: server address, local model route (this computer, or another Ollama address), chat / code / small model names, Test connection, sign out. Test connection checks the addresses as typed, shows a plain result, and saves nothing. Chat still goes through the Mahiki server.
 
-Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
+Shortcuts: Ctrl+1 to Ctrl+9 switch sections.
+
+Stop all my tasks: a red button on every screen, and an item in the tray menu. It calls `POST /tasks/stop`, which stops only your own active tasks. The status line shows the server's global stop as read-only when it is on. This app never turns the global stop on or off.
+
+## Tasks
+
+- Create a task: a goal (1 to 200 characters), steps (one per line, `tool {json args}`, for example `fs.read {"path": "notes.txt"}`), and grants (the tools the task may use, separated by commas). Every step's tool must be granted.
+- Dry run is on by default. A dry-run task logs what each step would do and calls no tool. Each dry-run task is labelled `[DRY RUN]` in the list and has a banner in its detail pane. A live task says `LIVE`.
+- The detail pane shows state, the exact action waiting for approval (Approve / Deny), Cancel task, and the activity log.
+- Grants cannot be changed after a task is created: the server has no route for it.
+- Routes (PR #14, `claude/backend-users-tasks`, commit `204dc56f`): `GET/POST /tasks`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`, `POST /tasks/{id}/decide`, `POST /tasks/stop` (the caller's own tasks only), `GET /kill-switch` (read-only here).
+- The global switch: `PUT /kill-switch` needs the admin key (`X-Admin-Key`). A signed-in user gets 403, so this app never sends the key. While it is on, new tasks get 409. It is released from the command line on the server computer: `python -m mahiki kill off`.
 
 ## First run and errors
 
@@ -69,6 +82,8 @@ git worktree add --detach /tmp/backend origin/claude/backend-users
 MAHIKI_BACKEND_DIR=/tmp/backend QT_QPA_PLATFORM=offscreen python -m unittest tests.test_e2e -v
 ```
 
+Live task tests (`LiveTasksTest`) run on their own server, because the global switch is server-wide. They need the PR #14 backend at `204dc56f` or later: `git worktree add --detach /tmp/backend origin/claude/backend-users-tasks`.
+
 `QT_QPA_PLATFORM=offscreen` lets the UI tests run without a display (CI and headless Linux). On Linux the Qt libraries (libEGL, libxkbcommon, libdbus, libfontconfig) must be installed.
 
 Screenshots of each screen: `python tools/screenshots.py` writes PNGs to `screenshots/`.
@@ -94,10 +109,13 @@ The PyInstaller spec file is not written yet. See NOT_BUILT.
 Things this slice does not do yet:
 
 - **Live approvals.** The end-to-end test (`tests/test_e2e.py`) runs against the real server and passes login, memory, chat plumbing, plan, rules and the dead-session check. It cannot produce a tier-3 approval: no chat path in the backend raises one yet (specialists return files, which Core writes as tier-1 sandbox writes). So the approval screen is only checked against an empty queue and the unknown-id refusal.
+- **Tray on a real desktop.** The Stop all my tasks item is checked offscreen, where no tray exists.
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `POST /api/v1/login` is confirmed in `docs/API.md`. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
-- **Voice engine.** The Voice screen and interface exist, but no speech engine or audio library is included. Nothing is recorded or sent from this screen.
+- **Voice engine.** The Voice screen and the `SpeechBackend` interface exist. The optional faster-whisper engine (`pip install faster-whisper sounddevice`, chosen in Settings) is written but not in `requirements.txt`, and it is off by default. Not tested here with a real microphone or a downloaded model. Nothing is recorded unless the engine is installed and you hold the talk button.
+- **Companion.** A static placeholder drawn with shapes (`views/companion.py`), with four states. No animation, no avatar art. Real avatar work is not started.
 - **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
+- **Audit against an old server.** The Audit screen needs `GET /api/v1/audit/summary` (PR #16). An older server shows "this server is too old". The live audit test expects the route, so it fails against a server without it.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
 - **Tray and notifications on real desktops.** Checked offscreen, where no tray exists. Not seen on Windows, macOS or Linux desktops.

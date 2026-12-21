@@ -7,6 +7,11 @@ import urllib.error
 import urllib.request
 from typing import Callable, Protocol
 
+from . import remote
+from .egress import EgressDenied
+from .history import redact
+from .remote import RemoteDenied
+
 
 class ModelError(RuntimeError):
     """A model call failed. The message never contains keys or prompts."""
@@ -90,7 +95,11 @@ class ClaudeAdapter:
     def complete(self, system: str, user: str, max_tokens: int) -> str:
         if not self.api_key:
             raise ModelError("ANTHROPIC_API_KEY is not set")
-        body = json.dumps(
+        gate = remote.current()
+        if gate is None:
+            raise ModelError("cloud route refused: no signed-in user is in scope")
+        system, user = redact(system), redact(user)  # secrets in the prompt never leave
+        payload = json.dumps(
             {
                 "model": self.model,
                 "max_tokens": max_tokens,
@@ -98,21 +107,16 @@ class ClaudeAdapter:
                 "messages": [{"role": "user", "content": user}],
             }
         ).encode("utf-8")
-        req = urllib.request.Request(
-            self.URL,
-            data=body,
-            method="POST",
-            headers={
-                "content-type": "application/json",
-                "x-api-key": self.api_key,
-                "anthropic-version": "2023-06-01",
-            },
-        )
+        headers = {
+            "content-type": "application/json",
+            "x-api-key": self.api_key,
+            "anthropic-version": "2023-06-01",
+        }
+        estimate = (len(system) + len(user)) // 3 + max_tokens  # rough: about 3 characters per token
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.load(resp)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise ModelError(f"claude call failed: {type(exc).__name__}") from None
+            data = gate.call(self.URL, payload, headers, estimate)
+        except (EgressDenied, RemoteDenied) as exc:
+            raise ModelError(f"cloud route refused: {exc}") from None
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         if not text:
             raise ModelError("claude returned no text")

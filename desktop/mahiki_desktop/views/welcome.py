@@ -15,6 +15,8 @@ CAN_DO = (
     "Make background tasks. Dry run is on by default, so a new task only logs what it would do.",
     "Stop all your own tasks with one button, on the screen or in the tray.",
     "Keep your chats in a list on the Chat screen, and open or delete any of them.",
+    "See the Audit screen: what the tools did, what you approved or denied, and whether the audit log checks out.",
+    "A small static face on the Chat screen shows idle, listening, thinking or speaking. Hide it in Settings.",
 )
 
 NOT_YET = (
@@ -25,7 +27,8 @@ NOT_YET = (
     "The tray icon and desktop notifications are not checked on a real desktop yet.",
     "Stop all my tasks stops only your tasks. A stop for everyone is for the server admin, on the command line.",
     "No backup or export yet.",
-    "Voice has a screen, but no speech engine yet. Not started: the avatar, browser control, and control of your whole computer.",
+    "Voice has a screen. Its speech engine (faster-whisper) is optional and off by default. It is not installed here, and no real microphone was tested.",
+    "The face on Chat is a placeholder drawn with shapes. Not started: real avatar art, browser control, and control of your whole computer.",
 )
 
 

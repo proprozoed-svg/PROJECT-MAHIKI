@@ -9,6 +9,12 @@ STATUSES = ("ok", "failed", "needs_input")
 MAX_CLAIMS = 20
 MAX_CLAIM_CHARS = 400
 MAX_SELF_REPORT_CHARS = 280
+MAX_OUTPUT_CHARS = 16_000  # a whole specialist reply; bigger is rejected before parsing
+MAX_PATH_CHARS = 260
+MAX_REASON_CHARS = 200
+# Tools a specialist may ASK for. Asking is not allowing: Core and the gateway decide.
+# tool name -> exact argument keys it must carry.
+REQUESTABLE_TOOLS: dict[str, tuple[str, ...]] = {"fs.delete": ("path",)}
 
 
 class ContractError(ValueError):
@@ -35,6 +41,7 @@ class TaskRequest:
     tools_allowed: frozenset[str] = frozenset()
     max_tokens: int = 2000
     data_trust: str = "untrusted"
+    tools_requestable: frozenset[str] = frozenset()  # what this task may ask the gateway for
 
 
 @dataclass(frozen=True)
@@ -50,17 +57,47 @@ class Claim:
 
 
 @dataclass(frozen=True)
+class ToolRequest:
+    """A specialist's ask for one tool call. Core passes it to the gateway; it never runs on its own."""
+
+    tool: str
+    args: dict
+    reason: str
+
+
+@dataclass(frozen=True)
 class SpecialistResult:
     task_id: str
     status: str
     artifacts: tuple[Artifact, ...]
     claims: tuple[Claim, ...]
     self_report: str = ""  # free text, never counted as proof
+    tool_request: ToolRequest | None = None
 
 
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ContractError(message)
+
+
+def _parse_tool_request(raw: Any, status: str) -> ToolRequest | None:
+    """None or a strictly checked request. Anything else raises ContractError."""
+    if raw is None:
+        return None
+    _require(isinstance(raw, dict), "tool_request must be an object or null")
+    _require(set(raw) <= {"tool", "args", "reason"}, "tool_request has unknown keys")
+    _require(status == "ok", "tool_request is only allowed with status ok")
+    tool = raw.get("tool")
+    _require(isinstance(tool, str) and tool in REQUESTABLE_TOOLS, f"tool not requestable: {tool!r}")
+    args = raw.get("args")
+    _require(isinstance(args, dict), "tool_request args must be an object")
+    _require(set(args) == set(REQUESTABLE_TOOLS[tool]), f"args for {tool} must be exactly {REQUESTABLE_TOOLS[tool]}")
+    path = args["path"]
+    _require(isinstance(path, str) and 0 < len(path) <= MAX_PATH_CHARS, f"path must be 1 to {MAX_PATH_CHARS} chars")
+    _require(all(ord(ch) >= 32 for ch in path), "path has control characters")
+    reason = raw.get("reason", "")
+    _require(isinstance(reason, str) and len(reason) <= MAX_REASON_CHARS, f"reason must be text up to {MAX_REASON_CHARS} chars")
+    return ToolRequest(tool, {"path": path}, reason)
 
 
 def parse_result(raw: Any, expected_task_id: str) -> SpecialistResult:
@@ -94,4 +131,5 @@ def parse_result(raw: Any, expected_task_id: str) -> SpecialistResult:
     self_report = raw.get("self_report", "")
     _require(isinstance(self_report, str), "self_report must be a string")
     _require(len(self_report) <= MAX_SELF_REPORT_CHARS, f"self_report too long (max {MAX_SELF_REPORT_CHARS})")
-    return SpecialistResult(expected_task_id, status, tuple(artifacts), tuple(claims), self_report)
+    tool_request = _parse_tool_request(raw.get("tool_request"), status)
+    return SpecialistResult(expected_task_id, status, tuple(artifacts), tuple(claims), self_report, tool_request)

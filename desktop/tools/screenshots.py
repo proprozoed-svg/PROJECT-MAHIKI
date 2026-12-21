@@ -18,6 +18,9 @@ from mahiki_desktop.health import FakeProbe  # noqa: E402
 from mahiki_desktop.tasks import SyncRunner  # noqa: E402
 
 
+from mahiki_desktop.api import KillSwitch
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     app = QApplication.instance() or QApplication([])
@@ -47,6 +50,21 @@ def main(out):
         win.nav.setCurrentRow(i)
         app.processEvents()
         win.grab().save(os.path.join(out, f"{i + 2:02d}-{name.lower()}.png"))
+    # Tasks: a dry-run task (DRY RUN label) and the stop button after it is pressed.
+    win.api.create_task("tidy the notes folder", [{"tool": "fs.read", "args": {"path": "notes.txt"}}],
+                        ["fs.read"], True)
+    win.nav.setCurrentRow(NAV.index("Tasks"))
+    app.processEvents()
+    win.grab().save(os.path.join(out, "11-tasks-dry-run.png"))
+    win.stop_my_tasks()
+    app.processEvents()
+    win.grab().save(os.path.join(out, "12-stop-all-my-tasks-done.png"))
+    win.api._kill = KillSwitch(True, "now", "admin")  # the server's global stop, read-only here
+    win.refresh_kill()
+    app.processEvents()
+    win.grab().save(os.path.join(out, "13-global-stop-on-read-only.png"))
+    win.api._kill = KillSwitch(False, "", "")
+    win.nav.setCurrentRow(0)
     # Ollama not running: the chat banner names the fix.
     win.probe = FakeProbe(server=True, ollama_running=False)
     win.check_health()

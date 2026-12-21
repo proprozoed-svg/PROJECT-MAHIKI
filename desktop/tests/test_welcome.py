@@ -30,10 +30,10 @@ class WelcomeTests(unittest.TestCase):
         self.assertIn("What you can do now", texts)
         self.assertIn("Not built yet", texts)
         self.assertTrue(any("Approve runs that one action once" in t for t in texts))
-        self.assertTrue(any("no speech engine" in t for t in texts), "voice must say it has no engine yet")
+        self.assertTrue(any("off by default" in t for t in texts), "voice must say its engine is optional and off")
         self.assertTrue(any("Windows and macOS are not tested" in t for t in texts))
-        self.assertEqual(len(CAN_DO), 7)
-        self.assertEqual(len(NOT_YET), 8)
+        self.assertEqual(len(CAN_DO), 9)
+        self.assertEqual(len(NOT_YET), 9)
 
     def test_the_welcome_opens_once_and_closing_it_marks_it_seen(self):
         with tempfile.TemporaryDirectory() as tmp:

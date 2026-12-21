@@ -1,5 +1,11 @@
 # Architecture (first slice, blueprint Phases 0-2)
 
+## Interface
+
+The backend is a local server. `mahiki/api.py` serves JSON API v1 (contract: docs/API.md) on
+127.0.0.1. Every call goes through `mahiki/service.py`, which takes the acting user first and
+reads only that user's `mahiki/workspace.py` folder. There is no web page.
+
 ## Flow
 
 ```

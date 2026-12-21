@@ -1,63 +1,342 @@
 """Run MAHIKI.
 
-    python -m mahiki          chat in the terminal
+    python -m mahiki adduser NAME            create a named user; prints the key once
+    python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
+    python -m mahiki serve                   API server at http://127.0.0.1:8765
+    python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
+    python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
+    python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
+    python -m mahiki kill on|off|status      global background kill switch (local command line only)
+    python -m mahiki egress list|allow|deny HOST --user NAME     remote-call allow-list (empty by default)
+    python -m mahiki skill review --user NAME FILE               show a skill's hash, scan and full text
+    python -m mahiki skill approve --user NAME FILE --hash HASH  approve one skill by its exact hash
+    python -m mahiki audit --user NAME                           plain-language summary of one user's activity
+    python -m mahiki policy check|explain --user NAME            validate the user's policy.json; explain in plain words
+    python -m mahiki policy init --user NAME --zone ZONE         write a safe starter policy.json (never overwrites)
+    python -m mahiki task templates          ready-made tasks, no JSON needed
+    python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
+
+Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
 from __future__ import annotations
 
+import argparse
+import getpass
+import json
 import os
 import sys
 from pathlib import Path
 
-from .approvals import ApprovalQueue
-from .context import ChatSession
-from .core import Core
-from .gateway import RISK_TIER, ToolGateway
-from .memory import Memory
+from .desktop_x11 import ConfigError, build_desktop
 from .models import build_models
-from .rules import load_rules
-from .skills import SkillRegistry
-from .store import TaskStore
+from .service import ApiError, Service
 
 
-def build_app(home: Path, models=None):
-    """Wire every part together from one home folder. Returns (core, memory, approvals)."""
-    home.mkdir(parents=True, exist_ok=True)
-    approvals = ApprovalQueue(tiers=dict(RISK_TIER))
-    gateway = ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl", approver=approvals.approver)
-    memory = Memory(str(home / "memory.db"))
-    core = Core(
-        TaskStore(home / "tasks.db"),
-        gateway,
-        models if models is not None else build_models(),
-        rules=load_rules(home / "RULES.md"),  # loaded once per session, under 200 lines
-        session=ChatSession(),
-        skills=SkillRegistry(home / "skills"),
-        memory=memory,
-    )
-    return core, memory, approvals
+def default_home() -> Path:
+    return Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="mahiki")
+    sub = parser.add_subparsers(dest="cmd")
+    add = sub.add_parser("adduser", help="create a named user")
+    add.add_argument("name")
+    reset = sub.add_parser("reset-key", help="admin: new key for a user; ends their sessions")
+    reset.add_argument("name")
+    serve = sub.add_parser("serve", help="run the local API server")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--tls-cert", default=os.environ.get("MAHIKI_TLS_CERT"), help="TLS certificate file (PEM)")
+    serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
+    serve.add_argument("--accept-plain-http", action="store_true",
+                       help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    task = sub.add_parser("task", help="background tasks from ready-made templates")
+    tsub = task.add_subparsers(dest="task_cmd")
+    tsub.add_parser("templates", help="list the templates")
+    tnew = tsub.add_parser("new", help="create a task from a template")
+    tnew.add_argument("template")
+    tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
+    tnew.add_argument("--app", help="the app name, as mapped in desktop.json")
+    tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
+    kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
+    kill.add_argument("state", choices=["on", "off", "status"])
+    safe = sub.add_parser("safe-mode", help="server-wide: on = tier 0 only for everyone, background paused")
+    safe.add_argument("state", choices=["on", "off", "status"])
+    egress = sub.add_parser("egress", help="owner: remote-call allow-list for one user")
+    egress_sub = egress.add_subparsers(dest="action", required=True)
+    egress_sub.add_parser("list", help="show the list").add_argument("--user", required=True)
+    for action in ("allow", "deny"):
+        item = egress_sub.add_parser(action, help=f"{action} one host name")
+        item.add_argument("host")
+        item.add_argument("--user", required=True)
+    skill = sub.add_parser("skill", help="owner: review and approve skill files for one user")
+    skill_sub = skill.add_subparsers(dest="action", required=True)
+    review_p = skill_sub.add_parser("review", help="show hash, scanner findings and the full text")
+    review_p.add_argument("file")
+    review_p.add_argument("--user", required=True)
+    approve_p = skill_sub.add_parser("approve", help="approve one skill by its exact hash")
+    approve_p.add_argument("file")
+    approve_p.add_argument("--hash", required=True, dest="sha256")
+    approve_p.add_argument("--user", required=True)
+    audit_p = sub.add_parser("audit", help="owner: plain-language summary of one user's activity (read-only)")
+    audit_p.add_argument("--user", required=True)
+    policy_p = sub.add_parser("policy", help="owner: check, explain or create one user's policy.json")
+    policy_p.add_argument("action", choices=["check", "explain", "init"])
+    policy_p.add_argument("--user", required=True)
+    policy_p.add_argument("--zone", help="for init: the IANA time zone for quiet hours, such as Europe/London")
+    chat = sub.add_parser("chat", help="terminal chat for one user")
+    chat.add_argument("--user", required=True)
+    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    home = Path(os.environ.get("MAHIKI_HOME", Path.home() / ".mahiki"))
-    core, memory, approvals = build_app(home)
-    for task_id in core.recover():
-        print(f"(task {task_id} was unfinished and is now marked interrupted)")
+    args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
+    if args.cmd is None:
+        build_parser().print_help()
+        return 0
+    home = default_home()
+    try:
+        backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+    except ConfigError as exc:
+        print(f"Refusing to start: {exc}.")
+        return 2
+    service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
+    service.desktop_reason = desktop_reason
+    try:
+        return _run(service, args)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    finally:
+        service.close()
 
-    print("MAHIKI first slice. Empty line to quit.")
+
+def _run(service: Service, args: argparse.Namespace) -> int:
+    if args.cmd == "adduser":
+        created = service.create_user(args.name)
+        print(f"Created user {created['user']['name']}.")
+        print(f"Key (shown once, keep it safe): {created['key']}")
+        return 0
+    if args.cmd == "reset-key":
+        done = service.reset_key(args.name)
+        print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
+        print(done["key"])
+        return 0
+    if args.cmd == "task":
+        return _task(service, args)
+    if args.cmd == "kill":
+        if args.state == "on":
+            status = service.kill_set_global(True, "local command line")
+            print(f"Kill switch ON. {status.get('cancelled', 0)} active tasks cancelled.")
+        elif args.state == "off":
+            service.kill_set_global(False, "local command line")
+            print("Kill switch OFF. Cancelled tasks stay cancelled; new tasks can be created.")
+        else:
+            status = service.kill_status()
+            print("Kill switch " + ("ON" if status["engaged"] else "off"))
+        return 0
+    if args.cmd == "safe-mode":
+        if args.state == "status":
+            status = service.safe_mode_status()
+            print("Safe mode " + ("ON" if status["engaged"] else "off"))
+            if status["problem"]:
+                print(status["problem"] + " (treated as ON until the file is fixed or turned off)")
+            return 0
+        status = service.safe_mode_set(args.state == "on", "local command line")
+        print("Safe mode " + ("ON: tier 0 only, background paused." if status["engaged"] else "off."))
+        return 0
+    if args.cmd in ("egress", "skill"):
+        return _owner_command(service, args)
+    if args.cmd == "policy":
+        return _policy_command(service, args)
+    if args.cmd == "audit":
+        user = service.users.find_by_name(args.user)
+        if user is None:
+            print("No such user.")
+            return 1
+        from .audit_summary import render
+        for line in render(service.audit_summary(user)):
+            print(line)
+        return 0
+    if args.cmd == "serve":
+        from .api import make_server, plain_http_warning
+
+        if bool(args.tls_cert) != bool(args.tls_key):
+            print("Give both --tls-cert and --tls-key, or neither.")
+            return 2
+        tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
+        admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
+        try:
+            server = make_server(service, args.host, args.port, tls=tls,
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+        except ValueError as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
+        scheme = "https" if tls else "http"
+        reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
+        service.auth_journal.append("server", "server_started", reason=reason)
+        recovered = service.worker.recover()  # only the server recovers tasks, and only expired leases
+        if recovered:
+            print(f"Recovered {recovered} background task step(s) left by an earlier run.")
+        service.worker.start()
+        warning = plain_http_warning(args.host, tls is not None)
+        if warning:
+            print("=" * 72)
+            print(warning)
+            print("=" * 72)
+        print(f"Desktop tools: {service.desktop_reason}")
+        print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
+        print("HTTP user creation is " + ("on (admin key set)." if admin_key else "off (no MAHIKI_ADMIN_KEY)."))
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+    return _chat(service, args.user)
+
+
+def _task(service: Service, args: argparse.Namespace) -> int:
+    from .templates import TEMPLATES, build_body
+
+    if args.task_cmd in (None, "templates"):
+        for name, info in TEMPLATES.items():
+            print(f"{name:20} {info['about']}")
+        print("\nExample: python -m mahiki task new --user NAME open-app-and-list --app Editor")
+        return 0
+    try:
+        body = build_body(args.template, args.app, args.real)
+    except (KeyError, ValueError) as exc:
+        print(str(exc.args[0]) if exc.args else str(exc))
+        return 2
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    try:
+        task = service.create_task(user, body)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    mode = "real run" if not task["dry_run"] else "dry run (nothing is opened)"
+    print(f"Task {task['id']} created: {task['goal']} [{mode}]")
+    print("Check it with the API: GET /api/v1/tasks/" + task["id"])
+    return 0
+
+
+def _chat(service: Service, name: str) -> int:
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(name, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    print("MAHIKI terminal chat. Empty line to quit.")
     while True:
         try:
-            line = input("you> ")
+            line = input(f"{user.name}> ")
         except EOFError:
             return 0
         if not line.strip():
             return 0
-        reply = core.handle(line)
-        print(f"mahiki> {reply.text}  [{reply.state}, {reply.specialist}]")
-        for step in reply.plan:
+        reply = service.chat(user, line)
+        print(f"mahiki> {reply['text']}  [{reply['state']}, {reply['specialist']}]")
+        for step in reply["plan"]:
             print(f"   plan {step}")
-        for check in reply.checks:
+        for check in reply["checks"]:
             print(f"   {check}")
+
+
+
+
+def _owner_command(service: Service, args: argparse.Namespace) -> int:
+    """Owner-only commands on the local command line. Nothing here is reachable from the API or a model."""
+    from .egress import edit_hosts, load_hosts
+    from .skills import APPROVALS_FILE, SkillError, approve, review
+
+    user = service.users.find_by_name(args.user)
+    if user is None:
+        print("No such user.")
+        return 1
+    folder = service.workspaces.root / user.id
+    if args.cmd == "egress":
+        if args.action == "list":
+            hosts = sorted(load_hosts(folder))
+            print("Allow-list for " + user.name + ": " + (", ".join(hosts) if hosts else "empty (all remote calls refused)"))
+            return 0
+        try:
+            hosts = edit_hosts(folder, add=args.host if args.action == "allow" else None,
+                               remove=args.host if args.action == "deny" else None)
+        except ValueError as exc:
+            print(f"Refused: {exc}. Give a plain host name such as api.example.com.")
+            return 2
+        print(f"{args.action}ed {args.host}. Allow-list now: " + (", ".join(hosts) if hosts else "empty"))
+        return 0
+    skills_dir = folder / "skills"
+    try:
+        if args.action == "review":
+            info = review(skills_dir, args.file)
+            print(f"File: {info['file']}")
+            print(f"SHA-256: {info['sha256']}")
+            print("Scanner: " + ("; ".join(info["findings"]) if info["findings"] else "no findings"))
+            print("----- full text -----")
+            print(info["text"])
+            print("----- end -----")
+            return 0
+        approve(skills_dir, folder / APPROVALS_FILE, args.file, args.sha256)
+        print(f"Approved {args.file} for {user.name} at this hash. Any change to the file stops it loading.")
+        return 0
+    except SkillError as exc:
+        print(f"Not approved: {exc}.")
+        return 2
+
+
+def _policy_command(service: Service, args: argparse.Namespace) -> int:
+    """Owner-only: check, explain or create a user's policy.json. Nothing here is reachable from the API."""
+    import tempfile
+    from .policy import POLICY_FILE, PolicyError, explain, load, parse, starter
+
+    user = service.users.find_by_name(args.user)
+    if user is None:
+        print("No such user.")
+        return 1
+    folder = service.workspaces.root / user.id
+    path = folder / POLICY_FILE
+    if args.action == "init":
+        if not args.zone:
+            print("Give the time zone for quiet hours, such as --zone Europe/London.")
+            return 2
+        if path.exists() or path.is_symlink():
+            print(f"{POLICY_FILE} already exists for this user. Edit it or remove it first; init never overwrites.")
+            return 1
+        text = json.dumps(starter(args.zone), indent=2) + "\n"
+        try:
+            parse(text)  # the starter is written only if it is valid, including the zone
+        except PolicyError as exc:
+            print(f"Not written: {exc}.")
+            return 2
+        folder.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=folder, prefix=".policy-", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+        print(f"Wrote a starter {POLICY_FILE} for {user.name}. Run `policy explain --user {user.name}` to read it.")
+        return 0
+    policy, error = load(folder)
+    if error is not None:
+        print(f"{POLICY_FILE} is INVALID: {error}. Until it is fixed, only reads run and background tasks are paused.")
+        return 2
+    if args.action == "check":
+        print(f"{POLICY_FILE} is valid.")
+        return 0
+    for line in explain(policy):
+        print(line)
+    return 0
 
 
 if __name__ == "__main__":

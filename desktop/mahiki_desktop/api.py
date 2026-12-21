@@ -40,6 +40,24 @@ class AuditSummary:
     egress_hosts: tuple[str, ...] = ()  # host names only, allowed or refused
     limit_refusals: int | None = None
     chain_ok: bool | None = None
+    safe_mode: bool | None = None  # additive field in PR #16; None when the server does not report it
+
+
+@dataclass(frozen=True)
+class Policy:
+    """GET /api/v1/policy (PR #16): this user's own rules in plain words. Read only."""
+
+    state: str  # ok | none | invalid | unknown (a state this app does not know)
+    rules: tuple[str, ...] = ()
+    problem: str | None = None  # set only when the file is invalid
+
+
+def policy_from_json(d: dict[str, Any]) -> Policy:
+    state = d.get("state")
+    state = state if state in ("ok", "none", "invalid") else "unknown"
+    rules = tuple(r for r in d.get("rules", []) if isinstance(r, str)) if isinstance(d.get("rules"), list) else ()
+    problem = d.get("problem") if isinstance(d.get("problem"), str) else None
+    return Policy(state=state, rules=rules, problem=problem)
 
 
 def _count(value: Any) -> int | None:
@@ -55,10 +73,12 @@ def audit_from_json(d: dict[str, Any]) -> AuditSummary:
     raw = d.get("approvals")
     approvals = {str(k): v for k, v in raw.items() if _count(v) is not None} if isinstance(raw, dict) else {}
     chain = d.get("chain_ok")
+    safe = d.get("safe_mode")
     return AuditSummary(tools=tool_counts, approvals=approvals,
                         denials=_count(d.get("denials")), egress_hosts=host_names,
                         limit_refusals=_count(d.get("limit_refusals")),
-                        chain_ok=chain if isinstance(chain, bool) else None)
+                        chain_ok=chain if isinstance(chain, bool) else None,
+                        safe_mode=safe if isinstance(safe, bool) else None)
 
 
 @dataclass(frozen=True)
@@ -96,6 +116,37 @@ class ServerStatus:
     server_up: bool
     ollama_reachable: bool | None  # None when no local model is configured
     models: tuple[ModelStatus, ...]
+    version: str | None = None  # the server's version string, when the server reports one
+    safe_mode: bool = False  # true while the owner's server-wide safe mode is on
+
+
+TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
+ACTIVE_STATES = ("queued", "running", "needs_approval")
+
+
+@dataclass(frozen=True)
+class TaskLogLine:
+    time: str
+    event: str
+    detail: str
+
+
+@dataclass(frozen=True)
+class Task:
+    id: str
+    goal: str
+    state: str
+    dry_run: bool
+    grants: tuple[str, ...] = ()
+    pending_approval: str = ""  # the exact action, when the state is needs_approval
+    log: tuple[TaskLogLine, ...] = ()
+
+
+@dataclass(frozen=True)
+class KillSwitch:
+    engaged: bool
+    changed: str = ""
+    by: str = ""
 
 
 @dataclass(frozen=True)
@@ -124,6 +175,13 @@ class MahikiApi(Protocol):
     def login(self, name: str, key: str) -> bool: ...
     def logout(self) -> None: ...
     def status(self) -> ServerStatus: ...
+    def list_tasks(self) -> list[Task]: ...
+    def get_task(self, task_id: str) -> Task: ...
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task: ...
+    def cancel_task(self, task_id: str) -> bool: ...
+    def decide_task(self, task_id: str, approve: bool) -> bool: ...
+    def kill_switch(self) -> KillSwitch: ...
+    def stop_my_tasks(self) -> int: ...
     def chat(self, message: str, conversation_id: str = "") -> Reply: ...
     def list_conversations(self) -> list[Conversation]: ...
     def new_conversation(self) -> str: ...
@@ -150,6 +208,7 @@ def parse_plan_line(line: str) -> PlanStep:
 
 
     def audit_summary(self) -> AuditSummary: ...
+    def policy(self) -> Policy: ...
 
 
 class MockApi:
@@ -178,6 +237,89 @@ class MockApi:
 
     def status(self) -> ServerStatus:
         return ServerStatus(True, True, tuple(ModelStatus(m, True, "") for m in ("qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini")))
+
+    # tasks: an in-memory copy of the documented rules, for tests and mock mode
+    def _ensure_tasks(self) -> None:
+        if not hasattr(self, "_tasks"):
+            self._tasks: dict[str, dict] = {}
+            self._task_counter = 0
+            self._kill = KillSwitch(False)
+
+    def list_tasks(self) -> list[Task]:
+        self._ensure_tasks()
+        return [self._as_task(t) for t in reversed(list(self._tasks.values()))]
+
+    def get_task(self, task_id: str) -> Task:
+        self._ensure_tasks()
+        if task_id not in self._tasks:
+            raise ApiError("not found", status=404)
+        return self._as_task(self._tasks[task_id])
+
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
+        self._ensure_tasks()
+        if self._kill.engaged:
+            raise ApiError("Stopped: new tasks cannot start until the kill switch is released on this computer.", status=409)
+        if not goal.strip() or len(goal) > 200:
+            raise ApiError("goal must be 1 to 200 characters", status=400)
+        if not steps:
+            raise ApiError("a task needs at least one step", status=400)
+        self._task_counter += 1
+        tid = f"task{self._task_counter:04d}"
+        log = [TaskLogLine("now", "created", "dry run: each step is only logged" if dry_run else "live run")]
+        state = "done"
+        pending = ""
+        for step in steps:
+            tool = str(step.get("tool", ""))
+            if tool not in grants:
+                raise ApiError(f"tool {tool} is not in grants", status=400)
+            if tool == "fs.delete" and not dry_run:
+                state, pending = "needs_approval", f"{tool} {step.get('args', {})}"
+                log.append(TaskLogLine("now", "needs_approval", pending))
+                break
+            log.append(TaskLogLine("now", "would_run" if dry_run else "ran", tool))
+        self._tasks[tid] = {"id": tid, "goal": goal, "state": state, "dry_run": dry_run,
+                            "grants": tuple(grants), "pending": pending, "log": log}
+        return self._as_task(self._tasks[tid])
+
+    def cancel_task(self, task_id: str) -> bool:
+        self._ensure_tasks()
+        t = self._tasks.get(task_id)
+        if t is None or t["state"] not in ACTIVE_STATES:
+            return False
+        t["state"] = "cancelled"
+        t["log"].append(TaskLogLine("now", "cancelled", "cancelled by you"))
+        return True
+
+    def decide_task(self, task_id: str, approve: bool) -> bool:
+        self._ensure_tasks()
+        t = self._tasks.get(task_id)
+        if t is None or t["state"] != "needs_approval":
+            return False
+        if approve:
+            t["state"] = "done"
+            t["log"].append(TaskLogLine("now", "approved", t["pending"]))
+        else:
+            t["state"] = "cancelled"
+            t["log"].append(TaskLogLine("now", "denied", t["pending"]))
+        return True
+
+    def kill_switch(self) -> KillSwitch:
+        self._ensure_tasks()
+        return self._kill
+
+    def stop_my_tasks(self) -> int:
+        self._ensure_tasks()
+        stopped = 0
+        for t in self._tasks.values():
+            if t["state"] in ACTIVE_STATES:
+                t["state"] = "cancelled"
+                t["log"].append(TaskLogLine("now", "stopped", "stopped by you"))
+                stopped += 1
+        return stopped
+
+    @staticmethod
+    def _as_task(t: dict) -> Task:
+        return Task(t["id"], t["goal"], t["state"], t["dry_run"], t["grants"], t["pending"], tuple(t["log"]))
 
     def new_conversation(self) -> str:
         self._conv_counter += 1
@@ -275,7 +417,11 @@ class MockApi:
 
     def audit_summary(self) -> AuditSummary:
         return AuditSummary(tools=(("fs.read", 3), ("fs.write", 1)), approvals={"asked": 2, "approved": 1, "denied": 1},
-                            denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True)
+                            denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True,
+                            safe_mode=False)
+
+    def policy(self) -> Policy:
+        return Policy("ok", ("Ask before any file is written.", "Refused for this user, always: net.fetch."))
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
@@ -356,6 +502,8 @@ class HttpApi:
                 raise ApiError("not found", status=404) from exc
             if exc.code == 429:
                 raise ApiError(LOCKED, status=429) from exc
+            if exc.code == 405:
+                raise ApiError("This server does not allow that change.", status=405) from exc
             try:
                 message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
             except (json.JSONDecodeError, AttributeError, OSError):
@@ -374,8 +522,55 @@ class HttpApi:
                        for m in d.get("models", []) if isinstance(m, dict))
         ollama = d.get("ollama", {}) or {}
         reachable = ollama.get("reachable")
+        version = d.get("version")
         return ServerStatus(bool((d.get("server") or {}).get("up", True)),
-                            None if reachable is None else bool(reachable), models)
+                            None if reachable is None else bool(reachable), models,
+                            version=version if isinstance(version, str) else None,
+                            safe_mode=d.get("safe_mode") is True)
+
+    # Background tasks and the kill switch, as documented in docs/API.md (PR #14).
+    @staticmethod
+    def _task_from(d: dict[str, Any]) -> Task:
+        log = tuple(TaskLogLine(str(x.get("time", "")), str(x.get("event", "")), str(x.get("detail", "")))
+                    for x in d.get("log", []) if isinstance(x, dict))
+        return Task(str(d.get("id", "")), str(d.get("goal", "")), str(d.get("state", "")),
+                    bool(d.get("dry_run", True)), tuple(str(g) for g in d.get("grants", [])),
+                    str(d.get("pending_approval") or ""), log)
+
+    def list_tasks(self) -> list[Task]:
+        return [self._task_from(t) for t in self._request("GET", "/tasks").get("tasks", []) if isinstance(t, dict)]
+
+    def get_task(self, task_id: str) -> Task:
+        return self._task_from(self._request("GET", f"/tasks/{task_id}"))
+
+    def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
+        body = {"goal": goal, "steps": steps, "grants": grants, "dry_run": dry_run}
+        return self._task_from(self._request("POST", "/tasks", body))
+
+    def cancel_task(self, task_id: str) -> bool:
+        try:
+            return bool(self._request("POST", f"/tasks/{task_id}/cancel", {}).get("ok", True))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # not active, or not this user's
+            raise
+
+    def decide_task(self, task_id: str, approve: bool) -> bool:
+        decision = "approve" if approve else "deny"
+        try:
+            return bool(self._request("POST", f"/tasks/{task_id}/decide", {"decision": decision}).get("ok", True))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False
+            raise
+
+    def kill_switch(self) -> KillSwitch:
+        d = self._request("GET", "/kill-switch")
+        return KillSwitch(bool(d.get("engaged")), str(d.get("changed", "")), str(d.get("by", "")))
+
+    def stop_my_tasks(self) -> int:
+        """Stops only the signed-in user's active tasks. The global switch needs the admin key, so the app never sends it."""
+        return int(self._request("POST", "/tasks/stop", {}).get("stopped", 0))
 
     def chat(self, message: str, conversation_id: str = "") -> Reply:
         body: dict[str, Any] = {"message": message}
@@ -460,6 +655,14 @@ class HttpApi:
     def audit_summary(self) -> AuditSummary:
         try:
             return audit_from_json(self._request("GET", "/audit/summary"))
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(SERVER_TOO_OLD, status=404) from exc
+            raise
+
+    def policy(self) -> Policy:
+        try:
+            return policy_from_json(self._request("GET", "/policy"))
         except ApiError as exc:
             if exc.status == 404:
                 raise ApiError(SERVER_TOO_OLD, status=404) from exc

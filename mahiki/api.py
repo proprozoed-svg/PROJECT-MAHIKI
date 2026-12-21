@@ -1,0 +1,451 @@
+"""JSON API v1 over HTTP. Standard library only. See docs/API.md for the contract.
+
+Safety:
+- Binds to 127.0.0.1 by default. Any other address needs TLS (certificate and key), or the explicit
+  accept_plain_http flag, which prints a loud warning.
+- The Host header must be a loopback name or the configured bind host (blocks DNS rebinding).
+- Every state-changing request needs the header X-Requested-With: mahiki.
+  A cross-site form cannot send it, and this server never grants a preflight.
+- Every route except health, create-user and login needs a bearer token from login.
+- No CORS headers are sent, so a browser page from another site cannot read responses.
+- Bodies are capped at 16 KB. Logs never record request bodies.
+- Background tasks: see docs/API.md. Only the owner can see or change a task. Grants cannot be changed.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import ipaddress
+import json
+import os
+import re
+import ssl
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+from urllib.parse import urlsplit
+
+from . import __version__
+from .audit_summary import route_contract
+from .service import ApiError, Service
+
+API = "/api/v1"
+MAX_BODY = 16 * 1024
+LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
+HEX32 = r"([0-9a-f]{32})"
+INT = r"(\d{1,12})"
+HEX32_RE = re.compile(HEX32)
+
+# (method, path pattern, handler name, needs a token)
+ROUTES: list[tuple[str, str, str, bool]] = [
+    ("GET", "/", "index", False),
+    ("GET", API + "/health", "health", False),
+    ("POST", API + "/users", "create_user", False),  # admin key header, see docs/API.md
+    ("POST", API + "/login", "login", False),
+    ("POST", API + "/logout", "logout", True),
+    ("GET", API + "/me", "me", True),
+    ("GET", API + "/status", "status", True),
+    ("POST", API + "/chat", "chat", True),
+    ("GET", API + "/conversations", "conv_list", True),
+    ("POST", API + "/conversations", "conv_new", True),
+    ("GET", API + "/conversations/" + HEX32, "conv_get", True),
+    ("DELETE", API + "/conversations/" + HEX32, "conv_delete", True),
+    ("GET", API + "/tasks/" + HEX32 + "/plan", "plan", True),
+    ("GET", API + "/memory", "memory", True),
+    ("DELETE", API + "/memory/" + INT, "forget", True),
+    ("GET", API + "/approvals", "approvals", True),
+    ("POST", API + "/approvals/" + INT, "decide", True),
+    ("GET", API + "/settings", "get_settings", True),
+    ("PUT", API + "/settings", "put_settings", True),
+    ("POST", API + "/tasks", "task_create", True),
+    ("GET", API + "/tasks", "task_list", True),
+    ("GET", API + "/tasks/" + HEX32, "task_get", True),
+    ("POST", API + "/tasks/" + HEX32 + "/cancel", "task_cancel", True),
+    ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
+    ("POST", API + "/tasks/stop", "task_stop_mine", True),
+    ("GET", API + "/audit/summary", "audit_summary", True),
+    ("GET", API + "/policy", "policy", True),
+    ("GET", API + "/kill-switch", "kill_get", True),
+    ("PUT", API + "/kill-switch", "kill_put", True),
+]
+COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
+
+
+def is_loopback(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _hostname(header: str) -> str:
+    try:
+        return (urlsplit("//" + header).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Mahiki"
+    protocol_version = "HTTP/1.1"
+    timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
+
+    def log_message(self, format: str, *args: Any) -> None:  # quiet: no request content in logs
+        return
+
+    @property
+    def service(self) -> Service:
+        return self.server.service  # type: ignore[attr-defined]
+
+    # --- responses ------------------------------------------------------
+
+    def _send_json(self, status: int, obj: Any) -> None:
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_error(self, status: int, message: str) -> None:
+        self.close_connection = True
+        self._send_json(status, {"error": message})
+
+    # --- request parsing ------------------------------------------------
+
+    def _host_ok(self) -> bool:
+        allowed = self.server.allowed_hosts  # type: ignore[attr-defined]
+        return _hostname(self.headers.get("Host") or "") in allowed
+
+    def _body(self) -> dict[str, Any]:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ApiError(400, "bad Content-Length") from None
+        if length > MAX_BODY:
+            raise ApiError(413, "body too large")
+        raw = self.rfile.read(length) if length > 0 else b""
+        if not raw:
+            return {}
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            raise ApiError(400, "bad json") from None
+        if not isinstance(body, dict):
+            raise ApiError(400, "expected an object")
+        return body
+
+    def _bearer(self) -> str | None:
+        value = self.headers.get("Authorization") or ""
+        return value[7:].strip() if value.startswith("Bearer ") else None
+
+    # --- dispatch -------------------------------------------------------
+
+    def _dispatch(self, method: str) -> None:
+        try:
+            if not self._host_ok():
+                return self._send_error(403, "bad host")
+            path = urlsplit(self.path).path
+            if len(path) > 1:
+                path = path.rstrip("/")
+            match = None
+            path_exists = False
+            for m, rx, name, auth in COMPILED:
+                found = rx.match(path)
+                if found:
+                    path_exists = True
+                    if m == method:
+                        match = (name, auth, found)
+                        break
+            if match is None:
+                return self._send_error(405 if path_exists else 404, "not found")
+            name, needs_token, found = match
+            if method != "GET" and self.headers.get("X-Requested-With") != "mahiki":
+                return self._send_error(403, "missing header")
+            body = self._body() if method in ("POST", "PUT") else {}
+            user = None
+            if needs_token:
+                user = self.service.user_for_token(self._bearer())
+                if user is None:
+                    return self._send_error(401, "log in first")
+            status, payload = getattr(self, "_h_" + name)(user, body, found)
+            self._send_json(status, payload)
+        except ApiError as exc:
+            self._send_error(exc.status, exc.message)
+        except Exception:  # never leak internals; the message says only what kind of failure it was
+            self._send_error(500, "internal error")
+
+    def do_GET(self) -> None:
+        self._dispatch("GET")
+
+    def do_POST(self) -> None:
+        self._dispatch("POST")
+
+    def do_PUT(self) -> None:
+        self._dispatch("PUT")
+
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
+
+    def do_PATCH(self) -> None:  # no route uses PATCH; _dispatch answers 405 for known paths
+        self._dispatch("PATCH")
+
+    # --- handlers: each returns (status, payload) -----------------------
+
+    def _h_index(self, user, body, found):
+        return 200, {"server": "mahiki", "api": "v1", "docs": "docs/API.md"}
+
+    def _h_health(self, user, body, found):
+        return 200, {"ok": True, "api": "v1", "server": "mahiki"}
+
+    def _check_admin_key(self, refusal: str) -> None:
+        """Admin key check. The correct key is always accepted; wrong keys are limited per address."""
+        gate = self.server.admin_gate  # type: ignore[attr-defined]
+        address = self.client_address[0]
+        admin = self.server.admin_key  # type: ignore[attr-defined]
+        given = self.headers.get("X-Admin-Key") or ""
+        if admin and hmac.compare_digest(_digest(given), _digest(admin)):
+            gate.succeeded(address)
+            return
+        if gate.locked(address):
+            raise ApiError(429, "too many admin attempts from this address; wait and try again")
+        gate.failed(address)
+        raise ApiError(403, refusal)
+
+    def _h_create_user(self, user, body, found):
+        # Off unless the server was started with an admin key. The same answer for every name,
+        # so the route cannot be used to find out which names exist.
+        self._check_admin_key("user creation needs the admin key")
+        return 201, self.service.create_user(body.get("name"))
+
+    def _h_login(self, user, body, found):
+        return 200, self.service.login(body.get("name"), body.get("key"), self.client_address[0])
+
+    def _h_logout(self, user, body, found):
+        self.service.logout(self._bearer())
+        return 200, {"ok": True}
+
+    def _h_status(self, user, body, found):
+        return 200, {**self.service.status(), "version": __version__,
+                     "safe_mode": self.service.safe_mode_status()["engaged"]}
+
+    def _h_policy(self, user, body, found):
+        return 200, self.service.policy_view(user)
+
+    def _h_me(self, user, body, found):
+        return 200, {"user": {"id": user.id, "name": user.name}}
+
+    def _h_chat(self, user, body, found):
+        conversation = body.get("conversation")
+        if conversation is not None and (not isinstance(conversation, str) or not HEX32_RE.fullmatch(conversation)):
+            raise ApiError(400, "conversation must be a conversation id")
+        return 200, self.service.chat(user, body.get("message"), conversation)
+
+    def _h_conv_list(self, user, body, found):
+        return 200, {"conversations": self.service.list_conversations(user)}
+
+    def _h_conv_new(self, user, body, found):
+        return 201, self.service.new_conversation(user)
+
+    def _h_conv_get(self, user, body, found):
+        conv = self.service.get_conversation(user, found.group(1))
+        if conv is None:
+            raise ApiError(404, "no such conversation")
+        return 200, conv
+
+    def _h_conv_delete(self, user, body, found):
+        if not self.service.delete_conversation(user, found.group(1)):
+            raise ApiError(404, "no such conversation")
+        return 200, {"ok": True}
+
+    def _h_plan(self, user, body, found):
+        plan = self.service.plan(user, found.group(1))
+        if plan is None:
+            raise ApiError(404, "no such task")
+        return 200, {"plan": plan}
+
+    def _h_memory(self, user, body, found):
+        return 200, {"facts": self.service.facts(user)}
+
+    def _h_forget(self, user, body, found):
+        if not self.service.forget(user, int(found.group(1))):
+            raise ApiError(404, "no such fact")
+        return 200, {"ok": True}
+
+    def _h_approvals(self, user, body, found):
+        return 200, {"pending": self.service.approvals(user)}
+
+    def _h_decide(self, user, body, found):
+        decision = body.get("decision")
+        if decision not in ("approve", "deny"):
+            raise ApiError(400, "decision must be approve or deny")
+        if not self.service.decide(user, int(found.group(1)), decision == "approve"):
+            raise ApiError(404, "no such pending request")
+        return 200, {"ok": True}
+
+    def _h_get_settings(self, user, body, found):
+        return 200, self.service.get_settings(user)
+
+    def _h_put_settings(self, user, body, found):
+        return 200, self.service.put_settings(user, body)
+
+    def _h_task_create(self, user, body, found):
+        return 201, self.service.create_task(user, body)
+
+    def _h_task_list(self, user, body, found):
+        return 200, {"tasks": self.service.list_tasks(user)}
+
+    def _h_task_get(self, user, body, found):
+        task = self.service.get_task(user, found.group(1))
+        if task is None:
+            raise ApiError(404, "no such task")
+        return 200, task
+
+    def _h_task_cancel(self, user, body, found):
+        if not self.service.cancel_task(user, found.group(1)):
+            raise ApiError(404, "no such active task")
+        return 200, {"ok": True}
+
+    def _h_task_decide(self, user, body, found):
+        decision = body.get("decision")
+        if decision not in ("approve", "deny"):
+            raise ApiError(400, "decision must be approve or deny")
+        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+            raise ApiError(404, "no such task waiting for approval")
+        return 200, {"ok": True}
+
+    def _h_task_stop_mine(self, user, body, found):
+        # Stops only the caller's own active tasks. Other users' tasks are not touched.
+        return 200, {"stopped": self.service.stop_my_tasks(user)}
+
+    def _h_audit_summary(self, user, body, found):
+        return 200, route_contract(self.service.audit_summary(user))
+
+    def _h_kill_get(self, user, body, found):
+        return 200, self.service.kill_status()
+
+    def _h_kill_put(self, user, body, found):
+        # The global switch needs the admin key, the same gate as user creation. Signed-in users cannot use it.
+        self._check_admin_key("the global kill switch needs the admin key")
+        engaged = body.get("engaged")
+        if not isinstance(engaged, bool):
+            raise ApiError(400, "engaged must be true or false")
+        return 200, self.service.kill_set_global(engaged, "admin key")
+
+
+def _digest(value: str) -> bytes:
+    return hashlib.sha256(value.encode("utf-8")).digest()
+
+
+MIN_ADMIN_KEY_CHARS = 20
+ADMIN_MAX_FAILS = 5
+ADMIN_FAIL_WINDOW_S = 10 * 60
+ADMIN_LOCK_S = 15 * 60
+ADMIN_MAX_ADDRESSES = 10_000
+
+
+class AdminGate:
+    """Limits wrong admin-key attempts, per source address. Five wrong tries from one address lock
+    that address for 15 minutes. Other addresses are not affected.
+
+    The correct key is always accepted, even from a locked address, so a lock can never stop the
+    owner from turning the kill switch on. A lock only refuses wrong guesses. A table full of
+    locked addresses refuses new addresses (fail closed) until a lock expires.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self.clock = clock
+        self._lock = threading.Lock()
+        self._recs: dict[str, list[float]] = {}  # address -> [wrong count, window start, locked until]
+
+    def locked(self, address: str = "local") -> bool:
+        with self._lock:
+            now = self.clock()
+            rec = self._recs.get(address)
+            if rec is None:
+                return len(self._recs) >= ADMIN_MAX_ADDRESSES  # fail closed when the table is full
+            return rec[2] > now
+
+    def failed(self, address: str = "local") -> None:
+        with self._lock:
+            now = self.clock()
+            rec = self._recs.get(address)
+            if rec is None:
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    self._sweep(now)
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    return  # full of locked addresses: the next check still refuses new ones
+                rec = [0, now, 0.0]
+            elif now - rec[1] > ADMIN_FAIL_WINDOW_S:
+                rec = [0, now, 0.0]
+            rec[0] += 1
+            if rec[0] >= ADMIN_MAX_FAILS:
+                rec = [0, now, now + ADMIN_LOCK_S]
+            self._recs[address] = rec
+
+    def succeeded(self, address: str = "local") -> None:
+        with self._lock:
+            self._recs.pop(address, None)
+
+    def _sweep(self, now: float) -> None:
+        for address in [a for a, r in self._recs.items() if r[2] <= now and now - r[1] > ADMIN_FAIL_WINDOW_S]:
+            del self._recs[address]
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+
+PLAIN_WARNING = (
+    "WARNING: serving PLAIN HTTP on {host}. Anyone on that network can read passwords, keys and\n"
+    "         chat text in transit. Use --tls-cert and --tls-key, or only use a network you trust."
+)
+
+
+def plain_http_warning(host: str, tls: bool) -> str | None:
+    """The loud line to print at startup, or None when nothing needs saying."""
+    if is_loopback(host) or tls:
+        return None
+    return PLAIN_WARNING.format(host=host)
+
+
+def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
+                tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
+                admin_key: str | None = None) -> ThreadingHTTPServer:
+    """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
+
+    admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
+    A set admin key must be at least MIN_ADMIN_KEY_CHARS characters, or the server refuses to start.
+    """
+    if admin_key is not None and len(admin_key) < MIN_ADMIN_KEY_CHARS:
+        raise ValueError(f"the admin key must be at least {MIN_ADMIN_KEY_CHARS} characters")
+    if not is_loopback(host) and tls is None and not accept_plain_http:
+        raise ValueError(
+            "binding to a non-loopback address needs TLS (tls_cert and tls_key) "
+            "or accept_plain_http=True"
+        )
+    if tls is not None:
+        cert, key = tls
+        for path in (cert, key):
+            if not os.path.isfile(path):
+                raise ValueError(f"TLS file not found: {path}")
+    server = _Server((host, port), Handler)
+    if tls is not None:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(certfile=tls[0], keyfile=tls[1])
+        # Handshake happens in the request thread, not in accept(), so one slow client cannot stall the server.
+        server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+    server.service = service  # type: ignore[attr-defined]
+    allowed = set(LOOPBACK_NAMES)
+    if not is_loopback(host):
+        allowed.add(host.lower())
+    server.allowed_hosts = allowed  # type: ignore[attr-defined]
+    server.admin_key = admin_key  # type: ignore[attr-defined]
+    server.admin_gate = AdminGate()  # type: ignore[attr-defined]
+    return server
