@@ -35,10 +35,12 @@ class LiveServerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-")
         env = dict(os.environ, MAHIKI_HOME=cls.home)
-        out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", "Asha"], cwd=BACKEND, env=env,
-                             capture_output=True, text=True, timeout=60, check=True).stdout
-        match = re.search(r"(k_[A-Za-z0-9_-]+)", out)  # key is read here, never printed
-        cls.key = match.group(1)
+        cls.keys = {}
+        for name in ("Asha", "Ben"):
+            out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", name], cwd=BACKEND, env=env,
+                                 capture_output=True, text=True, timeout=60, check=True).stdout
+            cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
+        cls.key = cls.keys["Asha"]
         cls.port = free_port()
         cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
                                     cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -61,6 +63,66 @@ class LiveServerTest(unittest.TestCase):
             cls.proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             cls.proc.kill()
+
+    def _sandbox(self, api):
+        """The user's own sandbox folder on disk. Only test files are created in it."""
+        user_id = api._request("GET", "/me")["user"]["id"]
+        return os.path.join(self.home, "users", user_id, "sandbox")
+
+    def test_delete_needs_approval_and_is_not_shared(self):
+        asha = HttpApi(self.base)
+        self.assertTrue(asha.login("Asha", self.key))
+        ben = HttpApi(self.base)
+        self.assertTrue(ben.login("Ben", self.keys["Ben"]))
+        box = self._sandbox(asha)
+        os.makedirs(box, exist_ok=True)
+
+        def make(name):
+            path = os.path.join(box, name)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("test file, safe to delete\n")
+            return path
+
+        # Approve path: first send asks, nothing is deleted, approve runs it once.
+        target = make("e2e_approve.txt")
+        first = asha.chat("delete e2e_approve.txt")
+        self.assertEqual(first.state, "needs_approval")
+        self.assertTrue(os.path.exists(target), "nothing may be deleted before approval")
+        pending = asha.pending()
+        self.assertEqual(len(pending), 1)
+        self.assertEqual((pending[0].tool, pending[0].tier), ("fs.delete", 3))
+        self.assertIn("e2e_approve.txt", pending[0].action)
+
+        # A second user cannot see or decide Asha's approval.
+        self.assertEqual(ben.pending(), [])
+        self.assertFalse(ben.decide(pending[0].id, True))
+        self.assertTrue(os.path.exists(target), "Ben must not be able to approve Asha's delete")
+
+        self.assertTrue(asha.decide(pending[0].id, True))
+        self.assertEqual(asha.pending(), [])
+        done = asha.chat("delete e2e_approve.txt")
+        self.assertEqual(done.state, "done")
+        self.assertFalse(os.path.exists(target))
+        again = asha.chat("delete e2e_approve.txt")  # the file is gone now: no second delete
+        self.assertNotEqual(again.state, "done")
+        for stale in asha.pending():  # re-sending asks again; clear that request
+            asha.decide(stale.id, False)
+        self.assertEqual(asha.pending(), [])
+
+        # Deny path: a denied delete never runs, even if the command is sent again.
+        kept = make("e2e_deny.txt")
+        asked = asha.chat("delete e2e_deny.txt")
+        self.assertEqual(asked.state, "needs_approval")
+        denial = next(a for a in asha.pending() if "e2e_deny" in a.action)
+        self.assertTrue(asha.decide(denial.id, False))
+        self.assertEqual(asha.pending(), [])
+        self.assertTrue(os.path.exists(kept), "a denied delete must not run")
+        resent = asha.chat("delete e2e_deny.txt")
+        self.assertNotEqual(resent.state, "done")
+        self.assertTrue(os.path.exists(kept), "re-sending without approval must not run")
+        for stale in asha.pending():  # re-sending asks again; clear that request so the queue is empty
+            asha.decide(stale.id, False)
+        self.assertEqual(asha.pending(), [])
 
     def test_full_flow(self):
         wrong = HttpApi(self.base)
