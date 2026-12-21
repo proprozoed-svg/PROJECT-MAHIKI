@@ -6564,6 +6564,76 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "HOME-20",
+      "name": "Network-wide ad and tracker blocker (Pi-hole)",
+      "area": "coding",
+      "jarvis_version": "Jarvis blocks ads and trackers for every device at home.",
+      "what_it_does": "Network DNS server that blocks ads and trackers for all devices, with a web UI, query log and REST API.",
+      "real_world_today": "Pi-hole (pi-hole.net, opened). Licence not stated on that page.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a home box, not on the Mac server by default.",
+      "hardware": "Raspberry Pi, old PC, VM or NAS.",
+      "risks_and_safety": "Breaks sites if misconfigured; the query log holds browsing data, so keep it local.",
+      "effort": "S",
+      "sources": [
+        "https://pi-hole.net"
+      ],
+      "source_check": "opened",
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "HOME-21",
+      "name": "Visual wiring for home and service automations (Node-RED)",
+      "area": "coding",
+      "jarvis_version": "Jarvis wires my sensors and apps with drag-and-drop flows.",
+      "what_it_does": "Browser-based, low-code tool that connects sensors, APIs and services by drawing wires between nodes.",
+      "real_world_today": "Node-RED (nodered.org, opened). Part of OpenJS Foundation; licence not named on that page.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally in Docker or on a Pi.",
+      "hardware": "Mac, Raspberry Pi or Docker.",
+      "risks_and_safety": "Flows can act on real devices; add confirmation steps for risky actions.",
+      "effort": "M",
+      "sources": [
+        "https://nodered.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "MEDIA-18",
+      "name": "Self-hosted photo and video library (Immich)",
+      "area": "creation",
+      "jarvis_version": "Jarvis finds all photos of a person or place on my own server.",
+      "what_it_does": "Self-hosted photo and video manager with backup, albums, search and facial recognition, plus a mobile app.",
+      "real_world_today": "Immich (immich.app, opened). Licence not stated on that page; check the GitHub repo.",
+      "maturity": 4,
+      "local_doable": "Yes, but heavy: needs disk and some CPU.",
+      "hardware": "Server with large disk; phone app for uploads.",
+      "risks_and_safety": "Face data is sensitive: keep it local and check licence before shipping.",
+      "effort": "M",
+      "sources": [
+        "https://immich.app"
+      ],
+      "source_check": "opened",
+      "licence_risk": [
+        "Licence not stated on the page: check the repo."
+      ],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
