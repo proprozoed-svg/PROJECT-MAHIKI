@@ -12,20 +12,19 @@ CAN_DO = (
     "Chat with Mahiki. Answers come from the local model in Ollama, when it is running.",
     "Ask Mahiki to remember things, and forget any fact on the Memory screen.",
     "Nothing that deletes a file runs until you press Approve. Approve runs that one action once.",
-    "Make background tasks. Dry run is on by default, so a new task only logs what it would do.",
-    "Stop all your own tasks with one button, on the screen or in the tray.",
     "Keep your chats in a list on the Chat screen, and open or delete any of them.",
+    "See the Audit screen: what the tools did, what you approved or denied, and whether the audit log checks out.",
+    "A small static face on the Chat screen shows idle, listening, thinking or speaking. Hide it in Settings.",
 )
 
 NOT_YET = (
     "Real chat answers need Ollama and a model running on this computer. Without them, a reply says the model failed.",
-    "Background tasks are early. The server decides which tools they may use, and the app only shows them.",
     "No installer yet. Run the app from its folder. Packaging for Windows, macOS and Linux is not built.",
     "Windows and macOS are not tested yet. The app has only run on Linux here.",
     "The tray icon and desktop notifications are not checked on a real desktop yet.",
-    "Stop all my tasks stops only your tasks. A stop for everyone is for the server admin, on the command line.",
     "No backup or export yet.",
-    "Voice has a screen, but no speech engine yet. Not started: the avatar, browser control, and control of your whole computer.",
+    "Voice has a screen. Its speech engine (faster-whisper) is optional and off by default. It is not installed here, and no real microphone was tested.",
+    "The face on Chat is a placeholder drawn with shapes. Not started: real avatar art, browser control, and control of your whole computer.",
 )
 
 
