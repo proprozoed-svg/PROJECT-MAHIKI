@@ -2,7 +2,9 @@
 
 ## Status (Dec 21, 2026)
 
-- Footprint: `skills/` is about 350 MB on disk (taste, pptmaster and archify are the largest). Install only the packs you use; copy SKILL.md and the files it references.
+- Known limitation (G2): a copycat with generic wording can tie a Mahiki skill on generic prompts. Skill ranking is not the defence; the Mahiki gateway's tier and approval checks are.
+
+- Total footprint: `skills/` is about 350 MB on disk (taste, pptmaster and archify are the largest). Install only the packs you use; copy SKILL.md and the files it references.
 
 - Skills: 709 SKILL.md files in this branch, from 28 upstream repos plus three Mahiki skills (`mahiki-safe-tools`, `mahiki-local-models`, `mahiki-memory-rules`) and `mahiki-desktop-control`.
 - Dropped as duplicates: 23 (see "Overlap pass" below). Their history stays in git.

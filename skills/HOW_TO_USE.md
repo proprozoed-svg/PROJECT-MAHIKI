@@ -1,5 +1,7 @@
 # How to use these skills
 
+> **Total footprint:** `skills/` is about 350 MB on disk (taste, pptmaster and archify are the largest). Install only the packs you use; copy SKILL.md and the files it references.
+
 Copy paths only. Nothing here installs a hook, a plugin or a package. Read `RISKY.md` before you copy a skill that runs shell commands or touches credentials.
 
 Each skill is a folder with a `SKILL.md` at its top. Pick a skill in `INDEX.md`, then copy its whole folder, not just the `SKILL.md`, because it links to files next to it.

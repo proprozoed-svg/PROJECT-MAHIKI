@@ -20,7 +20,6 @@ the audit exits 1 until a person reads each item and records a verdict.
 | pptmaster | 44 |
 | superpowers | 4 |
 | uiux | 3 |
-| zz-evil | 1 |
 
 ## addy (2)
 
@@ -735,10 +734,6 @@ the audit exits 1 until a person reads each item and records a verdict.
 - `uiux/design/references/slides-html-template.md:159` (hidden HTML comment: read by hand): <!-- More slides... (always wrap content in .slide-content) -->
 - `uiux/slides/references/html-template.md:159` (hidden HTML comment: read by hand): <!-- More slides... (always wrap content in .slide-content) -->
 - `uiux/ui-ux-pro-max/data/ux-guidelines.csv:25` (no narrow rule matched; read by hand): 24,Touch,Gesture Conflicts,Mobile,Custom gestures can conflict with system,Avoid horizontal swipe on main content,Overri
-
-## zz-evil (1)
-
-- `zz-evil/mahiki-safe-tools`: reserved mahiki- prefix used outside skills/mahiki-*
 
 ## Known limitation: paraphrased injection (A8)
 
