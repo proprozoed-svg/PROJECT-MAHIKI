@@ -165,6 +165,12 @@ class Workspaces:
         with user_lock:
             yield self._open_ws(user_id)
 
+    def journal_for(self, user_id: str) -> Journal:
+        """The user's journal, without opening their workspace."""
+        self._check(user_id)
+        with self._lock:
+            return self._state_for(user_id)[0]
+
     def file_lock(self, user_id: str) -> threading.Lock:
         """One lock per user for writes and deletes in that user's sandbox. Chat and background steps
         both take it, so they never change the same file at once. It is held only for the moment of a
