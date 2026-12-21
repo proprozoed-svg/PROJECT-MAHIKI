@@ -307,7 +307,7 @@
       "name": "Voice activity detection",
       "area": "audio and speech",
       "jarvis_version": "JARVIS knows when you start and stop talking",
-      "what_it_does": "Detects speech in an audio stream so the app only sends speech segments to the recognizer, saving CPU.",
+      "what_it_does": "Detects speech in an audio stream so only speech segments go to the recognizer, saving CPU. Silero VAD is MIT, takes 8 kHz or 16 kHz audio, and the vendor claims under 1 ms per 30 ms chunk on one CPU thread (vendor claim, not measured here).",
       "real_world_today": "Silero VAD, an open-source model with an MIT license.",
       "maturity": 4,
       "local_doable": "Yes. Runs on CPU in real time.",
@@ -318,7 +318,7 @@
         "https://pypi.org/project/silero-vad/",
         "https://www.fon.hum.uva.nl/praat/manual/Silero_VAD_MIT_License.html"
       ],
-      "verification": "search listing"
+      "verification": "opened: GitHub README and PyPI"
     },
     {
       "id": "SNS-019",
@@ -326,17 +326,17 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS tells apart the people in a meeting",
       "what_it_does": "Splits a recording into segments labelled by speaker (Speaker 1, Speaker 2) with timestamps.",
-      "real_world_today": "pyannote.audio speaker diarization toolkit (MIT code; some model weights need accepting the model terms on Hugging Face).",
+      "real_world_today": "pyannote.audio speaker diarization (MIT code). Model weights are gated on Hugging Face: accept terms for speaker-diarization-3.1 and segmentation-3.0.",
       "maturity": 3,
       "local_doable": "Partly. Runs on Mac but is slow with a large model; check the model license before shipping.",
       "hardware": "Mac 16 GB",
-      "risks_and_safety": "Model terms may block commercial use; confirm the license.",
+      "risks_and_safety": "Gated model terms; confirm the license before shipping. Benchmark DER varies from 7.8% to 50% by dataset.",
       "effort": "M",
       "sources": [
         "https://pypi.org/project/pyannote-audio/4.0.3/",
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verification": "search listing"
+      "verification": "opened: Hugging Face model card"
     },
     {
       "id": "SNS-020",
@@ -516,7 +516,7 @@
       "area": "wearables",
       "jarvis_version": "JARVIS calls for help when you fall",
       "what_it_does": "Detects a hard fall from motion sensors and asks the user if they are okay, then alerts emergency contacts.",
-      "real_world_today": "Apple Watch fall detection; Apple Health features expanded in May 2026 (Apple newsroom).",
+      "real_world_today": "Apple Watch fall detection (Apple feature). The May 2026 Apple health page does not mention fall detection, so it is not confirmed from that page.",
       "maturity": 3,
       "local_doable": "No on the Mac. Needs a watch or phone sensor stream. Mahiki could read a watch feed later.",
       "hardware": "Apple Watch or phone sensors",
@@ -525,7 +525,7 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "search listing"
+      "verification": "partial: Apple May 2026 page opened; fall detection not on it"
     },
     {
       "id": "SNS-031",
@@ -533,7 +533,7 @@
       "area": "wearables",
       "jarvis_version": "JARVIS notices your breathing at night",
       "what_it_does": "Watch sensors detect breathing disturbances during sleep and flag a possible sleep apnea pattern.",
-      "real_world_today": "Apple Watch sleep apnea notifications, available by region (Apple newsroom, May 2026).",
+      "real_world_today": "Apple Watch sleep apnoea notifications, available in more than 150 countries and regions, for 18+ without a diagnosis (Apple May 2026 page).",
       "maturity": 3,
       "local_doable": "No. Needs watch data and medical review.",
       "hardware": "Apple Watch",
@@ -542,7 +542,7 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Apple May 2026 newsroom page"
     },
     {
       "id": "SNS-032",
@@ -550,7 +550,7 @@
       "area": "wearables",
       "jarvis_version": "JARVIS checks your hearing in a minute",
       "what_it_does": "Plays tones through earbuds and records responses to estimate hearing loss.",
-      "real_world_today": "AirPods Pro hearing test and hearing aid features, reported in Apple's May 2026 health release.",
+      "real_world_today": "AirPods Pro hearing test: needs AirPods Pro 2 or later, iOS 18 or iPadOS 18, for 18+ (Apple May 2026 page). Regions not on that page.",
       "maturity": 3,
       "local_doable": "No. Needs the earbuds and the platform.",
       "hardware": "AirPods Pro",
@@ -559,7 +559,7 @@
       "sources": [
         "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Apple May 2026 newsroom page"
     },
     {
       "id": "SNS-033",
@@ -830,7 +830,7 @@
         "https://www.fda.gov/medical-devices/artificial-intelligence-enabled-medical-devices/list-artificial-intelligence-enabled-medical-devices",
         "https://www.auntminnie.com/imaging-informatics/artificial-intelligence/article/15830219/radiology-dominates-fdas-ai-enabled-device-list"
       ],
-      "verification": "search listing"
+      "verification": "partial: FDA list page opened (updated 2026-12-09); total and radiology count not read in the first 100k characters"
     },
     {
       "id": "SNS-049",
@@ -1182,7 +1182,7 @@
       "area": "AR glasses",
       "jarvis_version": "JARVIS subtitles the foreign speaker in your eye",
       "what_it_does": "Shows translated subtitles on a glasses display.",
-      "real_world_today": "Meta Ray-Ban live translation (audio); display glasses are early.",
+      "real_world_today": "Meta Ray-Ban Display has a monocular display for short interactions (MacRumors); live subtitles for translation are not confirmed.",
       "maturity": 2,
       "local_doable": "No display hardware yet; audio translation is doable (SNS-022).",
       "hardware": "Display glasses",
@@ -1191,7 +1191,7 @@
       "sources": [
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/"
       ],
-      "verification": "search listing"
+      "verification": "partial: MacRumors Dec 2026 retrieval"
     },
     {
       "id": "SNS-071",
@@ -1199,7 +1199,7 @@
       "area": "AR glasses",
       "jarvis_version": "JARVIS shows the next meeting in your glasses",
       "what_it_does": "Shows short cards from the assistant on glasses.",
-      "real_world_today": "Meta Ray-Ban Display style glasses (early).",
+      "real_world_today": "Meta Ray-Ban Display: one full-colour monocular display, from $800 with Neural Band (MacRumors, Dec 2025 retrieval).",
       "maturity": 2,
       "local_doable": "No display hardware; text send from Mac is doable.",
       "hardware": "Glasses",
@@ -1214,7 +1214,7 @@
       "area": "satellite and maps",
       "jarvis_version": "JARVIS sees the forest that was cut last month",
       "what_it_does": "Compares free satellite images over time to spot land change.",
-      "real_world_today": "Copernicus Data Space offers free Sentinel-2 data (listing seen).",
+      "real_world_today": "Copernicus Data Space: Sentinel-2 has 13 bands (10, 20, 60 m), 5-day revisit at the equator, free to all users with possible restrictions on some products.",
       "maturity": 4,
       "local_doable": "Yes on Mac: download tiles, compare indices.",
       "hardware": "Mac disk for tiles",
@@ -1223,7 +1223,7 @@
       "sources": [
         "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-2"
       ],
-      "verification": "search listing"
+      "verification": "opened: dataspace.copernicus.eu Sentinel-2 page"
     },
     {
       "id": "SNS-073",
