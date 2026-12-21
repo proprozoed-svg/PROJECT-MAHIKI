@@ -50,16 +50,36 @@ MIN_PASSPHRASE = 8
 JOURNALS = ("journal.jsonl", "auth.jsonl")
 MAX_RESTORE_BYTES = 2 * 1024 ** 3  # total data a restore will write
 MAX_MANIFEST_BYTES = 64 * 1024 ** 2
+MAX_MEMBERS = 10_000  # files in one backup; checked before anything is written
 CHUNK = 1 << 20
 _DRIVE = re.compile(r"^[A-Za-z]:")
 SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".partial", ".head")
 
 
+_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def name_problem(rel: str) -> str | None:
+    """Why a member or manifest name is refused on every OS, or None. Refused everywhere, not only on
+    Windows, so a backup made on one system restores on another."""
+    if ":" in rel:
+        return "colon in name"
+    for part in rel.split("/"):
+        if part.endswith(" ") or part.endswith("."):
+            return "name ends with a dot or a space"
+        if part.split(".")[0].rstrip(" ").upper() in _RESERVED:
+            return "reserved device name"
+    return None
+
+
 def safe_rel(name: str) -> bool:
-    """A relative, forward-slash path with no '..' part, no drive letter and no backslash."""
+    """A relative, forward-slash path with no '..' part, no drive letter, no backslash, and no name
+    that a file system elsewhere would refuse or misread."""
     if not name or name.startswith("/") or "\\" in name or _DRIVE.match(name):
         return False
-    return ".." not in name.split("/") and "" not in name.split("/")[:-1]
+    if ".." in name.split("/") or "" in name.split("/")[:-1]:
+        return False
+    return name_problem(name) is None
 
 
 class BackupError(Exception):
@@ -324,9 +344,20 @@ def _extract(raw: bytes, root: Path) -> Path:
         raise BackupError("archive is not a valid zip file") from None
     with zf:
         infos = zf.infolist()
+        if len(infos) > MAX_MEMBERS:
+            raise BackupError(f"too many members in the archive (limit {MAX_MEMBERS}); nothing written")
         names = [i.filename for i in infos]
         if len(set(names)) != len(names):
             raise BackupError("archive has a duplicate entry")
+        files = {n for n, i in zip(names, infos) if not i.is_dir() and n != "manifest.json"}
+        folders = {n.rstrip("/") for n, i in zip(names, infos) if i.is_dir()}
+        if files & folders:
+            raise BackupError(f"names collide: {sorted(files & folders)[0]} is both a file and a folder")
+        for n in files:
+            parts = n.split("/")
+            for k in range(1, len(parts)):
+                if "/".join(parts[:k]) in files:
+                    raise BackupError(f"names collide: {'/'.join(parts[:k])} is both a file and a folder")
         declared = 0
         for info in infos:
             name = info.filename
