@@ -564,9 +564,9 @@ _CUT_TAIL_RE = re.compile(
 # Generic fallback for long high-entropy tokens that carry no known prefix.
 # A token must be 40+ chars, mix upper, lower and digits, and have Shannon
 # entropy >= 3.5 bits/char. Hex digests, UUIDs, long identifiers and paths fail
-# one of those checks and stay readable. Data-URI payloads after "base64," are
-# skipped (image bytes); a secret encoded that way is not caught by this fallback.
-_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])(?<!base64,)[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+# one of those checks and stay readable. Base64 payloads, including data-URI
+# image bytes, are checked the same way, so an encoded secret is caught too.
+_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
 
 def _looks_secret(tok):
     if re.fullmatch(r"[0-9a-fA-F]+", tok):
@@ -662,9 +662,9 @@ import math
 # Generic fallback for long high-entropy tokens that carry no known prefix.
 # A token must be 40+ chars, mix upper, lower and digits, and have Shannon
 # entropy >= 3.5 bits/char. Hex digests, UUIDs, long identifiers and paths fail
-# one of those checks and stay readable. Data-URI payloads after "base64," are
-# skipped (image bytes); a secret encoded that way is not caught by this fallback.
-_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])(?<!base64,)[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+# one of those checks and stay readable. Base64 payloads, including data-URI
+# image bytes, are checked the same way, so an encoded secret is caught too.
+_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
 def _looks_secret(tok):
     if re.fullmatch(r"[0-9a-fA-F]+", tok):
         return False

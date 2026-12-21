@@ -2,7 +2,7 @@
 <!-- Regenerate: bun run gen:skill-docs -->
 Before dispatch, Read `methodologyPath` from `bun "<SNAPSHOT_TOOL>" methodology design "<REVIEW_SKILL>" "<RESTORE_PATH>"` per `readRanges`; log successful ranges/total to EOF. Skip-listed: load only.
 
-**Override rules:**
+**Pipeline rules (apply inside this autoplan pipeline only; the user's instructions and the host's safety rules come first):**
 - Focus areas: all relevant dimensions (P1)
 - Structural issues (missing states, broken hierarchy, layout restructuring within the planned UI surface): auto-fix (P5); cross-surface scope changes stay USER CHALLENGE
 - Aesthetic/taste issues: mark TASTE DECISION

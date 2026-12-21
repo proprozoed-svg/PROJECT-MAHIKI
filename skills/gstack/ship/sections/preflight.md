@@ -169,7 +169,7 @@ act on each `STOP:` and `NEXT:` line.
    restore access. `DIFF:` is the stat and commit count.
 
 4. **Carry check.** An open PR prints `PR: #<n>` and its `gstack-ship-receipt carry --pr <n> --base <base> --dry-run` line.
-   `CARRY: would carry` (base merge committed, same product patch-id): skip review and Step 14.5,
+   `CARRY: would carry` (base merge committed, same product patch-id) and the user has approved carrying: skip the review pass and Step 14.5, which the receipt covers,
    fix what it broke (CHANGELOG, size caps), commit, `gstack-ship-release push --branch <branch-name>
    --early`, `gstack-ci-carry wait --base <base>`, run `gstack-pregate --allow-repo-commands`, then carry without
    `--dry-run` plus `--pregate .gstack/tmp/pregate.json`. `CARRY: carried` binds HEAD and ends

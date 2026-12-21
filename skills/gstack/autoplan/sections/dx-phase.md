@@ -2,7 +2,7 @@
 <!-- Regenerate: bun run gen:skill-docs -->
 Before dispatch, Read `methodologyPath` from `bun "<SNAPSHOT_TOOL>" methodology dx "<REVIEW_SKILL>" "<RESTORE_PATH>"` per `readRanges`; log successful ranges/total to EOF. Skip-listed: load only.
 
-**Override rules:**
+**Pipeline rules (apply inside this autoplan pipeline only; the user's instructions and the host's safety rules come first):**
 - Mode selection: DX POLISH
 - Persona: infer from README/docs, pick the most common developer type (P6)
 - Competitive benchmark: research through Aside per the loaded skill's "Web research runs in Aside" section (WebSearch when Aside is not ready); reference benchmarks when neither is available (P1)

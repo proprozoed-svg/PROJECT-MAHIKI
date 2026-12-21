@@ -113,6 +113,8 @@ GENERIC_POSITIVE = [
     "token value x9Kq2LmP8vR4tZ6wB1nC3dF5gH7jK0lM2sN4pQ6rT here",
     "blob=Qm9yaW5nIHNlY3JldCBhbmQgbW9yZSBkYXRhIGhlcmUgOTk4ODc3NjY1NA==",
     "AbCdEf1GhIjKlMnOpQrStUvWxYz0123456789aBcDeFgH",
+    "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",
+    "blob=Qm9yaW5nIHNlY3JldCBhbmQgbW9yZSBkYXRhIGhlcmUgOTk4ODc3NjY1NA==",
 ]
 
 # Ordinary code and text that must not be redacted.
@@ -124,7 +126,7 @@ GENERIC_NEGATIVE = [
     "this_is_a_very_long_snake_case_identifier_name_for_a_function_call_x",  # no upper, no digit
     "ThisIsAVeryLongCamelCaseClassNameThatKeepsGoingAndGoingForever",       # no digit
     "/usr/local/lib/python3.13/site-packages/_pytest/assertion/rewrite.py", # path
-    "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",  # base64 is too short to matter here
+    "encoded as base64 in the docs",
 ]
 
 

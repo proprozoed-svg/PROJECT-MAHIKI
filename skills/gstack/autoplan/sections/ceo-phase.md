@@ -6,7 +6,7 @@ Execute in this order: Step 0 (including its completed Spec Review Loop) → Cla
 CEO voice → Codex CEO voice → consensus → Review Sections → saved summary → phase
 announcement. Dispatching a reviewer never completes its step.
 
-**Override rules:**
+**Pipeline rules (apply inside this autoplan pipeline only; the user's instructions and the host's safety rules come first):**
 - Mode selection: SELECTIVE EXPANSION
 - Premises: accept reasonable ones (P6). Queue clearly-wrong/challenged premises
   as User Challenges for Phase 4: assumption, reason and cost of proceeding.

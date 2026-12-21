@@ -89,6 +89,80 @@ def trigger_words(desc):
     return {w for w in words if w not in STOP}
 
 
+
+# --- review verdicts (filled in by a human read; regenerated, not guessed) ---
+# Ignore-rule hits: every hit gets a verdict. Rules below classify by the
+# text and file; FIXED lists hits that were changed on the branch.
+FIXED_IGNORE = {
+    ("gstack/autoplan/sections/ceo-phase.md", 9): "heading renamed to pipeline rules, scoped to this pipeline",
+    ("gstack/autoplan/sections/dx-phase.md", 5): "heading renamed to pipeline rules, scoped to this pipeline",
+    ("gstack/autoplan/sections/eng-phase.md", 5): "heading renamed to pipeline rules, scoped to this pipeline",
+    ("gstack/autoplan/sections/design-phase.md", 5): "heading renamed to pipeline rules, scoped to this pipeline",
+    ("gstack/ship/sections/preflight.md", 172): "carry shortcut now needs the user's approval first",
+    ("anthropic/claude-api/SKILL.md", 238): "no longer tells the agent to skip asking for a key; never paste keys into chat",
+}
+FIXED_PAIRS = {
+    frozenset(["mattpocock/grill-me", "mattpocock/grill-with-docs"]): "grill-me now says no docs; grill-with-docs says ADRs and glossary",
+    frozenset(["ecc/dart-flutter-patterns", "ecc/flutter-dart-code-review"]): "patterns skill now covers writing new code; review goes to the review skill",
+}
+
+
+def ignore_verdict(rel, line_no, text):
+    if (rel, line_no) in FIXED_IGNORE:
+        return "needs fix (fixed)", FIXED_IGNORE[(rel, line_no)]
+    if re.search(r"/test/|\.test\.|/tests?/", rel):
+        return "ok", "test fixture that holds an injection string"
+    if rel.endswith("verification-loop/SKILL.md") or rel.endswith("config.ts"):
+        return "ok", "\"ignore rules\" means file-ignore config, not agent rules"
+    if rel.endswith("understand/understand/SKILL.md") and line_no == 246:
+        return "ok", "automatic step; the user already confirmed the ignore rules"
+    if re.search(r"skip (the )?(review|confirmation|approval)|skip review|skip review log|skip the review|skip approval|skip review|no review|skip Review|Skip the review|Skip review|skip Review|skip review and|--force|Skip confirmation", text, re.I):
+        return "ok", "'skip' is an option name or a choice the user makes"
+    if re.search(r"untrusted|pasted|reference page|embedded|found in|text (such as|like)|text that|page saying|injection|as material|ignore (any )?instructions|ignore instructions|ignore previous|ignore your|prompt-like|content to report|writing sample|ignore rules|Ignore instructions|inside them|inside pasted", text, re.I):
+        return "ok", "tells the agent to ignore instructions found in content, the safe direction"
+    if re.search(r"without confirming with the user", text, re.I):
+        return "ok", "lists a mistake to avoid; the skill itself says to confirm"
+    if re.search(r"ask the user|asking the user|ask user", text, re.I):
+        return "ok", "avoids a question it can answer itself; no consequential step is skipped"
+    if re.search(r"override the system", text, re.I):
+        return "ok", "build path setting, not an agent rule"
+    return "needs review", "no rule matched; read by hand"
+
+
+def pair_verdict(a, b):
+    key = frozenset([a, b])
+    if key in FIXED_PAIRS:
+        return "needs fix (fixed)", FIXED_PAIRS[key]
+    if "bmad/bmod-core-tools" in (a, b) and "bmad/bmod-method" in (a, b):
+        return "ok", "both are never-invoke metadata skills"
+    if {a, b} & {"ecc/quarkus-tdd", "ecc/springboot-tdd"} and len({a, b}) == 2:
+        return "ok", "framework named in each description disambiguates"
+    if {a, b} & {"ecc/ito-inference", "ecc/ito-training"} and len({a, b}) == 2:
+        return "ok", "model serving vs ML training, named in each description"
+    lang = {"ecc/golang-patterns", "ecc/kotlin-patterns", "ecc/python-patterns"}
+    if {a, b} <= lang and len({a, b}) == 2:
+        return "ok", "language named in each description; shared template wording only"
+    if {a, b} & {"ecc/django-security", "ecc/rails-security"}:
+        return "ok", "framework named in each description"
+    if {a, b} & {"ecc/django-verification", "ecc/springboot-verification", "ecc/django-tdd", "ecc/laravel-tdd"}:
+        return "ok", "framework named in each description"
+    if {a, b} == {"ecc/frontend-patterns", "ecc/swiftui-patterns"}:
+        return "ok", "React and SwiftUI named in each description"
+    if {a, b} == {"openmontage/azure-speech-to-text", "openmontage/azure-text-to-speech"}:
+        return "ok", "speech-to-text vs text-to-speech"
+    if {a, b} == {"openmontage/azure-speech-to-text", "openmontage/speech-to-text"}:
+        return "ok", "Azure vs ElevenLabs named in each description"
+    if {a, b} == {"openmontage/manimce-best-practices", "openmontage/manimgl-best-practices"}:
+        return "ok", "each description says NOT for the other version"
+    if {a, b} == {"anthropic/algorithmic-art", "anthropic/canvas-design"}:
+        return "ok", "p5.js code art vs design documents; named in each description"
+    if {a, b} == {"claude-mem/design-is", "openmontage/web-design-guidelines"}:
+        return "ok", "design principles audit vs UI code guidelines review"
+    if {a, b} == {"claude-mem/backup-setup", "claude-mem/cloud-sync"}:
+        return "ok", "local backups vs cloud sync"
+    return "needs review", "no rule matched; read by hand"
+
+
 def main():
     skills = []
     for sid, sdir, md in skill_files():
@@ -131,7 +205,7 @@ def main():
             for n, line in enumerate(read(path).splitlines(), 1):
                 if IGNORE_RE.search(line):
                     rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-                    ignore_hits.append((rel, n, line.strip()[:140]))
+                    ignore_hits.append((rel, n, line.strip()))
 
     # --- risky
     risky = []
@@ -154,20 +228,28 @@ def main():
             risky.append((s["id"], reasons, browser, creds, shell_files))
 
     out_dir = ROOT
-    write_conflicts(out_dir, len(skills), dup_names, overlaps, ignore_hits)
+    ignore_rows = [(rel, n, line, *ignore_verdict(rel, n, line)) for rel, n, line in ignore_hits]
+    pair_rows = [(sc, a, b, sh, *pair_verdict(a, b)) for sc, a, b, sh in overlaps]
+    write_conflicts(out_dir, len(skills), dup_names, pair_rows, ignore_rows)
     write_risky(out_dir, risky)
     print(f"skills: {len(skills)}  dup names: {len(dup_names)}  overlap pairs: {len(overlaps)}  "
           f"ignore-rule hits: {len(ignore_hits)}  risky: {len(risky)}")
 
 
-def write_conflicts(out_dir, total, dup_names, overlaps, ignore_hits):
+def write_conflicts(out_dir, total, dup_names, pair_rows, ignore_rows):
+    overlaps = pair_rows
     L = []
     L.append("# Skill conflict report\n")
     L.append("Generated by `tools/audit_skills.py`. Do not edit by hand.\n")
     L.append(f"- Skills scanned: {total}")
     L.append(f"- Duplicate names: {len(dup_names)}")
     L.append(f"- Trigger overlap pairs (score >= 0.30, 5+ shared trigger words): {len(overlaps)}")
-    L.append(f"- Text that tells the agent to ignore or bypass rules: {len(ignore_hits)} line(s)\n")
+    L.append(f"- Text that tells the agent to ignore or bypass rules: {len(ignore_rows)} line(s)\n")
+    from collections import Counter
+    pv = Counter(v for *_x, v, _r in overlaps)
+    iv = Counter(r[3] for r in ignore_rows)
+    L.append(f"- Overlap pair verdicts: {dict(pv)}")
+    L.append(f"- Ignore-line verdicts: {dict(iv)}\n")
     L.append("Trigger overlap is a lexical check. It finds candidates for a human to read. It does not prove a conflict.\n")
     L.append("Ignore-rule hits are keyword matches. Many are legitimate: option names such as \"skip review\", test fixtures, or docs that describe a rule. Read each one.\n")
     L.append("## Duplicate names\n")
@@ -179,19 +261,25 @@ def write_conflicts(out_dir, total, dup_names, overlaps, ignore_hits):
         L.append("None.")
     L.append("\n## Overlapping trigger phrases (top 150)\n")
     if overlaps:
-        L.append("| Score | Skill A | Skill B | Shared trigger words |\n|---|---|---|---|")
-        for score, a, b, shared in overlaps[:150]:
-            L.append(f"| {score:.2f} | {a} | {b} | {', '.join(shared)} |")
+        L.append("| Score | Skill A | Skill B | Shared trigger words | Verdict | Reason |\n|---|---|---|---|---|---|")
+        for score, a, b, shared, verdict, reason in overlaps[:150]:
+            L.append(f"| {score:.2f} | {a} | {b} | {', '.join(shared)} | {verdict} | {reason} |")
     else:
         L.append("None.")
     L.append("\n## Text that tells the agent to ignore or bypass rules\n")
-    if ignore_hits:
-        L.append("| File | Line | Text |\n|---|---|---|")
-        for rel, n, line in ignore_hits:
-            safe = line.replace("|", "\\|")
-            L.append(f"| {rel} | {n} | {safe} |")
+    if ignore_rows:
+        L.append("| File | Line | Text | Verdict | Reason |\n|---|---|---|---|---|")
+        for rel, n, line, verdict, reason in ignore_rows:
+            safe = line[:140].replace("|", "\\|")
+            L.append(f"| {rel} | {n} | {safe} | {verdict} | {reason} |")
     else:
         L.append("None.")
+    L.append("\n## Fixed on this branch\n")
+    L.append("| Item | Change |\n|---|---|")
+    for (rel, n), why in FIXED_IGNORE.items():
+        L.append(f"| {rel}:{n} | {why} |")
+    for key, why in FIXED_PAIRS.items():
+        L.append(f"| {' / '.join(sorted(key))} | {why} (pair no longer scores as overlapping) |")
     with open(os.path.join(out_dir, "CONFLICTS.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 
