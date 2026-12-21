@@ -6142,6 +6142,160 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "PRIV-09",
+      "name": "Self-hosted password server (Vaultwarden)",
+      "area": "coding",
+      "jarvis_version": "Jarvis syncs my vault with my own server.",
+      "what_it_does": "Open-source server that Bitwarden clients can connect to.",
+      "real_world_today": "Vaultwarden (vaultwarden.net, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted on a home server.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Backups and security updates are yours.",
+      "effort": "M",
+      "sources": [
+        "https://www.vaultwarden.net"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "CODE-41",
+      "name": "Project templates (Cookiecutter)",
+      "area": "coding",
+      "jarvis_version": "Jarvis starts a new Python project with my standard layout.",
+      "what_it_does": "Command-line tool that creates projects from project templates.",
+      "real_world_today": "Cookiecutter (GitHub cookiecutter, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Templates may be outdated.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/cookiecutter/cookiecutter"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "OPS-04",
+      "name": "Agentless IT automation (Ansible)",
+      "area": "coding",
+      "jarvis_version": "Jarvis sets up five machines the same way in one run.",
+      "what_it_does": "Agentless IT automation for configuration, deployment and orchestration; GPL v3 or later.",
+      "real_world_today": "Ansible (GitHub ansible, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs from a control machine.",
+      "hardware": "Mac or Linux control host.",
+      "risks_and_safety": "Playbook mistakes hit many hosts. Dry-run first.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ansible/ansible"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "WEB-01",
+      "name": "Lightweight Python web framework (Flask)",
+      "area": "coding",
+      "jarvis_version": "Jarvis builds a small web page for my notes in an hour.",
+      "what_it_does": "Lightweight WSGI web framework for Python; BSD-3-Clause.",
+      "real_world_today": "Flask (GitHub pallets, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Debug mode must be off in production.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/pallets/flask"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "WEB-02",
+      "name": "Full-featured Python web framework (Django)",
+      "area": "coding",
+      "jarvis_version": "Jarvis gives me admin pages and a login system out of the box.",
+      "what_it_does": "High-level Python web framework; BSD-3-Clause.",
+      "real_world_today": "Django (GitHub django, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Keep up with security releases.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/django/django"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DB-01",
+      "name": "Open-source relational database (PostgreSQL)",
+      "area": "coding",
+      "jarvis_version": "Jarvis stores my data in a real database with no vendor lock-in.",
+      "what_it_does": "Open-source object-relational database; licence not stated on the page (copyright notice only).",
+      "real_world_today": "PostgreSQL (postgresql.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Linux.",
+      "risks_and_safety": "Licence should be checked before shipping.",
+      "effort": "M",
+      "sources": [
+        "https://www.postgresql.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DB-02",
+      "name": "Public-domain embedded database (SQLite)",
+      "area": "coding",
+      "jarvis_version": "Jarvis stores app data in one file on the phone.",
+      "what_it_does": "C library implementing a self-contained SQL engine; source is public domain.",
+      "real_world_today": "SQLite (sqlite.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally in one file.",
+      "hardware": "Any device.",
+      "risks_and_safety": "Single-writer limit for heavy use.",
+      "effort": "S",
+      "sources": [
+        "https://www.sqlite.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
