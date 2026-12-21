@@ -65,14 +65,22 @@ Things this round does not do, and what would be needed.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.
   No push, email or desktop alert.
-- **Background restart.** A step in flight at a crash counts as one failed attempt and may run
+- **Background restart.** A running task is owned by one process through a 30-second lease,
+  renewed every 10 seconds while its step runs. The server reclaims a task only after its lease has run out, so a
+  crash is recovered at the next `serve`. A reclaimed step counts as one failed attempt and may run
   again. Writes in the sandbox overwrite, so a repeat is harmless; any future step with an outside
   effect needs its own idempotency key first.
+- **Stops take effect after the current step.** A cancel or the kill switch is checked before each
+  action, so a step already past that check finishes. A step holding its approval finishes too.
+  A step that outlives `max_seconds` is marked failed but cannot be stopped part-way, so it may
+  finish in the background.
+- **Multi-process use.** The lease is in place, but the server is still meant to run as one process
+  on one data folder. Two servers on one folder are not tested.
 - **Background approvals.** An approval covers one exact action and is spent once it runs. Pending
   approvals and given approvals are stored in the database and survive a restart. An approval is
   dropped if its step was in flight at a crash, so that action must be approved again.
 - **Background worker.** One worker thread per server process, started by `serve`. Not a separate
-  service. Tasks do not run while the server is off.
+  service. Tasks do not run while the server is off. Only `serve` recovers tasks.
 - **Desktop app.** Built by another thread against docs/API.md.
 - **Real-network TLS.** TLS is built and tested with a throwaway certificate (tests/test_tls.py).
   Not yet tried from a phone or another computer on a home network. Self-signed only: no

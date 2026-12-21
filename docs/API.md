@@ -280,17 +280,37 @@ Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled
 
 Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
 
+A running task holds a lease that its process renews while the step runs. Only the server
+recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
+touches a live task.
+
+### `POST /tasks/stop`
+Cancels **your** active tasks only. Other users' tasks are not touched. Returns `{"stopped": n}`.
+Use this to stop your own work from the app.
+
 ### `GET /kill-switch`
-`{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
+The global switch: `{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
 
 ### `PUT /kill-switch`
-Body: `{"engaged": true}`. Any signed-in user can turn it on. Turning it on cancels every active
-task on the server and stops the worker within about half a second. New tasks get 409 while it is on.
-It cannot be turned off over HTTP: release it from the command line, which is local only:
+The global switch. Needs the admin key in the `X-Admin-Key` header, the same key that creates users.
+Without it, or with a wrong one, the answer is 403. Body: `{"engaged": true}` or `{"engaged": false}`.
+Signed-in users alone cannot turn it on, so one user cannot stop everyone else's tasks.
+
+Turning it on cancels every active task on the server and refuses new tasks with 409.
+The command line can do the same, and is local only:
 
 ```
 python -m mahiki kill on|off|status
 ```
+
+### When a stop takes effect
+
+- A stop, a cancel or the kill switch takes effect **after the current step**. The worker checks
+  before each action. A step that is already past that check runs to its end.
+- A step that already holds its approval finishes. Its approval is spent when it runs.
+- A step that runs past the task's `max_seconds` is marked failed at the limit. A step cannot be
+  stopped part-way, so it may still finish in the background. It is not retried.
+- The worker checks for stops at least every half second while idle.
 
 ## Status codes used
 

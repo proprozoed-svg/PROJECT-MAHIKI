@@ -43,6 +43,7 @@ MAX_SECONDS_CAP = 3_600
 MAX_RETRIES_CAP = 5
 MAX_LOG_TEXT = 80
 TICK_S = 0.5
+LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
 TOP_KEYS = frozenset({"goal", "steps", "grants", "dry_run", "max_steps", "max_seconds", "max_retries"})
 
 SCHEMA = """
@@ -62,6 +63,8 @@ CREATE TABLE IF NOT EXISTS bg_tasks (
     steps_run INTEGER NOT NULL DEFAULT 0,
     active_s REAL NOT NULL DEFAULT 0,
     in_flight INTEGER NOT NULL DEFAULT 0,
+    lease_owner TEXT,
+    lease_until REAL NOT NULL DEFAULT 0,
     pending TEXT,
     approval_state TEXT NOT NULL DEFAULT 'none',
     approved_fp TEXT,
@@ -184,6 +187,7 @@ class BackgroundStore:
     def _update_if(self, task_id: str, expected: tuple[str, ...], **fields: Any) -> bool:
         """Change a task only while it is still in one of the expected states."""
         allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending",
+                   "lease_owner", "lease_until",
                    "approval_state", "approved_fp", "detail"}
         if set(fields) - allowed:
             raise ValueError("unknown column")
@@ -300,13 +304,39 @@ class BackgroundStore:
             ).fetchone()
             return dict(row) if row else None
 
-    def mark_running(self, task_id: str) -> bool:
-        ok = self._update_if(task_id, ("queued",), state="running", in_flight=1)
+    def mark_running(self, task_id: str, owner_id: str) -> bool:
+        ok = self._update_if(task_id, ("queued",), state="running", in_flight=1, lease_owner=owner_id,
+                             lease_until=self.clock() + LEASE_S)
         if ok:
             with self._lock:
                 self._log(task_id, "step_started")
                 self.db.commit()
         return ok
+
+    def heartbeat(self, task_id: str, owner_id: str) -> None:
+        """Renew the lease while our step runs. Only the owner of a running task can renew it."""
+        with self._lock:
+            self.db.execute("UPDATE bg_tasks SET lease_until = ? WHERE id = ? AND state = 'running' AND lease_owner = ?",
+                            (self.clock() + LEASE_S, task_id, owner_id))
+            self.db.commit()
+
+    def is_running(self, task_id: str) -> bool:
+        with self._lock:
+            row = self.db.execute("SELECT state FROM bg_tasks WHERE id = ?", (task_id,)).fetchone()
+            return bool(row and row["state"] == "running")
+
+    def stop_owner(self, owner: str) -> int:
+        """Cancel every active task of one user. Other users' tasks are not touched."""
+        with self._lock:
+            ids = [r[0] for r in self.db.execute(
+                f"SELECT id FROM bg_tasks WHERE owner = ? AND state IN ({','.join('?' * len(ACTIVE))})",
+                (owner, *ACTIVE))]
+            for task_id in ids:
+                self._update_if(task_id, ACTIVE, state="cancelled", in_flight=0, pending=None,
+                                detail="stopped by you")
+                self._log(task_id, "cancelled", "stop: your tasks")
+            self.db.commit()
+            return len(ids)
 
     def step_done(self, task_id: str, elapsed: float) -> None:
         with self._lock:
@@ -392,21 +422,24 @@ class BackgroundStore:
             self.db.commit()
 
     def recover(self, log_detail: str = "interrupted by restart") -> int:
-        """At startup: a task that was running goes back to queued. The step in flight counts as one
-        failed attempt, and any approval it held is dropped, so the action must be approved again."""
+        """Reclaim running tasks whose lease has expired, meaning their process stopped renewing it.
+        A task another live process owns is never touched. A reclaimed step counts as one failed
+        attempt, and any approval it held is dropped, so the action must be approved again."""
         count = 0
         with self._lock:
-            rows = self.db.execute("SELECT * FROM bg_tasks WHERE state = 'running'").fetchall()
+            rows = self.db.execute(
+                "SELECT * FROM bg_tasks WHERE state = 'running' AND lease_until < ?", (self.clock(),)
+            ).fetchall()
             for row in rows:
                 row = dict(row)
                 attempts = row["attempts"] + 1
                 if attempts > row["max_retries"]:
-                    self._update_if(row["id"], ("running",), state="failed", in_flight=0,
+                    self._update_if(row["id"], ("running",), state="failed", in_flight=0, lease_owner=None,
                                     detail="interrupted by restart; no retries left")
                     self._log(row["id"], "task_failed", log_detail)
                 else:
                     self._update_if(row["id"], ("running",), state="queued", attempts=attempts, in_flight=0,
-                                    approval_state="none", approved_fp=None, pending=None)
+                                    lease_owner=None, approval_state="none", approved_fp=None, pending=None)
                     self._log(row["id"], "step_retry", log_detail)
                 count += 1
             self.db.commit()
@@ -450,9 +483,14 @@ class BackgroundWorker:
         self.store = store
         self.workspaces = workspaces
         self.clock = clock
+        self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self.store.recover()
+        # Recovery is not run here: a CLI command that builds a Service must not touch a live server's tasks.
+        # The server calls recover() once at start (see __main__ serve).
+
+    def recover(self) -> int:
+        return self.store.recover()
 
     def run_once(self) -> bool:
         """Run one step of the oldest queued task. Returns False when nothing ran."""
@@ -507,34 +545,60 @@ class BackgroundWorker:
         if row["dry_run"]:
             self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3)
             return
-        if not self.store.mark_running(task_id):
+        if not self.store.mark_running(task_id, self.owner_id):
             return  # cancelled or changed since it was picked
-        started = self.clock()
-        outcome, reason = "ok", ""
-        with self.workspaces.locked(owner) as ws:
-            gateway = ToolGateway(
-                ws.folder / "sandbox",
-                audit_path=ws.folder / "audit.jsonl",
-                approver=lambda tid, name, a: self._approve(tid, name, a),
-                hooks=default_hooks(),
-                on_commit=lambda tid, name, a: self.store.commit_approval(tid),
-                on_release=lambda tid, name, a: self.store.release_approval(tid),
-            )
+        remaining = max(row["max_seconds"] - row["active_s"], 0.0)
+        result: dict[str, str] = {"outcome": "error", "reason": "step did not finish"}
+
+        def attempt() -> None:
             try:
-                gateway.call(task_id, tool, args, grants)
-            except NeedsApproval:
-                outcome = "needs"  # request_approval already moved the task
-            except Denied as exc:
-                outcome, reason = "refused", str(exc)
+                with self.workspaces.locked(owner) as ws:
+                    gateway = ToolGateway(
+                        ws.folder / "sandbox",
+                        audit_path=ws.folder / "audit.jsonl",
+                        approver=lambda tid, name, a: self._approve(tid, name, a),
+                        hooks=[*default_hooks(), self._still_running],
+                        on_commit=lambda tid, name, a: self.store.commit_approval(tid),
+                        on_release=lambda tid, name, a: self.store.release_approval(tid),
+                    )
+                    try:
+                        gateway.call(task_id, tool, args, grants)
+                        result["outcome"] = "ok"
+                    except NeedsApproval:
+                        result["outcome"] = "needs"  # request_approval already moved the task
+                    except Denied as exc:
+                        result["outcome"], result["reason"] = "refused", str(exc)
             except Exception:
-                outcome, reason = "error", "step raised an error"
+                result["outcome"], result["reason"] = "error", "step raised an error"
+
+        # The step runs in a helper thread so the time limit can stop waiting for it. A step cannot be
+        # killed part-way, so a timed-out step is marked failed and is not retried.
+        worker = threading.Thread(target=attempt, name="mahiki-step", daemon=True)
+        started = self.clock()
+        deadline = started + remaining
+        worker.start()
+        while worker.is_alive():
+            left = deadline - self.clock()
+            if left <= 0:
+                break
+            worker.join(min(LEASE_S / 3, left))
+            if worker.is_alive():
+                self.store.heartbeat(task_id, self.owner_id)
+        if worker.is_alive():
+            self.store.finish(task_id, "failed", "time limit reached during a step; not retried")
+            return
         elapsed = self.clock() - started
+        outcome, reason = result["outcome"], result["reason"]
         if outcome == "ok":
             self.store.step_done(task_id, elapsed)
         elif outcome == "refused":
             self.store.finish(task_id, "failed", f"refused: {reason}")
         elif outcome == "error":
             self.store.step_error(task_id, reason, row["max_retries"])
+
+    def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
+        """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""
+        return None if self.store.is_running(task_id) else "task was cancelled before this step ran"
 
     def _approve(self, task_id: str, tool: str, args: dict[str, Any]) -> bool:
         fp = fingerprint(tool, args)

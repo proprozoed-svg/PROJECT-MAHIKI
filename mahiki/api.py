@@ -61,6 +61,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/tasks/" + HEX32, "task_get", True),
     ("POST", API + "/tasks/" + HEX32 + "/cancel", "task_cancel", True),
     ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
+    ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
 ]
@@ -304,14 +305,28 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 
+    def _h_task_stop_mine(self, user, body, found):
+        # Stops only the caller's own active tasks. Other users' tasks are not touched.
+        return 200, {"stopped": self.service.stop_my_tasks(user)}
+
     def _h_kill_get(self, user, body, found):
         return 200, self.service.kill_status()
 
     def _h_kill_put(self, user, body, found):
-        if body.get("engaged") is not True:
-            # Release is local only, so a stolen login cannot restart stopped work.
-            raise ApiError(403, "the kill switch is released from the command line: python -m mahiki kill off")
-        return 200, self.service.kill_engage(user)
+        # The global switch needs the admin key, the same gate as user creation. Signed-in users cannot use it.
+        gate = self.server.admin_gate  # type: ignore[attr-defined]
+        if gate.locked():
+            raise ApiError(429, "too many admin attempts; wait and try again")
+        admin = self.server.admin_key  # type: ignore[attr-defined]
+        given = self.headers.get("X-Admin-Key") or ""
+        if not admin or not hmac.compare_digest(_digest(given), _digest(admin)):
+            gate.failed()
+            raise ApiError(403, "the global kill switch needs the admin key")
+        gate.succeeded()
+        engaged = body.get("engaged")
+        if not isinstance(engaged, bool):
+            raise ApiError(400, "engaged must be true or false")
+        return 200, self.service.kill_set_global(engaged, "admin key")
 
 
 def _digest(value: str) -> bytes:

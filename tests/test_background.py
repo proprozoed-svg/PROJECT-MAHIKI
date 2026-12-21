@@ -26,11 +26,14 @@ def _model(system: str, user: str) -> str:
     return ""
 
 
+ADMIN_KEY = "test-admin-key-0123456789"
+
+
 class _HttpMixin:  # HTTP helpers for Base: real server on a random port, real login
     def _serve(self, user: User | None = None, server=None):
         user = user or self.alice
         if server is None:
-            server = make_server(self.svc, "127.0.0.1", 0, admin_key=None)
+            server = make_server(self.svc, "127.0.0.1", 0, admin_key=ADMIN_KEY)
             import threading
             threading.Thread(target=server.serve_forever, daemon=True).start()
         port = server.server_address[1]
@@ -41,7 +44,8 @@ class _HttpMixin:  # HTTP helpers for Base: real server on a random port, real l
         # Each test user is created with a known key so HTTP login works.
         return self._keys[user.id]
 
-    def _http(self, port: int, method: str, path: str, token: str | None, body: dict | None = None):
+    def _http(self, port: int, method: str, path: str, token: str | None, body: dict | None = None,
+              admin: str | None = None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, method=method)
         req.add_header("Host", "127.0.0.1")
@@ -49,6 +53,8 @@ class _HttpMixin:  # HTTP helpers for Base: real server on a random port, real l
         req.add_header("X-Requested-With", "mahiki")
         if token:
             req.add_header("Authorization", f"Bearer {token}")
+        if admin:
+            req.add_header("X-Admin-Key", admin)
         try:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 return resp.status, json.loads(resp.read() or b"{}")
@@ -93,6 +99,14 @@ class Base(_HttpMixin, unittest.TestCase):
         }
         body.update(overrides)
         return self.svc.create_task(user, body)
+
+    def _crash_running(self, task_id: str, lease_until: float = 0.0) -> None:
+        """Leave a task as a dead process would: running, with a lease that is over (or still held)."""
+        db = sqlite3.connect(str(self.root / "background.db"))
+        db.execute("UPDATE bg_tasks SET state = 'running', in_flight = 1, lease_owner = 'dead-process',"
+                   " lease_until = ? WHERE id = ?", (lease_until, task_id))
+        db.commit()
+        db.close()
 
 
 class DryRunDoesNothing(Base):
@@ -220,7 +234,7 @@ class KillSwitch(Base):
                             grants=["fs.delete"])
         self.run_all()  # waiting goes to needs_approval and stops there
         queued = self.task(self.alice)  # created after the run, so it is still queued when the switch is thrown
-        status = self.svc.kill_engage(self.alice)
+        status = self.svc.kill_set_global(True, 'test')
         self.assertTrue(status["engaged"])
         self.assertEqual(self.svc.get_task(self.alice, queued["id"])["state"], "cancelled")
         self.assertEqual(self.svc.get_task(self.alice, waiting["id"])["state"], "cancelled")
@@ -230,23 +244,43 @@ class KillSwitch(Base):
 
     def test_worker_runs_nothing_while_engaged(self) -> None:
         self.task(self.alice, dry_run=True)
-        self.svc.kill_engage(self.alice)
+        self.svc.kill_set_global(True, 'test')
         self.assertFalse(self.svc.worker.run_once())
 
-    def test_release_is_local_only_over_http(self) -> None:
+    def test_global_switch_over_http_needs_the_admin_key(self) -> None:
         server, port, token = self._serve()
         try:
-            status, body = self._http(port, "PUT", "/api/v1/kill-switch", token, {"engaged": False})
-            self.assertEqual(status, 403)
-            status, body = self._http(port, "PUT", "/api/v1/kill-switch", token, {"engaged": True})
-            self.assertEqual(status, 200)
+            t = self.task(self.alice)
+            status, _ = self._http(port, "PUT", "/api/v1/kill-switch", token, {"engaged": True})
+            self.assertEqual(status, 403)  # a signed-in user alone cannot stop everyone
+            self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "queued")
+            req_status, body = self._http(port, "PUT", "/api/v1/kill-switch", token, {"engaged": True},
+                                          admin=ADMIN_KEY)
+            self.assertEqual(req_status, 200)
             self.assertTrue(body["engaged"])
+            self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_user_stop_over_http_touches_only_the_caller(self) -> None:
+        server, port, token_a = self._serve(self.alice)
+        _, _, token_b = self._serve(self.bob, server=server)
+        try:
+            mine = self.task(self.alice)
+            theirs = self.task(self.bob)
+            status, body = self._http(port, "POST", "/api/v1/tasks/stop", token_a, {})
+            self.assertEqual(status, 200)
+            self.assertEqual(body["stopped"], 1)
+            self.assertEqual(self.svc.get_task(self.alice, mine["id"])["state"], "cancelled")
+            self.assertEqual(self.svc.get_task(self.bob, theirs["id"])["state"], "queued")
+            self.assertFalse(self.svc.kill_status()["engaged"])  # a user stop is not the global switch
         finally:
             server.shutdown()
             server.server_close()
 
     def test_switch_survives_restart(self) -> None:
-        self.svc.kill_engage(self.alice)
+        self.svc.kill_set_global(True, 'test')
         self.svc.close()
         self.svc = Service(self.root, ScriptedModel(_model))
         self.assertTrue(self.svc.kill_status()["engaged"])
@@ -257,7 +291,7 @@ class KillSwitch(Base):
             self.task(self.alice, dry_run=True)
         self.svc.worker.start()
         try:
-            self.svc.kill_engage(self.alice)
+            self.svc.kill_set_global(True, 'test')
             deadline = time.monotonic() + 3.0
             while time.monotonic() < deadline:
                 states = {t["state"] for t in self.svc.list_tasks(self.alice)}
@@ -270,8 +304,8 @@ class KillSwitch(Base):
         self.assertFalse(self.svc.worker.run_once())
 
     def test_local_release_allows_new_tasks(self) -> None:
-        self.svc.kill_engage(self.alice)
-        self.svc.kill_release_local()
+        self.svc.kill_set_global(True, 'test')
+        self.svc.kill_set_global(False, 'test')
         self.assertFalse(self.svc.kill_status()["engaged"])
         t = self.task(self.alice, dry_run=True)
         self.run_all()
@@ -290,12 +324,10 @@ class RestartRecovery(Base):
 
     def test_running_task_goes_back_to_queued_with_one_attempt_used(self) -> None:
         t = self.task(self.alice, max_retries=2)
-        db = sqlite3.connect(str(self.root / "background.db"))
-        db.execute("UPDATE bg_tasks SET state = 'running', in_flight = 1 WHERE id = ?", (t["id"],))
-        db.commit()
-        db.close()
+        self._crash_running(t["id"])
         self.svc.close()
         self.svc = Service(self.root, ScriptedModel(_model))
+        self.svc.worker.recover()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "queued")
         self.assertEqual(got["attempts"], 1)
@@ -303,12 +335,10 @@ class RestartRecovery(Base):
 
     def test_running_task_with_no_retries_left_fails(self) -> None:
         t = self.task(self.alice, max_retries=0)
-        db = sqlite3.connect(str(self.root / "background.db"))
-        db.execute("UPDATE bg_tasks SET state = 'running', in_flight = 1 WHERE id = ?", (t["id"],))
-        db.commit()
-        db.close()
+        self._crash_running(t["id"])
         self.svc.close()
         self.svc = Service(self.root, ScriptedModel(_model))
+        self.svc.worker.recover()
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "failed")
 
     def test_pending_approval_survives_restart(self) -> None:
@@ -333,16 +363,37 @@ class Limits(Base):
         with self.assertRaises(ApiError):
             self.task(self.alice, steps=steps, max_steps=2)  # plan longer than max_steps is refused
 
-    def test_time_limit(self) -> None:
+    def test_time_limit_between_steps(self) -> None:
         steps = [{"tool": "fs.write", "args": {"path": f"f{i}.txt", "content": "x"}} for i in range(2)]
         t = self.task(self.alice, steps=steps, max_seconds=1)
-        clock = iter(range(0, 10_000, 600))  # every step appears to take 600 seconds
-        with mock.patch.object(self.svc.worker, "clock", side_effect=lambda: next(clock)):
+        real_call = ToolGateway.call
+
+        def slow_call(gateway, task_id, tool, args, allowed):
+            time.sleep(0.6)
+            return real_call(gateway, task_id, tool, args, allowed)
+
+        with mock.patch.object(ToolGateway, "call", slow_call):
             self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
-        self.assertEqual(got["detail"], "time limit reached")
-        self.assertEqual(got["steps_done"], 1)
+        self.assertTrue(got["detail"].startswith("time limit"))
+        self.assertLessEqual(got["steps_done"], 1)
+
+    def test_time_limit_stops_a_running_step(self) -> None:
+        t = self.task(self.alice, max_seconds=1, max_retries=2)
+
+        def hung_call(gateway, task_id, tool, args, allowed):
+            time.sleep(2.0)  # longer than the whole time limit
+
+        with mock.patch.object(ToolGateway, "call", hung_call):
+            started = time.monotonic()
+            self.run_all()
+            elapsed = time.monotonic() - started
+        got = self.svc.get_task(self.alice, t["id"])
+        self.assertEqual(got["state"], "failed")
+        self.assertIn("time limit reached during a step", got["detail"])
+        self.assertNotIn("step_retry", [e["event"] for e in got["log"]])  # a timed-out step is not retried
+        self.assertLess(elapsed, 1.9)  # the worker moved on at the limit, not when the step returned
 
     def test_retries_per_step_then_fail(self) -> None:
         t = self.task(self.alice, max_retries=2)
@@ -393,6 +444,62 @@ class UserIsolation(Base):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class LeaseAndRestart(Base):
+    def test_creating_a_service_does_not_touch_a_live_task(self) -> None:
+        t = self.task(self.alice)
+        self._crash_running(t["id"], lease_until=time.time() + 600)  # another live process holds the lease
+        self.svc.close()
+        self.svc = Service(self.root, ScriptedModel(_model))  # what a CLI command does
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "running")
+        self.svc.worker.recover()  # the server's startup recovery must also leave a live lease alone
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "running")
+
+    def test_expired_lease_is_reclaimed(self) -> None:
+        t = self.task(self.alice)
+        self._crash_running(t["id"], lease_until=time.time() - 1)
+        self.svc.close()
+        self.svc = Service(self.root, ScriptedModel(_model))
+        self.assertEqual(self.svc.worker.recover(), 1)
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "queued")
+
+    def test_heartbeat_renews_only_the_owners_lease(self) -> None:
+        t = self.task(self.alice)
+        self.assertTrue(self.svc.background.mark_running(t["id"], "owner-a"))
+        db = sqlite3.connect(str(self.root / "background.db"))
+        db.execute("UPDATE bg_tasks SET lease_until = 0 WHERE id = ?", (t["id"],))
+        db.commit()
+        db.close()
+        self.svc.background.heartbeat(t["id"], "owner-b")  # not the owner: no change
+        self._lease_until(t["id"], expect=0.0)
+        self.svc.background.heartbeat(t["id"], "owner-a")
+        self.assertGreater(self._lease_until(t["id"]), time.time())
+
+    def _lease_until(self, task_id: str, expect: float | None = None) -> float:
+        db = sqlite3.connect(str(self.root / "background.db"))
+        value = db.execute("SELECT lease_until FROM bg_tasks WHERE id = ?", (task_id,)).fetchone()[0]
+        db.close()
+        if expect is not None:
+            self.assertEqual(value, expect)
+        return value
+
+
+class CancelBeforeAStep(Base):
+    def test_cancel_between_claim_and_action_stops_the_step(self) -> None:
+        target = self.sandbox(self.alice) / "note.txt"
+        t = self.task(self.alice)
+        real_mark = BackgroundStore.mark_running
+
+        def mark_then_cancel(store, task_id, owner_id):
+            ok = real_mark(store, task_id, owner_id)
+            self.svc.cancel_task(self.alice, task_id)  # the cancel lands before the action
+            return ok
+
+        with mock.patch.object(BackgroundStore, "mark_running", mark_then_cancel):
+            self.run_all()
+        self.assertFalse(target.exists())
+        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
 
 
 class Validation(Base):

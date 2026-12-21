@@ -243,20 +243,23 @@ class Service:
     def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
         return self.background.decide(user.id, task_id, approve)
 
+    def stop_my_tasks(self, user: User) -> int:
+        """Cancel this user's active tasks only. Other users' tasks are not touched."""
+        stopped = self.background.stop_owner(user.id)
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "tasks_stopped", count=stopped)
+        return stopped
+
     def kill_status(self) -> dict[str, Any]:
         return self.background.kill_status()
 
-    def kill_engage(self, user: User) -> dict[str, Any]:
-        """Any signed-in user can stop everything. Only the command line can turn it back off."""
-        cancelled = self.background.set_kill(True, user.id)
-        self.auth_journal.append(user.id, "kill_switch_on", reason=f"{cancelled} tasks cancelled")
+    def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
+        """The global switch. Reached only from the local command line or with the admin key.
+        On: every active task on the server is cancelled and new tasks are refused."""
+        cancelled = self.background.set_kill(engaged, by)
+        self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
+                                 reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
-
-    def kill_release_local(self) -> dict[str, Any]:
-        """Called from the local command line only."""
-        self.background.set_kill(False, "local command line")
-        self.auth_journal.append("server", "kill_switch_off", reason="local command line")
-        return self.background.kill_status()
 
     def close(self) -> None:
         self.worker.stop()
