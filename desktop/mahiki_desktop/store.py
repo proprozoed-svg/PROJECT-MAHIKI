@@ -4,6 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QSettings
 
 from .api import Settings
+from .urls import check_url
 
 ORG = "Mahiki"
 APP = "Mahiki Desktop"
@@ -18,13 +19,23 @@ def make_qsettings(path: str | None = None) -> QSettings:
 
 def load_settings(qs: QSettings) -> Settings:
     d = Settings()
-    d.server_url = str(qs.value("server/url", d.server_url))
-    d.ollama_url = str(qs.value("ollama/url", d.ollama_url))
+    d.server_url = _checked_address(qs, "server/url", d.server_url, "server", d)
+    d.ollama_url = _checked_address(qs, "ollama/url", d.ollama_url, "Ollama", d)
     d.chat_model = str(qs.value("models/chat", d.chat_model))
     d.code_model = str(qs.value("models/code", d.code_model))
     d.small_model = str(qs.value("models/small", d.small_model))
     d.user_name = str(qs.value("user/name", ""))
     return d
+
+
+def _checked_address(qs: QSettings, key: str, default: str, label: str, d: Settings) -> str:
+    """A saved address is checked again on load, because the file can be edited by hand."""
+    raw = str(qs.value(key, default))
+    check = check_url(raw)
+    if check.ok:
+        return raw
+    d.extra["notice"] = f"Saved {label} address was refused ({check.message}). Using the default."
+    return default
 
 
 def save_settings(qs: QSettings, s: Settings) -> None:

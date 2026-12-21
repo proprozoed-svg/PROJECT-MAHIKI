@@ -9,8 +9,12 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushBu
 from ..health import Notice
 
 
-def copy_to_clipboard(text: str) -> None:
+def copy_to_clipboard(text: str) -> bool:
+    """Copies only text with no control characters, so a pasted line cannot end a command early."""
+    if not text or any(ord(c) < 32 or ord(c) == 127 for c in text):
+        return False
     QApplication.clipboard().setText(text)
+    return True
 
 
 class NoticeBar(QFrame):
@@ -50,5 +54,4 @@ class NoticeBar(QFrame):
         self.hide()
 
     def _copy(self) -> None:
-        copy_to_clipboard(self._text)
-        self.copy.setText("Copied")
+        self.copy.setText("Copied" if copy_to_clipboard(self._text) else "Not copied")

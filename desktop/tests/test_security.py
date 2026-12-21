@@ -142,3 +142,153 @@ class PlainTextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- red-team fixes: redirects, reply size, saved addresses, copied commands, packaging ----------------
+
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
+
+from mahiki_desktop.api import HttpApi, MAX_REPLY_BYTES  # noqa: E402
+from mahiki_desktop.health import pull_command  # noqa: E402
+from mahiki_desktop.store import load_settings, make_qsettings as _qs  # noqa: E402
+from mahiki_desktop.views.notice import copy_to_clipboard  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+
+def _serve(handler):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class RequestSafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.seen = []  # every request the target server receives, with its Authorization header
+        seen = self.seen
+
+        class Target(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                return
+
+            def do_GET(self):
+                seen.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"facts": []}')
+
+        self.target = _serve(Target)
+        target_url = f"http://127.0.0.1:{self.target.server_address[1]}"
+
+        class Redirector(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                return
+
+            def do_GET(self):
+                self.send_response(302)
+                self.send_header("Location", target_url + "/api/v1/memory")
+                self.end_headers()
+
+        self.redirector = _serve(Redirector)
+
+        class Huge(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                return
+
+            def do_GET(self):
+                body = b"[" + b" " * (MAX_REPLY_BYTES + 10) + b"]"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.huge = _serve(Huge)
+
+    def tearDown(self):
+        for s in (self.target, self.redirector, self.huge):
+            s.shutdown()
+            s.server_close()
+
+    def _api(self, server):
+        api = HttpApi(f"http://127.0.0.1:{server.server_address[1]}")
+        api._token = "t_secret_for_test"  # a Bearer token the redirect must not carry away
+        return api
+
+    def test_redirect_is_refused_and_the_token_never_reaches_the_other_host(self):
+        from mahiki_desktop.api import ApiError
+        with self.assertRaises(ApiError) as caught:
+            self._api(self.redirector).facts()
+        self.assertEqual(caught.exception.status, 302)
+        self.assertIn("refused", str(caught.exception))
+        self.assertEqual(self.seen, [], "the redirect target must receive no request, token or not")
+
+    def test_reply_bigger_than_the_cap_is_refused(self):
+        from mahiki_desktop.api import ApiError
+        with self.assertRaises(ApiError) as caught:
+            self._api(self.huge).facts()
+        self.assertIn("more data", str(caught.exception))
+
+    def test_plain_http_to_a_remote_host_is_refused_before_any_connection(self):
+        from mahiki_desktop.api import ApiError
+        api = HttpApi("http://192.0.2.10:8765")  # TEST-NET address: nothing here may be contacted
+        api._token = "t_secret_for_test"
+        with self.assertRaises(ApiError) as caught:
+            api.facts()
+        self.assertIn("https", str(caught.exception))
+
+
+class SavedAddressTests(unittest.TestCase):
+    def test_a_saved_remote_plain_http_server_is_replaced_on_load(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            qs = _qs(os.path.join(tmp, "s.ini"))
+            qs.setValue("server/url", "http://203.0.113.9:8765")
+            s = load_settings(qs)
+            self.assertEqual(s.server_url, "http://127.0.0.1:8765")
+            self.assertIn("refused", s.extra["notice"])
+
+    def test_a_saved_local_server_is_kept_without_a_notice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            qs = _qs(os.path.join(tmp, "s.ini"))
+            qs.setValue("server/url", "http://localhost:9000")
+            s = load_settings(qs)
+            self.assertEqual(s.server_url, "http://localhost:9000")
+            self.assertNotIn("notice", s.extra)
+
+
+class CopiedTextTests(unittest.TestCase):
+    def test_a_model_name_with_shell_text_gives_no_command(self):
+        self.assertEqual(pull_command("qwen; rm -rf ~"), "")
+        self.assertEqual(pull_command("qwen\nrm -rf ~"), "")
+        self.assertEqual(pull_command(""), "")
+        self.assertEqual(pull_command("qwen2.5-coder:7b"), "ollama pull qwen2.5-coder:7b")
+
+    def test_clipboard_refuses_text_with_control_characters(self):
+        before = APP.clipboard().text()
+        self.assertFalse(copy_to_clipboard("ollama pull phi4-mini\nrm -rf ~"))
+        self.assertEqual(APP.clipboard().text(), before)
+
+    def test_clipboard_copies_a_plain_command(self):
+        self.assertTrue(copy_to_clipboard("ollama pull phi4-mini"))
+        self.assertEqual(APP.clipboard().text(), "ollama pull phi4-mini")
+
+
+class PackagingTests(unittest.TestCase):
+    def test_the_desktop_dependency_is_pinned(self):
+        with open(os.path.join(ROOT, "desktop", "requirements.txt"), encoding="utf-8") as fh:
+            pins = [line.strip() for line in fh if line.strip() and not line.startswith("#")]
+        self.assertTrue(pins and all("==" in p for p in pins), pins)
+
+    def test_ci_reads_only_repository_contents(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "test.yml"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("permissions:\n  contents: read", text)
+        self.assertNotIn("write", text)
+
+    def test_the_local_web_ui_is_gone(self):
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "mahiki", "web.py")))
+        self.assertFalse(os.path.exists(os.path.join(ROOT, "mahiki", "web_page.py")))
+        with open(os.path.join(ROOT, "mahiki", "__main__.py"), encoding="utf-8") as fh:
+            self.assertNotIn("--web", fh.read())
