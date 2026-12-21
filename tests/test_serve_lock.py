@@ -59,6 +59,14 @@ class ServeLockTests(unittest.TestCase):
             clear_marker(self.home)
         self.assertIsNone(startup_problem(self.home))
 
+    def test_any_command_that_opens_the_folder_stops_on_a_leftover_marker(self):
+        write_marker(self.home, "old-folder")
+        try:
+            with mock.patch.dict(os.environ, {"MAHIKI_HOME": str(self.home)}):
+                self.assertEqual(cli.main(["kill", "status"]), 2)
+        finally:
+            clear_marker(self.home)
+
     def test_a_crash_between_the_two_renames_leaves_a_marker_that_stops_serve(self):
         existing = self.root / "existing"
         make_home(existing)

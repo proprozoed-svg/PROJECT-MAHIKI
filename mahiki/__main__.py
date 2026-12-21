@@ -99,14 +99,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
         return _run_backup(args)
     home = default_home()
+    from .serverlock import DataLock, LockHeld, startup_problem
+
+    problem = startup_problem(home)  # any command that opens the data folder waits for a finished restore
+    if problem:
+        print(f"Refusing to start: {problem}")
+        return 2
     lock = None
     if args.cmd == "serve":  # one server or restore per data folder; checked before anything is opened
-        from .serverlock import DataLock, LockHeld, startup_problem
-
-        problem = startup_problem(home)
-        if problem:
-            print(f"Refusing to start: {problem}")
-            return 2
         try:
             lock = DataLock(home).acquire()
         except LockHeld as exc:
