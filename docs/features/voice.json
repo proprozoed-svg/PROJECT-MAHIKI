@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 235,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only).",
+  "count": 241,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on.",
   "cards": [
     {
       "id": "VC-01",
@@ -131,7 +131,7 @@
       "area": "wake-word",
       "jarvis_version": "Knows what it costs before shipping.",
       "what_it_does": "Free tier limits for wake word SDK.",
-      "real_world_today": "Picovoice pricing page: could not be read this round (empty page text).",
+      "real_world_today": "Porcupine README (opened): code samples need an AccessKey from Picovoice Console; free usage and pricing are NOT stated; extra languages for commercial customers case by case. Pricing page still returned no text.",
       "maturity": 4,
       "local_doable": "Unknown.",
       "hardware": "Any.",
@@ -140,7 +140,7 @@
       "sources": [
         "https://picovoice.ai/pricing"
       ],
-      "verified": "unverified: pricing page returned no text",
+      "verified": "opened Porcupine README; pricing page still unreadable",
       "license": ""
     },
     {
@@ -1776,17 +1776,18 @@
       "area": "personality",
       "jarvis_version": "Keeps the offline Piper voices alive.",
       "what_it_does": "piper1-gpl is the development home after the Piper archive.",
-      "real_world_today": "Piper repo (archived 6 Oct 2025) points to OHF-Voice/piper1-gpl; that repo not opened.",
+      "real_world_today": "piper1-gpl (OHF-Voice, opened): GPL-3.0; local neural TTS that embeds espeak-ng; install with pip install piper-tts. The page does NOT say it succeeds rhasspy/piper; the link between them is from the archive notice only (VC-210).",
       "maturity": 2,
       "local_doable": "Unverified.",
       "hardware": "CPU.",
       "risks_and_safety": "Its license is GPL per its name; check.",
       "effort": "S",
       "sources": [
+        "https://github.com/OHF-Voice/piper1-gpl",
         "https://github.com/rhasspy/piper"
       ],
-      "verified": "partly: archive notice opened; successor repo not opened",
-      "license": ""
+      "verified": "opened piper1-gpl README; successor link not stated on page",
+      "license": "GPL-3.0"
     },
     {
       "id": "VC-190",
@@ -3388,6 +3389,24 @@
       "license": ""
     },
     {
+      "id": "VC-279",
+      "name": "Word timestamps for captions",
+      "area": "listening",
+      "jarvis_version": "Each word lines up with the sound.",
+      "what_it_does": "Per-word start and end times from Whisper.",
+      "real_world_today": "faster-whisper README (opened): transcribe with word_timestamps=True; loop over segment.words.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU or GPU.",
+      "risks_and_safety": "Timing errors on fast speech (not measured).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/SYSTRAN/faster-whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
       "id": "VC-28",
       "name": "Voice authentication for risky actions",
       "area": "voice",
@@ -3404,6 +3423,97 @@
         "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
       ],
       "verified": "partly: Apple personalized Hey Siri (speaker-matching research) and Alexa voice profiles seen"
+    },
+    {
+      "id": "VC-280",
+      "name": "Silero VAD filter inside faster-whisper",
+      "area": "listening",
+      "jarvis_version": "Skips silence so it does not invent text.",
+      "what_it_does": "vad_filter=True drops non-speech using Silero VAD.",
+      "real_world_today": "faster-whisper README (opened): VAD filter integrates Silero VAD; default removes silence over 2 s; vad_parameters to tune.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Default may keep short pauses; tune.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/SYSTRAN/faster-whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-281",
+      "name": "Speaker labels need an add-on",
+      "area": "meetings",
+      "jarvis_version": "Says who said each line.",
+      "what_it_does": "Diarization is not built into faster-whisper; WhisperX or whisper-diarize add it.",
+      "real_world_today": "faster-whisper README (opened): diarization not a feature; community list has WhisperX and whisper-diarize.",
+      "maturity": 3,
+      "local_doable": "Yes with add-on.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Add-on licenses differ; check.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/SYSTRAN/faster-whisper",
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened README; add-on licenses not read",
+      "license": ""
+    },
+    {
+      "id": "VC-282",
+      "name": "Porcupine access key before use",
+      "area": "wake-word",
+      "jarvis_version": "Needs a key from the console before it runs.",
+      "what_it_does": "Porcupine samples pass an AccessKey from Picovoice Console.",
+      "real_world_today": "Porcupine README (opened): AccessKey from Picovoice Console in code samples.",
+      "maturity": 4,
+      "local_doable": "Yes with key.",
+      "hardware": "Any.",
+      "risks_and_safety": "Key tied to account; plan for rotation.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/picovoice/porcupine/blob/master/README.md"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-283",
+      "name": "Piper successor license check",
+      "area": "personality",
+      "jarvis_version": "Knows the license before using the new Piper.",
+      "what_it_does": "piper1-gpl is GPL-3.0 and bundles espeak-ng.",
+      "real_world_today": "piper1-gpl README (opened): GPL-3.0; embeds espeak-ng.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "GPL-3.0 in a closed app needs legal review.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/OHF-Voice/piper1-gpl"
+      ],
+      "verified": "opened README",
+      "license": "GPL-3.0"
+    },
+    {
+      "id": "VC-284",
+      "name": "Wake word on a small device, Porcupine",
+      "area": "wake-word",
+      "jarvis_version": "Always-listening keyword on a tiny board.",
+      "what_it_does": "Porcupine is compact and built for IoT (README body).",
+      "real_world_today": "Porcupine README (opened): compact and computationally efficient, perfect for IoT; on-device deep learning per meta text.",
+      "maturity": 4,
+      "local_doable": "Yes on listed boards (VC-234).",
+      "hardware": "Pi or microcontroller.",
+      "risks_and_safety": "Access key and license needed (VC-282).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/picovoice/porcupine/blob/master/README.md"
+      ],
+      "verified": "opened README",
+      "license": ""
     },
     {
       "id": "VC-29",
