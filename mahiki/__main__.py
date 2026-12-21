@@ -60,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
+    sub.add_parser("doctor", help="check the data folder, server key and restore state (changes nothing)")
     sched = sub.add_parser("schedule-backup", help="print a cron, launchd and Task Scheduler entry (prints only)")
     sched.add_argument("--to", required=True, help="folder the scheduled backups go into")
     sched.add_argument("--keep", type=int, default=14, help="keep the newest N backups (default 14)")
@@ -98,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_schedule(args)
     if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
         return _run_backup(args)
+    if args.cmd == "doctor":
+        return _run_doctor(default_home())
     home = default_home()
     from .serverlock import DataLock, LockHeld, startup_problem
 
@@ -160,6 +163,14 @@ def _run_backup(args: argparse.Namespace) -> int:
     try:
         key = _key_arg(args.key_file)
         if args.cmd == "backup":
+            if args.words[:2] == ["key", "export"] and len(args.words) == 2:
+                from .backup import key_path, load_key
+
+                load_key(None)  # fails with a clear message when there is no key
+                print("Server backup key (keep it somewhere safe; without it backups cannot be checked):")
+                print(load_key(None).hex())
+                print(f"Stored at: {key_path()}")
+                return 0
             if args.words:
                 if args.words[0] != "verify" or len(args.words) != 2:
                     print("usage: python -m mahiki backup --to FOLDER [--keep N] [--encrypt]")
@@ -208,6 +219,30 @@ def _run_backup(args: argparse.Namespace) -> int:
     print(f"Restored into {home}.")
     if aside is not None:
         print(f"The old data folder was moved to {aside} (not deleted).")
+    return 0
+
+
+def _run_doctor(home: Path) -> int:
+    """Read-only checks. Prints a warning for each thing a person must act on."""
+    from .backup import key_path, reset_log_path
+    from .serverlock import marker_path
+
+    warnings = 0
+    print(f"Data folder: {home} ({'found' if home.is_dir() else 'missing: the first start will create it'})")
+    key = key_path()
+    if key.is_file() and key.stat().st_size == 32:
+        print(f"Server backup key: present at {key}")
+    else:
+        warnings += 1
+        print(f"WARNING server backup key: missing at {key}. The next backup makes one. Old backups cannot be "
+              "checked without the key that signed them.")
+    if marker_path(home).is_file():
+        warnings += 1
+        print(f"WARNING a restore did not finish ({marker_path(home).name} is there). Check the folder first.")
+    else:
+        print("Restore state: nothing unfinished")
+    print(f"Key-reset log: {'present' if reset_log_path().is_file() else 'none yet'} ({reset_log_path()})")
+    print("All checks passed." if not warnings else f"{warnings} warning(s) above.")
     return 0
 
 

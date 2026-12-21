@@ -122,6 +122,9 @@ class Service:
                 raise ApiError(404, "no such user") from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
+            from .backup import record_reset
+            record_reset(user.id, user.name, hashlib.sha256(key.encode("utf-8")).hexdigest(), time.time())
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             return {"user": asdict(user), "key": key}

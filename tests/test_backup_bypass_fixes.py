@@ -80,7 +80,7 @@ class PassphraseDowngradeTests(Base):
 class PartialCleanupTests(Base):
     def test_a_failed_write_leaves_no_partial_file(self):
         dest = self.root / "bk"
-        with mock.patch.object(B, "_write_private", side_effect=OSError(28, "No space left on device")):
+        with mock.patch.object(B, "_open_new_private", side_effect=OSError(28, "No space left on device")):
             with self.assertRaises(B.BackupError) as ctx:
                 B.create_backup(self.home, dest)
         self.assertIn("nothing kept", str(ctx.exception))

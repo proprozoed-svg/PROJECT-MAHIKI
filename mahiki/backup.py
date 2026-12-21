@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import sqlite3
+import sys
 import tempfile
 import time
 import unicodedata
@@ -127,7 +128,82 @@ def encrypt(raw: bytes, passphrase: str) -> bytes:
     return MAGIC + salt + nonce + ciphertext
 
 
+# Format v2 (written now): streamed in 1 MiB chunks, so the ciphertext is never a second full copy.
+#   MAGIC2 | salt (16) | nonce prefix (8) | then per chunk: length (4, big endian) | AES-GCM(chunk)
+#   chunk nonce = prefix + chunk index (4); AAD = MAGIC2 + chunk index (8) + final flag (1).
+#   The last chunk has final flag 1, so a cut-off or extended file fails. v1 (MAGIC) still opens.
+MAGIC2 = b"MAHIKI-BK2\n"
+CHUNK = 1 << 20
+
+
+def _chunk_aad(index: int, final: bool) -> bytes:
+    return MAGIC2 + index.to_bytes(8, "big") + (b"\x01" if final else b"\x00")
+
+
+def encrypt_to(raw: bytes, out, passphrase: str) -> None:
+    """Write the v2 encrypted form of raw to the open binary file `out`."""
+    _check_passphrase(passphrase)
+    AESGCM = _aesgcm()
+    salt, prefix = os.urandom(SALT_BYTES), os.urandom(8)
+    aes = AESGCM(_derive(passphrase, salt))
+    out.write(MAGIC2 + salt + prefix)
+    view = memoryview(raw)
+    count = max(1, -(-len(raw) // CHUNK))
+    for i in range(count):
+        final = i == count - 1
+        piece = bytes(view[i * CHUNK:(i + 1) * CHUNK])
+        sealed = aes.encrypt(prefix + i.to_bytes(4, "big"), piece, _chunk_aad(i, final))
+        out.write(len(sealed).to_bytes(4, "big"))
+        out.write(sealed)
+
+
+def decrypt_v2(blob: bytes, passphrase: str) -> bytes:
+    AESGCM = _aesgcm()
+    start = len(MAGIC2) + SALT_BYTES + 8
+    if not blob.startswith(MAGIC2) or len(blob) < start:
+        raise BackupError("not an encrypted MAHIKI backup")
+    salt = blob[len(MAGIC2):len(MAGIC2) + SALT_BYTES]
+    prefix = blob[len(MAGIC2) + SALT_BYTES:start]
+    aes = AESGCM(_derive(passphrase, salt))
+    out = bytearray()
+    pos, index = start, 0
+    while True:
+        if pos + 4 > len(blob):
+            raise BackupError("encrypted backup is cut short; nothing restored")
+        size = int.from_bytes(blob[pos:pos + 4], "big")
+        pos += 4
+        if size < 16 or size > CHUNK + 16 or pos + size > len(blob):
+            raise BackupError("encrypted backup is damaged or changed; nothing restored")
+        sealed = blob[pos:pos + size]
+        pos += size
+        nonce = prefix + index.to_bytes(4, "big")
+        try:
+            out += aes.decrypt(nonce, sealed, _chunk_aad(index, False))
+            final = False
+        except Exception:
+            try:
+                out += aes.decrypt(nonce, sealed, _chunk_aad(index, True))
+                final = True
+            except Exception:  # wrong passphrase, or the file was changed
+                raise BackupError("wrong passphrase, or the backup file was changed") from None
+        index += 1
+        if final:
+            if pos != len(blob):
+                raise BackupError("encrypted backup has data after its end; nothing restored")
+            return bytes(out)
+
+
+def is_encrypted(blob: bytes) -> bool:
+    return blob.startswith(MAGIC) or blob.startswith(MAGIC2)
+
+
 def decrypt(blob: bytes, passphrase: str) -> bytes:
+    if blob.startswith(MAGIC2):
+        return decrypt_v2(blob, passphrase)
+    return _decrypt_v1(blob, passphrase)
+
+
+def _decrypt_v1(blob: bytes, passphrase: str) -> bytes:
     AESGCM = _aesgcm()
     head = len(MAGIC) + SALT_BYTES + NONCE_BYTES
     if not blob.startswith(MAGIC) or len(blob) <= head:
@@ -143,6 +219,13 @@ def decrypt(blob: bytes, passphrase: str) -> bytes:
 _NO_FOLLOW = getattr(os, "O_NOFOLLOW", 0)
 
 
+def _open_new_private(path: Path):
+    """Create a NEW file for writing, mode 0600, the same way as _write_private."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NO_FOLLOW, 0o600)
+    os.chmod(path, 0o600)
+    return os.fdopen(fd, "wb")
+
+
 def _write_private(path: Path, data: bytes) -> None:
     """Create a NEW file, mode 0600. Never follows a symlink and never overwrites: O_EXCL fails if
     anything, a link included, is already at that name."""
@@ -152,11 +235,26 @@ def _write_private(path: Path, data: bytes) -> None:
     os.chmod(path, 0o600)  # the umask cannot widen it
 
 
+def key_path() -> Path:
+    """Where the server key lives: MAHIKI_BACKUP_KEY, else the OS config folder. Never the data folder,
+    so someone who can write the data folder cannot also sign a backup with it."""
+    given = os.environ.get("MAHIKI_BACKUP_KEY")
+    if given:
+        return Path(given)
+    if os.name == "nt":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "mahiki" / KEY_NAME
+
+
 def load_key(home: str | Path | None, create: bool = False) -> bytes:
-    """The server's signing key, kept in the data folder and never copied into a backup."""
-    if home is None:
+    """The server's signing key (see key_path). `home` is only used for messages."""
+    path = key_path()
+    if home is None and not path.is_file() and not create:
         raise BackupError("no server key given: pass the key file kept for this server (--key-file)")
-    path = Path(home) / KEY_NAME
     if path.is_file():
         data = path.read_bytes()
         if len(data) != 32:
@@ -164,9 +262,65 @@ def load_key(home: str | Path | None, create: bool = False) -> bytes:
         return data
     if not create:
         raise BackupError(f"no server key at {path}: give --key-file with the key file kept for this server")
+    path.parent.mkdir(parents=True, exist_ok=True)
     key = os.urandom(32)
     _write_private(path, key)
     return key
+
+
+# --- key resets: kept OUTSIDE the backup, so a restore can take them back ----------------------
+
+RESET_LOG = "key-resets.log"
+
+
+def reset_log_path() -> Path:
+    return key_path().parent / RESET_LOG
+
+
+def record_reset(user_id: str, name: str, key_hash: str, when: float) -> None:
+    """Append one key reset (the hash of the new key, never the key). Called by the admin reset."""
+    path = reset_log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(when)), "user": user_id,
+                       "name": name, "key_hash": key_hash}, sort_keys=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | _NO_FOLLOW, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+
+
+def _archive_created(raw: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        return str(json.loads(zf.read("manifest.json")).get("created_utc", ""))
+
+
+def reapply_resets(home: Path, backup_created: str) -> int:
+    """After a restore: put back every key reset made after the backup, then end every session.
+
+    Returns how many resets were re-applied. Sessions end by bumping each user's session generation,
+    so a token issued before the restore is refused afterwards."""
+    users_db = Path(home) / "users.db"
+    if not users_db.is_file():
+        return 0
+    reapplied = 0
+    path = reset_log_path()
+    entries = []
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                entries.append(json.loads(line))
+            except ValueError:
+                raise BackupError(f"the key-reset log is damaged ({path}); nothing restored") from None
+    conn = sqlite3.connect(str(users_db))
+    try:
+        for entry in entries:  # oldest first, so the newest reset wins
+            if entry.get("at", "") > backup_created:
+                conn.execute("UPDATE users SET key_hash = ? WHERE id = ?", (entry["key_hash"], entry["user"]))
+                reapplied += 1
+        conn.execute("UPDATE users SET session_gen = session_gen + 1")  # ends every session
+        conn.commit()
+    finally:
+        conn.close()
+    return reapplied
 
 
 def _restore_key(home: Path, key: bytes | None) -> bytes:
@@ -497,7 +651,7 @@ def _read_archive(path: Path, passphrase: str | None) -> bytes:
     if not path.is_file():
         raise BackupError(f"no backup file at {path}")
     blob = path.read_bytes()
-    if blob.startswith(MAGIC):
+    if is_encrypted(blob):
         if not passphrase:
             raise BackupError("this backup is encrypted: give the passphrase")
         return decrypt(blob, passphrase)
@@ -557,16 +711,23 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
                 _extract(raw, Path(check), key if key is not None else load_key(home))
             except BackupError as exc:
                 raise BackupError(f"backup failed verification, nothing kept: {exc}") from None
-        blob = encrypt(raw, passphrase) if passphrase else raw
-        if passphrase and decrypt(blob, passphrase) != raw:
-            raise BackupError("encrypted backup failed its round-trip check, nothing kept")
     partial = dest / _partial_name(final.name)
     try:
-        _write_private(partial, blob)
+        fh = _open_new_private(partial)
+        with fh:
+            if passphrase:
+                encrypt_to(raw, fh, passphrase)  # streamed: no second full copy in memory
+            else:
+                fh.write(raw)
+        if passphrase and _read_archive(partial, passphrase) != raw:
+            raise BackupError("encrypted backup failed its round-trip check, nothing kept")
         os.replace(partial, final)
     except OSError as exc:
         partial.unlink(missing_ok=True)  # no half-written file is left behind
         raise BackupError(f"could not write the backup (disk full or no permission?): {exc}; nothing kept") from None
+    except BackupError:
+        partial.unlink(missing_ok=True)
+        raise
     if keep is not None:
         apply_retention(dest, keep, now=clock(), protect=final)  # the file just written is never deleted
     return final
@@ -587,9 +748,10 @@ def _looks_like_backup(path: Path) -> bool:
     if path.is_symlink() or not path.is_file():
         return False
     with path.open("rb") as fh:
-        head = fh.read(len(MAGIC))
+        head = fh.read(len(MAGIC2))
+    head = head[:len(MAGIC)] if head.startswith(MAGIC) else head
     if path.name.endswith(ENCRYPTED_SUFFIX):
-        return head == MAGIC
+        return head in (MAGIC, MAGIC2)
     return zipfile.is_zipfile(path)
 
 
@@ -666,7 +828,7 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
                 else:
                     home.rmdir()
             os.replace(data, home)
-            _write_private(home / KEY_NAME, used)  # the same server key, so later backups verify
+            reapply_resets(home, _archive_created(raw))  # still under the marker: a crash here is refused next start
             clear_marker(home)
             return aside
         finally:

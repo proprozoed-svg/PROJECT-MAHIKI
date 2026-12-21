@@ -138,6 +138,8 @@ Practise the restore before you need it. Use a second data folder, not the real 
    ```
    The empty test folder has no `backup.key`, so `--key-file` (the server's key file, kept outside the data folder) is required. Log in with a real user's key. Check their memory and conversations look right. Then stop that server and set `MAHIKI_HOME` back to the real folder.
 
+**Server key:** `python3 -m mahiki doctor` checks the data folder, the key and restore state (writes nothing). `python3 -m mahiki backup key export` prints the signing key as a recovery copy. Store it away from the backups.
+
 **For a real restore:** stop the server first. A running server holds the data folder lock, so restore refuses to run while it is up; it never stops the server for you. Then:
 
 ```
