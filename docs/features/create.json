@@ -2850,6 +2850,244 @@
         "https://github.com/ocrmypdf/OCRmyPDF"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "CODE-22",
+      "name": "Fast Python linter and formatter (Ruff)",
+      "area": "coding",
+      "jarvis_version": "Jarvis fixes my style and bugs in one pass.",
+      "what_it_does": "Very fast Python linter and formatter, written in Rust, that can auto-fix some issues.",
+      "real_world_today": "Ruff (docs.astral.sh, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Auto-fixes can change behaviour. Review the diff.",
+      "effort": "S",
+      "sources": [
+        "https://docs.astral.sh/ruff/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-23",
+      "name": "Python test runner (pytest)",
+      "area": "coding",
+      "jarvis_version": "Jarvis writes and runs the tests for my module.",
+      "what_it_does": "Python testing framework for small, readable tests; also runs unittest suites.",
+      "real_world_today": "pytest (docs.pytest.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Tests that pass for the wrong reason. Check assertions.",
+      "effort": "S",
+      "sources": [
+        "https://docs.pytest.org/en/stable/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-24",
+      "name": "Python type checker (Pyright)",
+      "area": "coding",
+      "jarvis_version": "Jarvis catches the type error before I run the code.",
+      "what_it_does": "Standards-based static type checker for Python.",
+      "real_world_today": "Pyright (GitHub microsoft, opened; licence file linked, not named).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Type stubs may be incomplete.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/microsoft/pyright"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-25",
+      "name": "Opinionated Python formatter (Black)",
+      "area": "coding",
+      "jarvis_version": "Jarvis makes every file look the same.",
+      "what_it_does": "Rewrites Python files to one consistent style.",
+      "real_world_today": "Black (GitHub psf, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Reformatting big diffs. Format in a separate commit.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/psf/black"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-26",
+      "name": "Shell script bug finder (ShellCheck)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the unquoted variable that would delete my files.",
+      "what_it_does": "Static analyzer that finds quoting, portability and logic bugs in shell scripts; open source.",
+      "real_world_today": "ShellCheck (shellcheck.net, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "False positives on unusual scripts.",
+      "effort": "S",
+      "sources": [
+        "https://www.shellcheck.net"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-27",
+      "name": "Git hook manager (pre-commit)",
+      "area": "coding",
+      "jarvis_version": "Jarvis runs the linters before every commit.",
+      "what_it_does": "Framework that installs and runs linters and formatters before each commit.",
+      "real_world_today": "pre-commit (pre-commit.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Hooks can be slow on large repos.",
+      "effort": "S",
+      "sources": [
+        "https://pre-commit.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-28",
+      "name": "Run GitHub Actions on my laptop (act)",
+      "area": "coding",
+      "jarvis_version": "Jarvis tests my CI workflow before I push.",
+      "what_it_does": "Runs GitHub Actions workflows locally using Docker.",
+      "real_world_today": "act (GitHub nektos, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Needs Docker.",
+      "hardware": "Mac or Windows PC with Docker.",
+      "risks_and_safety": "Secrets handling. Use local secret files.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/nektos/act"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WRITE-01",
+      "name": "Modern typesetting for documents (Typst)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes my thesis and formats it in seconds.",
+      "what_it_does": "Open-source markup language and compiler for reports, papers, slides and CVs.",
+      "real_world_today": "Typst (typst.app, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Templates need setup.",
+      "effort": "S",
+      "sources": [
+        "https://typst.app"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WRITE-02",
+      "name": "Scientific document typesetting (LaTeX)",
+      "area": "creation",
+      "jarvis_version": "Jarvis formats my paper to the journal template.",
+      "what_it_does": "Free typesetting system, the standard for scientific publication.",
+      "real_world_today": "LaTeX (latex-project.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Long install size. Use a distribution.",
+      "effort": "M",
+      "sources": [
+        "https://www.latex-project.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RES-18",
+      "name": "Open access paper search API (arXiv)",
+      "area": "research",
+      "jarvis_version": "Jarvis pulls the newest papers on my topic every morning.",
+      "what_it_does": "Public API for arXiv metadata and search.",
+      "real_world_today": "arXiv API (info.arxiv.org, opened; key requirement not stated on page).",
+      "maturity": 4,
+      "local_doable": "No model needed. Needs internet.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Respect rate limits and terms.",
+      "effort": "S",
+      "sources": [
+        "https://info.arxiv.org/help/api/index.html"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WRITE-03",
+      "name": "Prose style checker (Vale)",
+      "area": "research",
+      "jarvis_version": "Jarvis checks my report against the house style guide.",
+      "what_it_does": "Command-line linter that checks writing against style-guide rules.",
+      "real_world_today": "Vale (vale.sh, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Rules can be noisy until tuned.",
+      "effort": "S",
+      "sources": [
+        "https://vale.sh"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GAME-06",
+      "name": "Open-source chess engine (Stockfish)",
+      "area": "creation",
+      "jarvis_version": "Jarvis tells me the best move and why.",
+      "what_it_does": "Free, open-source chess engine that evaluates positions and suggests moves; GPL.",
+      "real_world_today": "Stockfish (stockfishchess.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Engine is not a coach; explain moves with a model.",
+      "effort": "S",
+      "sources": [
+        "https://stockfishchess.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-17",
+      "name": "Self-hosted media server (Jellyfin)",
+      "area": "creation",
+      "jarvis_version": "Jarvis streams my own movies to every device at home.",
+      "what_it_does": "Volunteer-built system to collect and stream your own media from your own server; GPL.",
+      "real_world_today": "Jellyfin (jellyfin.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a home server.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Only stream media you have rights to.",
+      "effort": "M",
+      "sources": [
+        "https://jellyfin.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GAME-07",
+      "name": "Emulator hub (RetroArch)",
+      "area": "creation",
+      "jarvis_version": "Jarvis lets me play old games on any device.",
+      "what_it_does": "Hub for emulators, game engines and media players; open source since 2012.",
+      "real_world_today": "RetroArch (retroarch.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Only use games you own. Check copyright.",
+      "effort": "M",
+      "sources": [
+        "https://www.retroarch.com"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
