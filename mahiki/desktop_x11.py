@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import posixpath
 import re
 import shutil
 import signal
@@ -192,7 +193,8 @@ def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | No
     apps: dict[str, list[str]] = {}
     for name, argv in cfg.get("apps", {}).items():
         resolved = list(argv)
-        if not os.path.isabs(resolved[0]):
+        # X11 commands are POSIX paths. Check them with POSIX rules, not the host's.
+        if not posixpath.isabs(resolved[0]):
             found = which(resolved[0])
             if found is None:
                 raise ConfigError(f"{Path(path).name}: {resolved[0]!r} for {name!r} is not installed")
