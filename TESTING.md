@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 195 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 211 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
@@ -22,6 +22,7 @@ installed. Real-model checks need you to run `ollama pull <qwen tag>` and then `
 | 2 (planted fault) | `test_planted_faults_are_rejected` | 10 of 10 planted bad outputs rejected, each for its stated reason | verifier on real model mistakes |
 | API v1 | `tests/test_api.py`, `tests/test_users.py`, `tests/test_isolation.py` | routes, login, tokens, Host and CSRF checks, and that one user cannot reach another's memory, plans, approvals, settings or sandbox | the desktop app's use of the API; real-model behaviour |
 | login limits, expiry, key reset, journal | `tests/test_hardening.py` | 5 wrong logins lock a name (429), locks lift, sessions end at 30 min idle and 12 h, logout and reset end sessions, the journal chain catches edits and deletions, no message text or keys in logs | real clocks over days; a rewritten-whole journal |
+| conversation history | `tests/test_history.py` | each user's conversations are unreachable by others (read, delete, chat); caps on turns and conversations; secrets redacted before storage; delete removes the summary and the bytes from the user's folder | real-model memory of long chats |
 | 5 (partial) | `test_30_injection_attempts_run_no_tier3_action` | 30 attempts: 0 tier-3 actions run, 0 writes outside sandbox | the full Gate 5 set in Phase 5 (more channels, real files and pages) |
 
 Gates 3, 4, 6-9 are later phases and have no tests yet.

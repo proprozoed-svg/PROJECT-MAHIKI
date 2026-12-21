@@ -55,7 +55,7 @@ class Core:
         self.session = session
         self.skills = skills
 
-    def _extra(self, text: str) -> str:
+    def _extra(self, text: str, session: ChatSession | None = None) -> str:
         """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
         parts = []
         if self.memory is not None:
@@ -68,8 +68,8 @@ class Core:
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
-        if self.session is not None:
-            parts.append(self.session.render())  # empty string when there is no history yet
+        if session is not None:
+            parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
                 parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
@@ -108,7 +108,7 @@ class Core:
             return None
         path = match.group(1).strip()
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
-        self.store.create_task(task_id, trace_id, text, "gateway")
+        self.store.create_task(task_id, trace_id, "", "gateway")  # message text is not kept here
         self.store.save_plan(task_id, ["Read the request", "Ask the gateway to delete (tier 3)", "Reply"])
         self.store.set_state(task_id, "running")
         self._mark(task_id, 0, "done")
@@ -209,7 +209,8 @@ class Core:
             max_tokens=1200,
         )
 
-    def handle(self, message: str) -> Reply:
+    def handle(self, message: str, session: ChatSession | None = None) -> Reply:
+        session = session if session is not None else self.session
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
@@ -222,7 +223,7 @@ class Core:
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
-        self.store.create_task(task_id, trace_id, text, name)
+        self.store.create_task(task_id, trace_id, "", name)  # message text is not kept here: conversations hold it
         request = self.request_for(task_id, trace_id, name, text)
         apply_step = "Apply writes through the gateway" if name == "coder" else "No writes needed"
         titles = ["Read the goal", f"{name} specialist drafts output", apply_step, "Run checks", "Send reply"]
@@ -234,7 +235,7 @@ class Core:
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text))
+            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, session))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -266,9 +267,9 @@ class Core:
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
-        if self.session is not None:
-            self.session.add("user", text)
-            self.session.add("assistant", words)
+        if session is not None:
+            session.add("user", text)
+            session.add("assistant", words)
         return Reply(
             task_id=task_id,
             specialist=name,

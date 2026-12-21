@@ -25,6 +25,7 @@ MAX_BODY = 16 * 1024
 LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
 HEX32 = r"([0-9a-f]{32})"
 INT = r"(\d{1,12})"
+HEX32_RE = re.compile(HEX32)
 
 # (method, path pattern, handler name, needs a token)
 ROUTES: list[tuple[str, str, str, bool]] = [
@@ -35,6 +36,10 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("POST", API + "/chat", "chat", True),
+    ("GET", API + "/conversations", "conv_list", True),
+    ("POST", API + "/conversations", "conv_new", True),
+    ("GET", API + "/conversations/" + HEX32, "conv_get", True),
+    ("DELETE", API + "/conversations/" + HEX32, "conv_delete", True),
     ("GET", API + "/tasks/" + HEX32 + "/plan", "plan", True),
     ("GET", API + "/memory", "memory", True),
     ("DELETE", API + "/memory/" + INT, "forget", True),
@@ -190,7 +195,27 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"user": {"id": user.id, "name": user.name}}
 
     def _h_chat(self, user, body, found):
-        return 200, self.service.chat(user, body.get("message"))
+        conversation = body.get("conversation")
+        if conversation is not None and (not isinstance(conversation, str) or not HEX32_RE.fullmatch(conversation)):
+            raise ApiError(400, "conversation must be a conversation id")
+        return 200, self.service.chat(user, body.get("message"), conversation)
+
+    def _h_conv_list(self, user, body, found):
+        return 200, {"conversations": self.service.list_conversations(user)}
+
+    def _h_conv_new(self, user, body, found):
+        return 201, self.service.new_conversation(user)
+
+    def _h_conv_get(self, user, body, found):
+        conv = self.service.get_conversation(user, found.group(1))
+        if conv is None:
+            raise ApiError(404, "no such conversation")
+        return 200, conv
+
+    def _h_conv_delete(self, user, body, found):
+        if not self.service.delete_conversation(user, found.group(1)):
+            raise ApiError(404, "no such conversation")
+        return 200, {"ok": True}
 
     def _h_plan(self, user, body, found):
         plan = self.service.plan(user, found.group(1))

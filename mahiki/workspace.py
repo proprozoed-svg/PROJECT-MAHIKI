@@ -15,6 +15,7 @@ from .journal import Journal
 from .context import ChatSession
 from .core import Core
 from .gateway import RISK_TIER, ToolGateway
+from .history import History
 from .memory import Memory
 from .rules import RulesError, validate_rules
 from .skills import SkillRegistry
@@ -87,6 +88,7 @@ class Workspace:
             folder / "sandbox", audit_path=folder / "audit.jsonl", approver=self.approvals.approver
         )
         self.memory = Memory(str(folder / "memory.db"))
+        self.history = History(folder / "conversations.db")
         self.core = Core(
             TaskStore(folder / "tasks.db"),
             self.gateway,
@@ -100,6 +102,7 @@ class Workspace:
 
     def close(self) -> None:
         self.memory.close()
+        self.history.close()
         self.core.store.db.close()
 
 

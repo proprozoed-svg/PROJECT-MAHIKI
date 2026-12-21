@@ -19,7 +19,7 @@ from typing import Any
 GENESIS = "0" * 64
 FIELDS = frozenset({
     "task_id", "approval_id", "decision", "tool", "state",
-    "specialist", "reason", "count", "item",
+    "specialist", "reason", "count", "item", "conversation",
 })
 MAX_TEXT = 80
 

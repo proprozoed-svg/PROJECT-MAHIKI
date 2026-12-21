@@ -97,6 +97,10 @@ Response 200:
   pending approval (see Approvals). Nothing is deleted yet. After you approve that exact action,
   send the same command again: it runs once. Deny, or no answer, blocks it. Paths must stay
   inside the user's sandbox. Folders cannot be deleted.
+- `conversation` (optional): a conversation id from `POST /conversations`. With it, the message
+  and reply are saved to that conversation, and the next message in it sees the earlier turns.
+  Without it, the message is a one-off and nothing is saved. Response 404 if the id is not this
+  user's. The reply echoes `conversation`.
 - `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
 - A specialist may ask for a tool by returning `tool_request` in its result. Only `fs.delete`
   (path inside the user's sandbox) can be requested, and only by the `coder` specialist. A request
@@ -112,6 +116,39 @@ Response 200:
 
 Response 200: `{"plan": [{"idx": 0, "title": "Read the goal", "state": "done"}, ...]}`
 Response 404 if the task is not this user's.
+
+## Conversations
+
+Each user's conversations are stored in their own folder. Nobody else can read or change them.
+
+- At most 100 conversations per user (409 when full: delete one first).
+- At most 200 turns per conversation. The oldest turns go first.
+- Each turn is cut to 4000 characters.
+- Before saving, key-shaped tokens (`k_...`, `t_...`, `sk-...`) and `password is X` style pairs
+  are replaced with `[redacted]`.
+- The history is stored as plain text on disk. Encryption at rest is not built yet.
+
+### `GET /conversations`
+
+Response 200: `{"conversations": [{"id": "...", "title": "explain verbs", "updated": 1797848429.7, "turns": 4}]}`
+Newest first. The title is the first message, cut to 60 characters, after redaction.
+
+### `POST /conversations`
+
+Starts an empty conversation. Response 201: `{"id": "...", "title": "", "turns": 0}`. 409 when the limit is reached.
+
+### `GET /conversations/{id}`
+
+Response 200: `{"id": "...", "title": "...", "created": 1.0, "updated": 1.0, "turns": [{"role": "user", "text": "...", "created": 1.0}, {"role": "assistant", "text": "...", "created": 1.0}]}`
+Response 404 if the id is not this user's.
+
+### `DELETE /conversations/{id}`
+
+Removes the conversation, its turns, and any summary of it. The freed bytes are overwritten in the
+file. Response 200: `{"ok": true}`. Response 404 if the id is not this user's.
+
+A deleted conversation leaves no summary behind: the compacted view is rebuilt from stored turns for
+each message, and nothing is cached.
 
 ## Memory
 
@@ -197,7 +234,7 @@ name), `event`, and a few fixed fields: `task_id`, `state`, `specialist`, `tool`
 rules and file contents are never written. Each line holds the hash of the line before it, so
 an edit or a removed line is detected by `mahiki.journal.verify`.
 
-Events: `chat`, `approval_requested`, `approval_decided`, `approval_used`, `memory_forgotten`,
+Events: `conversation_created`, `conversation_deleted`, `chat`, `approval_requested`, `approval_decided`, `approval_used`, `memory_forgotten`,
 `settings_changed` in the user journal. `user_created`, `login_ok`, `login_failed`,
 `login_locked`, `logout`, `key_reset` in `auth.jsonl`.
 

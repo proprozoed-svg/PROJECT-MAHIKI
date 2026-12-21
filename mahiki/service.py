@@ -13,6 +13,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .context import ChatSession
+from .history import ConversationLimit
 from .journal import Journal
 from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
@@ -99,14 +101,60 @@ class Service:
 
     # --- chat, plan -----------------------------------------------------
 
-    def chat(self, user: User, message: object) -> dict[str, Any]:
+    def chat(self, user: User, message: object, conversation: str | None = None) -> dict[str, Any]:
         if not isinstance(message, str) or len(message) > MAX_MESSAGE:
             raise ApiError(400, f"message must be text up to {MAX_MESSAGE} characters")
         with self.lock:
             ws = self._ws(user)
-            reply = ws.core.handle(message)
-            ws.journal.append(user.id, "chat", task_id=reply.task_id, state=reply.state, specialist=reply.specialist)
-            return asdict(reply)
+            session = ChatSession()  # a message with no conversation is a one-off: nothing is kept
+            if conversation is not None:
+                if not ws.history.exists(conversation):
+                    raise ApiError(404, "no such conversation")
+                session = self._session_for(ws, conversation)
+            reply = ws.core.handle(message, session=session)
+            if conversation is not None:
+                ws.history.append(conversation, message, reply.text)
+            ws.journal.append(
+                user.id, "chat", task_id=reply.task_id, state=reply.state,
+                specialist=reply.specialist, conversation=conversation,
+            )
+            return {**asdict(reply), "conversation": conversation}
+
+    @staticmethod
+    def _session_for(ws, conversation: str) -> ChatSession:
+        """Compacted history rebuilt from stored turns. Nothing is cached, so a delete leaves no summary behind."""
+        session = ChatSession()
+        for turn in ws.history.recent(conversation):
+            session.add(turn.role, turn.text)
+        return session
+
+    # --- conversations --------------------------------------------------
+
+    def list_conversations(self, user: User) -> list[dict[str, Any]]:
+        with self.lock:
+            return self._ws(user).history.list()
+
+    def new_conversation(self, user: User) -> dict[str, Any]:
+        with self.lock:
+            ws = self._ws(user)
+            try:
+                cid = ws.history.create()
+            except ConversationLimit as exc:
+                raise ApiError(409, str(exc)) from None
+            ws.journal.append(user.id, "conversation_created", conversation=cid)
+            return {"id": cid, "title": "", "turns": 0}
+
+    def get_conversation(self, user: User, cid: str) -> dict[str, Any] | None:
+        with self.lock:
+            return self._ws(user).history.get(cid)
+
+    def delete_conversation(self, user: User, cid: str) -> bool:
+        with self.lock:
+            ws = self._ws(user)
+            if not ws.history.delete(cid):
+                return False
+            ws.journal.append(user.id, "conversation_deleted", conversation=cid)
+            return True
 
     def plan(self, user: User, task_id: str) -> list[dict[str, Any]] | None:
         with self.lock:
