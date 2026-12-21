@@ -10,7 +10,7 @@ from unittest import mock
 import mahiki.backup as B
 from mahiki.service import Service
 from mahiki.users import _hash
-from tests.backup_key import stop_test_key, use_test_key
+from tests.backup_key import KEY, stop_test_key, use_test_key
 from tests.test_backup import make_home
 from mahiki.adapters import ScriptedModel
 from tests.support import good_responder
@@ -129,7 +129,7 @@ class KeyResetTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.home = self.root / "data"
-        self.svc = Service(self.home, ScriptedModel(good_responder))
+        self.svc = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         self.addCleanup(self.svc.close)
         self.old_key = self.svc.create_user("Asha")["key"]
 
@@ -142,7 +142,7 @@ class KeyResetTests(unittest.TestCase):
     def test_a_reset_after_the_backup_is_put_back_and_sessions_end(self):
         archive = self._backup_then_reset()
         # reset the key after the backup, with the same code path the admin command uses
-        self.svc = Service(self.home, ScriptedModel(good_responder))
+        self.svc = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         self.addCleanup(self.svc.close)
         new_key = self.svc.reset_key("Asha")["key"]
         token = self.svc.login("Asha", new_key)["token"]
@@ -150,7 +150,7 @@ class KeyResetTests(unittest.TestCase):
 
         B.restore_backup(archive, self.home, overwrite=True)  # the old key is back in the backup
 
-        fresh = Service(self.home, ScriptedModel(good_responder))
+        fresh = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         self.addCleanup(fresh.close)
         self.assertIsNotNone(fresh.login("Asha", new_key)["token"])  # newest reset re-applied
         from mahiki.service import ApiError
@@ -160,7 +160,7 @@ class KeyResetTests(unittest.TestCase):
 
     def test_resets_older_than_the_backup_are_not_reapplied(self):
         self.svc.close()
-        self.svc = Service(self.home, ScriptedModel(good_responder))
+        self.svc = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         self.addCleanup(self.svc.close)
         self.svc.reset_key("Asha")  # reset recorded now (after 2023)
         self.svc.close()
@@ -170,7 +170,7 @@ class KeyResetTests(unittest.TestCase):
 
     def test_the_reset_log_holds_hashes_not_keys(self):
         self.svc.close()
-        self.svc = Service(self.home, ScriptedModel(good_responder))
+        self.svc = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         self.addCleanup(self.svc.close)
         new_key = self.svc.reset_key("Asha")["key"]
         text = B.reset_log_path().read_text(encoding="utf-8")

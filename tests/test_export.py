@@ -1,4 +1,5 @@
 """Per-user export: only that user's data, no keys, size cap, consistency under writes, HTTP route."""
+from tests.backup_key import KEY
 import http.client
 import io
 import json
@@ -27,7 +28,7 @@ def _read_zip(raw: bytes) -> dict[str, bytes]:
 class ExportTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.svc = Service(self.tmp.name, ScriptedModel(good_responder))
+        self.svc = Service(self.tmp.name, ScriptedModel(good_responder), journal_key=KEY)
         self.alice_key = self.svc.create_user("Alice")["key"]
         self.bob_key = self.svc.create_user("Bob")["key"]
         self.alice = self.svc.users.get(self.svc.login("Alice", self.alice_key)["user"]["id"])

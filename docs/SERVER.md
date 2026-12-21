@@ -112,6 +112,10 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
 - Keep a recovery copy: `python -m mahiki backup key export` prints the key. Without it, old backups
   cannot be checked. `python -m mahiki doctor` warns when the key is missing. Restoring on a machine
   without the key needs `--key-file PATH`.
+- Journal heads are signed with the same server key. The server refuses to open a journal whose head is
+  unsigned or does not match, and backups refuse one too. After upgrading an install, stop the server
+  and run `python -m mahiki sign-journals` once. It signs only the journals whose chains check out, and
+  reports any it refuses.
 - The passphrase can come from `MAHIKI_BACKUP_PASSPHRASE`, but an environment variable is visible to
   other users on the machine and can end up in shell history. Prefer the prompt for anything real.
 - Key resets are logged next to the key (hashes only, not keys). A restore re-applies every reset made

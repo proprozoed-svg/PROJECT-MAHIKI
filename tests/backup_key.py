@@ -34,3 +34,12 @@ def signed(manifest: dict) -> bytes:
     manifest = dict(manifest)
     manifest["mac"] = B._mac(KEY, manifest)
     return json.dumps(manifest).encode()
+
+
+def key_env(folder) -> dict:
+    """Write the test key to a file in `folder` and return the env that points the CLI at it."""
+    from pathlib import Path
+
+    path = Path(folder) / B.KEY_NAME
+    path.write_bytes(KEY)
+    return {"MAHIKI_BACKUP_KEY": str(path)}

@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import mahiki.backup as B
+from tests.backup_key import KEY
 from tests.test_backup import make_home
 
 
@@ -17,11 +18,13 @@ class ServerKeyTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.home = self.root / "data"
-        make_home(self.home)
         self.keyfile = self.root / "config" / "mahiki" / B.KEY_NAME  # stands in for the OS config folder
         env = mock.patch.dict(os.environ, {"MAHIKI_BACKUP_KEY": str(self.keyfile)})
         env.start()
         self.addCleanup(env.stop)
+        self.keyfile.parent.mkdir(parents=True)
+        self.keyfile.write_bytes(KEY)  # the server key the journal heads are signed with
+        make_home(self.home)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -101,6 +104,8 @@ class ServerKeyCliTests(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"MAHIKI_BACKUP_KEY": str(self.keyfile)})
         env.start()
         self.addCleanup(env.stop)
+        self.keyfile.parent.mkdir(parents=True)
+        self.keyfile.write_bytes(KEY)
         self.archive = B.create_backup(self.home, self.root / "bk")
         self.key_file = self.root / "server.key"
         self.key_file.write_bytes(self.keyfile.read_bytes())

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import time
@@ -25,6 +26,15 @@ FIELDS = frozenset({
 MAX_TEXT = 80
 
 
+class JournalError(Exception):
+    """The head does not match the journal (or is unsigned when the server key is known). Refuse to open."""
+
+
+def head_mac(key: bytes, name: str, seq: int, digest: str) -> str:
+    """Keyed HMAC over the head, bound to the file name so a head cannot be moved to another journal."""
+    return hmac.new(key, f"{name}|{seq}|{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def _digest(line: str) -> str:
     return hashlib.sha256(line.encode("utf-8")).hexdigest()
 
@@ -36,10 +46,37 @@ def _clean(value: Any) -> Any:
 
 
 class Journal:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, key: bytes | None = None, adopt: bool = False) -> None:
+        """With a server key, the head must be signed by it, and an unsigned or mismatched head is refused.
+        `adopt=True` is only for `python -m mahiki sign-journals`: it signs a legacy head whose chain checks out."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.key = key
         self._prev, self._seq = self._tail()
+        if key is not None:
+            self._adopt_head(adopt)
+
+    def _adopt_head(self, adopt: bool) -> None:
+        head = head_path(self.path)
+        if not head.is_file():
+            if self._seq:
+                raise JournalError(f"{self.path.name} has lines but no head: refusing to open")
+            return
+        try:
+            saved = json.loads(head.read_text(encoding="utf-8"))
+        except ValueError:
+            raise JournalError(f"the head of {self.path.name} is unreadable: refusing to open") from None
+        if saved.get("seq") != self._seq or saved.get("hash") != self._prev:
+            raise JournalError(f"the head of {self.path.name} does not match the journal: refusing to open")
+        if "mac" in saved:
+            expected = head_mac(self.key, self.path.name, self._seq, self._prev)
+            if not hmac.compare_digest(str(saved["mac"]), expected):
+                raise JournalError(f"the head of {self.path.name} is not signed by this server: refusing to open")
+            return
+        if not adopt:
+            raise JournalError(f"the head of {self.path.name} is not signed by the server key: refusing to open. "
+                               "After an upgrade, run `python -m mahiki sign-journals` once.")
+        _write_head(self.path, self._seq, self._prev, self.key)  # a legacy head whose chain matched: sign it
 
     def _tail(self) -> tuple[str, int]:
         if not self.path.is_file():
@@ -67,7 +104,7 @@ class Journal:
         with self.path.open("a", encoding="utf-8") as fh:  # append only
             fh.write(line + "\n")
         self._prev = _digest(line)
-        _write_head(self.path, record["seq"], self._prev)
+        _write_head(self.path, record["seq"], self._prev, self.key)
         return record
 
 
@@ -76,19 +113,23 @@ def head_path(path: str | Path) -> Path:
     return p.with_name(p.name + ".head")
 
 
-def _write_head(path: str | Path, seq: int, digest: str) -> None:
+def _write_head(path: str | Path, seq: int, digest: str, key: bytes | None = None) -> None:
     """The head (last seq and its hash) lives in its own file, replaced atomically on every append.
     A line dropped from the end of the journal then no longer matches it, and verify() reports that."""
     head = head_path(path)
     tmp = head.with_name(head.name + ".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "hash": digest}), encoding="utf-8")
+    body = {"seq": seq, "hash": digest}
+    if key is not None:
+        body["mac"] = head_mac(key, Path(path).name, seq, digest)
+    tmp.write_text(json.dumps(body), encoding="utf-8")
     os.replace(tmp, head)
 
 
-def verify(path: str | Path) -> tuple[bool, int]:
+def verify(path: str | Path, key: bytes | None = None) -> tuple[bool, int]:
     """(True, records) when the chain and the separate head agree. (False, last good seq) otherwise.
 
-    A journal with no head file (written before heads existed) is checked by its chain alone."""
+    A journal with no head file (written before heads existed) is checked by its chain alone.
+    With a key, a head must carry a matching mac; an unsigned head is refused."""
     p = Path(path)
     if not p.is_file():
         return True, 0
@@ -110,4 +151,8 @@ def verify(path: str | Path) -> tuple[bool, int]:
             return False, seq
         if saved.get("seq") != seq or saved.get("hash") != prev:
             return False, seq  # the file lost lines from its end, or was rewritten behind the head
+        if key is not None:
+            if "mac" not in saved or not hmac.compare_digest(
+                    str(saved["mac"]), head_mac(key, p.name, seq, prev)):
+                return False, seq  # unsigned, or signed by another key
     return True, seq

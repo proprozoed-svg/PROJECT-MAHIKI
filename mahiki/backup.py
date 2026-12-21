@@ -39,6 +39,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from .journal import head_mac
 from .journal import verify as verify_journal
 
 BACKUP_PREFIX = "mahiki-backup-"
@@ -410,7 +411,7 @@ def _is_sqlite(path: Path) -> bool:
 
 
 def _snapshot(home: Path, out: Path, skip: Path | None,
-              report: list[str] | None = None) -> dict[str, dict[str, Any]]:
+              report: list[str] | None = None, key: bytes | None = None) -> dict[str, dict[str, Any]]:
     """Copy the data folder into `out`. Returns {relative path: {sha256, bytes}}.
 
     Skipped items are named in `report` (symlinks, hard links to files elsewhere). A file named *.db
@@ -476,9 +477,9 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 if is_journal:
                     cut = data.rfind(b"\n") + 1  # drop a line still being written (journals only)
                     data = data[:cut]
-                    _check_live_journal(src, data, live_head)  # refuse a journal that lost lines
+                    _check_live_journal(src, data, live_head, key)  # refuse a journal that lost lines or a forged head
                 dst.write_bytes(data)
-                head = _head_for(data, name) if is_journal else None  # matches the cut, as journal.py writes it
+                head = _head_for(data, name, key) if is_journal else None  # matches the cut, as journal.py writes it
                 if head is not None:
                     head_dst = dst.with_name(dst.name + ".head")
                     head_dst.write_text(json.dumps(head), encoding="utf-8")
@@ -492,14 +493,18 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
     return entries
 
 
-def _head_for(data: bytes, name: str = "journal") -> dict[str, Any] | None:
-    """The head (last seq and its hash) that matches a journal's whole lines, as journal.py writes it."""
+def _head_for(data: bytes, name: str = "journal", key: bytes | None = None) -> dict[str, Any] | None:
+    """The head (last seq and its hash) that matches a journal's whole lines, signed as journal.py signs it."""
     try:
         lines = [line for line in data.decode("utf-8").splitlines() if line]
         if not lines:
             return None
-        return {"seq": json.loads(lines[-1])["seq"],
-                "hash": hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()}
+        seq = json.loads(lines[-1])["seq"]
+        digest = hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()
+        head = {"seq": seq, "hash": digest}
+        if key is not None:
+            head["mac"] = head_mac(key, name, seq, digest)
+        return head
     except (UnicodeDecodeError, ValueError, KeyError, TypeError):
         raise BackupError(f"{name} is not a readable hash-chain journal; nothing kept") from None
 
@@ -510,13 +515,27 @@ def _read_live_head(journal: Path) -> dict[str, Any] | None:
         return None
     try:
         saved = json.loads(head.read_text(encoding="utf-8"))
-        return {"seq": int(saved["seq"]), "hash": str(saved["hash"])}
+        live = {"seq": int(saved["seq"]), "hash": str(saved["hash"])}
+        if "mac" in saved:
+            live["mac"] = str(saved["mac"])
+        return live
     except (OSError, ValueError, KeyError, TypeError):
         raise BackupError(f"the head of {journal.name} is unreadable; nothing kept") from None
 
 
-def _check_live_journal(journal: Path, cut: bytes, live_head: dict[str, Any] | None) -> None:
-    """Refuse to back up a journal that lost lines or was rewritten. Never blesses a truncation."""
+def _check_live_journal(journal: Path, cut: bytes, live_head: dict[str, Any] | None,
+                        key: bytes | None = None) -> None:
+    """Refuse to back up a journal that lost lines or was rewritten. Never blesses a truncation.
+
+    With the server key, the live head must be signed by it. An unsigned head is refused: an old
+    install is signed by the first server start after the upgrade (journal.py)."""
+    if key is not None and live_head is not None:
+        if "mac" not in live_head:
+            raise BackupError(f"the head of {journal.name} is not signed by the server key; start the server "
+                              "once so it signs the head, then back up again; nothing kept")
+        if not hmac.compare_digest(live_head["mac"], head_mac(key, journal.name, live_head["seq"],
+                                                              live_head["hash"])):
+            raise BackupError(f"the head of {journal.name} is not signed by this server; nothing kept")
     with tempfile.TemporaryDirectory(prefix="mahiki-journal-check-") as tmp:
         probe = Path(tmp) / "journal.jsonl"
         probe.write_bytes(cut)
@@ -558,7 +577,7 @@ def _zip_to(manifest: dict[str, Any], data_dir: Path, out: Path) -> None:
 
 # --- verify ---------------------------------------------------------------
 
-def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
+def verify_tree(data: Path, manifest: dict[str, Any], key: bytes | None = None) -> None:
     """Raise BackupError unless the extracted folder matches the manifest and passes every check."""
     files = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(files, dict) or manifest.get("format") != "mahiki-backup":
@@ -598,7 +617,7 @@ def verify_tree(data: Path, manifest: dict[str, Any]) -> None:
             if result != "ok":
                 raise BackupError(f"database failed its integrity check: {rel}")
         if Path(rel).name in JOURNALS:
-            ok, _ = verify_journal(path)
+            ok, _ = verify_journal(path, key)
             if not ok:
                 raise BackupError(f"journal hash chain is broken: {rel}")
 
@@ -692,7 +711,7 @@ def _extract_checked(raw: bytes, root: Path, key: bytes | None = None) -> Path:
                     dst.write(chunk)
     if data.is_dir():
         _secure_tree(data)
-    verify_tree(data, manifest)
+    verify_tree(data, manifest, key)
     return data
 
 
@@ -744,6 +763,7 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
                   passphrase: str | None = None, clock=time.time, report: list[str] | None = None,
                   key: bytes | None = None) -> Path:
     home, dest = Path(home), Path(dest)
+    signing = key if key is not None else load_key(home, create=True)  # one key for heads, manifest and checks
     if not home.is_dir() or not any(home.iterdir()):
         raise BackupError(f"nothing to back up: {home} is empty or missing")
     if keep is not None and keep < 1:
@@ -773,19 +793,19 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
     with tempfile.TemporaryDirectory(prefix="mahiki-backup-stage-") as stage_name:
         stage = Path(stage_name)
         try:
-            entries = _snapshot(home, stage / "data", skip, report)
+            entries = _snapshot(home, stage / "data", skip, report, signing)
         except (OSError, sqlite3.Error) as exc:
             raise BackupError(f"could not read the data folder: {exc}; nothing kept") from None
         if not entries:
             raise BackupError("nothing to back up: no files were found in the data folder")
         signed = _manifest(entries, clock)
-        signed[MAC_FIELD] = _mac(key if key is not None else load_key(home, create=True), signed)
+        signed[MAC_FIELD] = _mac(signing, signed)
         plain = stage / "archive.zip"
         _zip_to(signed, stage / "data", plain)  # on disk; the zip is not built in memory
         # Verify the artifact itself: extract it into a fresh folder and run every check.
         with tempfile.TemporaryDirectory(prefix="mahiki-backup-check-") as check:
             try:
-                _extract(plain, Path(check), key if key is not None else load_key(home))
+                _extract(plain, Path(check), signing)
             except BackupError as exc:
                 raise BackupError(f"backup failed verification, nothing kept: {exc}") from None
         partial = dest / _partial_name(final.name)

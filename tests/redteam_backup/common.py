@@ -25,7 +25,7 @@ def proof(*parts) -> None:
 
 
 def service(home: Path) -> Service:
-    return Service(home, ScriptedModel(good_responder))
+    return Service(home, ScriptedModel(good_responder), journal_key=B.load_key(None, create=True))
 
 
 def make_home(home: Path, name: str = "Asha", audit: bool = False) -> tuple[str, str]:
@@ -59,7 +59,7 @@ def add_user(home: Path, name: str) -> tuple[str, str]:
 def journal_home(home: Path, n: int = 5) -> Path:
     """Smallest data folder the module accepts: an auth.jsonl hash chain."""
     home.mkdir(parents=True, exist_ok=True)
-    j = Journal(home / "auth.jsonl")
+    j = Journal(home / "auth.jsonl", B.load_key(None, create=True))  # signed heads, as the server writes them
     for _ in range(n):
         j.append("x", "login")
     return home

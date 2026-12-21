@@ -11,7 +11,7 @@ from mahiki.journal import verify as verify_journal
 from mahiki.service import Service
 from tests.support import good_responder
 
-from tests.backup_key import stop_test_key, use_test_key
+from tests.backup_key import KEY, stop_test_key, use_test_key
 
 
 def setUpModule():
@@ -36,7 +36,7 @@ class RoundTripTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.home = self.root / "home"
-        self.original = Service(self.home, ScriptedModel(good_responder))
+        self.original = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         made = self.original.create_user("Asha")
         self.key = made["key"]
         self.user = self.original.users.get(made["user"]["id"])
@@ -60,7 +60,7 @@ class RoundTripTests(unittest.TestCase):
         fresh_home.mkdir()  # an empty data folder, as on a new machine
         restore_backup(archive, fresh_home)
 
-        fresh = Service(fresh_home, ScriptedModel(good_responder))
+        fresh = Service(fresh_home, ScriptedModel(good_responder), journal_key=KEY)
         try:
             session = fresh.login("Asha", self.key)  # the old key works on the restored server
             user = fresh.users.get(session["user"]["id"])

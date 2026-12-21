@@ -61,6 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     sub.add_parser("doctor", help="check the data folder, server key and restore state (changes nothing)")
+    sub.add_parser("sign-journals", help="once after an upgrade: sign journal heads whose chains check out")
     sched = sub.add_parser("schedule-backup", help="print a cron, launchd and Task Scheduler entry (prints only)")
     sched.add_argument("--to", required=True, help="folder the scheduled backups go into")
     sched.add_argument("--keep", type=int, default=14, help="keep the newest N backups (default 14)")
@@ -101,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_backup(args)
     if args.cmd == "doctor":
         return _run_doctor(default_home())
+    if args.cmd == "sign-journals":
+        return _run_sign_journals(default_home())
     home = default_home()
     from .serverlock import DataLock, LockHeld, startup_problem
 
@@ -121,7 +124,11 @@ def main(argv: list[str] | None = None) -> int:
         except ConfigError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
-        service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
+        from .backup import load_key
+
+        # The server key signs every journal head (created on first start, kept outside the data folder).
+        service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run,
+                          journal_key=load_key(None, create=True))
         service.desktop_reason = desktop_reason
         try:
             return _run(service, args)
@@ -220,6 +227,37 @@ def _run_backup(args: argparse.Namespace) -> int:
     if aside is not None:
         print(f"The old data folder was moved to {aside} (not deleted).")
     return 0
+
+
+def _run_sign_journals(home: Path) -> int:
+    """Sign the heads of journals written before signing. Refuses any journal whose chain does not match
+    its head, and never signs a head that is already signed. Needs the server stopped."""
+    from .backup import load_key
+    from .journal import Journal, JournalError
+    from .serverlock import DataLock, LockHeld
+
+    try:
+        lock = DataLock(home).acquire()
+    except LockHeld as exc:
+        print(f"Not done: {exc}. Stop the server first.")
+        return 1
+    key = load_key(None, create=True)
+    paths = [home / "auth.jsonl", *sorted((home / "users").glob("*/journal.jsonl"))]
+    failed = 0
+    try:
+        for path in paths:
+            if not path.is_file():
+                continue
+            try:
+                Journal(path, key, adopt=True)
+                print(f"OK   {path.relative_to(home).as_posix()}")
+            except JournalError as exc:
+                failed += 1
+                print(f"FAIL {path.relative_to(home).as_posix()}: {exc}")
+    finally:
+        lock.release()
+    print("All journal heads are signed." if not failed else f"{failed} journal(s) need a look; nothing was signed for them.")
+    return 0 if not failed else 1
 
 
 def _run_doctor(home: Path) -> int:

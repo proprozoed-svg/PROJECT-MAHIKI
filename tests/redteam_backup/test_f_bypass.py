@@ -24,8 +24,6 @@ def test_n11_truncate_and_delete_head_is_laundered(tmp):
     assert arc is None, "tail truncation is still laundered when the head is removed as well"
 
 
-@pytest.mark.xfail(strict=True, reason="known gap: a writer of the LIVE data folder can rewrite journal and head; "
-                   "the backup faithfully signs what is live. Needs journal heads signed by the server key.")
 def test_n11b_truncate_and_rewrite_head(tmp):
     """The head is an unkeyed SHA-256 of the last line: an editor recomputes it in one line of Python."""
     import hashlib
@@ -40,7 +38,7 @@ def test_n11b_truncate_and_rewrite_head(tmp):
     except B.BackupError as exc:
         res = f"refused: {exc}"; arc = None
     proof(f"auth.jsonl cut 5->3 and .head recomputed (no key needed) -> {res}")
-    assert arc is None, "unkeyed head: truncation + recomputed head passes (needs a MAC or an external anchor)"
+    assert arc is None, "unkeyed head: truncation + recomputed head must be refused"
 
 
 def test_n12_retention_junk_dated_tomorrow(tmp):

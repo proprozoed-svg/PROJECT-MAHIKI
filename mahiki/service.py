@@ -49,7 +49,7 @@ EXPORT_GAP_S = 600  # one export per user per 10 minutes
 
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True) -> None:
+                 desktop_dry_run: bool = True, journal_key: bytes | None = None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -59,8 +59,8 @@ class Service:
         self._export_last: dict[str, float] = {}  # user id -> time of the last export attempt (memory only)
         self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
-        self.auth_journal = Journal(root / "auth.jsonl")
-        self.workspaces = Workspaces(root / "users", models)
+        self.auth_journal = Journal(root / "auth.jsonl", journal_key)
+        self.workspaces = Workspaces(root / "users", models, journal_key)
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))

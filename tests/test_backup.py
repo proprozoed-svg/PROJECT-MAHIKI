@@ -19,7 +19,7 @@ from mahiki.backup import (
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
-from tests.backup_key import signed, stop_test_key, use_test_key
+from tests.backup_key import KEY, signed, stop_test_key, use_test_key
 
 
 def setUpModule():
@@ -39,7 +39,7 @@ except ImportError:
 
 def make_home(folder: Path):
     """A small real data folder: one user with a conversation and a memory fact. Returns the user key."""
-    svc = Service(folder, ScriptedModel(good_responder))
+    svc = Service(folder, ScriptedModel(good_responder), journal_key=KEY)
     try:
         made = svc.create_user("Asha")
         user = svc.users.get(made["user"]["id"])
@@ -76,7 +76,7 @@ class BackupTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _restored_home_has_user(self, home: Path) -> bool:
-        svc = Service(home, ScriptedModel(good_responder))
+        svc = Service(home, ScriptedModel(good_responder), journal_key=KEY)
         try:
             session = svc.login("Asha", self.key)  # the restored key still works
             return session["user"]["name"] == "Asha"
@@ -91,7 +91,7 @@ class BackupTests(unittest.TestCase):
         self.assertTrue(self._restored_home_has_user(target))
 
     def test_consistent_while_the_server_writes(self):
-        svc = Service(self.home, ScriptedModel(good_responder))
+        svc = Service(self.home, ScriptedModel(good_responder), journal_key=KEY)
         user = svc.users.get(svc.login("Asha", self.key)["user"]["id"])
         stop = threading.Event()
 

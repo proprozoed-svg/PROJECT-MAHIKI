@@ -23,7 +23,7 @@ from mahiki.service import Service
 from tests.support import good_responder
 from tests.test_backup import make_home
 
-from tests.backup_key import signed, stop_test_key, use_test_key
+from tests.backup_key import KEY, signed, stop_test_key, use_test_key
 
 
 def setUpModule():
@@ -191,7 +191,7 @@ class ExportCannotReachOtherUsersTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.home = Path(cls.tmp.name) / "home"
-        cls.svc = Service(cls.home, ScriptedModel(good_responder))
+        cls.svc = Service(cls.home, ScriptedModel(good_responder), journal_key=KEY)
         cls.alice_key = cls.svc.create_user("Alice")["key"]
         cls.bob_key = cls.svc.create_user("Bob")["key"]
         bob = cls.svc.users.get(cls.svc.login("Bob", cls.bob_key)["user"]["id"])
