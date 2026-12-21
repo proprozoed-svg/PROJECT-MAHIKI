@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 274,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge). Pass 15: open-dubbing (Apache-2.0, local), OpenHands sign language (Apache-2.0, pose-based), DDSP-SVC (license not read), Apple hearing features (on-device captions, Live Listen, Noise app). Pass 16: Ultravox (MIT, audio-in, 70B/8B, no speech output yet), SSML 1.1 (partly read), Wear OS voice input, Apple SFSpeechRecognizer (on-device flag, one-minute limit), Picovoice Rhino (Apache-2.0), smart glasses (Wikipedia).",
+  "count": 282,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge). Pass 15: open-dubbing (Apache-2.0, local), OpenHands sign language (Apache-2.0, pose-based), DDSP-SVC (license not read), Apple hearing features (on-device captions, Live Listen, Noise app). Pass 16: Ultravox (MIT, audio-in, 70B/8B, no speech output yet), SSML 1.1 (partly read), Wear OS voice input, Apple SFSpeechRecognizer (on-device flag, one-minute limit), Picovoice Rhino (Apache-2.0), smart glasses (Wikipedia). Pass 17: Google Home continued conversation (10 s window), Pipecat (BSD-2-Clause), LiveKit Agents (Apache-2.0, semantic turn detection). Alexa follow-up docs and HA assist satellite docs unreachable (client error and robots).",
   "cards": [
     {
       "id": "VC-01",
@@ -4144,6 +4144,151 @@
         "https://en.wikipedia.org/wiki/Smart_glasses"
       ],
       "verified": "opened Wikipedia page",
+      "license": ""
+    },
+    {
+      "id": "VC-318",
+      "name": "Continued conversation without wake word",
+      "area": "turn-taking",
+      "jarvis_version": "Keeps talking after one reply without 'Hey'.",
+      "what_it_does": "Listens about 10 seconds for a follow-up after a reply.",
+      "real_world_today": "Google Home help (opened): listens about 10 seconds for follow-ups; mic off after 10 s silence; say Thank you, Stop or I'm done to end.",
+      "maturity": 4,
+      "local_doable": "Yes (Mahiki app logic).",
+      "hardware": "Smart speaker or PC.",
+      "risks_and_safety": "Always-on mic risk during the 10 s window.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/googlehome/answer/7685981?hl=en"
+      ],
+      "verified": "opened Google Home help page",
+      "license": ""
+    },
+    {
+      "id": "VC-319",
+      "name": "End-of-conversation phrases",
+      "area": "turn-taking",
+      "jarvis_version": "Ends a chat by saying 'I'm done'.",
+      "what_it_does": "Phrases end the conversation early.",
+      "real_world_today": "Google Home help (opened): Thank you, Stop, I'm done end a conversation.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Misfire on phrases in speech.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/googlehome/answer/7685981?hl=en"
+      ],
+      "verified": "opened Google Home help page",
+      "license": ""
+    },
+    {
+      "id": "VC-320",
+      "name": "Follow-up window timeout",
+      "area": "turn-taking",
+      "jarvis_version": "Stops listening after silence.",
+      "what_it_does": "Mic turns off after 10 s of silence.",
+      "real_world_today": "Google Home help (opened): mic turns off after 10 seconds of silence.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Users may need a wake word again.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/googlehome/answer/7685981?hl=en"
+      ],
+      "verified": "opened Google Home help page",
+      "license": ""
+    },
+    {
+      "id": "VC-321",
+      "name": "Pipecat voice agent framework",
+      "area": "personality",
+      "jarvis_version": "Build a voice agent from parts.",
+      "what_it_does": "Python framework for real-time voice agents with many STT, LLM and TTS services.",
+      "real_world_today": "Pipecat README (opened): BSD-2-Clause; transports Daily, LiveKit, FastAPI WebSocket, local; about 30 STT, 30 LLM, 40 TTS services listed; interruptions not described on page.",
+      "maturity": 4,
+      "local_doable": "Yes with local services.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Many cloud services by default; choose local ones.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Pipecat-AI/pipecat"
+      ],
+      "verified": "opened README",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "id": "VC-322",
+      "name": "LiveKit Agents semantic turn detection",
+      "area": "turn-taking",
+      "jarvis_version": "Knows when you are done talking.",
+      "what_it_does": "Transformer-based semantic turn detection.",
+      "real_world_today": "LiveKit Agents README (opened): Apache-2.0; semantic turn detection uses a transformer model; turn models under LiveKit Model License.",
+      "maturity": 3,
+      "local_doable": "Partly; model license must be read.",
+      "hardware": "CPU or GPU.",
+      "risks_and_safety": "Interruption handling not described on page.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/livekit/agents"
+      ],
+      "verified": "opened README",
+      "license": "Apache-2.0 (framework); LiveKit Model License (turn models)"
+    },
+    {
+      "id": "VC-323",
+      "name": "Voice agent transports",
+      "area": "devices",
+      "jarvis_version": "Talks through a phone call or web.",
+      "what_it_does": "WebRTC via LiveKit or Daily; WebSocket; local transport.",
+      "real_world_today": "Pipecat README (opened): transports include Daily WebRTC, LiveKit WebRTC, FastAPI WebSocket, WebSocket Server, WhatsApp, Local.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Server.",
+      "risks_and_safety": "Network exposure.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Pipecat-AI/pipecat"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-324",
+      "name": "Voice agent avatar options",
+      "area": "avatars",
+      "jarvis_version": "A face in the call that speaks.",
+      "what_it_does": "Video avatar providers named in LiveKit examples.",
+      "real_world_today": "LiveKit Agents README (opened): mentions Tavus, Bithuman, LemonSlice for video avatars.",
+      "maturity": 2,
+      "local_doable": "Cloud providers.",
+      "hardware": "Cloud.",
+      "risks_and_safety": "Provider terms; likeness rights.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/livekit/agents"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-325",
+      "name": "Voice agent with semantic interruption handling",
+      "area": "turn-taking",
+      "jarvis_version": "Stops talking when you cut in, and keeps going if you only say 'mm-hm'.",
+      "what_it_does": "Semantic checks decide whether to interrupt.",
+      "real_world_today": "Not verified: Pipecat and LiveKit pages do not describe interruption handling (checked).",
+      "maturity": 0,
+      "local_doable": "Unknown.",
+      "hardware": "Any.",
+      "risks_and_safety": "Do not build on this claim yet.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Pipecat-AI/pipecat",
+        "https://github.com/livekit/agents"
+      ],
+      "verified": "unverified: pages do not describe it",
       "license": ""
     },
     {
