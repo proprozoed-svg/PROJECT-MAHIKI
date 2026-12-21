@@ -2510,6 +2510,244 @@
         "https://github.com/pandas-dev/pandas"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "VOICE-02",
+      "name": "Small local text-to-speech model (Kokoro)",
+      "area": "creation",
+      "jarvis_version": "Jarvis reads my script in a natural voice on my laptop.",
+      "what_it_does": "Open-weight text-to-speech model with 82 million parameters.",
+      "real_world_today": "Kokoro (GitHub hexgrad, opened; Apache-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Small model runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Voice consent for any clone. This model is a fixed voice set.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/hexgrad/kokoro"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VOICE-03",
+      "name": "Multilingual speech synthesis (eSpeak NG)",
+      "area": "creation",
+      "jarvis_version": "Jarvis reads my text in 100+ languages with no internet.",
+      "what_it_does": "Compact open-source speech synthesizer for 100+ languages and accents.",
+      "real_world_today": "eSpeak NG (GitHub, opened; GPL v3 or later).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Robotic voice quality. Not natural speech.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/espeak-ng/espeak-ng"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VOICE-04",
+      "name": "Offline speech-to-text toolkit (Vosk)",
+      "area": "research",
+      "jarvis_version": "Jarvis writes my dictation with no internet, even on a Raspberry Pi.",
+      "what_it_does": "Toolkit that turns spoken audio into text across many languages, offline.",
+      "real_world_today": "Vosk (alphacephei.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Designed to run offline on small devices.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Accuracy lower than large Whisper models.",
+      "effort": "S",
+      "sources": [
+        "https://alphacephei.com/vosk/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LANG-07",
+      "name": "Grammar and spell checker (LanguageTool)",
+      "area": "research",
+      "jarvis_version": "Jarvis checks my essay in 30 languages.",
+      "what_it_does": "AI-based grammar checker for spelling, grammar and punctuation in 30+ languages; open-source development listed.",
+      "real_world_today": "LanguageTool (languagetool.org, opened).",
+      "maturity": 4,
+      "local_doable": "Partly. Open-source version can run locally; check which features need the cloud.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Style suggestions can change meaning.",
+      "effort": "S",
+      "sources": [
+        "https://languagetool.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-18",
+      "name": "Computer vision library (OpenCV)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the defect in the camera image.",
+      "what_it_does": "Open-source computer vision library with over 2,500 algorithms; Apache 2.0.",
+      "real_world_today": "OpenCV (opencv.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Camera privacy. Keep footage local.",
+      "effort": "M",
+      "sources": [
+        "https://opencv.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RES-17",
+      "name": "Classic machine learning toolkit (scikit-learn)",
+      "area": "research",
+      "jarvis_version": "Jarvis trains a model that predicts my exam score.",
+      "what_it_does": "Python library for classification, regression, clustering and preprocessing.",
+      "real_world_today": "scikit-learn (scikit-learn.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no LLM needed.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Overfitting. Use a test split.",
+      "effort": "S",
+      "sources": [
+        "https://scikit-learn.org/stable/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-19",
+      "name": "Single-file local model (llamafile)",
+      "area": "coding",
+      "jarvis_version": "Jarvis runs a model from one file I download.",
+      "what_it_does": "Combines llama.cpp and Cosmopolitan Libc into one executable file that runs LLMs locally.",
+      "real_world_today": "llamafile (GitHub mozilla-ocho, opened).",
+      "maturity": 3,
+      "local_doable": "Yes. Runs locally; use model files you trust.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Running downloaded binaries. Verify the source.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/mozilla-ocho/llamafile"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RAG-01",
+      "name": "Chat with my documents, local by default (AnythingLLM)",
+      "area": "research",
+      "jarvis_version": "Jarvis answers from my own folder of files.",
+      "what_it_does": "All-in-one local app that chats with your documents; runs locally by default and supports cloud providers too.",
+      "real_world_today": "AnythingLLM (GitHub Mintplex-Labs, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Local by default.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Cloud providers send data off-device if enabled.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Mintplex-Labs/anything-llm"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "UI-01",
+      "name": "Self-hosted chat interface for Ollama (Open WebUI)",
+      "area": "coding",
+      "jarvis_version": "Jarvis gives me a ChatGPT-like screen for my local model.",
+      "what_it_does": "Self-hosted AI interface that connects to Ollama and runs offline.",
+      "real_world_today": "Open WebUI (GitHub open-webui, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Connects to a local Ollama.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Expose only on localhost.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/open-webui/open-webui"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "NOTE-01",
+      "name": "Open-source knowledge base (Logseq)",
+      "area": "research",
+      "jarvis_version": "Jarvis links every idea in my notes to every other.",
+      "what_it_does": "Privacy-first, open-source platform for knowledge management.",
+      "real_world_today": "Logseq (logseq.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Local notes.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Graph links can mislead. Review.",
+      "effort": "S",
+      "sources": [
+        "https://logseq.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "NOTE-02",
+      "name": "Open-source note app across devices (Joplin)",
+      "area": "research",
+      "jarvis_version": "Jarvis keeps my notes synced on my phone and laptop.",
+      "what_it_does": "Open-source note-taking app with multi-device access.",
+      "real_world_today": "Joplin (joplinapp.org, opened; free status not stated on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Local app; sync choice matters.",
+      "hardware": "Mac, Windows, Linux, Android.",
+      "risks_and_safety": "Sync server privacy. Pick your own.",
+      "effort": "S",
+      "sources": [
+        "https://joplinapp.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-20",
+      "name": "Notebook for code and text (Jupyter)",
+      "area": "coding",
+      "jarvis_version": "Jarvis writes the analysis in one notebook I can rerun.",
+      "what_it_does": "Free, open-source web notebook that combines live code, text and charts; over 40 language kernels.",
+      "real_world_today": "Jupyter (jupyter.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Hidden state between cells. Restart and run all.",
+      "effort": "S",
+      "sources": [
+        "https://jupyter.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RAG-02",
+      "name": "Sentence embeddings for search (sentence-transformers)",
+      "area": "research",
+      "jarvis_version": "Jarvis finds the note that means the same as my question.",
+      "what_it_does": "Library for computing text embeddings and similarity scores.",
+      "real_world_today": "Sentence Transformers (sbert.net, opened; docs index only, licence not checked).",
+      "maturity": 3,
+      "local_doable": "Yes. Small embedding models run on a laptop.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Model licences vary. Check each model.",
+      "effort": "M",
+      "sources": [
+        "https://www.sbert.net"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RAG-03",
+      "name": "Local vector database (Chroma)",
+      "area": "coding",
+      "jarvis_version": "Jarvis stores my document chunks so search is fast.",
+      "what_it_does": "Open-source search infrastructure with vector, full-text and metadata search; Apache 2.0.",
+      "real_world_today": "Chroma (trychroma.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Index must be rebuilt when the embedding model changes.",
+      "effort": "S",
+      "sources": [
+        "https://www.trychroma.com"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
