@@ -22,7 +22,11 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M02",
+      "M29"
+    ]
   },
   {
     "id": "M02",
@@ -48,7 +52,11 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M01",
+      "M29"
+    ]
   },
   {
     "id": "M03",
@@ -72,7 +80,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M108",
+      "M184",
+      "M190",
+      "M89"
+    ]
   },
   {
     "id": "M04",
@@ -96,7 +110,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M183",
+      "M31",
+      "M85"
+    ]
   },
   {
     "id": "M05",
@@ -121,7 +140,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M06",
@@ -148,7 +168,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M101",
+      "M109",
+      "M118",
+      "M125"
+    ]
   },
   {
     "id": "M07",
@@ -172,7 +198,8 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M08",
@@ -198,7 +225,8 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M09",
@@ -222,7 +250,14 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M128",
+      "M129",
+      "M199",
+      "M26",
+      "M36"
+    ]
   },
   {
     "id": "M10",
@@ -246,7 +281,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M128",
+      "M205",
+      "M215"
+    ]
   },
   {
     "id": "M100",
@@ -270,7 +310,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M101",
@@ -295,7 +336,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M06",
+      "M109",
+      "M118",
+      "M125"
+    ]
   },
   {
     "id": "M102",
@@ -319,7 +366,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M152",
+      "M27",
+      "M74"
+    ]
   },
   {
     "id": "M103",
@@ -343,7 +395,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M104",
@@ -368,7 +421,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M105",
@@ -392,7 +446,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M106",
@@ -416,7 +471,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M107",
@@ -441,7 +497,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M108",
@@ -465,7 +522,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M03",
+      "M184",
+      "M190",
+      "M89"
+    ]
   },
   {
     "id": "M109",
@@ -489,7 +552,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M06",
+      "M101",
+      "M118",
+      "M125"
+    ]
   },
   {
     "id": "M11",
@@ -514,7 +583,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M170",
+      "M45"
+    ]
   },
   {
     "id": "M110",
@@ -538,7 +611,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M111",
@@ -563,7 +637,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M112",
@@ -588,7 +663,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M15",
+      "M16",
+      "M34"
+    ]
   },
   {
     "id": "M113",
@@ -613,7 +693,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M17",
+      "M19",
+      "M77",
+      "M78"
+    ]
   },
   {
     "id": "M114",
@@ -637,7 +723,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M12",
+      "M49",
+      "M50",
+      "M59"
+    ]
   },
   {
     "id": "M115",
@@ -661,7 +753,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M116",
@@ -686,7 +779,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M117",
@@ -710,7 +804,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M118",
@@ -735,7 +830,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M06",
+      "M101",
+      "M109",
+      "M125"
+    ]
   },
   {
     "id": "M119",
@@ -759,7 +860,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M12",
@@ -783,7 +885,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M114",
+      "M49",
+      "M50",
+      "M59"
+    ]
   },
   {
     "id": "M120",
@@ -807,7 +915,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M121",
@@ -831,7 +940,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M122",
@@ -855,7 +965,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M137",
+      "M138",
+      "M167",
+      "M168"
+    ]
   },
   {
     "id": "M123",
@@ -880,7 +996,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M146",
+      "M147",
+      "M150"
+    ]
   },
   {
     "id": "M124",
@@ -904,7 +1025,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M125",
@@ -929,7 +1051,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M06",
+      "M101",
+      "M109",
+      "M118"
+    ]
   },
   {
     "id": "M126",
@@ -953,7 +1081,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M127",
@@ -977,7 +1106,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M128",
@@ -1001,7 +1131,17 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M09",
+      "M10",
+      "M129",
+      "M199",
+      "M205",
+      "M215",
+      "M26",
+      "M36"
+    ]
   },
   {
     "id": "M129",
@@ -1026,7 +1166,14 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M09",
+      "M128",
+      "M199",
+      "M26",
+      "M36"
+    ]
   },
   {
     "id": "M13",
@@ -1051,7 +1198,8 @@
       "mac_server": "build later (opt-in only)",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M130",
@@ -1075,7 +1223,11 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M218",
+      "M28"
+    ]
   },
   {
     "id": "M131",
@@ -1099,7 +1251,11 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M165",
+      "M169"
+    ]
   },
   {
     "id": "M132",
@@ -1123,7 +1279,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M133",
@@ -1147,7 +1304,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M134",
@@ -1171,7 +1329,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M135",
@@ -1195,7 +1354,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M136",
@@ -1219,7 +1379,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M137",
@@ -1243,7 +1404,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M122",
+      "M138",
+      "M167",
+      "M168"
+    ]
   },
   {
     "id": "M138",
@@ -1267,7 +1434,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M122",
+      "M137",
+      "M167",
+      "M168"
+    ]
   },
   {
     "id": "M139",
@@ -1291,7 +1464,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M14",
@@ -1316,7 +1490,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M35",
+      "M43"
+    ]
   },
   {
     "id": "M140",
@@ -1340,7 +1518,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M141",
@@ -1364,7 +1543,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M142",
@@ -1388,7 +1568,15 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M143",
+      "M144",
+      "M196",
+      "M197",
+      "M38",
+      "M97"
+    ]
   },
   {
     "id": "M143",
@@ -1412,7 +1600,15 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M144",
+      "M196",
+      "M197",
+      "M38",
+      "M97"
+    ]
   },
   {
     "id": "M144",
@@ -1436,7 +1632,15 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M143",
+      "M196",
+      "M197",
+      "M38",
+      "M97"
+    ]
   },
   {
     "id": "M145",
@@ -1461,7 +1665,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M154",
+      "M180",
+      "M92"
+    ]
   },
   {
     "id": "M146",
@@ -1485,7 +1694,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M123",
+      "M147",
+      "M150"
+    ]
   },
   {
     "id": "M147",
@@ -1510,7 +1724,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M123",
+      "M146",
+      "M150"
+    ]
   },
   {
     "id": "M148",
@@ -1534,7 +1753,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M149",
@@ -1558,7 +1778,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M15",
@@ -1582,7 +1803,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M112",
+      "M16",
+      "M34"
+    ]
   },
   {
     "id": "M150",
@@ -1606,7 +1832,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M123",
+      "M146",
+      "M147"
+    ]
   },
   {
     "id": "M151",
@@ -1630,7 +1861,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M152",
@@ -1655,7 +1887,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M102",
+      "M27",
+      "M74"
+    ]
   },
   {
     "id": "M153",
@@ -1679,7 +1916,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M154",
@@ -1704,7 +1942,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M145",
+      "M180",
+      "M92"
+    ]
   },
   {
     "id": "M155",
@@ -1728,7 +1971,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M189",
+      "M29",
+      "M79",
+      "M81"
+    ]
   },
   {
     "id": "M156",
@@ -1752,7 +2001,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M157",
@@ -1776,7 +2026,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M158",
@@ -1800,7 +2051,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M159",
@@ -1824,7 +2076,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M16",
@@ -1848,7 +2101,12 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M112",
+      "M15",
+      "M34"
+    ]
   },
   {
     "id": "M160",
@@ -1872,7 +2130,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M161",
@@ -1896,7 +2155,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M162",
@@ -1920,7 +2180,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M163",
@@ -1944,7 +2205,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M164",
@@ -1968,7 +2230,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M165",
@@ -1992,7 +2255,11 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M131",
+      "M169"
+    ]
   },
   {
     "id": "M166",
@@ -2016,7 +2283,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M167",
@@ -2040,7 +2308,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M122",
+      "M137",
+      "M138",
+      "M168"
+    ]
   },
   {
     "id": "M168",
@@ -2064,7 +2338,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M122",
+      "M137",
+      "M138",
+      "M167"
+    ]
   },
   {
     "id": "M169",
@@ -2088,7 +2368,11 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M131",
+      "M165"
+    ]
   },
   {
     "id": "M17",
@@ -2112,7 +2396,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M113",
+      "M19",
+      "M77",
+      "M78"
+    ]
   },
   {
     "id": "M170",
@@ -2136,7 +2426,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M11",
+      "M45"
+    ]
   },
   {
     "id": "M171",
@@ -2160,7 +2454,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M172",
@@ -2184,7 +2479,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M173",
@@ -2208,7 +2504,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M174",
@@ -2233,7 +2530,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M175",
@@ -2257,7 +2555,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M176",
@@ -2282,7 +2581,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M177",
@@ -2306,7 +2606,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M178",
@@ -2330,7 +2631,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M179",
@@ -2354,7 +2656,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M18",
@@ -2379,7 +2682,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M180",
@@ -2403,7 +2707,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M145",
+      "M154",
+      "M92"
+    ]
   },
   {
     "id": "M181",
@@ -2427,7 +2736,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M93",
+      "M95"
+    ]
   },
   {
     "id": "M182",
@@ -2452,7 +2765,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M183",
@@ -2476,7 +2790,12 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M04",
+      "M31",
+      "M85"
+    ]
   },
   {
     "id": "M184",
@@ -2500,7 +2819,13 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M03",
+      "M108",
+      "M190",
+      "M89"
+    ]
   },
   {
     "id": "M185",
@@ -2524,7 +2849,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M186",
@@ -2548,7 +2874,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M187",
@@ -2572,7 +2899,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M188",
@@ -2596,7 +2924,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M189",
@@ -2620,7 +2949,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M155",
+      "M29",
+      "M79",
+      "M81"
+    ]
   },
   {
     "id": "M19",
@@ -2645,7 +2980,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M113",
+      "M17",
+      "M77",
+      "M78"
+    ]
   },
   {
     "id": "M190",
@@ -2669,7 +3010,13 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M03",
+      "M108",
+      "M184",
+      "M89"
+    ]
   },
   {
     "id": "M191",
@@ -2693,7 +3040,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M192",
@@ -2717,7 +3065,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M193",
@@ -2741,7 +3090,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M194",
@@ -2765,7 +3115,11 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M85",
+      "M88"
+    ]
   },
   {
     "id": "M195",
@@ -2789,7 +3143,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M196",
@@ -2813,7 +3168,15 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M143",
+      "M144",
+      "M197",
+      "M38",
+      "M97"
+    ]
   },
   {
     "id": "M197",
@@ -2837,7 +3200,15 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M143",
+      "M144",
+      "M196",
+      "M38",
+      "M97"
+    ]
   },
   {
     "id": "M198",
@@ -2861,7 +3232,12 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M201",
+      "M202",
+      "M36"
+    ]
   },
   {
     "id": "M199",
@@ -2886,7 +3262,14 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M09",
+      "M128",
+      "M129",
+      "M26",
+      "M36"
+    ]
   },
   {
     "id": "M20",
@@ -2910,7 +3293,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M200",
@@ -2935,7 +3319,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M201",
@@ -2959,7 +3344,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M198",
+      "M202",
+      "M36"
+    ]
   },
   {
     "id": "M202",
@@ -2983,7 +3373,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M198",
+      "M201",
+      "M36"
+    ]
   },
   {
     "id": "M203",
@@ -3008,7 +3403,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M204",
@@ -3032,7 +3428,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M205",
@@ -3056,7 +3453,12 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M10",
+      "M128",
+      "M215"
+    ]
   },
   {
     "id": "M206",
@@ -3080,7 +3482,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M207",
@@ -3104,7 +3507,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M208",
@@ -3128,7 +3532,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M209",
@@ -3153,7 +3558,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M21",
@@ -3178,7 +3584,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M61",
+      "M63"
+    ]
   },
   {
     "id": "M210",
@@ -3202,7 +3612,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M211",
@@ -3226,7 +3637,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M212",
@@ -3250,7 +3662,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M213",
@@ -3274,7 +3687,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M214",
@@ -3298,7 +3712,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M215",
@@ -3322,7 +3737,12 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M10",
+      "M128",
+      "M205"
+    ]
   },
   {
     "id": "M216",
@@ -3346,7 +3766,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M217",
@@ -3370,7 +3791,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M218",
@@ -3394,7 +3816,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M130",
+      "M28"
+    ]
   },
   {
     "id": "M219",
@@ -3418,7 +3844,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M22",
@@ -3443,7 +3870,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M220",
@@ -3467,7 +3895,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M221",
@@ -3491,7 +3920,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M222",
@@ -3515,7 +3945,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M223",
@@ -3539,7 +3970,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M224",
@@ -3563,7 +3995,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M23",
@@ -3587,7 +4020,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M24",
@@ -3611,7 +4045,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M25",
@@ -3635,7 +4070,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M26",
@@ -3659,7 +4095,14 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M09",
+      "M128",
+      "M129",
+      "M199",
+      "M36"
+    ]
   },
   {
     "id": "M27",
@@ -3684,7 +4127,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M102",
+      "M152",
+      "M74"
+    ]
   },
   {
     "id": "M28",
@@ -3708,7 +4156,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M130",
+      "M218"
+    ]
   },
   {
     "id": "M29",
@@ -3732,7 +4184,15 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M01",
+      "M02",
+      "M155",
+      "M189",
+      "M79",
+      "M81"
+    ]
   },
   {
     "id": "M30",
@@ -3756,7 +4216,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M31",
@@ -3781,7 +4242,12 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M04",
+      "M183",
+      "M85"
+    ]
   },
   {
     "id": "M32",
@@ -3805,7 +4271,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M33",
@@ -3829,7 +4296,12 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M70",
+      "M71",
+      "M99"
+    ]
   },
   {
     "id": "M34",
@@ -3853,7 +4325,12 @@
       "mac_server": "build now (opt-in only)",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M112",
+      "M15",
+      "M16"
+    ]
   },
   {
     "id": "M35",
@@ -3877,7 +4354,14 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M14",
+      "M43",
+      "M51",
+      "M52",
+      "M53"
+    ]
   },
   {
     "id": "M36",
@@ -3901,7 +4385,17 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M09",
+      "M128",
+      "M129",
+      "M198",
+      "M199",
+      "M201",
+      "M202",
+      "M26"
+    ]
   },
   {
     "id": "M37",
@@ -3926,7 +4420,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M38",
@@ -3950,7 +4445,15 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M143",
+      "M144",
+      "M196",
+      "M197",
+      "M97"
+    ]
   },
   {
     "id": "M39",
@@ -3975,7 +4478,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M40",
@@ -3999,7 +4503,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M41",
@@ -4024,7 +4529,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M42",
@@ -4048,7 +4554,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M43",
@@ -4072,7 +4579,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M14",
+      "M35"
+    ]
   },
   {
     "id": "M44",
@@ -4097,7 +4608,8 @@
       "mac_server": "no",
       "phase": "not planned",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M45",
@@ -4122,7 +4634,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M11",
+      "M170"
+    ]
   },
   {
     "id": "M46",
@@ -4146,7 +4662,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M47",
@@ -4170,7 +4687,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M48",
@@ -4194,7 +4712,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M49",
@@ -4219,7 +4738,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M114",
+      "M12",
+      "M50",
+      "M59"
+    ]
   },
   {
     "id": "M50",
@@ -4244,7 +4769,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M114",
+      "M12",
+      "M49",
+      "M59"
+    ]
   },
   {
     "id": "M51",
@@ -4268,7 +4799,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M35",
+      "M52",
+      "M53"
+    ]
   },
   {
     "id": "M52",
@@ -4292,7 +4828,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M35",
+      "M51",
+      "M53"
+    ]
   },
   {
     "id": "M53",
@@ -4316,7 +4857,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M35",
+      "M51",
+      "M52"
+    ]
   },
   {
     "id": "M54",
@@ -4340,7 +4886,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M55",
@@ -4365,7 +4912,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M56",
@@ -4389,7 +4937,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M57",
@@ -4413,7 +4962,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M58",
@@ -4437,7 +4987,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M59",
@@ -4462,7 +5013,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M114",
+      "M12",
+      "M49",
+      "M50"
+    ]
   },
   {
     "id": "M60",
@@ -4486,7 +5043,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M61",
@@ -4510,7 +5068,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M21",
+      "M63"
+    ]
   },
   {
     "id": "M62",
@@ -4534,7 +5096,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M63",
@@ -4559,7 +5122,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M21",
+      "M61"
+    ]
   },
   {
     "id": "M64",
@@ -4583,7 +5150,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M65",
@@ -4607,7 +5175,8 @@
       "mac_server": "build now (opt-in only)",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M66",
@@ -4631,7 +5200,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M67",
@@ -4655,7 +5225,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M68",
@@ -4679,7 +5250,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M69",
@@ -4704,7 +5276,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M70",
@@ -4728,7 +5301,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M33",
+      "M71",
+      "M99"
+    ]
   },
   {
     "id": "M71",
@@ -4752,7 +5330,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M33",
+      "M70",
+      "M99"
+    ]
   },
   {
     "id": "M72",
@@ -4777,7 +5360,8 @@
       "mac_server": "build later (opt-in only)",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M73",
@@ -4801,7 +5385,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M74",
@@ -4826,7 +5411,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M102",
+      "M152",
+      "M27"
+    ]
   },
   {
     "id": "M75",
@@ -4851,7 +5441,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M76",
@@ -4875,7 +5466,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M77",
@@ -4899,7 +5491,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M113",
+      "M17",
+      "M19",
+      "M78"
+    ]
   },
   {
     "id": "M78",
@@ -4923,7 +5521,13 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M113",
+      "M17",
+      "M19",
+      "M77"
+    ]
   },
   {
     "id": "M79",
@@ -4947,7 +5551,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M155",
+      "M189",
+      "M29",
+      "M81"
+    ]
   },
   {
     "id": "M80",
@@ -4971,7 +5581,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M81",
@@ -4996,7 +5607,13 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M155",
+      "M189",
+      "M29",
+      "M79"
+    ]
   },
   {
     "id": "M82",
@@ -5021,7 +5638,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M83",
@@ -5045,7 +5663,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M84",
@@ -5069,7 +5688,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M85",
@@ -5093,7 +5713,14 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M04",
+      "M183",
+      "M194",
+      "M31",
+      "M88"
+    ]
   },
   {
     "id": "M86",
@@ -5117,7 +5744,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M87",
@@ -5142,7 +5770,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M88",
@@ -5167,7 +5796,11 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M194",
+      "M85"
+    ]
   },
   {
     "id": "M89",
@@ -5191,7 +5824,13 @@
       "mac_server": "build later",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M03",
+      "M108",
+      "M184",
+      "M190"
+    ]
   },
   {
     "id": "M90",
@@ -5215,7 +5854,8 @@
       "mac_server": "build now",
       "phase": "P1 core memory layer",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M91",
@@ -5240,7 +5880,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M92",
@@ -5267,7 +5908,12 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M145",
+      "M154",
+      "M180"
+    ]
   },
   {
     "id": "M93",
@@ -5291,7 +5937,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M181",
+      "M95"
+    ]
   },
   {
     "id": "M94",
@@ -5316,7 +5966,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M95",
@@ -5341,7 +5992,11 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M181",
+      "M93"
+    ]
   },
   {
     "id": "M96",
@@ -5366,7 +6021,8 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M97",
@@ -5390,7 +6046,15 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M142",
+      "M143",
+      "M144",
+      "M196",
+      "M197",
+      "M38"
+    ]
   },
   {
     "id": "M98",
@@ -5415,7 +6079,8 @@
       "mac_server": "build now",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": []
   },
   {
     "id": "M99",
@@ -5440,6 +6105,11 @@
       "mac_server": "build later",
       "phase": "P2 features",
       "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
-    }
+    },
+    "related": [
+      "M33",
+      "M70",
+      "M71"
+    ]
   }
 ]
