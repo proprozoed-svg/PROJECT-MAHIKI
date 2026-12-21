@@ -147,7 +147,7 @@ install a scheduler or grant release authority.
 Reuse related skills when available in the host's installed profile; optional
 references below link to ECC's canonical sources.
 
-- [benchmark](../benchmark/SKILL.md) collects browser/API/build performance
+- `benchmark` collects browser/API/build performance
   baselines; reuse it when those measurements serve the chosen goal.
 - [eval-harness](https://github.com/affaan-m/ECC/blob/main/skills/eval-harness/SKILL.md) provides agent capability/regression
   evals and grader methods; reuse an appropriate existing evaluator.

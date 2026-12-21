@@ -41,7 +41,7 @@ Never write a file or `file:line` reference in human-facing output
 as plain text.
 
 In the review narrative file, every file and `file:line` must be a
-markdown link relative to that file (`[label](../src/foo.ts)`).
+markdown link relative to that file (``label``).
 
 In the session, never write a markdown link. Use a form the host
 can click: a Cursor code citation (`startLine:endLine:path` on the

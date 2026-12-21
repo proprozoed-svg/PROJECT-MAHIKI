@@ -111,9 +111,9 @@ docs/
 
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
-| [0001](0001-use-nextjs.md) | Use Next.js as frontend framework | accepted | 2026-01-15 |
-| [0002](0002-postgres-over-mongo.md) | PostgreSQL over MongoDB for primary datastore | accepted | 2026-01-20 |
-| [0003](0003-rest-over-graphql.md) | REST API over GraphQL | accepted | 2026-02-01 |
+| `0001` | Use Next.js as frontend framework | accepted | 2026-01-15 |
+| `0002` | PostgreSQL over MongoDB for primary datastore | accepted | 2026-01-20 |
+| `0003` | REST API over GraphQL | accepted | 2026-02-01 |
 ```
 
 ## Decision Detection Signals

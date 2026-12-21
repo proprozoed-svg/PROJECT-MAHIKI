@@ -125,7 +125,7 @@ See the commit-pinned [CLI](https://github.com/berkayyalcin7/locakit/blob/3af4bd
 ## Hook Integration
 
 For a separately requested reminder, follow the repository's
-[hook documentation](../../hooks/README.md). This skill does not install or
+`hook documentation`. This skill does not install or
 modify hooks automatically.
 
 ## Out of Scope

@@ -72,7 +72,7 @@ If you can't write that sentence, you haven't extracted the pattern yet.
 - Signal to recognize: [what observable tells me this pattern is active?]
 
 ### Related
-- [entry-name](../path/to/related-entry.md)
+- `entry-name`
 ```
 
 ## Entry Types
