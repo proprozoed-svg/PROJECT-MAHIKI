@@ -2786,6 +2786,96 @@
       ],
       "verification": "opened: Apple ML research page",
       "status": "verified"
+    },
+    {
+      "id": "SNS-156",
+      "name": "Mac built-in sound classifier",
+      "area": "audio and speech",
+      "jarvis_version": "JARVIS tags laughter, applause or a guitar in a clip",
+      "what_it_does": "SoundAnalysis classifies sounds in audio, with time stamps, using a built-in classifier or a custom Core ML model.",
+      "real_world_today": "Apple SoundAnalysis (SNClassifySoundRequest, SNAudioFileAnalyzer).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac, on-device, no model to ship.",
+      "hardware": "Mac",
+      "risks_and_safety": "Labels are Apple's; check the list before relying on a label.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/soundanalysis/classifying-sounds-in-an-audio-file.md"
+      ],
+      "verification": "opened: Apple SoundAnalysis docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-157",
+      "name": "Capture one window or one display",
+      "area": "screen understanding",
+      "jarvis_version": "JARVIS looks only at the window you point at",
+      "what_it_does": "ScreenCaptureKit captures a chosen display, app or window; the first run needs Screen Recording permission and a restart.",
+      "real_world_today": "Apple ScreenCaptureKit sample (macOS 15+).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac 15 or later; Mahiki can exclude its own window.",
+      "hardware": "Mac, macOS 15+",
+      "risks_and_safety": "Needs Screen Recording permission (SNS-129); show a visible indicator while capturing.",
+      "effort": "M",
+      "sources": [
+        "https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos.md"
+      ],
+      "verification": "opened: Apple ScreenCaptureKit sample",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-158",
+      "name": "On-device speech only",
+      "area": "audio and speech",
+      "jarvis_version": "JARVIS hears you with no audio leaving the Mac",
+      "what_it_does": "A request can be forced to keep audio on the device; the page warns on-device results are less accurate.",
+      "real_world_today": "Apple Speech framework (requiresOnDeviceRecognition).",
+      "maturity": 4,
+      "local_doable": "Yes where the device supports on-device recognition.",
+      "hardware": "Mac",
+      "risks_and_safety": "Less accurate than server recognition; test on the target language.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresonDevicerecognition.md"
+      ],
+      "verification": "opened: Apple Speech framework docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-159",
+      "name": "Barcode and QR reading",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS reads the QR code on the box",
+      "what_it_does": "Vision finds barcodes and returns their payloads, with a list of symbologies to detect.",
+      "real_world_today": "Apple Vision VNDetectBarcodesRequest.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac, on-device.",
+      "hardware": "Mac webcam",
+      "risks_and_safety": "Scanned payloads can be malicious links; do not open them automatically.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/vision/vndetectbarcodesrequest.md"
+      ],
+      "verification": "opened: Apple Vision barcode docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-160",
+      "name": "Body pose joints from a webcam",
+      "area": "gesture and gaze",
+      "jarvis_version": "JARVIS sees you are leaning over the desk",
+      "what_it_does": "Vision returns body pose observations with named joints and joint groups.",
+      "real_world_today": "Apple Vision VNDetectHumanBodyPoseRequest.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac for posture or rep counting; compare with MediaPipe (SNS-110).",
+      "hardware": "Mac webcam",
+      "risks_and_safety": "Body data is sensitive; keep local.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/vision/vndetecthumanbodyposerequest.md"
+      ],
+      "verification": "opened: Apple Vision body pose docs",
+      "status": "verified"
     }
   ],
   "status_key": {
