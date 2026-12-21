@@ -176,18 +176,17 @@
       "area": "face and object recognition",
       "jarvis_version": "JARVIS greets you by name at the door",
       "what_it_does": "Matches faces against a short list of people the owner enrolled, such as family, and labels them.",
-      "real_world_today": "Frigate 0.16 facial recognition; FaceID for Frigate with a review UI in Home Assistant.",
+      "real_world_today": "Frigate face recognition (docs): off by default; FaceNet-small on CPU or ArcFace-large on GPU/NPU; 5 to 10 photos minimum, 20 to 30 recommended; no accuracy figure.",
       "maturity": 3,
       "local_doable": "Partly. Works with a small face model on CPU for a few enrolled people. Keep the list short.",
-      "hardware": "Mac or laptop with camera",
+      "hardware": "CPU with AVX and AVX2; large model needs GPU or NPU.",
       "risks_and_safety": "Biometric data. Enrol only consenting people, store embeddings locally, and give an easy delete. EU rules restrict this (see SNS-040).",
       "effort": "M",
       "sources": [
-        "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/",
-        "https://community.home-assistant.io/t/faceid-trainable-face-recognition-for-frigate-with-a-proper-review-ui-home-assistant-app-standalone/1018333"
+        "https://docs.frigate.video/configuration/face_recognition"
       ],
-      "verification": "partial: IDTechWire opened (Frigate 0.16 adds face and plate recognition, no Frigate+ needed, still in development). Not in the Frigate README.",
-      "status": "partial"
+      "verification": "opened: Frigate face recognition docs",
+      "status": "verified"
     },
     {
       "id": "SNS-011",
@@ -195,17 +194,17 @@
       "area": "camera and image understanding",
       "jarvis_version": "JARVIS logs cars that arrive at the gate",
       "what_it_does": "Reads vehicle plates from video and records them with time and place.",
-      "real_world_today": "Frigate 0.16 license plate recognition.",
+      "real_world_today": "Frigate LPR (docs): off by default; known plates get sub-labels with wildcards or regex; unknown plates go to a field; needs 4 GB RAM and AVX/AVX2.",
       "maturity": 3,
       "local_doable": "Yes for a single camera at home; accuracy depends on camera angle and light.",
       "hardware": "IP camera or webcam with good light",
       "risks_and_safety": "Tracks other people's vehicles. Restrict to the user's own property; do not use for surveillance of others.",
       "effort": "M",
       "sources": [
-        "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/"
+        "https://docs.frigate.video/configuration/license_plate_recognition"
       ],
-      "verification": "partial: IDTechWire opened. LPR matches plates to a local database; not in the Frigate README.",
-      "status": "partial"
+      "verification": "opened: Frigate LPR docs",
+      "status": "verified"
     },
     {
       "id": "SNS-012",
@@ -1879,14 +1878,16 @@
       "area": "robotics perception",
       "jarvis_version": "JARVIS sees depth like a 3D scanner",
       "what_it_does": "Measures depth directly with an IR or time-of-flight camera.",
-      "real_world_today": "Kinect: structured light vs time-of-flight compared over seven setups (arXiv 1505.05459); abstract only, no numbers read.",
+      "real_world_today": "Intel RealSense D400 uses active infrared stereo with an optional IR projector; the datasheet gives no depth range or accuracy numbers.",
       "maturity": 4,
       "local_doable": "Only with a depth sensor.",
       "hardware": "Depth camera",
       "risks_and_safety": "IR interference; eye safety for some lasers.",
       "effort": "M",
-      "sources": [],
-      "verification": "partial: arXiv abstract opened; range numbers not read",
+      "sources": [
+        "https://www.mouser.com/pdfdocs/Intel_D400_Series_Datasheet.pdf"
+      ],
+      "verification": "partial: Intel D400 datasheet opened; no depth range or accuracy figures",
       "status": "partial"
     },
     {
@@ -1983,17 +1984,17 @@
       "area": "smart home",
       "jarvis_version": "JARVIS knows which room the sensor is in",
       "what_it_does": "Labels each sensor by room and builds a room map for queries.",
-      "real_world_today": "Home Assistant areas.",
+      "real_world_today": "Home Assistant areas group devices by room; a device can be moved to an area and its entities follow.",
       "maturity": 4,
       "local_doable": "Yes via Home Assistant.",
       "hardware": "Home hub",
       "risks_and_safety": "Mislabelled rooms give wrong answers.",
       "effort": "S",
       "sources": [
-        "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
+        "https://www.home-assistant.io/docs/organizing/areas/"
       ],
-      "verification": "partial: HA thread opened",
-      "status": "partial"
+      "verification": "opened: Home Assistant areas docs",
+      "status": "verified"
     },
     {
       "id": "SNS-063",
