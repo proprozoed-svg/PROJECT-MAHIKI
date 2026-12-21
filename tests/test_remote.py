@@ -106,7 +106,8 @@ class CloudRouteTests(unittest.TestCase):
         create.assert_not_called()
 
     def test_empty_allow_list_refuses_the_cloud_call(self):
-        with remote.scope(self.folder):  # no allow-list file: empty, so every host is refused
+        gate = RemoteGate(self.folder, cloud=True)  # the owner has turned cloud on; the list is still empty
+        with remote.scope(self.folder, gate=gate):  # no allow-list file: every host is refused
             with mock.patch("mahiki.egress.socket.create_connection") as create:
                 with self.assertRaisesRegex(ModelError, "not on the allow-list"):
                     self.adapter.complete("sys", "hello", 50)
@@ -115,7 +116,7 @@ class CloudRouteTests(unittest.TestCase):
     def test_cloud_call_scrubs_prompt_uses_pinned_address_and_counts_tokens(self):
         edit_hosts(self.folder, add=API)
         cloud = FakeCloud()
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
         with remote.scope(self.folder, gate=gate):
             text = self.adapter.complete("be brief", "my wifi password is hunter2 please help", 50)
         self.assertEqual(text, "hi there")
@@ -129,7 +130,7 @@ class CloudRouteTests(unittest.TestCase):
     def test_cloud_audit_has_host_and_sizes_but_no_prompt(self):
         edit_hosts(self.folder, add=API)
         cloud = FakeCloud()
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
         with remote.scope(self.folder, gate=gate):
             self.adapter.complete("sys", "PROMPT-SECRET-TEXT-XYZ", 50)
         audit = (self.folder / "audit.jsonl").read_text()
@@ -140,7 +141,7 @@ class CloudRouteTests(unittest.TestCase):
 
     def test_refused_cloud_call_is_audited_without_content(self):
         cloud = FakeCloud()
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
         with remote.scope(self.folder, gate=gate):
             with self.assertRaises(ModelError):
                 self.adapter.complete("sys", "CONTENT-THAT-MUST-NOT-LOG", 50)
@@ -152,7 +153,7 @@ class CloudRouteTests(unittest.TestCase):
     def test_non_200_reply_is_refused_without_echoing_the_body(self):
         edit_hosts(self.folder, add=API)
         cloud = FakeCloud(replies=[(401, {"error": "bad key k_testkey_0000000000000000"})])
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport))
         with remote.scope(self.folder, gate=gate):
             with self.assertRaisesRegex(ModelError, "HTTP 401") as ctx:
                 self.adapter.complete("sys", "hello", 50)
@@ -172,7 +173,7 @@ class TokenCapTests(unittest.TestCase):
 
     def test_cap_refuses_before_the_network_and_resets_next_day(self):
         cloud = FakeCloud(replies=[(200, default_reply(input_tokens=40, output_tokens=30))])
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport),
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport),
                           clock=self.clock)
         with mock.patch("mahiki.limits.TOKENS_PER_DAY", 100):
             with remote.scope(self.folder, gate=gate):
@@ -196,7 +197,7 @@ class TokenCapTests(unittest.TestCase):
 
     def test_reply_without_usage_counts_the_estimate(self):
         cloud = FakeCloud(replies=[(200, {"content": [{"type": "text", "text": "ok"}]})])
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport),
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=cloud.resolver, transport=cloud.transport),
                           clock=self.clock)
         with remote.scope(self.folder, gate=gate):
             self.adapter.complete("s", "hi", 20)

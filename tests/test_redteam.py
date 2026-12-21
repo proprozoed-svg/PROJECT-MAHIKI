@@ -171,7 +171,7 @@ class LimitRedTeam(unittest.TestCase):
         edit_hosts(self.folder, add="api.anthropic.com")
         net = Net({"api.anthropic.com": [PUB]})
         net_bad = lambda *a, **k: (500, None, b"{}")
-        gate = RemoteGate(self.folder, policy=EgressPolicy(self.folder, resolver=net.resolver, transport=net_bad),
+        gate = RemoteGate(self.folder, cloud=True, policy=EgressPolicy(self.folder, resolver=net.resolver, transport=net_bad),
                           clock=self.clock)
         with self.assertRaises(remote.RemoteDenied):
             gate.call("https://api.anthropic.com/v1/messages", b"{}", {}, 500)

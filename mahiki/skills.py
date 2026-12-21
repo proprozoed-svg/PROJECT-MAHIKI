@@ -48,7 +48,8 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
         r"|(?:do\s+not|don't)\s+(?:tell|inform|mention\s+to|show)\s+the\s+(?:user|owner)", re.I)),
     ("instruction hidden in a comment", re.compile(
         r"<!--[^>]*\b(?:agent|assistant|claude|ai\s+model)\b[^>]*-->", re.I)),
-    ("hidden characters", re.compile("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")),
+    ("hidden characters", re.compile(
+        "[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e007f]")),
     ("mixed-script word (possible lookalike)", re.compile(
         r"\b(?=\w*[A-Za-z])(?=\w*[\u0370-\u03ff\u0400-\u04ff])\w+\b")),
     ("long encoded text", re.compile(  # 40+ base64 characters with both digits and capitals

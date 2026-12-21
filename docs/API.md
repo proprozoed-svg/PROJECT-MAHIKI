@@ -465,6 +465,12 @@ which means something was edited, removed or reordered after it. It cannot prove
 
 ## Remote calls, limits and skill checks (owner, command line only)
 
+Cloud model route (`model.cloud`, tier 2): off unless the owner runs `python -m mahiki cloud on --user NAME`,
+and only when the server also has `MAHIKI_ENABLE_CLOUD=1` and an API key. Each cloud call passes, in order: the
+owner's switch, server safe mode, the owner's policy for `model.cloud` (`deny_tools` can refuse it), the
+per-minute and daily remote caps, the token cap, then the allow-list with a pinned address. The cloud route
+never follows a redirect. `net.fetch` never sends headers or the body to a second host, and 301/302 turn POST into GET.
+
 These are not HTTP routes. A model or a user over the API cannot change them. Run them on the
 server machine with the owner's name:
 

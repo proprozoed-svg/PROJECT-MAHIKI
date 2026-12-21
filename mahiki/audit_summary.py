@@ -57,7 +57,7 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
         tool = str(rec.get("tool", ""))
         if "host" in rec:  # an egress or cloud record: one per remote call
             bucket = "allowed" if decision == "allow" else "refused"
-            hosts.setdefault(str(rec.get("host") or "(unknown)"), Counter())[bucket] += 1
+            hosts.setdefault(_host_label(rec.get("host")), Counter())[bucket] += 1
             if tool == "model.cloud":
                 cloud[bucket] += 1
             if bucket == "refused" and (kind := _limit_kind(decision)):
@@ -84,6 +84,17 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
         "egress": {"hosts": {h: dict(c) for h, c in sorted(hosts.items())}},
         "cloud_calls": {"allowed": cloud["allowed"], "refused": cloud["refused"]},
     }
+
+
+def _host_label(raw: object) -> str:
+    """A host name from the log, or a fixed placeholder. Text from a refused URL is never shown as a host."""
+    from .egress import normalize_host
+    if not raw:
+        return "(unknown)"
+    try:
+        return normalize_host(str(raw))
+    except ValueError:
+        return "(not a plain host name)"
 
 
 def route_contract(summary: dict[str, Any]) -> dict[str, Any]:

@@ -47,8 +47,10 @@ class Core:
         skills: SkillRegistry | None = None,
         memory: Memory | None = None,
         remote_folder=None,
+        remote_gate=None,
     ) -> None:
         self.remote_folder = remote_folder  # the user's folder: cloud calls are scoped to it, or refused
+        self.remote_gate = remote_gate  # built by the workspace with the user's policy and safe mode
         self.memory = memory
         self.store = store
         self.gateway = gateway
@@ -218,7 +220,7 @@ class Core:
         )
 
     def handle(self, message: str, session: ChatSession | None = None) -> Reply:
-        with remote.scope(self.remote_folder):  # every model call in this turn runs under this user's gate
+        with remote.scope(self.remote_folder, self.remote_gate):  # every model call in this turn runs under this user's gate
             return self._handle(message, session)
 
     def _handle(self, message: str, session: ChatSession | None = None) -> Reply:

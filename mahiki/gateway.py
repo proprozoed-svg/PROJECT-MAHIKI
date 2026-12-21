@@ -29,6 +29,8 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "model.cloud": 2,  # the cloud model route. The model cannot call it as a tool; the name exists so
+                       # the owner's policy can deny it. See mahiki/remote.py.
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
     "app.open": 2,
     "shell.run": 3,

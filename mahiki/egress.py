@@ -56,6 +56,41 @@ def normalize_host(raw: str) -> str:
     return host
 
 
+def public_address(addr: ipaddress._BaseAddress) -> bool:
+    """True only for an address that is public on the internet, after unwrapping every IPv4 form that
+    can carry a private address inside IPv6 (mapped, NAT64, 6to4). Anything deprecated or unclear is refused."""
+    if addr.version == 6:
+        if addr.ipv4_mapped is not None:
+            return public_address(addr.ipv4_mapped)
+        if addr in _NAT64_WELL_KNOWN:  # 64:ff9b::/96 carries the IPv4 address in its last 32 bits
+            return public_address(ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF))
+        if addr in _DEPRECATED_V6 or addr in _NAT64_LOCAL_USE or addr in _TEREDO or addr in _SITE_LOCAL:
+            return False
+        if addr in _SIX_TO_FOUR:  # 2002:WWXX:YYZZ::/48 carries an IPv4 address in bits 16 to 48
+            return public_address(ipaddress.IPv4Address((int(addr) >> 80) & 0xFFFFFFFF))
+    if addr.is_multicast or addr.is_unspecified or addr.is_loopback or addr.is_link_local:
+        return False
+    return addr.is_global and not addr.is_private and not addr.is_reserved
+
+
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+_NAT64_LOCAL_USE = ipaddress.ip_network("64:ff9b:1::/48")
+_DEPRECATED_V6 = ipaddress.ip_network("::/96")  # IPv4-compatible, deprecated; ::1 is caught as loopback
+_TEREDO = ipaddress.ip_network("2001::/32")
+_SITE_LOCAL = ipaddress.ip_network("fec0::/10")
+_SIX_TO_FOUR = ipaddress.ip_network("2002::/16")
+
+
+def _label(raw: str) -> str:
+    """The host as it may appear in the audit log. Raw text from a refused URL is never written as is."""
+    if not raw:
+        return ""
+    try:
+        return normalize_host(raw)
+    except ValueError:
+        return "(not a plain host name)"
+
+
 def _system_resolver(host: str) -> list[str]:
     return sorted({info[4][0] for info in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
 
@@ -86,6 +121,13 @@ def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_
         raise EgressDenied(f"request failed: {type(exc).__name__}") from None
     finally:
         conn.close()
+
+
+def _hostname(url: str) -> str:
+    try:
+        return urllib.parse.urlsplit(url).hostname or ""
+    except ValueError:
+        return ""
 
 
 def load_hosts(folder: str | Path) -> frozenset[str]:
@@ -163,16 +205,18 @@ class EgressPolicy:
                 addr = ipaddress.ip_address(text)
             except ValueError:
                 raise EgressDenied("host did not resolve to a valid address") from None
-            if addr.version == 6 and addr.ipv4_mapped is not None:
-                addr = addr.ipv4_mapped
-            if not addr.is_global:
+            if not public_address(addr):
                 raise EgressDenied("host resolves to a private or local address")
             pinned = pinned or text  # the first checked public address is the one dialled
         return host, pinned
 
     def request(self, url: str, method: str, body: bytes | None, headers: dict[str, str],
-                record: Record, scrubbed: int = 0) -> tuple[int, bytes]:
-        """Send one request with every hop checked and pinned. Writes exactly one record."""
+                record: Record, scrubbed: int = 0, follow: bool = True) -> tuple[int, bytes]:
+        """Send one request with every hop checked and pinned. Writes exactly one record.
+
+        Headers (which may hold an API key) and the body go only to the first hop. A redirect is followed
+        with no headers, and 301, 302 and 303 turn the request into a GET with no body, as browsers do.
+        follow=False refuses any redirect (used by the cloud route, which has no reason to be redirected)."""
         current, host = url, ""
         try:
             status, data = 0, b""
@@ -181,18 +225,21 @@ class EgressPolicy:
                 status, location, data = self.transport(current, method, body, MAX_RESPONSE_BYTES, pin, headers)
                 if status not in REDIRECT_CODES or not location:
                     break
+                if not follow:
+                    raise EgressDenied("redirects are not followed on this route")
                 if hop == MAX_REDIRECTS:
                     raise EgressDenied("too many redirects")
                 current = urllib.parse.urljoin(current, location)
                 host = ""
-                if status == 303:
+                headers = {}  # nothing from the first hop goes to the next one
+                if status in (301, 302, 303):
                     method, body = "GET", None
             record({"decision": "allow", "host": host, "bytes_out": len(body or b""),
                     "bytes_in": len(data), "scrubbed": scrubbed})
             return status, data
         except EgressDenied as exc:
             if not host:
-                host = urllib.parse.urlsplit(current).hostname or ""
+                host = _label(_hostname(current))
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
 
@@ -220,7 +267,7 @@ class EgressPolicy:
             payload = redact(body).encode("utf-8") if body else None  # secrets never leave the gateway
         except EgressDenied as exc:
             url_arg = args.get("url") if isinstance(args, dict) else None
-            host = urllib.parse.urlsplit(url_arg).hostname or "" if isinstance(url_arg, str) else ""
+            host = _label(_hostname(url_arg)) if isinstance(url_arg, str) else ""
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
         status, data = self.request(url, method, payload, {}, record, scrubbed=scrubbed)

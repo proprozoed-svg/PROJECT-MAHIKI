@@ -61,6 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("selftest", help="run 20 safety probes in temporary folders; PASS or FAIL each")
+    cloud = sub.add_parser("cloud", help="owner: cloud model fallback for one user (off by default)")
+    cloud.add_argument("state", choices=["on", "off", "status"])
+    cloud.add_argument("--user", required=True)
     safe = sub.add_parser("safe-mode", help="server-wide: on = tier 0 only for everyone, background paused")
     safe.add_argument("state", choices=["on", "off", "status"])
     egress = sub.add_parser("egress", help="owner: remote-call allow-list for one user")
@@ -138,6 +141,20 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         else:
             status = service.kill_status()
             print("Kill switch " + ("ON" if status["engaged"] else "off"))
+        return 0
+    if args.cmd == "cloud":
+        from .remote import cloud_enabled, set_cloud
+        user = service.users.find_by_name(args.user)
+        if user is None:
+            print("No such user.")
+            return 1
+        folder = service.workspaces.root / user.id
+        if args.state == "status":
+            print("Cloud route " + ("ON for this user" if cloud_enabled(folder) else "off for this user"))
+        else:
+            set_cloud(folder, args.state == "on")
+            print("Cloud route " + ("ON for this user: used only when the local model fails." if args.state == "on"
+                                    else "off for this user."))
         return 0
     if args.cmd == "safe-mode":
         if args.state == "status":

@@ -56,8 +56,24 @@ class ConversationLimit(HistoryError):
     pass
 
 
+# Credentials with a fixed shape, whatever the words around them: GitHub, AWS, JWT, PEM private keys.
+SECRET_SHAPES = re.compile(
+    r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"
+    r"|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
+    r"|\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+)
+# A name that ends in token, key, password or secret, then = or :, as in access_token=, apikey=, "password":
+SECRET_KEYED = re.compile(
+    r"(?i)(\b[\w-]*(?:token|apikey|api_key|password|passwd|secret|passphrase)[\w-]*[\"']?)\s*[=:]\s*"
+    r"[\"']?[^\s\"'&,}]+"
+)
+
+
 def redact(text: str) -> str:
     text = SECRET_TOKEN.sub("[redacted]", text)
+    text = SECRET_SHAPES.sub("[redacted]", text)
+    text = SECRET_KEYED.sub(lambda m: f"{m.group(1)} [redacted]", text)  # keeps the name, drops the value
     return SECRET_PAIR.sub(lambda m: f"{m.group(1)} [redacted]", text)  # keeps the label, drops the value
 
 

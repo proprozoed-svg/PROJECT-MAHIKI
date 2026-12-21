@@ -24,6 +24,7 @@ from .core import Core
 from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
 from .limits import RateLimits
+from .remote import RemoteGate
 from .policy import PolicyEngine
 from .guardrails import default_hooks
 from .history import History
@@ -93,6 +94,7 @@ class Workspace:
         self.folder = folder
         self.user_id = user_id
         self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
+        self.remote_gate = RemoteGate(folder, engine=self.policy, server_safe=server_safe)  # cloud route
         folder.mkdir(parents=True, exist_ok=True)
         self.journal = journal
         self.approvals = approvals
@@ -119,6 +121,7 @@ class Workspace:
             skills=SkillRegistry(folder / "skills", approvals=folder / APPROVALS_FILE),
             memory=self.memory,
             remote_folder=folder,
+            remote_gate=self.remote_gate,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
 
