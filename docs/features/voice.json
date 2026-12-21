@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 241,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on.",
+  "count": 249,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure).",
   "cards": [
     {
       "id": "VC-01",
@@ -3516,6 +3516,96 @@
       "license": ""
     },
     {
+      "id": "VC-285",
+      "name": "Call screening: AI asks the caller",
+      "area": "calls",
+      "jarvis_version": "Answers unknown calls and asks who is calling and why.",
+      "what_it_does": "Automatic screening: Call Assist asks the caller, hangs up spam, and rings other calls.",
+      "real_world_today": "Google Assistant help (opened): automatic and manual Call Screen; silent notification for screened calls.",
+      "maturity": 4,
+      "local_doable": "Partly; Google's feature, not ours.",
+      "hardware": "Pixel phone.",
+      "risks_and_safety": "Caller may feel misled; disclose.",
+      "effort": "M",
+      "sources": [
+        "https://support.google.com/assistant/answer/9118387"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-286",
+      "name": "Call screening runs on the phone",
+      "area": "calls",
+      "jarvis_version": "Screens calls with no data use.",
+      "what_it_does": "Call Screen runs on device and uses no Wi-Fi or data.",
+      "real_world_today": "Google Assistant help (opened): 'works on your device and doesn't use Wi-Fi or mobile data'.",
+      "maturity": 4,
+      "local_doable": "Yes (Google feature).",
+      "hardware": "Pixel phone.",
+      "risks_and_safety": "Limited to supported devices.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/assistant/answer/9118387"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-287",
+      "name": "Call screening privacy defaults",
+      "area": "privacy",
+      "jarvis_version": "Screened calls stay off your account.",
+      "what_it_does": "Transcripts stored on the phone; recordings optional; not saved to account.",
+      "real_world_today": "Google Assistant help (opened): not saved to Google Account; transcripts on phone; recordings optional; AI replies generated on device.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Pixel phone.",
+      "risks_and_safety": "Recording laws vary.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/assistant/answer/9118387"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-288",
+      "name": "Call screening blocked by call recorders",
+      "area": "calls",
+      "jarvis_version": "Knows call screen fails with some apps.",
+      "what_it_does": "Call Screen does not work with third-party call or screen recording apps.",
+      "real_world_today": "Google Assistant help (opened): does not work with third-party call recording and screen recording apps.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Pixel phone.",
+      "risks_and_safety": "Pick one recorder approach.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/assistant/answer/9118387"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-289",
+      "name": "Live speech-to-speech translation on phone",
+      "area": "translation",
+      "jarvis_version": "Talks to a shopkeeper in their language in real time.",
+      "what_it_does": "Live translate turns speech into translated speech; Listening, Conversation, Text only and face-to-face modes.",
+      "real_world_today": "Google Translate help (opened): live translate, 73 languages in the supported table, three modes plus face-to-face.",
+      "maturity": 4,
+      "local_doable": "Google service; needs network unless offline pack.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Mistranslation; say it is machine translation.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/translate/answer/6142474"
+      ],
+      "verified": "opened Google Translate help page",
+      "license": ""
+    },
+    {
       "id": "VC-29",
       "name": "Echo cancellation for full-duplex",
       "area": "voice",
@@ -3531,6 +3621,60 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc listed in search; AEC claim from search results"
+    },
+    {
+      "id": "VC-290",
+      "name": "Offline live translation pairs",
+      "area": "translation",
+      "jarvis_version": "Translates with no internet on a flight.",
+      "what_it_does": "Offline language packs for live translate on Pixel 9, 10 and 11.",
+      "real_world_today": "Google Translate help (opened): offline download on Pixel 9, 10, 11; 10 language pairs, each with English.",
+      "maturity": 4,
+      "local_doable": "Yes on those Pixels.",
+      "hardware": "Pixel 9 to 11.",
+      "risks_and_safety": "Limited pairs.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/translate/answer/6142474"
+      ],
+      "verified": "opened Google Translate help page",
+      "license": ""
+    },
+    {
+      "id": "VC-291",
+      "name": "Open streaming speech translation model",
+      "area": "translation",
+      "jarvis_version": "Translates speech as you talk, open weights.",
+      "what_it_does": "SeamlessStreaming: streaming speech-to-speech and speech-to-text translation; around 100 languages.",
+      "real_world_today": "Seamless README (opened): around 100 languages; speech in, speech or text out; no latency figure; weights CC-BY-NC 4.0 (VC-52).",
+      "maturity": 2,
+      "local_doable": "GPU likely; non-commercial.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Non-commercial license blocks product use.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/facebookresearch/seamless_communication"
+      ],
+      "verified": "opened README",
+      "license": "MIT (code); CC-BY-NC-4.0 (weights)"
+    },
+    {
+      "id": "VC-292",
+      "name": "Call handling is region and device limited",
+      "area": "calls",
+      "jarvis_version": "Knows where call screening works.",
+      "what_it_does": "Automatic screening on Pixel in five countries; manual screening in more countries; some Pixel 10 and 11 only.",
+      "real_world_today": "Google Assistant help (opened): country and device lists.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Pixel phones.",
+      "risks_and_safety": "Feature may not reach your region.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/assistant/answer/9118387"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
     },
     {
       "id": "VC-30",
