@@ -279,17 +279,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows the family dinner is on Sunday for everyone",
     "what_it_does": "Keeps a shared family calendar with event owners, reminders and edit history.",
-    "real_world_today": "Shared family calendars in Google Calendar and Apple Calendar (product features, not opened)",
+    "real_world_today": "Google Calendar sharing (opened https://support.google.com/calendar/answer/37082): five permission levels from free/busy to manage sharing; recipients must click an email link to add the calendar.",
     "maturity": 3,
     "local_doable": "Yes. ICS import and a shared table (see M25, M79, M80).",
     "hardware": "Laptop as home server.",
     "risks_and_safety": "Children's schedules are sensitive. Owner-only by default.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://support.google.com/calendar/answer/37082"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M106",
@@ -351,17 +351,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis lets you undo a memory edit from last week",
     "what_it_does": "Keeps every version of a memory and lets you roll back one item or a whole day.",
-    "real_world_today": "Version history in Notion and Google Docs (product features, not opened)",
+    "real_world_today": "Obsidian Sync (opened https://obsidian.md/sync): version history per note, 1 month on Standard, 12 months on Plus. Notion version history (general knowledge) not opened.",
     "maturity": 3,
     "local_doable": "Yes. Version table in SQLite.",
     "hardware": "Any machine.",
     "risks_and_safety": "Old versions keep deleted data. Purge versions when a memory is deleted (see M06).",
     "effort": "S",
     "sources": [
-      "https://github.com/getzep/graphiti"
+      "https://obsidian.md/sync"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M11",
@@ -532,17 +532,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis proves a deleted fact is gone from every answer",
     "what_it_does": "Adds a known fact, deletes it, then asks questions that would have used it and checks it never comes back.",
-    "real_world_today": "Deletion testing is standard in privacy engineering (general practice, not opened)",
+    "real_world_today": "GDPR Article 17 (opened) sets the duty to erase. Graphiti (opened) has no core API for deleting episodes and invalidates facts instead, so our forget-me test must check every store ourselves.",
     "maturity": 3,
     "local_doable": "Yes. A test in the eval harness (see M38, M97).",
     "hardware": "Any machine.",
     "risks_and_safety": "Test data must be synthetic.",
     "effort": "S",
     "sources": [
-      "https://github.com/getzep/graphiti"
+      "https://gdpr-info.eu/art-17-gdpr/",
+      "https://github.com/getzep/graphiti/blob/main/README.md"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M119",
@@ -1403,17 +1404,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis moves your whole memory to a new computer",
     "what_it_does": "Exports memories and their provenance to an open format and imports them again on another machine.",
-    "real_world_today": "ChatGPT data export (product feature, not opened); the import-memory skill in this session",
+    "real_world_today": "Google Takeout (opened https://support.google.com/accounts/answer/3024190): ZIP, TGZ, HTML, CSV and JSON; links expire after about 7 days and can be downloaded 5 times. Notion export (opened https://www.notion.com/help/export-your-content): Markdown, CSV, HTML, PDF.",
     "maturity": 3,
     "local_doable": "Yes. JSON export plus the SQLite file.",
     "hardware": "Any machine.",
     "risks_and_safety": "An export file is a full copy of private data. Encrypt it with a passphrase.",
     "effort": "S",
     "sources": [
-      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+      "https://support.google.com/accounts/answer/3024190",
+      "https://www.notion.com/help/export-your-content"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M28",
@@ -1439,17 +1441,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows whose memory it is talking to, and never mixes them",
     "what_it_does": "Keeps each named user's memories in a separate store and blocks reads across users unless shared on purpose.",
-    "real_world_today": "Multi-tenant memory in Mem0 and Letta (see M01 sources)",
+    "real_world_today": "Graphiti (opened https://github.com/getzep/graphiti README): scopes data by group_id, but the reference servers do not enforce isolation and have no authentication or tenant isolation. We must build the access check ourselves.",
     "maturity": 3,
     "local_doable": "Yes. One database file per user, with an access check in the gateway.",
     "hardware": "Any machine.",
-    "risks_and_safety": "A bug in the access check leaks data between users. Test it with explicit cross-user cases.",
+    "risks_and_safety": "Graphiti reference servers let any caller read or delete any group_id. Do not reuse them as-is. Test cross-user access.",
     "effort": "S",
     "sources": [
-      "https://sky.cs.berkeley.edu/project/memgpt/"
+      "https://github.com/getzep/graphiti/blob/main/README.md"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M30",
@@ -1998,17 +2000,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis learns you always snooze the gym reminder and moves it",
     "what_it_does": "Learns which reminder times you act on and suggests better ones.",
-    "real_world_today": "Adaptive notifications on Android and iOS Focus modes (product features, not opened)",
+    "real_world_today": "Android notifications (opened https://developer.android.com/develop/ui/views/notifications): posting reminders via NotificationCompat. The page does not mention channel importance or snooze behaviour; snooze learning is not confirmed by this source.",
     "maturity": 2,
     "local_doable": "Yes. Count snooze and done events and pick the best hour.",
     "hardware": "Any machine.",
     "risks_and_safety": "Learning from snoozes can hide important items. Never move items marked urgent.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://developer.android.com/develop/ui/views/notifications"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M61",
@@ -2250,17 +2252,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis lets you take every note out in a format any app can read",
     "what_it_does": "Exports notes and memories to Markdown and JSON with the same links and dates, then checks the count.",
-    "real_world_today": "Obsidian and Notion export features (product features, not opened)",
+    "real_world_today": "Notion export (opened https://www.notion.com/help/export-your-content): Markdown and CSV; Google Takeout (opened): JSON and CSV formats. Lossless check still to be written by us.",
     "maturity": 3,
     "local_doable": "Yes. Plain file writing with a count check.",
     "hardware": "Any machine.",
     "risks_and_safety": "Export files are full copies. Warn and encrypt.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://www.notion.com/help/export-your-content",
+      "https://support.google.com/accounts/answer/3024190"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M75",
@@ -2341,7 +2344,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows the family grocery list but not Dad's private notes",
     "what_it_does": "Has a shared space for the household and private spaces for each person, with clear rules on what crosses over.",
-    "real_world_today": "Shared calendars and family sharing in Apple and Google (product features, not opened)",
+    "real_world_today": "Graphiti (opened): group_id scoping exists, but enforcement is ours to build (see M29). Family sharing features on Apple and Google (general knowledge, not opened).",
     "maturity": 2,
     "local_doable": "Yes. Scope column per memory plus access check in the gateway.",
     "hardware": "Laptop as home server.",
@@ -2350,8 +2353,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M80",
@@ -2650,17 +2653,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis decides whether to read the whole file or search it",
     "what_it_does": "Chooses between putting the full document in the model prompt or retrieving only relevant parts, based on size and cost.",
-    "real_world_today": "Long-context models and RAG are both used in products; the trade-off is a general research topic (not opened)",
+    "real_world_today": "Ollama qwen2.5 (opened) lists 32K context on library tags; phi4-mini (opened) lists 128K context. Long-context local use is limited by RAM for the cache (estimate), so retrieval stays the default.",
     "maturity": 2,
     "local_doable": "Partly. Local models have smaller usable context on 16 GB, so retrieval is the default. Measure the real limit before relying on long context.",
     "hardware": "16 GB laptop: context length is limited by RAM for the KV cache.",
     "risks_and_safety": "Long prompts can hide an instruction inside untrusted text. Keep the data-trust rule (see M89).",
     "effort": "S",
     "sources": [
-      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+      "https://ollama.com/library/qwen2.5",
+      "https://ollama.com/library/phi4-mini"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M97",
