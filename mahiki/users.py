@@ -126,6 +126,9 @@ class Users:
         self._fails.pop(name.casefold(), None)
         return User(row["id"], row["name"]), key
 
+    def count(self) -> int:
+        return int(self.db.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None

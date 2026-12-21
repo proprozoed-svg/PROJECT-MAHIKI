@@ -1,5 +1,6 @@
 """Run MAHIKI.
 
+    python -m mahiki init [--name NAME]      first run: first user, Ollama check, next steps
     python -m mahiki adduser NAME            create a named user; prints the key once
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki serve                   API server at http://127.0.0.1:8765
@@ -39,6 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--tls-key", default=os.environ.get("MAHIKI_TLS_KEY"), help="TLS private key file (PEM)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    init = sub.add_parser("init", help="first-run check: first user, Ollama, next steps")
+    init.add_argument("--name", help="name for the first user (asked for if omitted)")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -65,6 +68,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"Created user {created['user']['name']}.")
         print(f"Key (shown once, keep it safe): {created['key']}")
         return 0
+    if args.cmd == "init":
+        from .init_cmd import run_init
+
+        return run_init(service, default_home(), os.environ, name=args.name)
     if args.cmd == "reset-key":
         done = service.reset_key(args.name)
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
