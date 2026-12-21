@@ -11,6 +11,7 @@ import json
 import re
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
@@ -438,6 +439,15 @@ DEVICE_NOT_PAIRED = ("This computer is not paired with the server. Type its devi
                      "with: mahiki device add.")
 DEVICE_LIMIT_PREFIX = "Too many devices."  # the server's own text, naming the active devices, follows it
 WRONG_KEY_FOR_APPROVAL = "That key is not right. Nothing was approved."
+UNKNOWN_REPLY = "The server sent something this app does not understand."
+APPROVAL_CHANGED = "That action changed since you read it. Nothing was approved. Check the list again."
+STOP_TIMEOUT_S = 10.0  # a stop must not hang the window for the two-minute request limit
+MAX_ERROR_BYTES = 64 * 1024  # an error body is read this far at most; the message is shown cut short
+
+
+def _seg(value: object) -> str:
+    """An id from the server, escaped for a URL path segment: it cannot add a path, query or fragment."""
+    return urllib.parse.quote(str(value), safe="")
 
 
 def is_device_problem(message: str) -> bool:
@@ -447,7 +457,7 @@ def is_device_problem(message: str) -> bool:
 
 def _error_text(exc: urllib.error.HTTPError) -> str:
     try:
-        return str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
+        return str(json.loads(exc.read(MAX_ERROR_BYTES) or b"{}").get("error", ""))[:200]
     except (json.JSONDecodeError, AttributeError, OSError, ValueError):
         return ""
 SERVER_DOWN = "cannot reach the Mahiki server"
@@ -506,7 +516,7 @@ class HttpApi:
             self._token = ""
 
     def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
-                 auth: bool = True) -> Any:
+                 auth: bool = True, timeout: float | None = None) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         address = check_url(self.base_url)
         if not address.ok:  # the token and the key never go to a plain http address on another host
@@ -520,11 +530,14 @@ class HttpApi:
             raise ApiError(SESSION_ENDED, status=401)
         req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
         try:
-            with _OPENER.open(req, timeout=self.timeout) as resp:
+            with _OPENER.open(req, timeout=timeout or self.timeout) as resp:
                 raw = resp.read(MAX_REPLY_BYTES + 1)
             if len(raw) > MAX_REPLY_BYTES:
                 raise ApiError("the server sent more data than the app accepts")
-            return json.loads(raw or b"{}")
+            reply = json.loads(raw or b"{}")
+            if not isinstance(reply, dict):  # every route answers with a JSON object
+                raise ApiError(UNKNOWN_REPLY)
+            return reply
         except urllib.error.HTTPError as exc:
             if 300 <= exc.code < 400:
                 raise ApiError("the server tried to redirect the request, so the app refused it", status=exc.code) from exc
@@ -567,15 +580,17 @@ class HttpApi:
     def _task_from(d: dict[str, Any]) -> Task:
         log = tuple(TaskLogLine(str(x.get("time", "")), str(x.get("event", "")), str(x.get("detail", "")))
                     for x in d.get("log", []) if isinstance(x, dict))
+        # Only an explicit true is a dry run. A string "false", or a missing value, is shown as LIVE.
+        grants = d.get("grants")
+        grants = tuple(g for g in grants if isinstance(g, str)) if isinstance(grants, list) else ()
         return Task(str(d.get("id", "")), str(d.get("goal", "")), str(d.get("state", "")),
-                    bool(d.get("dry_run", True)), tuple(str(g) for g in d.get("grants", [])),
-                    str(d.get("pending_approval") or ""), log)
+                    d.get("dry_run") is True, grants, str(d.get("pending_approval") or ""), log)
 
     def list_tasks(self) -> list[Task]:
         return [self._task_from(t) for t in self._request("GET", "/tasks").get("tasks", []) if isinstance(t, dict)]
 
     def get_task(self, task_id: str) -> Task:
-        return self._task_from(self._request("GET", f"/tasks/{task_id}"))
+        return self._task_from(self._request("GET", f"/tasks/{_seg(task_id)}"))
 
     def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
         body = {"goal": goal, "steps": steps, "grants": grants, "dry_run": dry_run}
@@ -583,7 +598,7 @@ class HttpApi:
 
     def cancel_task(self, task_id: str) -> bool:
         try:
-            return bool(self._request("POST", f"/tasks/{task_id}/cancel", {}).get("ok", True))
+            return bool(self._request("POST", f"/tasks/{_seg(task_id)}/cancel", {}).get("ok", True))
         except ApiError as exc:
             if exc.status == 404:
                 return False  # not active, or not this user's
@@ -592,7 +607,7 @@ class HttpApi:
     def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
         body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
         try:
-            return bool(self._request("POST", f"/tasks/{task_id}/decide", body).get("ok", True))
+            return bool(self._request("POST", f"/tasks/{_seg(task_id)}/decide", body).get("ok", True))
         except ApiError as exc:
             if exc.status == 404:
                 return False
@@ -606,7 +621,7 @@ class HttpApi:
 
     def stop_my_tasks(self) -> int:
         """Stops only the signed-in user's active tasks. The global switch needs the admin key, so the app never sends it."""
-        return int(self._request("POST", "/tasks/stop", {}).get("stopped", 0))
+        return int(self._request("POST", "/tasks/stop", {}, timeout=STOP_TIMEOUT_S).get("stopped", 0))
 
     def chat(self, message: str, conversation_id: str = "") -> Reply:
         body: dict[str, Any] = {"message": message}
@@ -637,14 +652,14 @@ class HttpApi:
             raise
 
     def open_conversation(self, conversation_id: str) -> list[ChatLine]:
-        d = self._request("GET", f"/conversations/{conversation_id}")
+        d = self._request("GET", f"/conversations/{_seg(conversation_id)}")
         roles = {"user": "You", "assistant": "Mahiki"}
         return [ChatLine(roles.get(str(t.get("role", "")), "Mahiki"), str(t.get("text", "")))
                 for t in d.get("turns", []) if isinstance(t, dict)]
 
     def delete_conversation(self, conversation_id: str) -> bool:
         try:
-            return bool(self._request("DELETE", f"/conversations/{conversation_id}").get("ok"))
+            return bool(self._request("DELETE", f"/conversations/{_seg(conversation_id)}").get("ok"))
         except ApiError as exc:
             if exc.status == 404:
                 return False
@@ -687,7 +702,7 @@ class HttpApi:
         self._request("PUT", "/settings", {"rules": rules})
 
     def plan(self, task_id: str) -> list[PlanStep]:
-        d = self._request("GET", f"/tasks/{task_id}/plan")
+        d = self._request("GET", f"/tasks/{_seg(task_id)}/plan")
         return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
                 for item in d.get("plan", []) if isinstance(item, dict)]
 
@@ -719,7 +734,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # urllib then raises HTTPError with the 3xx code
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+# No proxy: a proxy named in the environment would receive the key and the token in clear text
+# (http to 127.0.0.1 is still plain http). The server is local or a named address the user checked.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 @dataclass

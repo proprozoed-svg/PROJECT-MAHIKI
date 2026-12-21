@@ -43,7 +43,9 @@ class PynputHotkey(GlobalHotkey):
     def _module(self) -> Any | None:
         try:
             return self._import("pynput.keyboard")
-        except ImportError:
+        except BaseException as exc:  # noqa: BLE001 - a broken install must not stop the app opening
+            if isinstance(exc, KeyboardInterrupt):
+                raise
             return None
 
     def available(self) -> bool:

@@ -90,6 +90,10 @@ class _Card(QFrame):
         self._on_expired(self._approval.id)
 
     @property
+    def approval(self) -> Approval:
+        return self._approval
+
+    @property
     def expired(self) -> bool:
         return self._left == 0 and not self._timer.isActive()
 
@@ -107,6 +111,7 @@ class ApprovalsView(QWidget):
         self._holder = QWidget()
         self._cards = QVBoxLayout(self._holder)
         self._cards.addStretch(1)
+        self._by_id: dict[int, _Card] = {}  # one card per approval id, kept while the approval is still waiting
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._holder)
@@ -116,14 +121,31 @@ class ApprovalsView(QWidget):
         col.addWidget(scroll, 1)
 
     def show_pending(self, approvals: list[Approval]) -> None:
-        while self._cards.count() > 1:
-            widget = self._cards.takeAt(0).widget()
-            if widget is not None:
-                widget.hide()
-                widget.setParent(None)  # leaves the layout at once; deleteLater runs later
-                widget.deleteLater()
+        """Updates the cards in place. A card that is still waiting stays where it is, so the poll never
+        moves the card under the pointer or drops keyboard focus. Only new and gone approvals change."""
+        wanted = {a.id: a for a in approvals}
+        for approval_id, card in list(self._by_id.items()):
+            shown = card.approval
+            if approval_id not in wanted or wanted[approval_id].action != shown.action:
+                self._drop(card)  # gone, or the action behind this id changed: the card is not trusted any more
         for approval in approvals:
-            self._cards.insertWidget(self._cards.count() - 1,
-                                     _Card(approval, self.decided.emit, self.expired.emit))
+            if approval.id not in self._by_id:
+                card = _Card(approval, self.decided.emit, self.expired.emit)
+                self._by_id[approval.id] = card
+                self._cards.insertWidget(self._cards.count() - 1, card)
         self.status.setText(f"{len(approvals)} action(s) waiting for you." if approvals
                             else "Nothing waiting for you.")
+
+    def shown_action(self, approval_id: int) -> str | None:
+        """The exact action text on the card for this id, or None if no card shows it."""
+        card = self._by_id.get(approval_id)
+        return card.approval.action if card is not None else None
+
+    def _drop(self, card: _Card) -> None:
+        for approval_id, held in list(self._by_id.items()):
+            if held is card:
+                del self._by_id[approval_id]
+        self._cards.removeWidget(card)
+        card.hide()
+        card.setParent(None)  # leaves the layout at once; deleteLater runs later
+        card.deleteLater()

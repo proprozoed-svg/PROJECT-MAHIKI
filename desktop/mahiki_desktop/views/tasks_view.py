@@ -66,6 +66,8 @@ class TasksView(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self._expected = ""  # the task the list has selected: only its reply may fill the pane
+        self._shown_id = ""  # the task the pane shows now: Approve and Cancel act on it
         self.setObjectName("tasks")
         self._tasks: dict[str, Task] = {}
 
@@ -202,26 +204,54 @@ class TasksView(QWidget):
     def show_tasks(self, tasks: list[Task], selected: str = "") -> None:
         self.list.blockSignals(True)
         self.list.clear()
+        target = selected or self._expected  # the list keeps the task that was chosen or just created
+        self._expected = target
         self._tasks = {t.id: t for t in tasks}
         for task in tasks:
             tag = f"[{DRY_RUN_TAG}] " if task.dry_run else ""
             item = QListWidgetItem(f"{tag}{task.goal}  ·  {STATE_TEXT.get(task.state, task.state)}")
             item.setData(Qt.ItemDataRole.UserRole, task.id)
             self.list.addItem(item)
-            if task.id == selected:
+            if task.id == target:
                 self.list.setCurrentItem(item)
         self.list.blockSignals(False)
         if not tasks:
             self._show_detail(None)
 
     def show_task(self, task: Task) -> None:
+        """Fills the pane only with the task that is selected now. A late reply for another task is dropped."""
+        if task.id != self._expected:
+            return
+        self._shown_id = task.id
         self._show_detail(task)
 
+    def expect(self, task_id: str) -> None:
+        """Selects a task that was just created, so its reply is the one shown."""
+        self._expected = task_id
+        self.list.blockSignals(True)
+        for row in range(self.list.count()):
+            if str(self.list.item(row).data(Qt.ItemDataRole.UserRole)) == task_id:
+                self.list.setCurrentRow(row)
+        self.list.blockSignals(False)
+
+    def shown_action(self) -> str:
+        """The exact action text on the pane, or "" when the pane shows no waiting task."""
+        return self.pending.text() if self._shown_id else ""
+
+    def shown_id(self) -> str:
+        """The task the detail pane shows. Approve and Cancel act on this one, never on the list row."""
+        return self._shown_id
+
     def _selected(self, current, _previous) -> None:
+        self._shown_id = ""
         if current is None:
+            self._expected = ""
             self._show_detail(None)
             return
-        self.select_requested.emit(str(current.data(Qt.ItemDataRole.UserRole)))
+        task_id = str(current.data(Qt.ItemDataRole.UserRole))
+        self._expected = task_id
+        self._show_detail(None)  # the pane stays empty until this task's own reply arrives
+        self.select_requested.emit(task_id)
 
     def selected_id(self) -> str:
         item = self.list.currentItem()
@@ -257,11 +287,11 @@ class TasksView(QWidget):
 
     # --- actions -----------------------------------------------------------------
     def _decide(self, approve: bool) -> None:
-        task_id = self.selected_id()
-        if task_id:
+        task_id = self._shown_id
+        if task_id and task_id == self._expected:
             self.decide_requested.emit(task_id, approve)
 
     def _cancel(self) -> None:
-        task_id = self.selected_id()
-        if task_id:
+        task_id = self._shown_id
+        if task_id and task_id == self._expected:
             self.cancel_requested.emit(task_id)

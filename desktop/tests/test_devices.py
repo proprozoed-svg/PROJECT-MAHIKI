@@ -10,11 +10,15 @@ from PySide6.QtWidgets import QApplication
 from PySide6.QtWidgets import QLineEdit
 
 from mahiki_desktop import api as api_module
-from mahiki_desktop.api import (DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, ApiError,
+from mahiki_desktop.api import (DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, Approval, ApiError,
                                 HttpApi, is_device_problem)
 from tests.test_ui import make_window
 
 app = QApplication.instance() or QApplication([])
+
+
+def approval(expires_in, approval_id=7):
+    return Approval(approval_id, "t1", "fs.delete", 3, "fs.delete {\"path\": \"a.txt\"}", expires_in=expires_in)
 
 
 class FakeOpener:
@@ -168,6 +172,9 @@ class WindowKeyTests(unittest.TestCase):
     def test_approve_asks_for_the_key_and_sends_it_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             win = make_window(tmp, "Asha")
+            shown = approval(300, 7)
+            win.approvals.show_pending([shown])  # the card is on screen
+            win.api.pending = lambda: [shown]  # and the server still means the same action
             sent = []
             win.api.decide = lambda approval_id, approve, key="": sent.append((approval_id, approve, key)) or True
             asked = []
@@ -181,6 +188,7 @@ class WindowKeyTests(unittest.TestCase):
     def test_cancelling_the_key_prompt_approves_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             win = make_window(tmp, "Asha")
+            win.approvals.show_pending([approval(300, 7)])
             sent = []
             win.api.decide = lambda approval_id, approve, key="": sent.append(key) or True
             win.key_prompt = lambda: ""
@@ -200,8 +208,14 @@ class WindowKeyTests(unittest.TestCase):
             self.assertEqual(sent, [(False, "")])
 
     def test_a_task_approval_asks_for_the_key_too(self):
+        from mahiki_desktop.api import Task
         with tempfile.TemporaryDirectory() as tmp:
             win = make_window(tmp, "Asha")
+            waiting = Task("t1", "tidy", "needs_approval", False, ("fs.delete",), "fs.delete ~/x")
+            win.tasks_view.show_tasks([waiting])
+            win.tasks_view.expect("t1")
+            win.tasks_view.show_task(waiting)
+            win.api.get_task = lambda task_id: waiting
             sent = []
             win.api.decide_task = lambda task_id, approve, key="": sent.append((task_id, key)) or True
             win.key_prompt = lambda: "k_user_key"

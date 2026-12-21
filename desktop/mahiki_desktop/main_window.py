@@ -9,8 +9,8 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QInputDialog, QLineEdi
 from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
-from .api import (DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi,
-                  Settings, is_device_problem)
+from .api import (APPROVAL_CHANGED, DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi,
+                  MahikiApi, MockApi, Settings, is_device_problem)
 from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report,
                      health_notice,
@@ -106,7 +106,7 @@ class MainWindow(QMainWindow):
 
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
-        self.voice_view = VoiceView(self.voice_backend)
+        self.voice_view = VoiceView(self.voice_backend, self.runner)
         self.voice_view.talk.pressed.connect(lambda: self.chat.companion.set_state("listening"))
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
@@ -342,6 +342,7 @@ class MainWindow(QMainWindow):
 
     def _save_settings(self, new: Settings) -> None:
         new.user_name = self.settings.user_name
+        old_server, old_api = self.settings.server_url, self.api
         self.settings = new
         save_settings(self.qs, new)
         self.probe = build_probe(new, self.mock)
@@ -349,8 +350,10 @@ class MainWindow(QMainWindow):
         self._apply_global_hotkey()
         self.voice_backend = build_voice_backend(new.speech_engine, new.speech_model, self.mock)
         self.voice_view.set_backend(self.voice_backend)
-        if not self.mock:
-            self.api = build_api(new, False)  # a new server address needs a new login
+        if not self.mock and new.server_url != old_server:
+            # A new server address needs a new login. The old session ends on the old server first.
+            self.runner.submit_urgent(old_api.logout, lambda _r: None, lambda _m: None)
+            self.api = build_api(new, False)
         self.check_health()
         self.statusBar().showMessage("Settings saved", 4000)
 
@@ -462,9 +465,10 @@ class MainWindow(QMainWindow):
         self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
 
     def stop_my_tasks(self) -> None:
-        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick."""
+        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick.
+        It runs on a thread of its own, so it never waits behind polls or slow calls."""
         self.statusBar().showMessage("Stopping your tasks...")
-        self.runner.submit(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
+        self.runner.submit_urgent(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
 
     def _stopped(self, count: int) -> None:
         self.statusBar().showMessage(f"Stopped {count} of your tasks." if count else "You had no active tasks.", 8000)
@@ -484,18 +488,29 @@ class MainWindow(QMainWindow):
         def created(task) -> None:
             self.tasks_view.clear_form()
             self.statusBar().showMessage("Task created" + (" as a dry run" if task.dry_run else ""), 4000)
-            self.refresh_tasks()
+            self.tasks_view.expect(task.id)  # the new task is the one the pane shows, not the old row
             self.tasks_view.show_task(task)
+            self.refresh_tasks()
         self.runner.submit(lambda: self.api.create_task(goal, steps, grants, dry_run),
                            created, self._failed("Create task"))
 
     def _decide_task(self, task_id: str, approve: bool) -> None:
+        shown = self.tasks_view.shown_action()
         key = self._key_for_approval() if approve else ""
         if approve and not key:
             return
-        self.runner.submit(lambda k=key: self.api.decide_task(task_id, approve, k),
+        if approve and not shown:
+            self.statusBar().showMessage("That task is not waiting for approval. Nothing was approved.", 6000)
+            return
+        self.runner.submit(lambda k=key: self._decide_task_checked(task_id, approve, shown, k),
                            lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
                            self._failed("Decision"))
+
+    def _decide_task_checked(self, task_id: str, approve: bool, shown: str, key: str) -> bool:
+        if approve:  # the task must still wait for the action that is shown, or nothing is approved
+            if self.api.get_task(task_id).pending_approval != shown:
+                raise ApiError(APPROVAL_CHANGED)
+        return self.api.decide_task(task_id, approve, key)
 
     def _cancel_task(self, task_id: str) -> None:
         self.runner.submit(lambda: self.api.cancel_task(task_id),
@@ -526,14 +541,32 @@ class MainWindow(QMainWindow):
         QApplication.alert(self)
 
     def _decide(self, approval_id: int, approve: bool) -> None:
-        key = self._key_for_approval() if approve else ""
-        if approve and not key:
+        if not approve:
+            self.runner.submit(lambda: self.api.decide(approval_id, False),
+                               lambda ok: self._decided(ok, False, approval_id), self._failed("Decision"))
+            return
+        shown = self.approvals.shown_action(approval_id)
+        if shown is None:  # the card for this id is gone: nothing approved
+            self.statusBar().showMessage("That approval is no longer waiting. Nothing was approved.", 6000)
+            self.refresh_approvals()
+            return
+        key = self._key_for_approval()
+        if not key:
             return
         # The key is passed on once and not kept: the lambda takes its own copy, then the name is cleared.
-        self.runner.submit(lambda k=key: self.api.decide(approval_id, approve, k),
-                           lambda ok: self._decided(ok, approve, approval_id),
+        self.runner.submit(lambda k=key: self._approve_checked(approval_id, shown, k),
+                           lambda ok: self._decided(ok, True, approval_id),
                            self._failed("Decision"))
         key = ""
+
+    def _approve_checked(self, approval_id: int, shown: str, key: str) -> bool:
+        """Re-reads the server first. If this id now means another action, nothing is approved.
+        The server does not yet check the action text itself, so a change in the moment between this read
+        and the approve is possible; that check belongs on the server (see docs/review)."""
+        now = {a.id: a.action for a in self.api.pending()}
+        if now.get(approval_id) != shown:
+            raise ApiError(APPROVAL_CHANGED)
+        return self.api.decide(approval_id, True, key)
 
     def _ask_user_key(self) -> str:
         """Asks for the user's key before one approval. Empty means the user cancelled."""
