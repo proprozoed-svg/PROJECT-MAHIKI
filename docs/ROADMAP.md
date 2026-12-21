@@ -4,6 +4,19 @@ Status as of 2026-12-21. Written from the NOT_BUILT sections, README, ARCHITECTU
 
 Product: a native cross-platform app. Desktop app (PySide6) plus a Python backend with named users and a key. No web UI. Local LLMs run on the Mac. The Galaxy J6 (4 GB RAM, 32 GB storage) is a client only and cannot run a model.
 
+## 0. Decisions the owner must make
+
+Each item has a recommendation and what happens if it is skipped. Plain words are in `docs/GLOSSARY.md`.
+
+1. **Blueprint Gate 5 non-goals vs your later requests (desktop control, avatar).** The blueprint says: "Non-goals (until Gate 5 passes): No avatar polish, no 10-agent swarm, no browser or computer control, no installing third-party skills into the live system." Desktop control is already built in PR #14, with a dry run and approval on each real open. Recommendation: allow approval-gated desktop actions now, as a written owner exception to the blueprint, and keep avatar polish and browser control until Gate 5. If skipped: the blueprint and the built code disagree, and nobody has decided which one is right.
+2. **Close PR #7 (old local web UI).** It holds `mahiki/web.py`, which conflicts with the no-web-UI rule. Recommendation: close it. Before closing, retarget #8, #9, #11 and #12, which list `claude/web-ui` as their base. If skipped: the web UI stays in review, and the stack keeps a base that will not be merged.
+3. **Agent-Reach (third-party skill).** Vendored under `skills/agent-reach` on `claude/project-thread-lvi5kc`. `skills/RISKY.md` flags it as reading browser data and running shell commands. The blueprint says third-party skills are pinned to a commit, reviewed, and off by default. Recommendation: do not install it now. If you want it later, review it and pin a commit first. If skipped: nothing installs, and the skill stays only as a vendored file awaiting your OK on the skills PR.
+4. **Merge order.** The PRs form a stack. Recommendation: merge from the bottom of each chain upward, one at a time, after CI passes, and only by you. The bottom is #1, then #2 to #6 in order. Then #7 or its replacement, #8 to #12, then #13 to #17. If skipped: the stack keeps drifting, and every later PR needs a rebase.
+5. **Cloud Claude route.** Code is off by default and never tested live. Recommendation: keep it off until Gate 2 is measured on the local model. If you want it on, give an API key and pick a model. If skipped: nothing changes. The local-only path stays the only route.
+6. **Old single-user data.** Files at the top of `MAHIKI_HOME` (`memory.db`, `tasks.db`, `RULES.md`, `sandbox/`) are not moved into a user folder. Recommendation: drop them after you copy anything you want, and re-add facts with `adduser`. If skipped: the old data stays where it is and is ignored by the server.
+7. **Galaxy J6 client gate.** The blueprint's Gate 8 names approvals on phone and iPad, but gives no number. Recommendation: set a number, for example 5 of 5 approve/deny round trips under 10 seconds. If skipped: Phase 8 cannot be marked passed or failed.
+8. **Admin key attempt limit and rotation.** The admin key has no attempt limit (PR #12 review), and it is one shared secret. Recommendation: add a limit and a rotation schedule before any server is exposed beyond this machine. If skipped: the server stays local-only, and remote exposure stays blocked by your own choice.
+
 ## 1. What exists, and which PR provides it
 
 | Area | What exists | PR | Check |
