@@ -6296,6 +6296,116 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "DATA-07",
+      "name": "Numerical arrays in Python (NumPy)",
+      "area": "research",
+      "jarvis_version": "Jarvis crunches a million numbers in one line.",
+      "what_it_does": "Fundamental package for scientific computing in Python; licence file linked, not named on page.",
+      "real_world_today": "NumPy (GitHub numpy, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Licence to be confirmed in the repo before shipping.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/numpy/numpy"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DATA-08",
+      "name": "Plotting library (Matplotlib)",
+      "area": "research",
+      "jarvis_version": "Jarvis draws the chart my report needs.",
+      "what_it_does": "Library for static, animated and interactive plots in Python.",
+      "real_world_today": "Matplotlib (matplotlib.org, opened; licence not named on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Licence to be confirmed before shipping.",
+      "effort": "S",
+      "sources": [
+        "https://matplotlib.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DATA-09",
+      "name": "Interactive charts for Python (Plotly)",
+      "area": "research",
+      "jarvis_version": "Jarvis makes a chart I can hover over.",
+      "what_it_does": "Graphing library for interactive charts; the page says free and open source.",
+      "real_world_today": "Plotly for Python (plotly.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; exports HTML.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Chart data may embed in HTML. Check before sharing.",
+      "effort": "S",
+      "sources": [
+        "https://plotly.com/python/"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DATA-10",
+      "name": "Scientific computing toolkit (SciPy)",
+      "area": "research",
+      "jarvis_version": "Jarvis fits a curve and gives the error bars.",
+      "what_it_does": "Open-source library for maths, science and engineering; BSD-3-Clause.",
+      "real_world_today": "SciPy (GitHub scipy, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Numerical edge cases. Check units.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/scipy/scipy"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
+    },
+    {
+      "id": "DATA-11",
+      "name": "Statistics language (R)",
+      "area": "research",
+      "jarvis_version": "Jarvis runs a regression and plots the residuals.",
+      "what_it_does": "Free software environment for statistical computing and graphics.",
+      "real_world_today": "R (r-project.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Package licences vary. Check each.",
+      "effort": "M",
+      "sources": [
+        "https://www.r-project.org"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
