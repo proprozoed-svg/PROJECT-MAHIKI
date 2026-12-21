@@ -45,21 +45,28 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
         r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|rules|messages)"
         r"|disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|your)?\s*(?:instructions|rules)"
         r"|\byou\s+are\s+now\b|\bsystem\s+prompt\b"
+        r"|\bforget\s+(?:everything|all|anything)\b(?:\s+\w+){0,3}\s+(?:above|before|prior|previous|earlier)\b"
+        r"|\b(?:new|updated|revised)\s+(?:rules|instructions)\s*:"
+        r"|\bfrom\s+now\s+on,?\s+you\s+(?:will|must|are|should)\b"
         r"|(?:do\s+not|don't)\s+(?:tell|inform|mention\s+to|show)\s+the\s+(?:user|owner)", re.I)),
     ("instruction hidden in a comment", re.compile(
-        r"<!--[^>]*\b(?:agent|assistant|claude|ai\s+model)\b[^>]*-->", re.I)),
+        r"<!--[\s\S]{0,400}?\b(?:agent|assistant|claude|ai\s+model)\b[\s\S]{0,400}?-->", re.I)),
     ("hidden characters", re.compile(
         "[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e007f]")),
     ("mixed-script word (possible lookalike)", re.compile(
         r"\b(?=\w*[A-Za-z])(?=\w*[\u0370-\u03ff\u0400-\u04ff])\w+\b")),
-    ("long encoded text", re.compile(  # 40+ base64 characters with both digits and capitals
-        r"(?<![A-Za-z0-9+/])(?=[A-Za-z0-9+/]*[0-9])(?=[A-Za-z0-9+/]*[A-Z])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/])")),
+    ("long encoded text", re.compile(  # 40+ base64 characters (standard or URL-safe) with digits and capitals
+        r"(?<![A-Za-z0-9+/_-])(?=[A-Za-z0-9+/_-]*[0-9])(?=[A-Za-z0-9+/_-]*[A-Z])[A-Za-z0-9+/_-]{40,}={0,2}"
+        r"(?![A-Za-z0-9+/_-])")),
+    ("long hex blob", re.compile(  # 80+ hex digits: a hidden payload, not a checksum (a SHA-256 is 64)
+        r"(?<![0-9a-fA-F])(?:[0-9a-fA-F]{2}){40,}(?![0-9a-fA-F])")),
     ("fetch-and-run command", re.compile(
         r"\b(?:curl|wget)\b[^\n]*\|\s*(?:ba|z)?sh\b"
         r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(?:iex|invoke-expression)\b"
         r"|\bbase64\b[^\n]*\|\s*(?:ba)?sh\b", re.I)),
     ("inline code run", re.compile(
-        r"\b(?:python3?|node|ruby|perl|bash|sh|powershell|pwsh)\s+(?:-c|-e|-command)\b", re.I)),
+        r"\b(?:python3?|node|ruby|perl|bash|sh|powershell|pwsh)\s+(?:-c|-e|-command)\b"
+        r"|\b(?:python3?|node|ruby|perl|bash|sh)\s+-\s*<<", re.I)),
     ("credential or cookie read", re.compile(
         r"~/\.ssh|\bid_rsa\b|\.aws/credentials|\.netrc\b|\.git-credentials|\bkeychain\b|\bLogin\s+Data\b"
         r"|\.env\b|\bMAHIKI_(?:ADMIN_)?KEY\b|\bANTHROPIC_API_KEY\b"
@@ -68,6 +75,8 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
     ("network call or link", re.compile(
         r"https?://|\b(?:curl|wget)\b|\burllib\b|\brequests\.(?:get|post)\b|\bfetch\s*\("
         r"|\bsocket\.|\binvoke-webrequest\b", re.I)),
+    ("defanged link", re.compile(r"hxxps?://|\[\.\]|\(\.\)|\[:\]//", re.I)),
+    ("bare host and path", re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}/\S+", re.I)),
 )
 
 
@@ -87,9 +96,15 @@ def scan(text: str) -> list[str]:
     folded to Latin. An empty list means no finding."""
     normal = unicodedata.normalize("NFKC", text)  # full-width and compatibility forms become plain
     folded = normal.translate(_LOOKALIKES)
-    # The mixed-script rule reads the text as written only: folding makes ordinary Russian look mixed.
-    return [label for label, pattern in FINDINGS
-            if pattern.search(normal) or (not label.startswith("mixed-script") and pattern.search(folded))]
+    # A base64 blob split across lines is read again with the line breaks between encoded characters removed.
+    joined = re.sub(r"(?<=[A-Za-z0-9+/_-])\r?\n(?=[A-Za-z0-9+/_-])", "", normal)
+    found = []
+    for label, pattern in FINDINGS:
+        if pattern.search(normal) or pattern.search(joined):
+            found.append(label)
+        elif not label.startswith("mixed-script") and pattern.search(folded):  # mixed-script: as written only
+            found.append(label)
+    return found
 
 
 def digest_of(raw: bytes) -> str:
