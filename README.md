@@ -48,7 +48,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 `python3 -m mahiki task selftest` runs the queue under load (100 tasks, 3 users, a stop and the kill switch) in a temp folder and prints PASS or FAIL. Known weaknesses are listed in docs/KNOWN_WEAKNESSES.md.
 
-`python3 -m unittest`: 396 tests, all offline (real-display tests skip without wmctrl, or off their OS). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 420 tests, all offline (real-display tests skip without wmctrl, or off their OS). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -101,7 +101,8 @@ Things this round does not do, and what would be needed.
   backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
   tiers, setup and what is not built. Not built: app opening on Windows and macOS, Wayland, typing and
   clicks, screenshots. Windows and macOS have read-only app or window listing. `python -m mahiki desktop
-  doctor` shows the active backend and runs a dry-run self-test. Wayland is designed in docs/BACKENDS.md.
+  doctor` shows the active backend and runs a dry-run self-test. Read-only tools: foreground window, and on X11 an
+  accessibility tree (off until `desktop.json` sets `accessibility`). Wayland is designed in docs/BACKENDS.md.
 - **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.

@@ -68,6 +68,16 @@ done about it. Line numbers are from the branch at commit 2e1d2cdc and will drif
 18. **Windows and macOS have no real-machine run.** The Windows listing is tested with a fake user32; the
     macOS listing with a fake runner. Permission prompts are described from the docs, not seen.
 
+## Read-only screen tools (new)
+
+21. **The accessibility tree can hold private text.** `screen.read_tree` returns names of buttons, fields and
+    labels from the chosen window, which may include what the user has typed or is reading. It is off
+    unless `desktop.json` sets `accessibility` to true, and the grant decides which task can use it. Nothing
+    else limits it.
+22. **Focus checks are a snapshot.** `focus_matches` (`mahiki/desktop.py`) can be true and then false before
+    an action runs. Any future click or type tool must check again at the moment it acts, and that is not
+    possible from a check alone. The helper has no action to guard yet.
+
 ## Tests and what they do not prove
 
 19. **The self-test is a load check, not a proof.** `python -m mahiki task selftest` covers the queue with

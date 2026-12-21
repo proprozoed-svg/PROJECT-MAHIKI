@@ -27,6 +27,8 @@ RISK_TIER = {
     "fs.write": 1,
     "net.fetch": 2,
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
+    "screen.focused_window": 0,  # read-only: foreground app, title, pid
+    "screen.read_tree": 0,  # read-only: accessibility tree of one window; its text is untrusted data
     "app.open": 2,
     "shell.run": 3,
     "pkg.install": 3,

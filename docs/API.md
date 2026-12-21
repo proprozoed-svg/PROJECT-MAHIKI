@@ -296,6 +296,8 @@ Risk tiers (every tool call goes through the gateway, which checks its tier):
 Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
+- `screen.focused_window`: tier 0, no arguments, returns `app`, `title`, `pid` of the foreground window, marked untrusted.
+- `screen.read_tree`: tier 0, `{"window": "Editor", "depth": 3, "max_nodes": 200}`, returns the accessibility tree of one window, marked untrusted. Off unless `desktop.json` sets `"accessibility": true`.
 - `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
   server's desktop tools are switched from dry run to real. Each open is one journal line:
   `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused

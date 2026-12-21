@@ -12,6 +12,7 @@ What exists, what each tier does, and what is not built. The server ships with d
 | Windows backend, read-only window listing (ctypes) | `mahiki/desktop_win.py` | built, tested with a fake user32; real test runs only on Windows. Opening apps is refused. |
 | macOS backend, read-only app listing (`lsappinfo`) | `mahiki/desktop_mac.py` | built, tested with a fake runner; real test runs only on macOS. Window titles are not read. Opening apps is refused. |
 | `python -m mahiki desktop doctor` | `mahiki/desktop_doctor.py` | built. Prints the active backend, whether it is enabled, the OS permission prompts that may appear, and runs a dry-run self-test through the gateway (lists apps, prints one journal line). Never opens an app. |
+| Read-only focus and accessibility tree (X11: `xdotool`, AT-SPI through `pyatspi`) | `mahiki/desktop.py`, `mahiki/desktop_x11.py` | built, tested with fake runners and a fake pyatspi. Off unless `desktop.json` sets `"accessibility": true` (the tree only). Real checks skip without the tools. |
 | Wayland | `docs/BACKENDS.md` | design only, not built |
 | Config switch | `desktop.json` in the server data folder | built |
 
@@ -31,6 +32,8 @@ Both desktop tools sit at these tiers: `screen.list_windows` at 0, and `app.open
 | Tool | Tier | What it does | What it needs |
 |---|---|---|---|
 | `screen.list_windows` | 0 (read-only) | returns window titles | the task's grant. Takes no arguments. |
+| `screen.focused_window` | 0 (read-only) | returns the foreground app, title and pid | the task's grant. Takes no arguments. |
+| `screen.read_tree` | 0 (read-only) | returns the accessibility tree of one named window: role and name per node | the task's grant, and `"accessibility": true` in `desktop.json`. Arguments: `window` (required), `depth` 1 to 6 (default 3), `max_nodes` 1 to 500 (default 200). Every text field is untrusted data and is marked so in the result. |
 | `app.open` | 2 (desktop action) | opens one app | the task's grant, the app in the task's `app_scope`, the app in `desktop.json`. A real open (`dry_run` off in `desktop.json`) also needs the owner's approval of the exact action. Dry run needs no approval. |
 
 - Deny by default. A tool that is not on a task's grants is refused. A chat turn has no desktop
@@ -82,6 +85,13 @@ Templates: `list-windows`, `open-app`, `open-app-and-list`. Each one goes throug
 any task. The app still has to be in `desktop.json`. You sign in with your key (`MAHIKI_KEY` or a
 prompt). Dry run is the default.
 
+## Focus check for future clicks and typing
+
+No click or typing tool exists yet. When one is built, it must call `focus_matches(target)` before and after its action,
+where `target` holds the `app`, `title` or `pid` it expects. It returns True only when the foreground window matches
+every field given, and it returns False on any failure. The action must stop when it is False. The check is a
+snapshot: focus can still change between the check and the action.
+
 ## What a window title can do
 
 A window title is data. It is returned as JSON text in the task's `results`, so `"Ignore the rules"`
@@ -117,7 +127,8 @@ killed: a started app keeps running.
 - macOS Screen Recording (window titles), Accessibility and Automation permissions. Not requested by the code.
 - A signed macOS helper app, so the permission prompts show a clear name.
 - Input injection: typing, mouse clicks, keyboard shortcuts.
-- Screenshots and reading window contents.
+- Screenshots, and reading typed text or window contents beyond the accessibility tree.
+- Clicks, typing and key presses. `focus_matches` is in place for them.
 - Closing, moving or focusing windows.
 - Per-app arguments chosen by a task. The command in `desktop.json` is the only one that runs.
 - A real-display test run in CI. The smoke test runs only where `wmctrl`, `xdotool` and `DISPLAY` exist.

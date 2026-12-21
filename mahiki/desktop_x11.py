@@ -11,6 +11,7 @@ Not built: Windows, macOS, Wayland, input injection (typing, clicks), screenshot
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -23,6 +24,8 @@ from pathlib import Path
 from typing import Callable
 
 from .desktop import APP_RE, DesktopBackend, DesktopUnavailable, NoBackend
+
+MAX_ATSPI_CHILDREN = 200  # children read per accessibility node: bounds the work of one read
 
 TIMEOUT_S = 5.0
 MAX_OUTPUT = 64 * 1024  # bytes read from a command before it is stopped
@@ -108,14 +111,109 @@ def _digest_file(path: str | Path) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+class AtspiReader:
+    """Reads one window's accessibility tree through pyatspi. The module is imported only on first use,
+    so the server runs fine without it. Nothing here clicks, types or changes a window."""
+
+    def __init__(self, loader: Callable[[], object] | None = None) -> None:
+        self._loader = loader or (lambda: importlib.import_module("pyatspi"))
+        self._module: object | None = None
+
+    def _load(self):
+        if self._module is None:
+            try:
+                self._module = self._loader()
+            except Exception:
+                raise DesktopUnavailable("AT-SPI is not installed (pyatspi); accessibility reading is off") from None
+        return self._module
+
+    @staticmethod
+    def _kids(node) -> list:
+        try:
+            count = min(int(node.childCount), MAX_ATSPI_CHILDREN)
+            return [node.getChildAtIndex(i) for i in range(count)]
+        except Exception:  # a node that vanished or refuses is skipped, not fatal
+            return []
+
+    @staticmethod
+    def _attr(getter) -> str:
+        try:
+            return str(getter())
+        except Exception:
+            return ""
+
+    def read_tree(self, window: str, depth: int, max_nodes: int) -> dict:
+        atspi = self._load()
+        try:
+            desktop = atspi.Registry.getDesktop(0)
+        except Exception:
+            raise DesktopUnavailable("AT-SPI registry is not reachable") from None
+        frame = None
+        for app in self._kids(desktop):
+            for child in self._kids(app):
+                if self._attr(child.getRoleName) == "frame" and self._attr(lambda c=child: c.name) == window:
+                    frame = child
+                    break
+            if frame is not None:
+                break
+        if frame is None:
+            raise DesktopUnavailable("no window with that name in the accessibility tree")
+        nodes: list[dict] = []
+        truncated = False
+        stack = [(frame, 0)]  # depth-first, in the order the tree shows them
+        while stack:
+            node, level = stack.pop()
+            if len(nodes) >= max_nodes:
+                truncated = True
+                break
+            nodes.append({"depth": level, "role": self._attr(node.getRoleName),
+                          "name": self._attr(lambda n=node: n.name)})
+            if level < depth:
+                for kid in reversed(self._kids(node)):
+                    stack.append((kid, level + 1))
+        return {"window": window, "nodes": nodes, "truncated": truncated}
+
+
+def _comm(pid: int | None) -> str:
+    if pid is None:
+        return ""
+    try:
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
 class X11Backend(DesktopBackend):
     def __init__(self, apps: dict[str, list[str]], runner=None, which: Callable[[str], str | None] = shutil.which,
-                 config_path: str | Path | None = None, config_digest: str | None = None) -> None:
+                 config_path: str | Path | None = None, config_digest: str | None = None,
+                 accessibility: bool = False, atspi: AtspiReader | None = None) -> None:
         self.apps = apps
         self.runner = runner or SubprocessRunner()
         self._which = which
         self.config_path = config_path
         self.config_digest = config_digest
+        self.accessibility = accessibility  # off unless desktop.json says "accessibility": true
+        self.atspi = atspi or AtspiReader()
+
+    def focused_window(self) -> dict:
+        self._check_config()
+        self._need_tools()
+        wid = self.runner.run(["xdotool", "getwindowfocus"]).strip()
+        if not wid.isdigit():
+            raise DesktopUnavailable("no focused window")
+        try:
+            pid_text = self.runner.run(["xdotool", "getwindowpid", wid]).strip()
+            pid = int(pid_text) if pid_text.isdigit() else None
+        except DesktopUnavailable:  # some windows do not publish a pid
+            pid = None
+        title = self.runner.run(["xdotool", "getwindowname", wid]).rstrip("\n")
+        return {"app": _comm(pid), "title": title, "pid": pid}
+
+    def read_tree(self, window: str, depth: int, max_nodes: int) -> dict:
+        self._check_config()
+        if not self.accessibility:
+            raise DesktopUnavailable('accessibility reading is off: set "accessibility": true in desktop.json')
+        return self.atspi.read_tree(window, depth, max_nodes)
 
     def _check_config(self) -> None:
         """Fail closed: if desktop.json changed after start, refuse until the server restarts."""
@@ -206,5 +304,6 @@ def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | No
     missing = [t for t in REQUIRED_TOOLS if which(t) is None]
     reason = "X11 on" + (f"; not installed: {', '.join(missing)}" if missing else "")
     backend = X11Backend(apps, runner=runner, which=which, config_path=path,
-                         config_digest=_digest_file(path))
+                         config_digest=_digest_file(path),
+                         accessibility=cfg.get("accessibility", False) is True)
     return backend, dry_run, reason
