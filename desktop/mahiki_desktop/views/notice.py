@@ -9,6 +9,15 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushBu
 from ..health import Notice
 
 
+def copy_report(text: str) -> bool:
+    """Copies a multi-line report. Newlines and tabs stay; every other control character is dropped."""
+    cleaned = "".join(c for c in text if c in "\n\t" or ord(c) >= 32 and ord(c) != 127)
+    if not cleaned.strip():
+        return False
+    QApplication.clipboard().setText(cleaned)
+    return True
+
+
 def copy_to_clipboard(text: str) -> bool:
     """Copies only text with no control characters, so a pasted line cannot end a command early."""
     if not text or any(ord(c) < 32 or ord(c) == 127 for c in text):
