@@ -1,7 +1,7 @@
 {
   "area": "senses and perception",
   "generated": "2026-12-21",
-  "verification_note": "About 25 sources opened in full. Cards marked partial, opened or unverified in each verification field. Unverified cards are general knowledge; check before relying on them.",
+  "verification_note": "Sources opened in full for about 40 cards; partial for about 20; the rest are unverified general knowledge or search listings. Check each card's verification field before relying on it.",
   "cards": [
     {
       "id": "SNS-001",
@@ -54,7 +54,7 @@
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/",
         "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"
       ],
-      "verification": "search listing"
+      "verification": "partial: Apple archive opened, but the AX API and permission details are not on the fetched text; general knowledge"
     },
     {
       "id": "SNS-004",
@@ -106,7 +106,7 @@
       "sources": [
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
-      "verification": "search listing"
+      "verification": "partial: Apple archive opened; window-title detail is general knowledge"
     },
     {
       "id": "SNS-007",
@@ -259,13 +259,13 @@
       "maturity": 3,
       "local_doable": "Yes. PaddleOCR or docTR on CPU for a few pages per minute; heavier models need a GPU.",
       "hardware": "Mac 16 GB",
-      "risks_and_safety": "Layout models can be slow; test on the user's real scans first.",
+      "risks_and_safety": "PaddleOCR is adequate for typed text on noisy pages but poor on handwriting (author test). Tesseract is judged unusable on noisy scans in the same post.",
       "effort": "M",
       "sources": [
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools",
         "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
       ],
-      "verification": "opened: LlamaIndex list of 7 open-source OCR tools"
+      "verification": "opened: LlamaIndex list and seanpedrick post"
     },
     {
       "id": "SNS-016",
@@ -275,14 +275,14 @@
       "what_it_does": "Reads a photo of a receipt or form and returns named fields (date, total, vendor) as JSON.",
       "real_world_today": "Document AI products; local VLM extraction in redaction and document tools.",
       "maturity": 3,
-      "local_doable": "Yes. OCR text plus qwen3.5:9b or gemma3:12b for field extraction, with a check on totals.",
+      "local_doable": "Possible but tight. A 4-bit Qwen3-VL 8B needs about 10 to 12 GB, little headroom on 16 GB. Hybrid PaddleOCR + VLM beat a pure VLM on speed (33 s vs 84 s on one scanned page, author's GPU test).",
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Wrong totals; never submit a form without the user's approval (form submit is a protected action).",
       "effort": "M",
       "sources": [
         "https://seanpedrick-case.github.io/doc_redaction/src/redaction_with_vlm_and_llms.html"
       ],
-      "verification": "search listing"
+      "verification": "opened: seanpedrick-case doc-redaction post (author test, GPU; superseded by a Qwen 3.5 post)"
     },
     {
       "id": "SNS-017",
@@ -326,7 +326,7 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS tells apart the people in a meeting",
       "what_it_does": "Splits a recording into segments labelled by speaker (Speaker 1, Speaker 2) with timestamps.",
-      "real_world_today": "pyannote.audio speaker diarization (MIT code). Model weights are gated on Hugging Face: accept terms for speaker-diarization-3.1 and segmentation-3.0.",
+      "real_world_today": "pyannote.audio (MIT code, gated weights) and 42ailab's fully local ONNX bundle (MIT/Apache) with segmentation-3.0, WeSpeaker embeddings, VBx clustering; runs offline on Mac.",
       "maturity": 3,
       "local_doable": "Partly. Runs on Mac but is slow with a large model; check the model license before shipping.",
       "hardware": "Mac 16 GB",
@@ -336,7 +336,7 @@
         "https://pypi.org/project/pyannote-audio/4.0.3/",
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verification": "opened: Hugging Face model card"
+      "verification": "opened: pyannote HF card and 42ailab HF page"
     },
     {
       "id": "SNS-020",
@@ -344,7 +344,7 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS only obeys the owner's voice",
       "what_it_does": "Compares a voice sample with an enrolled voice print to say who is speaking.",
-      "real_world_today": "Speaker verification in phone assistants; open speaker embedding models.",
+      "real_world_today": "WeSpeaker voiceprint embeddings (Apache-2.0), bundled in 42ailab's offline diarization models.",
       "maturity": 3,
       "local_doable": "Partly. An embedding model on CPU; use as one factor, not as the only lock.",
       "hardware": "Mac with mic",
@@ -353,7 +353,7 @@
       "sources": [
         "https://huggingface.co/42ailab/Speaker-Diarization-Models"
       ],
-      "verification": "search listing"
+      "verification": "opened: 42ailab HF page"
     },
     {
       "id": "SNS-021",
@@ -481,7 +481,7 @@
       "area": "gesture and gaze",
       "jarvis_version": "JARVIS selects what you look at and you pinch to confirm",
       "what_it_does": "Uses eye position to pick a UI target, and a hand gesture to confirm.",
-      "real_world_today": "Apple Vision Pro eye tracking with hand gestures; Apple's 2024 accessibility eye-tracking features on iPhone and iPad.",
+      "real_world_today": "Apple Eye Tracking on iPhone and iPad (announced 15 May 2024): calibrates in seconds with the front camera, on-device data, Dwell Control. Vision Pro also uses eye and hand input.",
       "maturity": 3,
       "local_doable": "No on the laptop without a dedicated eye tracker or the Vision Pro. Webcam gaze (SNS-027) is the local alternative.",
       "hardware": "Vision Pro or eye tracker",
@@ -491,7 +491,7 @@
         "https://apple.com/gw/newsroom/2024/05/apple-announces-new-accessibility-features-including-eye-tracking",
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Apple May 2024 newsroom"
     },
     {
       "id": "SNS-029",
@@ -639,7 +639,7 @@
       "sources": [
         "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
       ],
-      "verification": "search listing"
+      "verification": "partial: MacRumors Vision Pro page opened; it shows head, wrist and finger pointer controls, not eye tracking"
     },
     {
       "id": "SNS-038",
@@ -731,7 +731,7 @@
       "name": "Fiction: JARVIS ambient sensing",
       "area": "fiction reference",
       "jarvis_version": "JARVIS reads the whole house and every device at once",
-      "what_it_does": "In the films, JARVIS senses everything at once: screens, cameras, sensors, voices and the suit. Real systems do not yet fuse all of these reliably.",
+      "what_it_does": "In the films, JARVIS runs Stark's building systems and the suits, and in Age of Ultron spreads through the internet. The Wikipedia page does not describe his sensing; treat 'senses everything' as the fiction's framing, not a spec.",
       "real_world_today": "No single product; pieces exist as separate features above.",
       "maturity": 0,
       "local_doable": "No as a whole. Build by pieces (cards SNS-001 to SNS-042).",
@@ -741,7 +741,7 @@
       "sources": [
         "https://en.wikipedia.com/wiki/J.A.R.V.I.S."
       ],
-      "verification": "search listing"
+      "verification": "opened: Wikipedia JARVIS page"
     },
     {
       "id": "SNS-044",
@@ -749,7 +749,7 @@
       "area": "camera and image understanding",
       "jarvis_version": "JARVIS: what is this plant?",
       "what_it_does": "The user points a phone camera at an object and asks a question; the answer comes back by voice or text.",
-      "real_world_today": "Google Lens, Be My Eyes style apps and phone assistants.",
+      "real_world_today": "Google Lens (Google support help on photos and surroundings); phone assistants.",
       "maturity": 4,
       "local_doable": "Partly. The Galaxy J6 (4 GB RAM) cannot run the model. Send the frame to the Mac over the LAN and run qwen3-vl:8b there.",
       "hardware": "Galaxy J6 camera, Mac as the model host",
@@ -758,7 +758,7 @@
       "sources": [
         "https://registry.ollama.ai/library/qwen3-vl"
       ],
-      "verification": "search listing"
+      "verification": "partial: Google support listing seen"
     },
     {
       "id": "SNS-045",
@@ -836,7 +836,7 @@
       "area": "medical imaging",
       "jarvis_version": "JARVIS: what is this X-ray?",
       "what_it_does": "A general VLM describes a medical image. Unsafe for diagnosis.",
-      "real_world_today": "Generative AI in radiology is an open regulatory question (STAT, Dec 2026).",
+      "real_world_today": "FDA's approach to generative AI in radiology is an open question (STAT, Dec 2026, paywalled); most AI devices use the 510(k) route.",
       "maturity": 1,
       "local_doable": "Do not build for diagnosis.",
       "hardware": "Any",
@@ -845,7 +845,7 @@
       "sources": [
         "https://statnews.com/2026/12/01/fda-radiology-generative-ai-regulation-open-question-rsna"
       ],
-      "verification": "search listing"
+      "verification": "partial: STAT article opened (paywalled); FDA position not visible"
     },
     {
       "id": "SNS-050",
@@ -902,7 +902,7 @@
       "area": "accessibility",
       "jarvis_version": "JARVIS narrates the street for a blind user",
       "what_it_does": "Describes what the camera sees and answers questions about it.",
-      "real_world_today": "Be My Eyes with Meta AI on Ray-Ban Meta glasses; Meta 2026 accessibility post.",
+      "real_world_today": "Be My Eyes with Meta glasses, announced 11 March 2026 at CSUN: hands-free calls to trusted groups, trained service reps (Tesco, Sony, Amtrak, Hilton), free. Also OOrion and Aira via the Device Access Toolkit.",
       "maturity": 3,
       "local_doable": "Yes on Mac with gemma3:12b or qwen3-vl:8b, but latency is high; glasses hardware is the real gap.",
       "hardware": "Glasses or phone camera; Mac as brain",
@@ -912,7 +912,7 @@
         "https://about.fb.com/news/2026/05/meta-ai-wearables-changing-the-game-for-disabled-people",
         "https://www.bemyeyes.com/news/be-my-eyes-and-meta-launch-new-accessibility-functions/?lang=sl"
       ],
-      "verification": "opened: Meta May 2026 accessibility post (Be My Eyes calls, action-button shortcut, OOrion and Aira via Device Access Toolkit)"
+      "verification": "opened: Be My Eyes news and Meta May 2026 post"
     },
     {
       "id": "SNS-054",
@@ -946,7 +946,7 @@
       "sources": [
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
       ],
-      "verification": "search listing"
+      "verification": "partial: Apple archive opened; accessibility-tree claim is general knowledge"
     },
     {
       "id": "SNS-056",
@@ -954,7 +954,7 @@
       "area": "driving",
       "jarvis_version": "JARVIS wakes you when your eyes close",
       "what_it_does": "Tracks eye closure and head position from a camera to warn of drowsiness.",
-      "real_world_today": "Tesla cabin camera above the mirror monitors driver attentiveness during Autopilot (notateslaapp guide).",
+      "real_world_today": "Tesla cabin camera detects and alerts driver inattentiveness while Autopilot is engaged (InsideEVs; no test results on the page).",
       "maturity": 3,
       "local_doable": "Yes on webcam with face landmarks (MediaPipe face). Not a safety system for cars.",
       "hardware": "Webcam or dash camera",
@@ -963,7 +963,7 @@
       "sources": [
         "https://insideevs.com/news/529788/tesla-driver-monitoring-camera-test/about:blank"
       ],
-      "verification": "partial: notateslaapp guide opened"
+      "verification": "partial: InsideEVs opened; no test numbers"
     },
     {
       "id": "SNS-057",
@@ -1005,14 +1005,14 @@
       "what_it_does": "Tracks body pose across frames and counts repetitions.",
       "real_world_today": "MediaPipe Holistic pose tracking (Google Research).",
       "maturity": 3,
-      "local_doable": "Yes on laptop webcam with pose model.",
+      "local_doable": "Yes. Google's benchmark: MediaPipe Holistic about 15 FPS on a 2017 15-inch MacBook Pro (old hardware), enough for rep counting. Pose has 33 keypoints.",
       "hardware": "Laptop webcam",
       "risks_and_safety": "Camera on the body; keep local.",
       "effort": "S",
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Google Research Holistic blog"
     },
     {
       "id": "SNS-060",
@@ -1029,7 +1029,7 @@
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "search listing"
+      "verification": "partial: Google Holistic blog opened; form judgement is general knowledge"
     },
     {
       "id": "SNS-061",
@@ -1099,14 +1099,14 @@
       "area": "pets and plants",
       "jarvis_version": "JARVIS names the plant in your garden",
       "what_it_does": "Identifies plant species from a leaf or flower photo.",
-      "real_world_today": "PlantNet and Google Lens (PlantNet not checked in this round).",
+      "real_world_today": "PlantNet (App Store and Google Play; The Conversation describes it as a large crowd-sourced plant photo database).",
       "maturity": 4,
       "local_doable": "Yes with a small image model; accuracy is best with an online database.",
       "hardware": "Mac",
       "risks_and_safety": "Poisonous plant mistakes; say it is not a safety check.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: PlantNet page not opened"
+      "verification": "partial: App Store and Conversation listings seen; accuracy not verified"
     },
     {
       "id": "SNS-066",
@@ -1805,7 +1805,7 @@
       "sources": [
         "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
       ],
-      "verification": "partial: Google blog opened in earlier round"
+      "verification": "opened: Google Holistic blog (33 pose keypoints)"
     },
     {
       "id": "SNS-111",
