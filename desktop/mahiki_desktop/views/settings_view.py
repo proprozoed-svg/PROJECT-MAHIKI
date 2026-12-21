@@ -20,6 +20,8 @@ class SettingsView(QWidget):
         head.setProperty("role", "title")
         self.user = QLabel("")
         self.server = QLineEdit()
+        self.ollama = QLineEdit()
+        self.ollama.setAccessibleName("Ollama address")
         self.chat_model = QLineEdit()
         self.code_model = QLineEdit()
         self.small_model = QLineEdit()
@@ -29,6 +31,7 @@ class SettingsView(QWidget):
         form = QFormLayout()
         form.addRow("Signed in as", self.user)
         form.addRow("Server address", self.server)
+        form.addRow("Ollama address", self.ollama)
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
         form.addRow("Small model", self.small_model)
@@ -70,6 +73,7 @@ class SettingsView(QWidget):
         self._current = s
         self.user.setText(s.user_name or "(nobody)")
         self.server.setText(s.server_url)
+        self.ollama.setText(s.ollama_url)
         self.chat_model.setText(s.chat_model)
         self.code_model.setText(s.code_model)
         self.small_model.setText(s.small_model)
@@ -86,12 +90,17 @@ class SettingsView(QWidget):
         if not url.startswith(("http://127.0.0.1", "http://localhost")) and not url.startswith("https://"):
             self.error.setText("Use https://, or http:// for 127.0.0.1 or localhost.")
             return
+        ollama = self.ollama.text().strip()
+        if not ollama.startswith(("http://", "https://")):
+            self.error.setText("The Ollama address must start with http:// or https://, for example http://localhost:11434.")
+            return
         models = [self.chat_model.text().strip(), self.code_model.text().strip(), self.small_model.text().strip()]
         if not all(models):
             self.error.setText("Each model needs a name, for example qwen3.5:9b.")
             return
         base = self._current or Settings()
-        new = Settings(server_url=url, chat_model=models[0], code_model=models[1], small_model=models[2],
+        new = Settings(server_url=url, ollama_url=ollama, chat_model=models[0], code_model=models[1],
+                       small_model=models[2],
                        user_name=base.user_name, extra=dict(base.extra))
         self.error.setText("")
         self._current = new

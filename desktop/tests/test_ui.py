@@ -5,9 +5,11 @@ import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLineEdit  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton  # noqa: E402
 
 from mahiki_desktop import theme  # noqa: E402
+from mahiki_desktop.api import SERVER_DOWN, ApiError, Reply  # noqa: E402
+from mahiki_desktop.health import FakeProbe, pull_command  # noqa: E402
 from mahiki_desktop.main_window import NAV, MainWindow  # noqa: E402
 from mahiki_desktop.store import make_qsettings  # noqa: E402
 from mahiki_desktop.tasks import SyncRunner  # noqa: E402
@@ -181,6 +183,89 @@ class MainWindowTests(unittest.TestCase):
         win = make_window(self.tmp.name, name="Asha")
         shortcuts = {a.shortcut().toString() for a in win.actions()}
         self.assertIn("Ctrl+3", shortcuts)
+        win.close()
+
+
+class FirstRunAndErrorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_server_down_shows_banner_with_the_fix(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=False)
+        win.check_health()
+        self.assertFalse(win.notice.isHidden())
+        self.assertIn("not running", win.notice.message.text())
+        self.assertEqual(win.notice.command.text(), "python -m mahiki serve")
+        win.close()
+
+    def test_everything_ready_hides_the_banner(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini"})
+        win.check_health()
+        self.assertTrue(win.notice.isHidden())
+        win.close()
+
+    def test_models_screen_lists_status_and_copy_buttons(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b", "phi4-mini"})
+        win.nav.setCurrentRow(NAV.index("Models"))
+        view = win.models_view
+        texts = {w.text() for w in view._grid_host.findChildren(QLabel)}
+        self.assertIn("Installed", texts)
+        self.assertIn("Missing", texts)
+        self.assertIn("Nothing to download", texts)
+        copy_buttons = [b for b in view._grid_host.findChildren(QPushButton) if b.text() == "Copy command"]
+        self.assertEqual(len(copy_buttons), 1)  # only the missing model needs a download
+        copy_buttons[0].click()
+        self.assertEqual(QApplication.clipboard().text(), pull_command("qwen2.5-coder:7b"))
+        win.close()
+
+    def test_notice_copy_button_copies_the_command(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=True, ollama_running=False)
+        win.check_health()
+        win.notice.copy.click()
+        self.assertEqual(QApplication.clipboard().text(), "ollama serve")
+        self.assertEqual(win.notice.copy.text(), "Copied")
+        win.close()
+
+    def test_failed_chat_names_the_fix_when_ollama_is_down(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=True, ollama_running=False)
+        win.api.chat = lambda text: Reply("t", "study", "failed",
+                                          "I could not finish this one. Reason: model error: ModelError")
+        win.nav.setCurrentRow(NAV.index("Chat"))
+        win.chat.input.setPlainText("hello")
+        win.chat._submit()
+        self.assertFalse(win.notice.isHidden())
+        self.assertIn("Ollama is not running", win.notice.message.text())
+        self.assertEqual(win.notice.command.text(), "ollama serve")
+        win.close()
+
+    def test_failed_chat_names_the_missing_model(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b"})
+        win.api.chat = lambda text: Reply("t", "study", "failed", "Reason: model error: ModelError")
+        win.chat.input.setPlainText("hello")
+        win.chat._submit()
+        self.assertEqual(win.notice.command.text(), "ollama pull qwen2.5-coder:7b")
+        win.close()
+
+    def test_server_down_at_sign_in_is_a_plain_sentence(self):
+        win = make_window(self.tmp.name)
+
+        def refuse(name, key):
+            raise ApiError(SERVER_DOWN)
+        win.api.login = refuse
+        win.sign_in.name.setText("Asha")
+        win.sign_in.key.setText("k-1")
+        win.sign_in._submit()
+        self.assertEqual(win.root.currentIndex(), 0)
+        self.assertIn("python -m mahiki serve", win.sign_in.error.text())
         win.close()
 
 

@@ -11,7 +11,18 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
 - **Settings**: server address, chat / code / small model names, sign out.
 
-Shortcuts: Ctrl+1 to Ctrl+5 switch sections.
+Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
+
+## First run and errors
+
+- A banner at the top says what is missing and shows the exact command, with a Copy button:
+  - Mahiki server not running: `python -m mahiki serve`
+  - Ollama not running: `ollama serve`
+  - A model not downloaded: `ollama pull <model>`
+- **Models** screen: each configured model, Installed or Missing, and a Copy button for each pull command. "Check again" re-checks.
+- Sign-in shows the server command in plain words when the server is not running.
+- Settings holds the Ollama address (default `http://localhost:11434`).
+- The app checks the server with its health route and Ollama with `/api/tags`. It sends no message content to either.
 
 ## Run
 
@@ -65,6 +76,7 @@ Things this slice does not do yet:
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
+- **Real model answers.** The banner and the Models screen are tested with fake probes and the stub server. Real Ollama checks were not run here, because this container has no Ollama.
 - **Real-OS testing.** Tests run on Linux with Qt's offscreen platform. Windows and macOS windows were not opened.
 - **Model quality.** The mock backend is scripted. Its replies prove the screens work, not the model.
 - **Streaming replies.** Chat shows the full reply at once.

@@ -1,0 +1,52 @@
+"""A plain message bar with an optional command and a Copy button. Used for the server and Ollama states."""
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from ..health import Notice
+
+
+def copy_to_clipboard(text: str) -> None:
+    QApplication.clipboard().setText(text)
+
+
+class NoticeBar(QFrame):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setProperty("role", "card")
+        self.setObjectName("notice")
+        self.message = QLabel("")
+        self.message.setProperty("role", "warn")
+        self.message.setWordWrap(True)
+        self.command = QLabel("")
+        self.command.setProperty("role", "mono")
+        self.command.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.copy = QPushButton("Copy command")
+        self.copy.setAccessibleName("Copy command")
+        self.copy.clicked.connect(self._copy)
+        self._text = ""
+
+        row = QHBoxLayout()
+        row.addWidget(self.command, 1)
+        row.addWidget(self.copy)
+        col = QVBoxLayout(self)
+        col.addWidget(self.message)
+        col.addLayout(row)
+        self.hide()
+
+    def show_notice(self, notice: Notice) -> None:
+        self.message.setText(notice.message)
+        self.command.setText(notice.command)
+        self._text = notice.command
+        self.command.setVisible(bool(notice.command))
+        self.copy.setVisible(bool(notice.command))
+        self.copy.setText("Copy command")
+        self.show()
+
+    def clear(self) -> None:
+        self.hide()
+
+    def _copy(self) -> None:
+        copy_to_clipboard(self._text)
+        self.copy.setText("Copied")

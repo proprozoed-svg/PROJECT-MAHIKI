@@ -151,6 +151,7 @@ class MockApi:
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
+SERVER_DOWN = "cannot reach the Mahiki server"
 
 
 class HttpApi:
@@ -213,7 +214,7 @@ class HttpApi:
                 message = ""
             raise ApiError(message or f"server answered {exc.code}", status=exc.code) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise ApiError("cannot reach the Mahiki server") from exc
+            raise ApiError(SERVER_DOWN) from exc
         except json.JSONDecodeError as exc:
             raise ApiError("server sent something that is not JSON") from exc
 
@@ -269,6 +270,7 @@ class HttpApi:
 @dataclass
 class Settings:
     server_url: str = "http://127.0.0.1:8765"
+    ollama_url: str = "http://localhost:11434"
     chat_model: str = "qwen3.5:9b"
     code_model: str = "qwen2.5-coder:7b"
     small_model: str = "phi4-mini"

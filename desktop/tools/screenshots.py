@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from mahiki_desktop import theme  # noqa: E402
 from mahiki_desktop.main_window import NAV, MainWindow  # noqa: E402
 from mahiki_desktop.store import make_qsettings  # noqa: E402
+from mahiki_desktop.health import FakeProbe  # noqa: E402
 from mahiki_desktop.tasks import SyncRunner  # noqa: E402
 
 
@@ -36,10 +37,25 @@ def main(out):
     win.chat._submit()
     win.chat.input.setPlainText("explain Newton's second law")
     win.chat._submit()
+    # Missing model: the banner shows the exact pull command on every screen.
+    win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b", "phi4-mini"})
+    win.check_health()
     for i, name in enumerate(NAV):
         win.nav.setCurrentRow(i)
         app.processEvents()
         win.grab().save(os.path.join(out, f"{i + 2:02d}-{name.lower()}.png"))
+    # Ollama not running: the chat banner names the fix.
+    win.probe = FakeProbe(server=True, ollama_running=False)
+    win.check_health()
+    win.nav.setCurrentRow(0)
+    app.processEvents()
+    win.grab().save(os.path.join(out, "08-chat-ollama-down.png"))
+    # Mahiki server not running, on the sign-in screen.
+    win.probe = FakeProbe(server=False)
+    win.sign_in.show_server_down("python -m mahiki serve")
+    win.root.setCurrentIndex(0)
+    app.processEvents()
+    win.grab().save(os.path.join(out, "09-sign-in-server-down.png"))
     print("wrote", sorted(os.listdir(out)))
 
 

@@ -4,19 +4,23 @@ from __future__ import annotations
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget,
-                               QWidget)
+                               QVBoxLayout, QWidget)
 
-from .api import SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
+from .api import SERVER_DOWN, SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
+from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
+                     model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .views.chat import ChatView
 from .views.memory_view import MemoryView
+from .views.models_view import ModelsView
+from .views.notice import NoticeBar
 from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Settings")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Models", "Settings")
 POLL_MS = 5000
 
 
@@ -24,6 +28,16 @@ def build_api(settings: Settings, mock: bool) -> MahikiApi:
     if mock:
         return MockApi()
     return HttpApi(settings.server_url, settings.user_name)
+
+
+def build_probe(settings: Settings, mock: bool) -> Probe:
+    if mock:  # mock mode shows everything ready; tests and screenshots set their own
+        return FakeProbe(server=True, ollama_running=True, installed=set(models_from(settings)))
+    return HttpProbe(settings.server_url, settings.ollama_url)
+
+
+def models_from(settings: Settings) -> dict[str, str]:
+    return {"chat": settings.chat_model, "code": settings.code_model, "small": settings.small_model}
 
 
 class MainWindow(QMainWindow):
@@ -45,6 +59,9 @@ class MainWindow(QMainWindow):
         self.memory = MemoryView()
         self.approvals = ApprovalsView()
         self.settings_view = SettingsView()
+        self.models_view = ModelsView()
+        self.notice = NoticeBar()
+        self.probe = build_probe(self.settings, mock)
 
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
@@ -54,14 +71,19 @@ class MainWindow(QMainWindow):
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
-        for widget in (self.chat, self.plan, self.memory, self.approvals, self.settings_view):
+        for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view):
             self.sections.addWidget(widget)
         main = QWidget()
-        row = QHBoxLayout(main)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
-        row.addWidget(self.nav)
-        row.addWidget(self.sections, 1)
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(0)
+        body.addWidget(self.nav)
+        body.addWidget(self.sections, 1)
+        col = QVBoxLayout(main)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
+        col.addWidget(self.notice)
+        col.addLayout(body, 1)
 
         self.root = QStackedWidget()
         self.root.addWidget(self.sign_in)
@@ -76,6 +98,7 @@ class MainWindow(QMainWindow):
         self.settings_view.saved.connect(self._save_settings)
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
+        self.models_view.refresh_requested.connect(self.check_health)
 
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
@@ -102,6 +125,8 @@ class MainWindow(QMainWindow):
             self.refresh_memory()
         elif NAV[row] == "Approvals":
             self.refresh_approvals()
+        elif NAV[row] == "Models":
+            self.check_health()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
@@ -112,6 +137,7 @@ class MainWindow(QMainWindow):
         self.settings_view.user.setText(self.settings.user_name)
         self.timer.start()
         self.refresh_approvals()
+        self.check_health()
 
     # --- sign in and settings --------------------------------------------
     def _signed_in(self, name: str, key: str) -> None:
@@ -134,7 +160,10 @@ class MainWindow(QMainWindow):
 
     def _login_failed(self, message: str) -> None:
         self.sign_in.set_busy(False)
-        self.sign_in.show_error(f"Could not sign in: {message}")
+        if message == SERVER_DOWN:
+            self.sign_in.show_server_down(SERVER_FIX)
+        else:
+            self.sign_in.show_error(f"Could not sign in: {message}")
         self.statusBar().showMessage("Sign-in failed", 5000)
 
     def _sign_out(self) -> None:
@@ -149,8 +178,10 @@ class MainWindow(QMainWindow):
         new.user_name = self.settings.user_name
         self.settings = new
         save_settings(self.qs, new)
+        self.probe = build_probe(new, self.mock)
         if not self.mock:
             self.api = build_api(new, False)  # a new server address needs a new login
+        self.check_health()
         self.statusBar().showMessage("Settings saved", 4000)
 
     # --- chat, plan, approvals, memory ----------------------------------
@@ -165,6 +196,8 @@ class MainWindow(QMainWindow):
         who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
         self.chat.add_message(who, reply.text or "(no text)", detail)
         self.statusBar().showMessage("Ready", 3000)
+        if reply.state == "failed" and "model error" in reply.text.lower():
+            self.runner.submit(self._gather, self._diagnosed, self._failed("Check"))
         if reply.task_id:
             self.runner.submit(lambda: self.api.plan(reply.task_id),
                                lambda steps: self.plan.show_steps(steps, reply.task_id),
@@ -209,5 +242,31 @@ class MainWindow(QMainWindow):
                 self.sign_in.show_error(message)
                 self._sign_out()
                 return
+            if message == SERVER_DOWN:
+                self.notice.show_notice(server_notice())
+                self.statusBar().showMessage("The Mahiki server is not running", 8000)
+                return
             self.statusBar().showMessage(f"{what} failed: {message}", 8000)
         return show
+
+    # --- first run and error states ------------------------------------
+    def _gather(self):
+        """Runs off the UI thread: is the server up, and what does Ollama have?"""
+        return self.probe.server_running(), self.probe.ollama()
+
+    def check_health(self) -> None:
+        self.runner.submit(self._gather, self._health_loaded, self._failed("Check"))
+
+    def _health_loaded(self, result) -> None:
+        server_ok, state = result
+        models = models_from(self.settings)
+        self.models_view.show_state(server_ok, state.running, model_rows(models, state))
+        notice = health_notice(server_ok, state, models)
+        if notice is None:
+            self.notice.clear()
+        else:
+            self.notice.show_notice(notice)
+
+    def _diagnosed(self, result) -> None:
+        _, state = result
+        self.notice.show_notice(chat_failure_notice(state, models_from(self.settings)))

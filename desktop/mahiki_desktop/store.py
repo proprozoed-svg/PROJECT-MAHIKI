@@ -19,6 +19,7 @@ def make_qsettings(path: str | None = None) -> QSettings:
 def load_settings(qs: QSettings) -> Settings:
     d = Settings()
     d.server_url = str(qs.value("server/url", d.server_url))
+    d.ollama_url = str(qs.value("ollama/url", d.ollama_url))
     d.chat_model = str(qs.value("models/chat", d.chat_model))
     d.code_model = str(qs.value("models/code", d.code_model))
     d.small_model = str(qs.value("models/small", d.small_model))
@@ -28,6 +29,7 @@ def load_settings(qs: QSettings) -> Settings:
 
 def save_settings(qs: QSettings, s: Settings) -> None:
     qs.setValue("server/url", s.server_url)
+    qs.setValue("ollama/url", s.ollama_url)
     qs.setValue("models/chat", s.chat_model)
     qs.setValue("models/code", s.code_model)
     qs.setValue("models/small", s.small_model)

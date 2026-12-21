@@ -30,6 +30,7 @@ class SignInView(QWidget):
         self.key.setMaxLength(256)
         self.error = QLabel("")
         self.error.setProperty("role", "warn")
+        self.error.setWordWrap(True)
 
         self.button = QPushButton("Continue")
         self.button.setProperty("role", "primary")
@@ -60,6 +61,9 @@ class SignInView(QWidget):
         self.key.clear()
         self.error.setText("")
         (self.key if name else self.name).setFocus()
+
+    def show_server_down(self, command: str) -> None:
+        self.show_error(f"The Mahiki server is not running. In a terminal, run: {command}")
 
     def show_error(self, message: str) -> None:
         self.error.setText(message)
