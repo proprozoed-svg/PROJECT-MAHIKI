@@ -92,6 +92,13 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
   then moves the old folder aside (named `...replaced-<time>`); it never deletes it.
 - Encryption: scrypt and AES-256-GCM, with the optional `cryptography` package (`pip install
   cryptography`). Without it, `--encrypt` says so and stops. A lost passphrase means lost backups.
+- `restore FILE --check` is a dry run: it lists what would be added, replaced, unchanged, or moved
+  aside, and writes nothing. The archive is still fully verified.
+- `backup verify FILE_OR_FOLDER` checks every backup with this name pattern in a folder, or one file.
+  It writes nothing into the folder. Exit 0 only when all pass.
+- `schedule-backup --to FOLDER [--time HH:MM] [--every daily|weekly] [--keep N]` prints a cron line,
+  a launchd plist and a Windows `schtasks` command. It installs nothing and runs nothing. The
+  Windows line was written, not run on Windows.
 - Backups contain everything in the data folder, including key hashes (not keys). Store them as
   you would the data itself. Use `--encrypt` for copies that leave the machine.
 

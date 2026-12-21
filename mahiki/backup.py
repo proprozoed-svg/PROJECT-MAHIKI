@@ -382,3 +382,59 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
         return aside
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+# --- check, verify, plan ----------------------------------------------------
+
+def _sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None = None) -> dict[str, Any]:
+    """What a restore would do, without writing to `home`. The archive is still fully verified."""
+    home = Path(home)
+    raw = _read_archive(Path(archive), passphrase)
+    in_home = {p.relative_to(home).as_posix(): p for p in home.rglob("*") if p.is_file()} if home.is_dir() else {}
+    new, changed, same = [], [], []
+    with tempfile.TemporaryDirectory(prefix="mahiki-restore-check-") as tmp:
+        data = _extract(raw, Path(tmp))  # verified; the temp copy is removed when this block ends
+        in_backup = {p.relative_to(data).as_posix(): p for p in data.rglob("*") if p.is_file()}
+        for rel in sorted(in_backup):
+            if rel not in in_home:
+                new.append(rel)
+            elif _sha256_of(in_backup[rel]) == _sha256_of(in_home[rel]):
+                same.append(rel)
+            else:
+                changed.append(rel)
+    return {
+        "home": str(home),
+        "home_has_data": _has_data(home),
+        "new": new,
+        "changed": changed,
+        "same": same,
+        "only_in_home": sorted(set(in_home) - set(in_backup)),
+    }
+
+
+def verify_backups(path: str | Path, passphrase: str | None = None) -> list[tuple[str, bool, str]]:
+    """Check one backup file, or every backup with this module's names in a folder. Writes nothing
+    into the folder: each archive is extracted into a temp folder and checked there."""
+    p = Path(path)
+    if p.is_file():
+        targets = [p]
+    elif p.is_dir():
+        targets = sorted(q for q in p.iterdir() if q.is_file() and NAME_RE.fullmatch(q.name))
+        if not targets:
+            raise BackupError(f"no backups in {p}")
+    else:
+        raise BackupError(f"no such file or folder: {p}")
+    results: list[tuple[str, bool, str]] = []
+    for target in targets:
+        try:
+            raw = _read_archive(target, passphrase)
+            with tempfile.TemporaryDirectory(prefix="mahiki-verify-") as tmp:
+                _extract(raw, Path(tmp))
+            results.append((target.name, True, "ok"))
+        except BackupError as exc:
+            results.append((target.name, False, str(exc)))
+    return results
