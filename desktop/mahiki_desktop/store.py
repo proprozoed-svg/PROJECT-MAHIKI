@@ -7,6 +7,7 @@ from .api import Settings
 from .urls import check_url
 
 ORG = "Mahiki"
+SPEECH_ENGINES = ("none", "faster-whisper")
 APP = "Mahiki Desktop"
 
 
@@ -25,6 +26,9 @@ def load_settings(qs: QSettings) -> Settings:
     d.code_model = str(qs.value("models/code", d.code_model))
     d.small_model = str(qs.value("models/small", d.small_model))
     d.user_name = str(qs.value("user/name", ""))
+    engine = str(qs.value("speech/engine", d.speech_engine))
+    d.speech_engine = engine if engine in SPEECH_ENGINES else "none"
+    d.speech_model = str(qs.value("speech/model", d.speech_model)).strip() or "base"
     return d
 
 
@@ -45,6 +49,8 @@ def save_settings(qs: QSettings, s: Settings) -> None:
     qs.setValue("models/code", s.code_model)
     qs.setValue("models/small", s.small_model)
     qs.setValue("user/name", s.user_name)
+    qs.setValue("speech/engine", s.speech_engine)
+    qs.setValue("speech/model", s.speech_model)
     qs.sync()
 
 

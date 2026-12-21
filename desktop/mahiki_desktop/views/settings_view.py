@@ -28,6 +28,13 @@ class SettingsView(QWidget):
         self.server = QLineEdit()
         self.ollama = QLineEdit()
         self.ollama.setAccessibleName("Ollama address")
+        self.speech_engine = QComboBox()
+        self.speech_engine.addItem("Off (no speech engine)", "none")
+        self.speech_engine.addItem("faster-whisper, if installed", "faster-whisper")
+        self.speech_engine.setAccessibleName("Speech engine")
+        self.speech_model = QLineEdit()
+        self.speech_model.setAccessibleName("Speech model")
+        self.speech_model.setPlaceholderText("base, small or medium")
         self.route = QComboBox()
         self.route.addItems(["This computer (default port)", "Another address"])
         self.route.setAccessibleName("Local model route")
@@ -48,6 +55,8 @@ class SettingsView(QWidget):
         form.addRow("Signed in as", self.user)
         form.addRow("Server address", self.server)
         form.addRow("Local model route", self.route)
+        form.addRow("Speech engine", self.speech_engine)
+        form.addRow("Speech model", self.speech_model)
         form.addRow("Ollama address", self.ollama)
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
@@ -112,6 +121,9 @@ class SettingsView(QWidget):
         self._current = s
         self.user.setText(s.user_name or "(nobody)")
         self.server.setText(s.server_url)
+        index = self.speech_engine.findData(s.speech_engine)
+        self.speech_engine.setCurrentIndex(max(index, 0))
+        self.speech_model.setText(s.speech_model)
         self.route.blockSignals(True)  # set the route first, so it does not overwrite the saved address
         self.route.setCurrentIndex(0 if s.ollama_url == Settings().ollama_url else 1)
         self.route.blockSignals(False)
@@ -163,7 +175,9 @@ class SettingsView(QWidget):
         base = self._current or Settings()
         new = Settings(server_url=url, ollama_url=ollama, chat_model=models[0], code_model=models[1],
                        small_model=models[2],
-                       user_name=base.user_name, extra=dict(base.extra))
+                       user_name=base.user_name,
+                       speech_engine=str(self.speech_engine.currentData() or "none"),
+                       speech_model=self.speech_model.text().strip() or "base", extra=dict(base.extra))
         self.error.setText("")
         self._current = new
         self.saved.emit(new)
