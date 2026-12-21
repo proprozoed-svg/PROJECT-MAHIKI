@@ -600,4 +600,6 @@ class Settings:
     code_model: str = "qwen2.5-coder:7b"
     small_model: str = "phi4-mini"
     user_name: str = ""
+    speech_engine: str = "none"  # "none" (default, off) or "faster-whisper" (optional package)
+    speech_model: str = "base"  # the faster-whisper model name, for example base, small, medium
     extra: dict[str, Any] = field(default_factory=dict)

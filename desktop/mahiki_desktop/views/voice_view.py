@@ -47,17 +47,25 @@ class VoiceView(QWidget):
         col.addWidget(self.meter)
         col.addWidget(self.transcript, 1)
         col.addWidget(note)
-        if backend.available():
-            self.status.setText("Press and hold to talk. Release to stop.")
-        else:
-            self.talk.setEnabled(False)
-            self.status.setText("No speech engine is installed in this build yet. Voice input is not available.")
+        self._show_availability()
+
+    def set_backend(self, backend: SpeechBackend) -> None:
+        """Called when Settings change the engine. Stops any recording in progress first."""
+        self._timer.stop()
+        self.backend = backend
+        self.meter.setValue(0)
+        self._show_availability()
+
+    def _show_availability(self) -> None:
+        reason = self.backend.unavailable_reason()
+        self.talk.setEnabled(not reason)
+        self.status.setText(reason or "Press and hold to talk. Release to stop.")
 
     def transcript_text(self) -> str:
         return self.transcript.toPlainText()
 
     def _press(self) -> None:
-        if not self.backend.available():
+        if self.backend.unavailable_reason():
             return
         try:
             self.backend.start()
@@ -68,11 +76,13 @@ class VoiceView(QWidget):
         self._timer.start()
 
     def _release(self) -> None:
-        if not self.backend.available():
-            return
         self._timer.stop()
-        text = self.backend.stop().strip()
         self.meter.setValue(0)
+        try:
+            text = self.backend.stop().strip()
+        except RuntimeError as exc:
+            self.status.setText(str(exc))
+            return
         if text:
             self.transcript.appendPlainText(text)
             self.status.setText("Added to the transcript.")

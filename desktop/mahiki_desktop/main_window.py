@@ -18,7 +18,7 @@ from .store import load_settings, save_settings, save_user
 from .urls import check_url
 from .views.welcome import WelcomeDialog
 from .views.voice_view import VoiceView
-from .voice import FakeSpeechBackend, NoSpeechBackend
+from .voice import build_voice_backend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .views.chat import ChatView
@@ -86,7 +86,7 @@ class MainWindow(QMainWindow):
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
-        self.voice_backend = FakeSpeechBackend() if mock else NoSpeechBackend()
+        self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
         self.voice_view = VoiceView(self.voice_backend)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
                        self.settings_view, self.voice_view):
@@ -256,6 +256,8 @@ class MainWindow(QMainWindow):
         self.settings = new
         save_settings(self.qs, new)
         self.probe = build_probe(new, self.mock)
+        self.voice_backend = build_voice_backend(new.speech_engine, new.speech_model, self.mock)
+        self.voice_view.set_backend(self.voice_backend)
         if not self.mock:
             self.api = build_api(new, False)  # a new server address needs a new login
         self.check_health()
