@@ -3873,6 +3873,139 @@
       "mahiki_status": "not_built",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-207",
+      "name": "Keys in a hardware chip that checks the boot state",
+      "area": "credentials",
+      "jarvis_version": "The home server can prove its own software has not been changed since boot.",
+      "what_it_does": "A TPM stores keys wrapped under a root key inside the chip and records boot measurements so changes to firmware or boot code can be detected.",
+      "real_world_today": "Trusted Platform Module (Wikipedia, opened): ISO/IEC 11889 secure cryptoprocessor; boot measurements in PCRs; keys stored wrapped under a storage root key.",
+      "maturity": 4,
+      "local_doable": "Yes on most PCs with a TPM; check the server hardware.",
+      "hardware": "Home server, Windows PC",
+      "risks_and_safety": "Keys are wrapped, not raw; losing the chip can mean losing the data; back up the recovery key.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Trusted_Platform_Module"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-208",
+      "name": "Hardware box for signing keys, with tamper response",
+      "area": "credentials",
+      "jarvis_version": "The key that signs Jarvis's updates lives in a box that wipes itself if opened.",
+      "what_it_does": "An HSM performs encryption and signing inside a tamper-resistant device and can delete keys when tampering is detected.",
+      "real_world_today": "Hardware security module (Wikipedia, opened): tamper evidence, resistance or key deletion on tamper; performs signing and decryption.",
+      "maturity": 4,
+      "local_doable": "Hardware cost; not needed for a family-size app but useful for the release key.",
+      "hardware": "Any",
+      "risks_and_safety": "A lost HSM without a backup key locks out future signing.",
+      "effort": "L",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hardware_security_module"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-209",
+      "name": "Two different kinds of proof before the most sensitive actions",
+      "area": "credentials",
+      "jarvis_version": "Changing the admin key needs your password and a code from your phone.",
+      "what_it_does": "Multi-factor authentication asks for two or more of: something you know, something you have, something you are.",
+      "real_world_today": "Multi-factor authentication (Wikipedia, opened): combines know, have and are factors; SIM swapping and code phishing are listed weaknesses.",
+      "maturity": 4,
+      "local_doable": "Yes; a TOTP app or security key.",
+      "hardware": "Any",
+      "risks_and_safety": "SMS codes are weak (SIM swap); prefer an app or key.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Multi-factor_authentication"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-210",
+      "name": "Biometrics help, but a fake trait can still get in",
+      "area": "credentials",
+      "jarvis_version": "A fingerprint is a good lock, not a perfect one.",
+      "what_it_does": "Biometric checks can be spoofed with presentation attacks, and multimodal systems can be evaded by spoofing a single trait.",
+      "real_world_today": "Biometrics (Wikipedia, opened): biometrics are more reliable than tokens or knowledge for identity but vulnerable to presentation attacks.",
+      "maturity": 3,
+      "local_doable": "Yes as one factor, not the only one.",
+      "hardware": "Galaxy J6 or Mac",
+      "risks_and_safety": "Do not use biometrics alone for money or delete.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Biometrics"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-211",
+      "name": "Password manager with a master-password single point of failure",
+      "area": "credentials",
+      "jarvis_version": "Jarvis can hold your logins, but the master key is the one thing to guard.",
+      "what_it_does": "A password manager stores credentials in an encrypted vault under a master password, generates unique passwords, and autofills them.",
+      "real_world_today": "Password manager (Wikipedia, opened): encrypted vault; autofill can expose passwords to malicious code; fake unlock screens and memory exposure are risks.",
+      "maturity": 3,
+      "local_doable": "Yes, or use the OS keychain (S-027).",
+      "hardware": "Any",
+      "risks_and_safety": "Autofill and fake unlock screens are real risks; avoid autofill inside Jarvis.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Password_manager"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-212",
+      "name": "Do not scrape a screen when an API exists",
+      "area": "desktop control",
+      "jarvis_version": "Jarvis reads a website's API when it can, and only reads the screen when it must.",
+      "what_it_does": "Screen scraping pulls data from human-facing output, which is unstructured, breaks when the layout changes, and can breach terms of service.",
+      "real_world_today": "Screen scraping (Wikipedia, opened): output not structured for parsing; breaks on layout changes; terms-of-service and legal risk.",
+      "maturity": 4,
+      "local_doable": "Yes, as a design rule.",
+      "hardware": "Any",
+      "risks_and_safety": "Scraping can still be the only option; flag it and keep it narrow.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Screen_scraping"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-213",
+      "name": "Clipboard: other apps can read and swap what you copied",
+      "area": "clipboard",
+      "jarvis_version": "Jarvis warns you before it pastes a link or address it did not copy itself.",
+      "what_it_does": "The clipboard is shared between apps, so malware can swap a copied address or a web page can plant a command in it (pastejacking).",
+      "real_world_today": "Clipboard (Wikipedia, opened): clipboard hijacking swaps copied addresses; pastejacking; passwords in 21 Android password managers were readable by other apps.",
+      "maturity": 4,
+      "local_doable": "Yes: check pasted content and clear the clipboard after use.",
+      "hardware": "Any",
+      "risks_and_safety": "Clearing is not a complete fix; the other app may already have read it.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Clipboard_(computing)"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
