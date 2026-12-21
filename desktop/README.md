@@ -27,6 +27,13 @@ Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
 - Settings holds the Ollama address (default `http://localhost:11434`).
 - The app reads the server's `GET /status` (Ollama reachable, installed models, pull commands). When the server is down, it checks Ollama itself as a fallback. Mock mode uses its own fake checks.
 
+## Approvals
+
+- The Approvals item shows how many are waiting, for example "Approvals (2)".
+- A new approval that arrives while the window is in the background sends a desktop notification with the exact action. Where the OS has a tray, the notification is a tray message; elsewhere the taskbar flashes. Notifications are not shown while the window is in front.
+- Each approval alerts once. The system tray icon (where the OS has one) has a menu with Show and Quit.
+- Checks run every 5 seconds. While the server is unreachable, the checks slow down, up to once a minute. Checks stop on sign-out.
+
 ## Chats
 
 - The left panel of the Chat screen lists your chats. New chat, open one, or delete one (asks first).
@@ -86,6 +93,7 @@ Things this slice does not do yet:
 - **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
+- **Tray and notifications on real desktops.** Checked offscreen, where no tray exists. Not seen on Windows, macOS or Linux desktops.
 - **Live conversation limit.** The 100-chat limit message is only checked against the stub.
 - **Real model answers.** The banner and the Models screen are tested with fake probes and the stub server. Real Ollama checks were not run here, because this container has no Ollama.
 - **Real-OS testing.** Tests run on Linux with Qt's offscreen platform. Windows and macOS windows were not opened.

@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
-                               QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMenu,
+                               QMessageBox, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout, QWidget)
 
+from .alerts import ApprovalWatch, Backoff, alert_text
 from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
                      model_rows, server_notice)
@@ -108,6 +109,10 @@ class MainWindow(QMainWindow):
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
         self.timer.timeout.connect(self.refresh_approvals)
+        self.watch = ApprovalWatch()
+        self.backoff = Backoff(base_ms=POLL_MS)
+        self.notify = self._notify  # tests replace this to see what would be shown
+        self.tray = self._make_tray()
 
         self._add_shortcuts()
         # Always start on sign-in: the key is never saved, so a saved name alone cannot log in.
@@ -140,6 +145,7 @@ class MainWindow(QMainWindow):
         self.root.setCurrentIndex(1)
         self.nav.setCurrentRow(0)
         self.settings_view.user.setText(self.settings.user_name)
+        self.timer.setInterval(self.backoff.base_ms)
         self.timer.start()
         self.refresh_approvals()
         self.check_health()
@@ -184,7 +190,10 @@ class MainWindow(QMainWindow):
             self.runner.submit(old.logout, lambda _: None, lambda _: None)  # ends the server session too
         save_user(self.qs, "")
         self.settings.user_name = ""
-        self.timer.stop()
+        self.timer.stop()  # no polling once signed out
+        self.watch.reset()
+        self.backoff.reset()
+        self._set_tray_tooltip(0)
         self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
         self._cid = ""
         self.chat.clear_transcript()
@@ -231,11 +240,55 @@ class MainWindow(QMainWindow):
         self.refresh_approvals()
 
     def refresh_approvals(self) -> None:
-        self.runner.submit(self.api.pending, self._approvals_loaded, self._failed("Approvals"))
+        self.runner.submit(self.api.pending, self._approvals_loaded, self._approvals_failed)
 
     def _approvals_loaded(self, items) -> None:
+        self.timer.setInterval(self.backoff.succeeded())
         self.approvals.show_pending(items)
         self.nav.item(NAV.index("Approvals")).setText(f"Approvals ({len(items)})" if items else "Approvals")
+        self._set_tray_tooltip(len(items))
+        new = self.watch.new_items(items)
+        if new and not self.isActiveWindow():
+            self.notify(*alert_text(new))
+
+    def _approvals_failed(self, message: str) -> None:
+        # Quiet retry: the timer slows down (up to once a minute) while the server is unreachable.
+        self.timer.setInterval(self.backoff.failed())
+        if message == SESSION_ENDED:
+            self._failed("Approvals")(message)
+            return
+        self.statusBar().showMessage("Approvals: the server is not answering. Checking again soon.", 8000)
+
+    def _make_tray(self):
+        """A tray icon where the OS has one. Without one, the app works the same, with alerts in the window."""
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return None
+        tray = QSystemTrayIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning), self)
+        menu = QMenu()
+        show = menu.addAction("Show Mahiki")
+        show.triggered.connect(self._show_window)
+        quit_action = menu.addAction("Quit")
+        quit_action.triggered.connect(QApplication.quit)
+        tray.setContextMenu(menu)
+        tray.activated.connect(lambda reason: self._show_window() if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
+        tray.setToolTip("Mahiki")
+        tray.show()
+        return tray
+
+    def _set_tray_tooltip(self, count: int) -> None:
+        if self.tray is not None:
+            self.tray.setToolTip(f"Mahiki: {count} approval(s) waiting" if count else "Mahiki")
+
+    def _show_window(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def _notify(self, title: str, body: str) -> None:
+        """Desktop notification: the tray balloon where there is one, otherwise a flash on the taskbar."""
+        if self.tray is not None:
+            self.tray.showMessage(title, body, QSystemTrayIcon.MessageIcon.Warning, 10000)
+        QApplication.alert(self)
 
     def _decide(self, approval_id: int, approve: bool) -> None:
         self.runner.submit(lambda: self.api.decide(approval_id, approve),
