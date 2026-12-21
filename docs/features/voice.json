@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 264,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge). Pass 15: open-dubbing (Apache-2.0, local), OpenHands sign language (Apache-2.0, pose-based), DDSP-SVC (license not read), Apple hearing features (on-device captions, Live Listen, Noise app).",
+  "count": 274,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge). Pass 15: open-dubbing (Apache-2.0, local), OpenHands sign language (Apache-2.0, pose-based), DDSP-SVC (license not read), Apple hearing features (on-device captions, Live Listen, Noise app). Pass 16: Ultravox (MIT, audio-in, 70B/8B, no speech output yet), SSML 1.1 (partly read), Wear OS voice input, Apple SFSpeechRecognizer (on-device flag, one-minute limit), Picovoice Rhino (Apache-2.0), smart glasses (Wikipedia).",
   "cards": [
     {
       "id": "VC-01",
@@ -3964,6 +3964,186 @@
         "https://www.apple.com/accessibility/hearing/"
       ],
       "verified": "opened Apple page; details not read",
+      "license": ""
+    },
+    {
+      "id": "VC-308",
+      "name": "Audio-in LLM (Ultravox)",
+      "area": "speech-to-speech",
+      "jarvis_version": "Hears your voice and thinks without a text step.",
+      "what_it_does": "Takes audio in and streams text out; speech output is future work.",
+      "real_world_today": "Ultravox README (opened): MIT; default built on Llama 3.3 70B; 8B variant on HF; speech output not yet.",
+      "maturity": 2,
+      "local_doable": "8B needs GPU; 70B far too big for a laptop.",
+      "hardware": "GPU (8B).",
+      "risks_and_safety": "Audio sent to model; treat as cloud-grade for privacy unless local.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/fixie-ai/ultravox"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-309",
+      "name": "Ultravox training cost",
+      "area": "speech-to-speech",
+      "jarvis_version": "Knows what it takes to train an audio LLM.",
+      "what_it_does": "Training run reported on 8x H100.",
+      "real_world_today": "Ultravox README (opened): v0.4 took 2-3 hours on 8xH100 for 14K steps.",
+      "maturity": 3,
+      "local_doable": "Not for laptops.",
+      "hardware": "8x H100.",
+      "risks_and_safety": "Cost.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/fixie-ai/ultravox"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-310",
+      "name": "SSML prosody controls",
+      "area": "personality",
+      "jarvis_version": "Tells the voice to slow down, rise in pitch or pause.",
+      "what_it_does": "SSML prosody sets rate, pitch and volume; break inserts pauses; emphasis stresses words.",
+      "real_world_today": "W3C SSML 1.1 (opened, first 100k chars): prosody, break and emphasis elements control rate, pitch, volume and pauses; attribute names past 100k not read.",
+      "maturity": 4,
+      "local_doable": "Yes if the TTS engine accepts SSML (check per engine).",
+      "hardware": "Any.",
+      "risks_and_safety": "Engine support varies: check Kokoro and Piper before relying on SSML.",
+      "effort": "S",
+      "sources": [
+        "https://www.w3.org/TR/speech-synthesis11/"
+      ],
+      "verified": "opened W3C spec (partly read)",
+      "license": "W3C document"
+    },
+    {
+      "id": "VC-311",
+      "name": "Wear OS free-form speech input",
+      "area": "wearables",
+      "jarvis_version": "Dictate a message on the watch.",
+      "what_it_does": "Free-form speech via the system Speech Recognizer activity (ACTION_RECOGNIZE_SPEECH).",
+      "real_world_today": "Android Wear OS voice input page (opened): free-form speech via ACTION_RECOGNIZE_SPEECH; voice actions not supported except Wear OS apps in China; no privacy note.",
+      "maturity": 4,
+      "local_doable": "Yes on Wear OS.",
+      "hardware": "Watch.",
+      "risks_and_safety": "Speech goes to system recognizer; check its policy.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/wearables/apps/voice"
+      ],
+      "verified": "opened Android Wear OS page",
+      "license": ""
+    },
+    {
+      "id": "VC-312",
+      "name": "Wear OS audio recording",
+      "area": "wearables",
+      "jarvis_version": "Records a voice memo on the watch.",
+      "what_it_does": "Recording works like on the phone, via MediaRecorder.",
+      "real_world_today": "Android Wear OS voice input page (opened): recording same as phone; points to MediaRecorder.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Watch.",
+      "risks_and_safety": "Consent for recording.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/wearables/apps/voice"
+      ],
+      "verified": "opened Android Wear OS page",
+      "license": ""
+    },
+    {
+      "id": "VC-313",
+      "name": "Apple on-device speech recognition check",
+      "area": "listening",
+      "jarvis_version": "Knows if dictation can run with no internet.",
+      "what_it_does": "supportsOnDeviceRecognition says if the recognizer works offline; some languages need internet.",
+      "real_world_today": "Apple SFSpeechRecognizer doc (opened): supportsOnDeviceRecognition; isAvailable; one minute limit per task; do not send health or financial speech.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple device when supported.",
+      "hardware": "Apple device.",
+      "risks_and_safety": "One-minute limit; sensitive speech warning.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/speech/sfspeechrecognizer.md"
+      ],
+      "verified": "opened Apple doc",
+      "license": ""
+    },
+    {
+      "id": "VC-314",
+      "name": "Apple speech one-minute limit",
+      "area": "listening",
+      "jarvis_version": "Plans around the one-minute cap.",
+      "what_it_does": "Recognition tasks stop after one minute.",
+      "real_world_today": "Apple SFSpeechRecognizer doc (opened): stops tasks longer than one minute.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Apple device.",
+      "risks_and_safety": "Chunk long audio.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/speech/sfspeechrecognizer.md"
+      ],
+      "verified": "opened Apple doc",
+      "license": ""
+    },
+    {
+      "id": "VC-315",
+      "name": "Rhino intent from speech",
+      "area": "listening",
+      "jarvis_version": "Understands 'turn on the lights' without a transcript step.",
+      "what_it_does": "On-device speech-to-intent for a fixed context.",
+      "real_world_today": "Picovoice Rhino README (opened): Apache-2.0; on-device speech-to-intent; Linux, macOS, Windows, Android, iOS, Raspberry Pi, browsers; languages English, Chinese, French, German, Italian, Japanese, Korean, Portuguese, Spanish.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU; Picovoice key likely (VC-282).",
+      "hardware": "Any.",
+      "risks_and_safety": "Fixed contexts only.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Picovoice/rhino"
+      ],
+      "verified": "opened README",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-316",
+      "name": "Smart glasses voice input",
+      "area": "wearables",
+      "jarvis_version": "Speak to glasses and get an answer.",
+      "what_it_does": "Smart glasses use voice commands or touch; Echo Frames have Alexa.",
+      "real_world_today": "Wikipedia Smart glasses (opened): voice input and touch; Amazon Echo Frames with Alexa; Ray-Ban Meta named without a voice claim.",
+      "maturity": 3,
+      "local_doable": "Device-specific.",
+      "hardware": "Glasses.",
+      "risks_and_safety": "Recording bystanders without permission.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Smart_glasses"
+      ],
+      "verified": "opened Wikipedia page",
+      "license": ""
+    },
+    {
+      "id": "VC-317",
+      "name": "Smart glasses recording privacy",
+      "area": "privacy",
+      "jarvis_version": "Glasses that record do not record bystanders secretly.",
+      "what_it_does": "Glasses raise recording and identification concerns.",
+      "real_world_today": "Wikipedia Smart glasses (opened): concerns about recording people in public and facial recognition; Google Glass bans; 2018 police use reported.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Consent and signage.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Smart_glasses"
+      ],
+      "verified": "opened Wikipedia page",
       "license": ""
     },
     {
