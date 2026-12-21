@@ -2993,5 +2993,176 @@
       "https://www.rfc-editor.org/rfc/rfc6143"
     ],
     "verified": "opened"
+  },
+  {
+    "id": "CTRL-191",
+    "name": "VNC key handling by keysym",
+    "area": "remote desktop",
+    "jarvis_version": "Types the right characters on a remote screen regardless of keyboard layout.",
+    "what_it_does": "RFB key events carry a down flag and a 32-bit X keysym, so the server maps keys by symbol rather than by hardware scancode. Pointer events send button masks for buttons 1 to 8, with wheel scrolling as buttons 4 and 5.",
+    "real_world_today": "RFC 6143 KeyEvent and PointerEvent (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Layout mismatches can type the wrong text; test before sending passwords.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6143"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-192",
+    "name": "VNC authentication needs a tunnel",
+    "area": "remote desktop",
+    "jarvis_version": "Remote control stays private even on an untrusted network.",
+    "what_it_does": "RFB's VNC Authentication is a DES challenge-response that the spec calls cryptographically weak, and it gives no protection beyond the password. The spec suggests running the session over IPsec or SSH.",
+    "real_world_today": "RFC 6143 security types (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Plain VNC on a LAN leaks screen contents; tunnel every session.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc6143"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-193",
+    "name": "Sunshine as a self-hosted stream host",
+    "area": "remote desktop",
+    "jarvis_version": "Your own PC streams its screen and games to any phone or laptop.",
+    "what_it_does": "Sunshine is a self-hosted game stream host with a web UI for setup and pairing, running on FreeBSD, Linux, macOS and Windows 11 or later with AMD, Intel or NVIDIA hardware encoding. It is GPL-3.0 licensed.",
+    "real_world_today": "Sunshine (GitHub project page, opened)",
+    "maturity": 4,
+    "local_doable": "Partly. Host needs a capable GPU for smooth video; software encoding is possible.",
+    "hardware": "Windows 11 or Linux PC with a GPU.",
+    "risks_and_safety": "Exposing a host to the internet is risky; keep it on a private network.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/LizardByte/Sunshine"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-194",
+    "name": "Moonlight client for Sunshine",
+    "area": "remote desktop",
+    "jarvis_version": "Open the desktop from a phone, tablet, TV or Raspberry Pi.",
+    "what_it_does": "Moonlight is an open-source client that streams from a PC host, with Sunshine as the recommended host. Its clients run on Windows, macOS, Linux, Android, iOS, Apple TV, ChromeOS and several consoles, under GPLv3.",
+    "real_world_today": "Moonlight (moonlight-stream.org, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client only.",
+    "hardware": "Phone, tablet or laptop.",
+    "risks_and_safety": "Stream quality depends on the network; test on Wi-Fi first.",
+    "effort": "S",
+    "sources": [
+      "https://moonlight-stream.org/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-195",
+    "name": "Remote agent pairing through Sunshine and Moonlight",
+    "area": "remote desktop",
+    "jarvis_version": "Check the laptop's desktop from a phone while the agent works.",
+    "what_it_does": "Sunshine pairs with Moonlight through a PIN, so a phone can watch the PC's screen. The same pairing flow fits a read-only view of the desktop agent, with control kept on the host.",
+    "real_world_today": "Sunshine and Moonlight (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Built from two existing tools.",
+    "hardware": "PC host plus phone.",
+    "risks_and_safety": "Viewing and control share the same session; separate read-only from control.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/LizardByte/Sunshine",
+      "https://moonlight-stream.org/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-196",
+    "name": "Moonlight on Android phones",
+    "area": "remote desktop",
+    "jarvis_version": "The desktop agent is reachable from a phone in the pocket.",
+    "what_it_does": "Moonlight lists Android and iOS as client platforms, streaming from a Sunshine or GeForce host. Whether the Galaxy J6 with 4 GB RAM can decode the stream was not checked.",
+    "real_world_today": "Moonlight (opened)",
+    "maturity": 3,
+    "local_doable": "Unverified on Galaxy J6; decode load untested.",
+    "hardware": "Android phone; J6 not tested.",
+    "risks_and_safety": "Battery and heat on long sessions.",
+    "effort": "S",
+    "sources": [
+      "https://moonlight-stream.org/"
+    ],
+    "verified": "opened (J6 not tested)"
+  },
+  {
+    "id": "CTRL-197",
+    "name": "AutoHotkey v2 scripting on Windows",
+    "area": "macros",
+    "jarvis_version": "A Windows script runs hotkeys and window actions with a few lines.",
+    "what_it_does": "AutoHotkey v2 is a scripting language for Windows, with a quick reference covering getting started and keyboard and mouse. Its software licence is GPL, and the docs page did not describe hotkeys or remapping in detail.",
+    "real_world_today": "AutoHotkey v2 docs (autohotkey.com, opened; partial)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Windows PC.",
+    "risks_and_safety": "Hotkeys can fire by accident; add a global stop key.",
+    "effort": "S",
+    "sources": [
+      "https://www.autohotkey.com/docs/v2/"
+    ],
+    "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-198",
+    "name": "Android accessibility gestures and screenshots",
+    "area": "mobile control",
+    "jarvis_version": "The phone's assistant taps, swipes and takes screenshots through the accessibility layer.",
+    "what_it_does": "The AccessibilityService class index lists TakeScreenshotCallback, GestureDescription and GestureResultCallback, so the service can take screenshots and dispatch gestures. The page did not state what the service can read or what permission enables it.",
+    "real_world_today": "AccessibilityService index (developer.android.com, opened; partial)",
+    "maturity": 3,
+    "local_doable": "Yes on a modern phone; J6 Android version not checked.",
+    "hardware": "Android phone with accessibility enabled.",
+    "risks_and_safety": "Accessibility access can read every screen; grant only to a trusted app.",
+    "effort": "M",
+    "sources": [
+      "https://developer.android.com/reference/android/accessibilityservice/AccessibilityService"
+    ],
+    "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-199",
+    "name": "Android magnification and soft keyboard control",
+    "area": "mobile control",
+    "jarvis_version": "The assistant can zoom the screen or type with the keyboard for users who need it.",
+    "what_it_does": "The AccessibilityService index lists MagnificationController and SoftKeyboardController, so a service can control magnification and the soft keyboard. This was seen in the class index only.",
+    "real_world_today": "AccessibilityService index (opened; partial)",
+    "maturity": 3,
+    "local_doable": "Yes, if the device supports these APIs.",
+    "hardware": "Android phone.",
+    "risks_and_safety": "Keyboard control can capture typed text; scope it.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/reference/android/accessibilityservice/AccessibilityService"
+    ],
+    "verified": "opened (index only)"
+  },
+  {
+    "id": "CTRL-200",
+    "name": "Talon voice commands in .talon files",
+    "area": "accessibility",
+    "jarvis_version": "Say a phrase and the computer does the matching action, with commands written as small files.",
+    "what_it_does": "Talon takes voice commands and dictation, and custom commands are written in .talon files with optional Python scripting. It runs on macOS, Windows and Linux (X11).",
+    "real_world_today": "Talon (talonvoice.com, opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local app.",
+    "hardware": "Laptop with a microphone.",
+    "risks_and_safety": "Always-on microphone; keep it local.",
+    "effort": "M",
+    "sources": [
+      "https://talonvoice.com/"
+    ],
+    "verified": "opened"
   }
 ]
