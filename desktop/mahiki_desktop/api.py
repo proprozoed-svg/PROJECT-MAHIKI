@@ -1,0 +1,210 @@
+"""The one interface the UI uses to reach Mahiki.
+
+Two implementations:
+- MockApi: in memory, scripted. Used by tests and by `--mock` for UI work with no backend.
+- HttpApi: talks to the local Mahiki web server (mahiki/web.py) over HTTP. The same routes
+  will be replaced by docs/API.md once the backend thread lands it. Only this file changes then.
+"""
+from __future__ import annotations
+
+import json
+import re
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+
+class ApiError(Exception):
+    """Raised when the backend cannot be reached or answers with an error."""
+
+
+@dataclass(frozen=True)
+class Reply:
+    task_id: str
+    specialist: str
+    state: str  # done | failed | rejected
+    text: str
+    checks: tuple[str, ...] = ()
+    plan: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PlanStep:
+    text: str
+    status: str  # pending | running | done | failed | skipped
+
+
+@dataclass(frozen=True)
+class Fact:
+    id: int
+    text: str
+    source: str
+
+
+@dataclass(frozen=True)
+class Approval:
+    id: int
+    task_id: str
+    tool: str
+    tier: int
+    action: str  # the exact action, shown to the user before Approve or Deny
+
+
+class MahikiApi(Protocol):
+    def chat(self, message: str) -> Reply: ...
+    def facts(self) -> list[Fact]: ...
+    def forget(self, fact_id: int) -> bool: ...
+    def pending(self) -> list[Approval]: ...
+    def decide(self, approval_id: int, approve: bool) -> bool: ...
+    def plan(self, task_id: str) -> list[PlanStep]: ...
+
+
+_STATUS_PREFIX = re.compile(r"^\[(pending|running|done|failed|skipped)\]\s*")
+
+
+def parse_plan_line(line: str) -> PlanStep:
+    """'[done] Run checks' -> PlanStep('Run checks', 'done'). No prefix means pending."""
+    match = _STATUS_PREFIX.match(line)
+    if not match:
+        return PlanStep(line.strip(), "pending")
+    return PlanStep(line[match.end():].strip(), match.group(1))
+
+
+class MockApi:
+    """Scripted backend for tests and UI work. Keeps everything in memory."""
+
+    def __init__(self) -> None:
+        self._facts: list[Fact] = [
+            Fact(1, "Prefers short answers with bullet points", "user"),
+            Fact(2, "Exam is in March", "user"),
+        ]
+        self._next_fact = 3
+        self._approvals: list[Approval] = []
+        self._next_approval = 1
+        self._plans: dict[str, list[PlanStep]] = {}
+        self._task_counter = 0
+
+    def chat(self, message: str) -> Reply:
+        text = message.strip()
+        if not text:
+            return Reply("", "", "rejected", "Say something and I will help.")
+        if text.lower().startswith("remember "):
+            fact_text = text[len("remember "):].strip()
+            self._facts.append(Fact(self._next_fact, fact_text, "user"))
+            self._next_fact += 1
+            return Reply("", "", "done", f"Saved: {fact_text}")
+        self._task_counter += 1
+        task_id = f"{self._task_counter:032x}"
+        steps = ("Read the request", "Draft the answer", "Apply writes", "Run checks", "Reply")
+        self._plans[task_id] = [PlanStep(s, "done") for s in steps]
+        if "write" in text.lower():
+            self._approvals.append(Approval(
+                self._next_approval, task_id, "fs.write", 3,
+                "write notes/todo.md (12 bytes) inside the sandbox",
+            ))
+            self._next_approval += 1
+            self._plans[task_id][2] = PlanStep("Apply writes", "pending")
+            return Reply(task_id, "coder", "done", "Waiting for your approval before I write the file.",
+                         checks=("py_compile ok",), plan=tuple(f"[{s.status}] {s.text}" for s in self._plans[task_id]))
+        return Reply(task_id, "study", "done", f"Mock answer to: {text}",
+                     checks=("claims within limits",), plan=tuple(f"[{s.status}] {s.text}" for s in self._plans[task_id]))
+
+    def facts(self) -> list[Fact]:
+        return list(self._facts)
+
+    def forget(self, fact_id: int) -> bool:
+        before = len(self._facts)
+        self._facts = [f for f in self._facts if f.id != fact_id]
+        return len(self._facts) < before
+
+    def pending(self) -> list[Approval]:
+        return [a for a in self._approvals if a.tier >= 3]
+
+    def decide(self, approval_id: int, approve: bool) -> bool:
+        before = len(self._approvals)
+        self._approvals = [a for a in self._approvals if a.id != approval_id]
+        return len(self._approvals) < before
+
+    def plan(self, task_id: str) -> list[PlanStep]:
+        return list(self._plans.get(task_id, []))
+
+
+class HttpApi:
+    """Talks to the local Mahiki web server. Every call is a plain HTTP request with a timeout."""
+
+    def __init__(self, base_url: str, user_name: str = "", timeout: float = 120.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.user_name = user_name
+        self.timeout = timeout
+        self._lock = threading.Lock()
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"X-Requested-With": "mahiki"}
+        if self.user_name:
+            headers["X-Mahiki-User"] = self.user_name  # sign-in by name; the backend may ignore it
+        return headers
+
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = self._headers()
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(self.base_url + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as exc:
+            raise ApiError(f"server answered {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise ApiError("cannot reach the Mahiki server") from exc
+        except json.JSONDecodeError as exc:
+            raise ApiError("server sent something that is not JSON") from exc
+
+    def chat(self, message: str) -> Reply:
+        d = self._request("POST", "/api/chat", {"message": message})
+        return Reply(
+            task_id=str(d.get("task_id", "")),
+            specialist=str(d.get("specialist", "")),
+            state=str(d.get("state", "")),
+            text=str(d.get("text", "")),
+            checks=tuple(str(c) for c in d.get("checks", ())),
+            plan=tuple(str(p) for p in d.get("plan", ())),
+        )
+
+    def facts(self) -> list[Fact]:
+        d = self._request("GET", "/api/memory")
+        return [Fact(int(f["id"]), str(f["text"]), str(f.get("source", ""))) for f in d.get("facts", [])]
+
+    def forget(self, fact_id: int) -> bool:
+        return bool(self._request("POST", "/api/memory/forget", {"id": fact_id}).get("ok"))
+
+    def pending(self) -> list[Approval]:
+        d = self._request("GET", "/api/approvals")
+        return [Approval(int(a["id"]), str(a["task_id"]), str(a["tool"]), int(a["tier"]), str(a["action"]))
+                for a in d.get("pending", [])]
+
+    def decide(self, approval_id: int, approve: bool) -> bool:
+        decision = "approve" if approve else "deny"
+        return bool(self._request("POST", f"/api/approvals/{approval_id}", {"decision": decision}).get("ok"))
+
+    def plan(self, task_id: str) -> list[PlanStep]:
+        d = self._request("GET", f"/api/tasks/{task_id}/plan")
+        steps = []
+        for item in d.get("plan", []):
+            if isinstance(item, dict):
+                steps.append(PlanStep(str(item.get("text", "")), str(item.get("status", "pending"))))
+            else:
+                steps.append(parse_plan_line(str(item)))
+        return steps
+
+
+@dataclass
+class Settings:
+    server_url: str = "http://127.0.0.1:8765"
+    chat_model: str = "qwen3.5:9b"
+    code_model: str = "qwen2.5-coder:7b"
+    small_model: str = "phi4-mini"
+    user_name: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
