@@ -5,7 +5,7 @@ from ..text import plain_label
 
 from .. import theme
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
 from ..api import Settings
@@ -33,6 +33,8 @@ class SettingsView(QWidget):
         self.speech_engine.addItem("Off (no speech engine)", "none")
         self.speech_engine.addItem("faster-whisper, if installed", "faster-whisper")
         self.speech_engine.setAccessibleName("Speech engine")
+        self.show_companion = QCheckBox("Show the Mahiki companion on the Chat screen")
+        self.show_companion.setAccessibleName("Show the Mahiki companion")
         self.speech_model = QLineEdit()
         self.speech_model.setAccessibleName("Speech model")
         self.speech_model.setPlaceholderText("base, small or medium")
@@ -64,6 +66,7 @@ class SettingsView(QWidget):
         form.addRow("Local model route", self.route)
         form.addRow("Speech engine", self.speech_engine)
         form.addRow("Speech model", self.speech_model)
+        form.addRow("Companion", self.show_companion)
         form.addRow("Ollama address", self.ollama)
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
@@ -136,6 +139,7 @@ class SettingsView(QWidget):
         index = self.speech_engine.findData(s.speech_engine)
         self.speech_engine.setCurrentIndex(max(index, 0))
         self.speech_model.setText(s.speech_model)
+        self.show_companion.setChecked(s.show_companion)
         self.route.blockSignals(True)  # set the route first, so it does not overwrite the saved address
         self.route.setCurrentIndex(0 if s.ollama_url == Settings().ollama_url else 1)
         self.route.blockSignals(False)
@@ -192,7 +196,8 @@ class SettingsView(QWidget):
                        small_model=models[2],
                        user_name=base.user_name,
                        speech_engine=str(self.speech_engine.currentData() or "none"),
-                       speech_model=self.speech_model.text().strip() or "base", extra=dict(base.extra))
+                       speech_model=self.speech_model.text().strip() or "base",
+                       show_companion=self.show_companion.isChecked(), extra=dict(base.extra))
         self.error.setText("")
         self._current = new
         self.saved.emit(new)

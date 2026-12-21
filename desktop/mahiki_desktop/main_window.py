@@ -87,6 +87,8 @@ class MainWindow(QMainWindow):
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
         self.voice_view = VoiceView(self.voice_backend)
+        self.voice_view.talk.pressed.connect(lambda: self.chat.companion.set_state("listening"))
+        self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
         self.audit_view.refresh.clicked.connect(self.refresh_audit)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view,
@@ -167,6 +169,7 @@ class MainWindow(QMainWindow):
     def _enter_app(self) -> None:
         self.root.setCurrentIndex(1)
         self.nav.setCurrentRow(0)
+        self.chat.companion.setVisible(self.settings.show_companion)
         self._maybe_welcome()
         self.settings_view.user.setText(self.settings.user_name)
         self.timer.setInterval(self.backoff.base_ms)
@@ -265,6 +268,7 @@ class MainWindow(QMainWindow):
         self.settings = new
         save_settings(self.qs, new)
         self.probe = build_probe(new, self.mock)
+        self.chat.companion.setVisible(new.show_companion)
         self.voice_backend = build_voice_backend(new.speech_engine, new.speech_model, self.mock)
         self.voice_view.set_backend(self.voice_backend)
         if not self.mock:
@@ -276,6 +280,7 @@ class MainWindow(QMainWindow):
     def _send_chat(self, text: str) -> None:
         self._draft = text
         self.chat.set_busy(True)
+        self.chat.companion.set_state("thinking")
         self.statusBar().showMessage("Mahiki is working...")
         cid = self._cid
         self.runner.submit(lambda: self.api.chat(text, cid), self._chat_done, self._failed("Chat"))
@@ -285,6 +290,7 @@ class MainWindow(QMainWindow):
         if reply.conversation_id:
             self._cid = reply.conversation_id
         self.chat.set_busy(False)
+        self.chat.companion.speak_then_settle()
         detail = " · ".join(reply.checks) if reply.checks else ""
         who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
         self.chat.add_message(who, reply.text or "(no text)", detail)
@@ -379,6 +385,7 @@ class MainWindow(QMainWindow):
     def _failed(self, what: str):
         def show(message: str) -> None:
             self.chat.set_busy(False)
+            self.chat.companion.set_state("idle")
             if message == SESSION_ENDED and self.root.currentIndex() == 1:
                 self._sign_out(keep_draft=True)
                 self.sign_in.show_error("Your session ended. Sign in to send your message again. It is kept.")

@@ -5,7 +5,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 ## Screens
 
 - **Sign in**: type your name and the key your admin gave you when your account was made. The key is never saved.
-- **Chat**: send a message; Enter sends, Shift+Enter adds a line.
+- **Chat**: send a message; Enter sends, Shift+Enter adds a line. The Mahiki companion sits above the transcript: a static placeholder drawn with shapes (idle, listening, thinking, speaking). Hide it in Settings. No art files, no new packages.
 - **Plan**: the tracked steps of the latest task.
 - **Memory**: what Mahiki remembers, with Forget per fact.
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.

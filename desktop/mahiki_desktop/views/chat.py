@@ -6,6 +6,8 @@ from html import escape
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
+from .companion import CompanionWidget
+
 from ..api import ChatLine
 from ..theme import ACCENT, MUTED, OK
 from .conversations_view import ConversationsPanel
@@ -47,6 +49,8 @@ class ChatView(QWidget):
         right = QWidget()
         col = QVBoxLayout(right)
         col.setContentsMargins(0, 0, 0, 0)
+        self.companion = CompanionWidget()  # the Mahiki companion, at the top of the Chat screen
+        col.addWidget(self.companion, 0, Qt.AlignmentFlag.AlignLeft)
         col.addWidget(self.transcript, 1)
         col.addLayout(row)
         outer = QHBoxLayout(self)
