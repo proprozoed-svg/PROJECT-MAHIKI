@@ -105,6 +105,9 @@ class DeviceStore:
             raise DeviceError("that id matches more than one device; give more characters")
         return dict(rows[0])
 
+    def revoked_ids(self) -> set[str]:
+        return {r["id"] for r in self.db.execute("SELECT id FROM devices WHERE revoked = 1")}
+
     def revoke(self, device_id: str) -> None:
         self.db.execute("UPDATE devices SET revoked = 1 WHERE id = ?", (device_id,))
         self.db.commit()

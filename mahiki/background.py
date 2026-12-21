@@ -185,6 +185,8 @@ class BackgroundStore:
         self.clock = clock
         self.approval_ttl = approval_ttl  # a waiting approval unanswered this long is denied
         self._lock = threading.RLock()
+        self._served: dict[str, int] = {}  # owner -> the turn number of their last step (fair scheduling)
+        self._turn = 0
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
@@ -402,18 +404,36 @@ class BackgroundStore:
         with self._lock:
             return [r[0] for r in self.db.execute("SELECT DISTINCT owner FROM bg_tasks WHERE state = 'queued'")]
 
-    def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
-        """The oldest queued task, skipping users in `exclude` (their earlier step is still running)."""
+    def live_owners(self) -> list[str]:
+        """Every owner with a task that is not finished, including ones waiting on an approval."""
         with self._lock:
-            sql = "SELECT * FROM bg_tasks WHERE state = 'queued'"
+            return [r[0] for r in self.db.execute(
+                f"SELECT DISTINCT owner FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE)]
+
+    def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
+        """The next queued task, round-robin by owner: the owner whose last step is oldest goes next,
+        so one user's long queue cannot hold up everyone else. Skips users in `exclude`."""
+        with self._lock:
+            sql = "SELECT owner, MIN(created) AS first FROM bg_tasks WHERE state = 'queued'"
             args: list[str] = []
             if exclude:
                 sql += f" AND owner NOT IN ({','.join('?' * len(exclude))})"
                 args = sorted(exclude)
-            row = self.db.execute(sql + " ORDER BY created LIMIT 1", args).fetchone()
+            owners = self.db.execute(sql + " GROUP BY owner", args).fetchall()
+            if not owners:
+                return None
+            pick = min(owners, key=lambda r: (self._served.get(r["owner"], 0), r["first"]))
+            row = self.db.execute("SELECT * FROM bg_tasks WHERE state = 'queued' AND owner = ? "
+                                  "ORDER BY created LIMIT 1", (pick["owner"],)).fetchone()
             return dict(row) if row else None
 
+    def note_turn(self, owner: str) -> None:
+        with self._lock:
+            self._turn += 1
+            self._served[owner] = self._turn
+
     def mark_running(self, task_id: str, owner_id: str) -> bool:
+        self.note_turn(owner_id)
         ok = self._update_if(task_id, ("queued",), state="running", in_flight=1, lease_owner=owner_id,
                              lease_until=self.clock() + LEASE_S)
         if ok:
@@ -621,6 +641,7 @@ class BackgroundWorker:
         if self.store.kill_engaged() or self.workspaces.safe_mode_engaged():
             return False
         self.store.expire_approvals()
+        self._drop_deleted_owners()
         busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
         paused = frozenset(o for o in self.store.queued_owners() if o not in busy and self._owner_paused(o))
         row = self.store.next_queued(busy | paused)
@@ -628,6 +649,17 @@ class BackgroundWorker:
             return False
         self._run_step(row)
         return True
+
+    def _drop_deleted_owners(self) -> None:
+        """An account deleted by the command line (a different process) leaves no tasks or memory here."""
+        exists = getattr(self, "user_exists", None)
+        if exists is None:
+            return
+        owners = set(self.store.queued_owners()) | set(self.store.live_owners()) | set(self.workspaces.known_owners())
+        for owner in owners:
+            if not exists(owner):
+                self.store.purge_owner(owner)
+                self.workspaces.forget(owner)
 
     def start(self) -> None:
         if self._thread is not None:
@@ -669,6 +701,7 @@ class BackgroundWorker:
         if tool not in grants:  # policy, not a transient failure: no retries
             self.store.finish(task_id, "failed", "refused: tool not granted")
             return
+        self.store.note_turn(owner)  # dry and real steps alike take a turn in the round-robin
         if row["dry_run"]:
             self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3)
             return

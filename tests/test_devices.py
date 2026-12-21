@@ -118,7 +118,11 @@ class Service_(unittest.TestCase):
         device = self.svc.device_for_key(added["key"])
         with self.assertRaises(ApiError) as ctx:
             self.svc.login("Bob", self.bob["key"], "local", device)
-        self.assertEqual(ctx.exception.status, 403)
+        # Same answer as a wrong key, so the device cannot tell a right key from a wrong one.
+        self.assertEqual(ctx.exception.status, 401)
+        with self.assertRaises(ApiError) as wrong:
+            self.svc.login("Bob", "not-the-key-at-all-1234", "local", device)
+        self.assertEqual((wrong.exception.status, wrong.exception.message), (401, ctx.exception.message))
 
     def test_device_events_are_journaled_without_the_key(self):
         added = self.svc.add_device("Ann", "Ann's phone")

@@ -315,3 +315,19 @@ with a message to delete files first.
 - No client certificates, no certificate renewal, no HSTS.
 - Login rate limits are per name, not per address (see README, NOT_BUILT).
 - Not yet tested on a real phone or another computer on a home network.
+
+## Breaker fixes (docs/review/backend_break_report.md)
+
+- **Sessions.** A user keeps at most 20 live sessions. A new login ends only that user's oldest session, never another user's.
+- **Admin key guesses.** Wrong admin keys are limited per socket address (never per X-Forwarded-For), and also globally: 30 wrong keys from any addresses in 10 minutes locks admin for 15 minutes. The right key always works.
+- **Rotation.** Every rotation leaves a marker file (`admin.rotated`). If `admin.json` is then deleted, admin fails closed. Only a new rotation fixes it. Deleting both files brings back the old file key, so keep the data folder private.
+- **Admin key file.** Must be a plain file (not a link, pipe or folder), owner-only, at most 4 KB, and text.
+- **Data folder.** The server refuses to start if the folder is a symlink, the filesystem root, your home folder, writable by other accounts, or holds files owned by another account.
+- **Sandbox.** A running total of bytes and files is kept, so writes no longer scan the whole sandbox. Limits: 50 MB and 10,000 files (empty files count).
+- **Scheduling.** Queued tasks run round-robin by owner, so one user's queue cannot hold up others.
+- **Devices.** A device key alone holds no slot. A slot is taken only after the session token checks out, or for a login attempt (freed again if the login fails). A device revoked from the command line drops its slot and its sessions at the next request. A device key for one account gets the same 401 as a wrong key when used to log in to another account.
+- **Chat approvals.** An approved action that is not used within the no-answer window expires.
+- **Names.** Full-width forms fold to ASCII, accents do not make a second name, and letters must be Latin (Cyrillic look-alikes are refused).
+- **Logins.** One attempt at a time per name, delay included, so parallel connections do not multiply the guess rate.
+- **Requests.** Two Host headers get 400. A Host with user-info or a path gets 403. A stalled request gets 408 and is closed. Memory forget ids are capped at 12 digits.
+- **Accounts deleted from the command line** lose their queued tasks and memory in the running server at its next tick.

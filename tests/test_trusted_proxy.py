@@ -81,13 +81,13 @@ class OverHttp(unittest.TestCase):
         # Each attempt claimed a new address, but the connection is the same one, so it stays locked.
         self.assertEqual(self.post(WRONG, forwarded="10.9.9.200"), 429)
 
-    def test_a_trusted_proxy_lets_each_real_client_be_limited_separately(self):
+    def test_forwarded_addresses_do_not_give_admin_key_guesses_a_new_budget(self):
+        # The admin-key limit keys on the socket peer, never X-Forwarded-For, even behind a trusted proxy.
         self.start(trusted=("127.0.0.1",))
         for _ in range(5):
             self.assertEqual(self.post(WRONG, forwarded="10.0.0.9"), 403)
         self.assertEqual(self.post(WRONG, forwarded="10.0.0.9"), 429)
-        # Another client behind the same proxy is not locked.
-        self.assertEqual(self.post(WRONG, forwarded="10.0.0.10"), 403)
+        self.assertEqual(self.post(WRONG, forwarded="10.0.0.10"), 429)  # a new forwarded address gets no new budget
 
     def test_a_spoofed_header_from_an_untrusted_connection_is_ignored_with_a_proxy_set(self):
         # The proxy is 192.168.1.1; this test connects from 127.0.0.1, which is not trusted.

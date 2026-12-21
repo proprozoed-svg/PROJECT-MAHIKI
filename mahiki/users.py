@@ -31,6 +31,7 @@ IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
 MAX_FAILS = 5
 FAIL_WINDOW_S = 10 * 60
 LOCK_S = 15 * 60
+MAX_SESSIONS_PER_USER = 20  # live sessions one user can hold; a new login ends the oldest of their own
 MAX_TRACKED = 10_000  # login-failure records and live tokens kept in memory, at most
 APPROVAL_MAX_FAILS = 5  # wrong approval keys for one user before approvals lock
 APPROVAL_LOCK_S = 15 * 60  # the approval lock; logins are not affected
@@ -71,10 +72,19 @@ class User:
 def normalize_name(raw: object) -> str:
     if not isinstance(raw, str):
         raise UserError("name must be text")
-    name = " ".join(unicodedata.normalize("NFC", raw).split())
-    if not NAME_RE.fullmatch(name):
-        raise UserError("name must be 1 to 40 letters, digits, spaces, . ' - or _, starting with a letter or digit")
+    # NFKC folds full-width forms (Ａlice -> Alice). Letters must be Latin, so a Cyrillic or Greek
+    # look-alike of a Latin name cannot be made. Accents are allowed.
+    name = " ".join(unicodedata.normalize("NFKC", raw).split())
+    if not NAME_RE.fullmatch(name) or any(
+            ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN") for ch in name):
+        raise UserError("name must be 1 to 40 Latin letters, digits, spaces, . ' - or _, starting with a letter or digit")
     return name
+
+
+def name_key(name: str) -> str:
+    """The lookup key for a name: no case, no accents. 'Álice' and 'alice' are the same name."""
+    decomposed = unicodedata.normalize("NFD", name)
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn").casefold()
 
 
 def _hash(value: str) -> str:
@@ -134,7 +144,7 @@ class Users:
         try:
             self.db.execute(
                 "INSERT INTO users (id, name, name_key, key_hash, created) VALUES (?, ?, ?, ?, ?)",
-                (user_id, name, name.casefold(), _hash(key), self.clock()),
+                (user_id, name, name_key(name), _hash(key), self.clock()),
             )
         except sqlite3.IntegrityError:
             raise NameTaken("that name is taken") from None
@@ -144,7 +154,7 @@ class Users:
     def reset_key(self, raw_name: object) -> tuple[User, str]:
         """New key for an existing user. Every session of that user ends now."""
         name = normalize_name(raw_name)
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
         if row is None:
             raise NoSuchUser("no such user")
         key = "k_" + secrets.token_urlsafe(24)
@@ -154,7 +164,7 @@ class Users:
         )
         self.db.commit()
         self.revoke_user(row["id"])
-        self._fails.pop(name.casefold(), None)
+        self._fails.pop(name_key(name), None)
         return User(row["id"], row["name"]), key
 
     def find_by_name(self, raw_name: object) -> User | None:
@@ -162,7 +172,7 @@ class Users:
             name = normalize_name(raw_name)
         except UserError:
             return None
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
         return User(row["id"], row["name"]) if row else None
 
     def count(self) -> int:
@@ -171,7 +181,7 @@ class Users:
     def find(self, raw_name: object) -> User | None:
         """The user with this name (case-insensitive), or None. For admin tools only."""
         name = normalize_name(raw_name)
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
         return User(row["id"], row["name"]) if row else None
 
     def list_users(self) -> list[dict[str, Any]]:
@@ -208,7 +218,7 @@ class Users:
         self.db.execute("DELETE FROM users WHERE id = ?", (user_id,))
         self.db.commit()
         self.revoke_user(user_id)
-        self._fails.pop(name.casefold(), None)
+        self._fails.pop(name_key(name), None)
 
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -278,7 +288,7 @@ class Users:
             name = normalize_name(raw_name)
         except UserError:
             raise LoginFailed("wrong name or key") from None
-        lock_key = name.casefold()
+        lock_key = name_key(name)
         row = self.db.execute(
             "SELECT id, name, key_hash, session_gen, disabled FROM users WHERE name_key = ?", (lock_key,)
         ).fetchone()
@@ -307,6 +317,10 @@ class Users:
         now = self.clock()
         if len(self._tokens) >= MAX_TRACKED:
             self._prune_tokens(now)
+        # One user's logins only ever end that user's own oldest sessions. Nobody else's.
+        mine = sorted((h for h, e in self._tokens.items() if e[0] == user.id), key=lambda h: self._tokens[h][3])
+        for h in mine[: max(0, len(mine) - (MAX_SESSIONS_PER_USER - 1))]:
+            del self._tokens[h]
         self._tokens[_hash(token)] = (user.id, generation, now + TOKEN_TTL_S, now + IDLE_TTL_S)
         return token
 

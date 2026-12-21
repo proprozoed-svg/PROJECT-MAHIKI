@@ -33,6 +33,7 @@ class Request:
     fingerprint: str
     status: str  # pending | approved | reserved | denied | used
     created: float
+    decided: float = 0.0  # when the user said yes; an approval not used within the window expires
 
 
 def no_answer_seconds(env=None) -> int:
@@ -94,6 +95,7 @@ class ApprovalQueue:
         """
         fp = fingerprint(tool, args)
         with self._lock:
+            self._expire_old()  # an approval nobody used within the window is spent for good
             for req in self._requests.values():
                 if req.fingerprint == fp and req.status == "approved":
                     req.status = "reserved"
@@ -144,6 +146,9 @@ class ApprovalQueue:
             if req.status == "pending" and now - req.created > self.ttl:
                 req.status = "denied"
                 self._emit("approval_expired", approval_id=req.id, tool=req.tool, task_id=req.task_id)
+            elif req.status == "approved" and now - req.decided > self.ttl:
+                req.status = "denied"  # said yes, but never used in time: it does not stay open
+                self._emit("approval_expired", approval_id=req.id, tool=req.tool, task_id=req.task_id)
 
     def expires_in(self, req: Request) -> int:
         return max(0, int(req.created + self.ttl - self.clock()))
@@ -167,6 +172,7 @@ class ApprovalQueue:
             if approve and expect_hash is not None and action_hash(req.action) != expect_hash:
                 raise ActionChanged("the action changed since it was shown; nothing was approved")
             req.status = "approved" if approve else "denied"
+            req.decided = self.clock()
             self._emit("approval_decided", approval_id=req.id, decision="approve" if approve else "deny", tool=req.tool)
             return True
 

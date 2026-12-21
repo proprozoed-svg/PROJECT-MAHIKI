@@ -43,6 +43,10 @@ Hook = Callable[[str, str, dict[str, Any]], "str | None"]
 Settle = Callable[[str, str, dict[str, Any]], None]
 MAX_WRITE_BYTES = 1_000_000
 SANDBOX_QUOTA_BYTES = 50_000_000  # all files in one user's sandbox together; an overwrite counts once
+MAX_SANDBOX_FILES = 10_000  # empty files count too: the byte quota alone let a flood of 0-byte files in
+USAGE_RESCAN_S = 60  # the running totals are re-counted from disk at most this often (catches outside changes)
+_USAGE: dict[str, tuple[float, int, int]] = {}  # sandbox path -> (counted at, bytes, files)
+_USAGE_LOCK = threading.Lock()
 MAX_READ_BYTES = 200_000
 
 
@@ -197,28 +201,51 @@ class ToolGateway:
             if self._stopped():
                 raise Denied("stopped before the file was written")
             size = len(content.encode("utf-8"))
-            used = self._sandbox_bytes(exclude=target)
-            if used + size > SANDBOX_QUOTA_BYTES:
+            used, count = self._usage()
+            existed = target.is_file()
+            old = target.stat().st_size if existed else 0
+            if used - old + size > SANDBOX_QUOTA_BYTES:
                 raise Denied("the sandbox is full (quota reached); delete some files first")
+            if not existed and count + 1 > MAX_SANDBOX_FILES:
+                raise Denied(f"the sandbox holds {MAX_SANDBOX_FILES} files; delete some first")
             target.parent.mkdir(parents=True, exist_ok=True)
             temp.write_text(content, encoding="utf-8")
             if self._stopped():
                 temp.unlink(missing_ok=True)
                 raise Denied("stopped before the file was replaced")
             os.replace(temp, target)
+            self._adjust(size - old, 0 if existed else 1)
         return str(target.relative_to(self.sandbox))
 
-    def _sandbox_bytes(self, exclude: Path | None = None) -> int:
-        """Bytes of files in the sandbox. Stops counting once past the quota, so a full sandbox is cheap to check."""
-        total = 0
+    def _usage(self) -> tuple[int, int]:
+        """(bytes, files) in the sandbox. Kept as a running total, so a write does not walk the tree.
+        Re-counted from disk at most once a minute."""
+        key = str(self.sandbox)
+        with _USAGE_LOCK:
+            entry = _USAGE.get(key)
+            if entry is not None and time.monotonic() - entry[0] < USAGE_RESCAN_S:
+                return entry[1], entry[2]
+        total, count = self._count()
+        with _USAGE_LOCK:
+            _USAGE[key] = (time.monotonic(), total, count)
+        return total, count
+
+    def _adjust(self, bytes_delta: int, files_delta: int) -> None:
+        key = str(self.sandbox)
+        with _USAGE_LOCK:
+            entry = _USAGE.get(key)
+            if entry is not None:
+                _USAGE[key] = (entry[0], max(0, entry[1] + bytes_delta), max(0, entry[2] + files_delta))
+
+    def _count(self) -> tuple[int, int]:
+        total = count = 0
         if not self.sandbox.is_dir():
-            return 0
+            return 0, 0
         for path in self.sandbox.rglob("*"):
-            if path.is_file() and (exclude is None or path.resolve() != exclude):
+            if path.is_file() and not path.is_symlink():
                 total += path.stat().st_size
-                if total > SANDBOX_QUOTA_BYTES:
-                    break
-        return total
+                count += 1
+        return total, count
 
     def _delete(self, args: dict[str, Any]) -> str:
         target = self._path(args.get("path"))
@@ -227,7 +254,9 @@ class ToolGateway:
         with self._guard():
             if self._stopped():
                 raise Denied("stopped before the file was deleted")
+            size = target.stat().st_size
             target.unlink()
+            self._adjust(-size, -1)
         return str(target.relative_to(self.sandbox))
 
     def _read(self, args: dict[str, Any]) -> str:

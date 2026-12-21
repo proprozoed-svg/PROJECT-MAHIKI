@@ -156,7 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"Refusing to start: {exc}.")
         return 2
-    service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run)
+    try:
+        service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run)
+    except ValueError as exc:  # bad MAHIKI_LOCAL_URL or an unsafe data folder: a clear refusal, not a traceback
+        print(f"Refusing to start: {exc}.")
+        return 2
     service.desktop_reason = desktop_reason
     try:
         return _run(service, args)

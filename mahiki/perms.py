@@ -22,6 +22,39 @@ def restrict_process() -> None:
         os.umask(0o077)
 
 
+def check_home(root: str | Path) -> None:
+    """Refuse a data folder that is not ours to fix. Raises ValueError with the reason.
+
+    Refused: a symlink, the filesystem root, the user's home folder, a folder other accounts can
+    write to, and anything under it owned by another account. secure_tree() would otherwise chmod
+    other people's files.
+    """
+    root = Path(root)
+    if os.name == "nt":
+        return
+    if root.is_symlink():
+        raise ValueError(f"the data folder {root} is a symbolic link; point MAHIKI_HOME at a real folder")
+    real = root.resolve()
+    if real == Path(real.anchor) or real == Path.home().resolve():
+        raise ValueError(f"the data folder {real} is too broad (the filesystem root or your home folder); "
+                         "use a folder of its own, such as ~/mahiki")
+    if root.exists():
+        st = root.stat()
+        if st.st_mode & 0o002 and not st.st_mode & 0o1000:
+            raise ValueError(f"the data folder {root} is writable by other accounts; run: chmod 700 {root}")
+        uid = os.getuid()
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            for name in dirnames + filenames:
+                entry = Path(dirpath) / name
+                try:
+                    owner = entry.lstat().st_uid
+                except OSError:
+                    continue
+                if owner != uid:
+                    raise ValueError(f"{entry} belongs to another account; the data folder must hold only "
+                                     "files this server created")
+
+
 def secure_tree(root: str | Path) -> dict[str, object]:
     """Fix permissions under root. Returns {"fixed": count, "warnings": [...]}."""
     root = Path(root)

@@ -153,7 +153,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _host_ok(self) -> bool:
         allowed = self.server.allowed_hosts  # type: ignore[attr-defined]
-        return _hostname(self.headers.get("Host") or "") in allowed
+        raw = self.headers.get("Host") or ""
+        if any(c in raw for c in "@/\\ \t"):  # user-info, paths and spaces never belong in a Host name
+            return False
+        return _hostname(raw) in allowed
 
     def _read_raw(self) -> bytes:
         """The request body, read on every method so that no body bytes are left on the connection
@@ -197,6 +200,8 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self, method: str) -> None:
         try:
             raw = self._read_raw()  # read first, so an unread body never reaches the next request
+            if len(self.headers.get_all("Host") or []) > 1:
+                return self._send_error(400, "one Host header only")  # two Host lines: refuse, do not pick one
             if not self._host_ok():
                 return self._send_error(403, "bad host")
             path = urlsplit(self.path).path
@@ -220,29 +225,44 @@ class Handler(BaseHTTPRequestHandler):
             # Every route except the two public ones needs a registered device key, and a slot under
             # the device limit. The slot is held while the request runs.
             device = None
+            admitted = False
+            answered = False
             if name not in PUBLIC_ROUTES:
+                self.service.sweep_revoked_devices()  # a revoke from the command line takes effect now
                 device = self.service.device_for_key(self.headers.get("X-Device-Key"))
                 if device is None:
                     return self._send_error(401, "this device is not registered")
-                self.service.admit_device(device)
             try:
                 self._device = device
                 user = None
                 if needs_token:
                     user = self.service.user_for_token(self._bearer())
                     if user is None:
-                        return self._send_error(401, "log in first")
+                        return self._send_error(401, "log in first")  # a bad token holds no slot
                     if device is not None and user.id != device["user_id"]:
                         return self._send_error(403, "this device belongs to another account")
+                if device is not None:
+                    # A slot is taken only once the request is known to be from a live session, or is a
+                    # login attempt (which holds it only if it succeeds). A device key alone holds nothing.
+                    self.service.admit_device(device)
+                    admitted = True
                 status, payload = getattr(self, "_h_" + name)(user, body, found)
+                answered = True
                 self._send_json(status, payload)
             finally:
-                if device is not None:
+                if admitted:
                     self.service.release_device(device["id"])
+                    if not answered and not needs_token:
+                        self.service.forget_device_slot(device["id"])  # a failed login frees its slot
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
         except UserGone:  # deleted while this request was on its way in
             self._send_error(401, "log in first")
+        except TimeoutError:  # a client that stops sending mid-request: say so, and close
+            try:
+                self._send_error(408, "request timed out")
+            except OSError:
+                pass
         except Exception:  # never leak internals; the message says only what kind of failure it was
             self._send_error(500, "internal error")
 
@@ -297,7 +317,8 @@ class Handler(BaseHTTPRequestHandler):
     def _check_admin_key(self, refusal: str) -> None:
         """The correct key is always accepted; wrong keys are limited per source address."""
         gate = self.server.admin_gate  # type: ignore[attr-defined]
-        address = self._source()
+        # The socket peer, never X-Forwarded-For: a client can send any forwarded address it likes.
+        address = self.client_address[0]
         expected = self._admin_digest()
         given = digest(self.headers.get("X-Admin-Key") or "")
         if expected and hmac.compare_digest(given, expected):
@@ -370,12 +391,14 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.kill_set_global(engaged, "admin key")
 
     def _h_login(self, user, body, found):
-        try:
-            return 200, self.service.login(body.get("name"), body.get("key"), self._source(), self._device)
-        except ApiError as exc:
-            if exc.status in (401, 429):
-                time.sleep(LOGIN_FAIL_DELAY_S)  # a wrong key costs a moment on this connection; guessing slows down
-            raise
+        # One attempt at a time per name, delay included, so parallel connections cannot multiply the rate.
+        with _login_turn(body.get("name")):
+            try:
+                return 200, self.service.login(body.get("name"), body.get("key"), self._source(), self._device)
+            except ApiError as exc:
+                if exc.status in (401, 429):
+                    time.sleep(LOGIN_FAIL_DELAY_S)  # a wrong key costs a moment; guessing slows down
+                raise
 
     def _h_logout(self, user, body, found):
         self.service.logout(self._bearer())
@@ -470,6 +493,22 @@ def _action_hash(body: dict[str, Any]) -> str | None:
     return value
 
 
+_TURN_LOCKS: dict[str, threading.Lock] = {}
+_TURN_GUARD = threading.Lock()
+_SHARED_TURN = threading.Lock()  # used when the per-name table is full: slower, never unsafe
+
+
+def _login_turn(name: object) -> threading.Lock:
+    key = str(name).casefold()[:64] if isinstance(name, str) else ""
+    with _TURN_GUARD:
+        lock = _TURN_LOCKS.get(key)
+        if lock is None:
+            if len(_TURN_LOCKS) >= 10_000:
+                return _SHARED_TURN
+            lock = _TURN_LOCKS[key] = threading.Lock()
+        return lock
+
+
 PUBLIC_ROUTES = frozenset({"index", "health"})  # no device key needed: a plain liveness check
 LOGIN_FAIL_DELAY_S = 0.25  # added to each failed or locked login answer, outside every lock
 MIN_ADMIN_KEY_CHARS = 20
@@ -477,6 +516,8 @@ ADMIN_MAX_FAILS = 5
 ADMIN_FAIL_WINDOW_S = 10 * 60
 ADMIN_LOCK_S = 15 * 60
 ADMIN_MAX_ADDRESSES = 10_000
+ADMIN_GLOBAL_MAX_FAILS = 30  # wrong admin keys from ALL addresses together, per window
+ADMIN_GLOBAL_WINDOW_S = 10 * 60
 
 
 class AdminGate:
@@ -492,10 +533,13 @@ class AdminGate:
         self.clock = clock
         self._lock = threading.Lock()
         self._recs: dict[str, list[float]] = {}  # address -> [wrong count, window start, locked until]
+        self._global = [0, 0.0, 0.0]  # [wrong count, window start, locked until], all addresses together
 
     def locked(self, address: str = "local") -> bool:
         with self._lock:
             now = self.clock()
+            if self._global[2] > now:  # a flood from many addresses still gets stopped
+                return True
             rec = self._recs.get(address)
             if rec is None:
                 return len(self._recs) >= ADMIN_MAX_ADDRESSES  # fail closed when the table is full
@@ -517,10 +561,17 @@ class AdminGate:
             if rec[0] >= ADMIN_MAX_FAILS:
                 rec = [0, now, now + ADMIN_LOCK_S]
             self._recs[address] = rec
+            g = self._global
+            if now - g[1] > ADMIN_GLOBAL_WINDOW_S:
+                g[0], g[1] = 0, now
+            g[0] += 1
+            if g[0] >= ADMIN_GLOBAL_MAX_FAILS:
+                g[0], g[1], g[2] = 0, now, now + ADMIN_LOCK_S
 
     def succeeded(self, address: str = "local") -> None:
         with self._lock:
             self._recs.pop(address, None)
+            self._global[0] = 0  # the right key clears the count; an active global lock still stands
 
     def _sweep(self, now: float) -> None:
         for address in [a for a, r in self._recs.items() if r[2] <= now and now - r[1] > ADMIN_FAIL_WINDOW_S]:

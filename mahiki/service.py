@@ -30,7 +30,7 @@ from .context import ChatSession
 from .desktop import DesktopTools
 from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
                       DeviceSlots, DeviceStore, valid_device_name)
-from .perms import restrict_process, secure_tree
+from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
@@ -92,6 +92,8 @@ class Service:
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
         # Fix anything another account could read or write, and remember what was fixed for the log.
+        check_home(root)  # refuses a folder that is not ours, before anything is changed in it
+        self.worker.user_exists = lambda uid: self.users.get(uid) is not None  # see BackgroundWorker
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
             self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
@@ -145,6 +147,13 @@ class Service:
     def login(self, name: object, key: object, source: str = "local",
               device: dict[str, Any] | None = None) -> dict[str, Any]:
         with self._users_lock:
+            if device is not None:
+                # A device key is for one account only. Check that before the password, and answer the
+                # same way either way, so a device of another account cannot tell right keys from wrong.
+                owner = self.users.find_by_name(name)
+                if owner is None or owner.id != device["user_id"]:
+                    self._auth_fail(_anon(name), "login_wrong_device", "device belongs to another account")
+                    raise ApiError(401, "wrong name or key")
             try:
                 token, user = self.users.login(name, key, source)
             except LockedOut:
@@ -157,10 +166,6 @@ class Service:
                 self._auth_fail(_anon(name), "login_disabled", "account disabled")
                 raise ApiError(403, "this account is disabled") from None
             if device is not None:
-                if device["user_id"] != user.id:  # a device key is for one account only
-                    self.users.logout(token)
-                    self._auth_fail(user.id, "login_wrong_device", "device belongs to another account")
-                    raise ApiError(403, "this device belongs to another account")
                 tokens = self._device_tokens.setdefault(device["id"], [])
                 tokens.append(token)
                 del tokens[:-20]  # at most 20 live sessions remembered per device
@@ -201,6 +206,23 @@ class Service:
             self.auth_journal.append(row["user_id"], "device_revoked", item=row["id"][:12])
         self.slots.end(row["id"])
         return {"device": {"id": row["id"], "name": row["name"]}}
+
+    def sweep_revoked_devices(self) -> None:
+        """Drop what a revoked device still holds in this server: its slot, and the sessions started
+        from it. The revoke may have come from the command line, in another process, so this checks
+        the device table, not only what this process did."""
+        with self._users_lock:
+            revoked = self.devices.revoked_ids()
+            for device_id in list(self._device_tokens):
+                if device_id in revoked:
+                    for token in self._device_tokens.pop(device_id, []):
+                        self.users.logout(token)
+            for device_id in revoked:
+                self.slots.end(device_id)
+
+    def forget_device_slot(self, device_id: str) -> None:
+        """A request that did not log in holds no slot: called when a login from this device fails."""
+        self.slots.end(device_id)
 
     def device_for_key(self, key: object) -> dict[str, Any] | None:
         with self._users_lock:

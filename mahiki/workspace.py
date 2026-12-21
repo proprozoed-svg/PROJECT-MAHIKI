@@ -192,6 +192,11 @@ class Workspaces:
                 raise UserGone("no such user")
             yield self._open_ws(user_id)
 
+    def known_owners(self) -> list[str]:
+        """Every user this process holds state for (open workspaces and in-memory approvals)."""
+        with self._lock:
+            return sorted(set(self._state) | set(self._open))
+
     def forget(self, user_id: str) -> None:
         """Stop serving a deleted user. Waits for work already running for them, then closes their
         workspace and drops their in-memory state. Their folder is removed by the caller."""
