@@ -1,7 +1,6 @@
 """Run MAHIKI.
 
     python -m mahiki          chat in the terminal
-    python -m mahiki --web    local web UI at http://127.0.0.1:8765 (localhost only)
 """
 from __future__ import annotations
 
@@ -44,20 +43,6 @@ def main(argv: list[str] | None = None) -> int:
     core, memory, approvals = build_app(home)
     for task_id in core.recover():
         print(f"(task {task_id} was unfinished and is now marked interrupted)")
-
-    if "--web" in argv:
-        from .web import make_server
-
-        server = make_server(core, memory, approvals)
-        port = server.server_address[1]
-        print(f"MAHIKI web UI: http://127.0.0.1:{port}  (Ctrl+C to stop)")
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
-        finally:
-            server.server_close()
-        return 0
 
     print("MAHIKI first slice. Empty line to quit.")
     while True:
