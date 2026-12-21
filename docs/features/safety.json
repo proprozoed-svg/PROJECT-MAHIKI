@@ -544,18 +544,20 @@
       "area": "identity",
       "jarvis_version": "Jarvis knows your voice and ignores others in the room.",
       "what_it_does": "Compares a voice sample to an enrolled voice print before it accepts a command.",
-      "real_world_today": "Speaker verification in phone banking and some voice assistants. Accuracy and spoof resistance vary; not verified here.",
+      "real_world_today": "Speaker recognition (Wikipedia, opened): 1:1 verification against a voice print; in 2023 AI-generated voices defeated bank voice authentication (per the page). Not safe as the only check.",
       "maturity": 2,
       "local_doable": "Partly. Open speaker-embedding models exist; quality needs testing on the Galaxy-class devices.",
       "hardware": "Microphone; a small embedding model",
-      "risks_and_safety": "Recordings can spoof it; never use it alone for payments.",
+      "risks_and_safety": "Voice clones defeat it (per Wikipedia, opened). Never use it alone for money or delete actions.",
       "effort": "L",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Speaker_recognition"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found: speaker recognition page did not load the topic",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Speaker recognition (Wikipedia, opened): verification is 1:1 against a voice print; known weaknesses include AI-generated voices built from about five minutes of samples, and degradation from noise and voice ageing",
+      "closest_source": "https://en.wikipedia.org/wiki/Speaker_recognition",
+      "check": "corrected"
     },
     {
       "id": "S-031",
@@ -810,20 +812,21 @@
       "area": "goal autonomy",
       "jarvis_version": "Jarvis: level 1 suggests, level 2 acts on small tasks, level 3 runs projects alone.",
       "what_it_does": "The owner sets a level per area, and the agent cannot go above it without a new yes.",
-      "real_world_today": "Driving-automation levels (SAE J3016) are the usual model for this idea. Not opened here.",
+      "real_world_today": "SAE J3016 driving-automation levels 0 to 5 (opened via Wikipedia summary): the human's role falls from full control (level 0) to none (level 5); level 3 requires a takeover when asked.",
       "maturity": 3,
       "local_doable": "Yes. A level number per tool group checked by the gate.",
       "hardware": "Any",
       "risks_and_safety": "People set high levels and forget; show the level on screen.",
       "effort": "S",
       "sources": [
-        "https://code.claude.com/docs/en/permission-modes"
+        "https://code.claude.com/docs/en/permission-modes",
+        "https://en.wikipedia.org/wiki/Self-driving_car"
       ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found: SAE J3016 page did not load",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "SAE J3016 levels 0 to 5 (Wikipedia Self-driving car, opened): the driver's role falls from full control at level 0 to none at level 5",
+      "closest_source": "https://en.wikipedia.org/wiki/Self-driving_car",
+      "check": "verified"
     },
     {
       "id": "S-045",
@@ -1019,20 +1022,21 @@
       "area": "network",
       "jarvis_version": "Jarvis only talks to places you named.",
       "what_it_does": "Every outbound request is checked against a list of hosts; anything else is refused and logged.",
-      "real_world_today": "Corporate proxies and firewall allow-lists; general practice.",
+      "real_world_today": "Egress filtering (Wikipedia, opened): deny outbound by default and permit only approved servers and protocols; common in corporate networks, rare on home networks.",
       "maturity": 4,
       "local_doable": "Yes. One HTTP client wrapper with a host list.",
       "hardware": "Any",
       "risks_and_safety": "Allow-list drift; a new host must be added on purpose.",
       "effort": "S",
       "sources": [
-        "https://microsoft.github.io/presidio/faq/"
+        "https://microsoft.github.io/presidio/faq/",
+        "https://en.wikipedia.org/wiki/Egress_filtering"
       ],
       "mahiki_status": "not_built: gateway checks tool allow-lists and tiers, not network hosts.",
-      "verification": "design_idea",
-      "closest_real_pattern": "bubblewrap network namespace gives only loopback (opened); no host allow-list tool checked",
-      "closest_source": "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Egress filtering (Wikipedia, opened): allow-list outbound traffic, deny by default, with approved servers and protocols only; uncommon on consumer networks",
+      "closest_source": "https://en.wikipedia.org/wiki/Egress_filtering",
+      "check": "verified"
     },
     {
       "id": "S-056",
@@ -1204,18 +1208,20 @@
       "area": "rate limits",
       "jarvis_version": "Jarvis cannot send 400 emails in a minute by mistake.",
       "what_it_does": "Each tool has a maximum calls per minute or per day; over the limit the call waits or is refused.",
-      "real_world_today": "API gateways rate-limit per key; general.",
+      "real_world_today": "Token bucket (Wikipedia, opened): a fixed refill rate caps long-run throughput; unused tokens let short bursts through up to the bucket size.",
       "maturity": 4,
       "local_doable": "Yes. Token bucket in Python.",
       "hardware": "Any",
       "risks_and_safety": "Too low blocks normal work; tune per tool.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Token_bucket"
+      ],
       "mahiki_status": "partial: background tasks have step, active-time and retry limits (PR #14 (branch claude/backend-users-tasks, read only)). No per-tool rate limit found.",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found for per-tool rates; LiteLLM budgets cap spend only (opened)",
-      "closest_source": "https://docs.litellm.ai/docs/proxy/budgets",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Token bucket (Wikipedia, opened): tokens refill at a fixed rate up to a capacity; a call takes a token; bursts up to capacity are allowed",
+      "closest_source": "https://en.wikipedia.org/wiki/Token_bucket",
+      "check": "verified"
     },
     {
       "id": "S-066",
@@ -1335,18 +1341,20 @@
       "area": "emergency stop",
       "jarvis_version": "If you go silent for a day, Jarvis stops taking on new work.",
       "what_it_does": "If the owner has not checked in for a set time, the agent pauses new tasks and keeps the safe-mode rules.",
-      "real_world_today": "Dead-man switches are used in industrial and rail safety; general.",
+      "real_world_today": "Dead man's switch (Wikipedia, opened): software versions trigger actions after a non-event, such as no login for 7 days; the original design is fail-safe for machines with no operator.",
       "maturity": 3,
       "local_doable": "Yes. A timestamp check.",
       "hardware": "Any",
       "risks_and_safety": "Pausing may annoy a busy owner; make the time editable.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Dead_man%27s_switch"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Dead man's switch (Wikipedia, opened): software versions act when a 'non-event' happens, such as no login for 7 days",
+      "closest_source": "https://en.wikipedia.org/wiki/Dead_man%27s_switch",
+      "check": "verified"
     },
     {
       "id": "S-073",
@@ -1876,20 +1884,21 @@
       "area": "trust",
       "jarvis_version": "If Jarvis cannot check, it does not act.",
       "what_it_does": "When the classifier or the server is down, risky actions stop instead of running unchecked.",
-      "real_world_today": "Fail-closed design is standard in security; the Mahiki README already says deny by default.",
+      "real_world_today": "Fail-safe design (Wikipedia, opened): on failure the system goes to a state that causes no harm; examples: normally-closed alarm circuits and reactor rods that drop on power loss.",
       "maturity": 4,
       "local_doable": "Yes.",
       "hardware": "Any",
       "risks_and_safety": "Too strict when the server blinks; show a clear reason.",
       "effort": "S",
       "sources": [
-        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI",
+        "https://en.wikipedia.org/wiki/Fail-safe"
       ],
       "mahiki_status": "covered (deny by default)",
-      "verification": "design_idea",
-      "closest_real_pattern": "OWASP error handling: generic errors, details logged server side (opened); default-deny not stated there",
-      "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Fail-safe design (Wikipedia, opened): the system moves to a safe state on failure; examples include normally-closed alarm circuits and rods that drop when power fails",
+      "closest_source": "https://en.wikipedia.org/wiki/Fail-safe",
+      "check": "verified"
     },
     {
       "id": "S-102",
@@ -2176,18 +2185,20 @@
       "area": "data rights",
       "jarvis_version": "Jarvis can make old data unreadable in one step.",
       "what_it_does": "Each user's data is encrypted with a key; deleting the key makes every copy, including backups, unreadable.",
-      "real_world_today": "Crypto-shredding is a known technique for erasure in backups; general, not verified on a page.",
+      "real_world_today": "Crypto-shredding (Wikipedia, opened): delete the key, not the data; works on backup tapes and cloud copies; Apple devices use it for Erase all content and settings.",
       "maturity": 3,
       "local_doable": "Yes, with a key store.",
       "hardware": "Any",
       "risks_and_safety": "Key must be stored apart from data; losing it loses data.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://en.wikipedia.org/wiki/Crypto-shredding"
+      ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found: Apple Platform Security guide did not describe cryptographic erase",
-      "closest_source": "",
-      "check": "kept"
+      "verification": "opened",
+      "closest_real_pattern": "Crypto-shredding (Wikipedia, opened): destroy the key so encrypted data is unreadable; Apple uses it for Erase all content and settings",
+      "closest_source": "https://en.wikipedia.org/wiki/Crypto-shredding",
+      "check": "verified"
     },
     {
       "id": "S-118",
