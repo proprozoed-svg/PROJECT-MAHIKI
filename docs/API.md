@@ -1,0 +1,176 @@
+# MAHIKI local API (v1)
+
+The MAHIKI backend runs as a local server process. The desktop app (any OS) talks to it over
+HTTP with JSON. The server binds to `127.0.0.1` by default. A remote host can be set later
+(see "Binding" below). Nothing here is a web page: the app is the UI.
+
+Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server starts).
+
+## Conventions
+
+- All bodies are JSON (`Content-Type: application/json`). Bodies are capped at 16 KB.
+- Every state-changing request (POST, PUT, DELETE) must send the header
+  `X-Requested-With: mahiki`. A plain cross-site form cannot send it.
+- Every route except `GET /health` and `POST /users` and `POST /login` needs
+  `Authorization: Bearer <token>`. The token comes from `POST /login`.
+- The `Host` header must be `127.0.0.1`, `localhost`, or the configured bind host.
+- Errors use one shape: `{"error": "<short text>"}` with an HTTP status.
+- A user's data is only ever reached through that user's token. Ids of another user's
+  tasks, memory entries or approvals return `404`, the same as an id that does not exist.
+
+## Users and login
+
+A user has a **name** (shown to people) and a **key** (the lock). The name alone does not
+identify a user. Anyone who can reach the local port could otherwise log in as any name.
+
+| Status | Meaning |
+|---|---|
+| 201 | created |
+| 400 | bad input (name rules below) |
+| 409 | name already taken |
+
+Name rules: 1 to 40 characters, letters, digits, space, `.`, `'`, `-`, `_`. Names are unique
+ignoring case and extra spaces.
+
+### `POST /users`
+
+Create a user. The key is returned **once**. Store it in the app's secure storage.
+
+Request: `{"name": "Prozoe"}`
+
+Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
+
+### `POST /login`
+
+Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
+
+Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
+
+Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
+
+The token lasts 12 hours (`expires_in` is in seconds). Tokens live in server memory. A
+server restart ends them, so log in again.
+
+### `GET /me`
+
+Response 200: `{"user": {"id": "...", "name": "Prozoe"}}`
+
+## Health
+
+### `GET /health`
+
+No auth. Response 200: `{"ok": true, "api": "v1", "server": "mahiki"}`
+
+## Chat
+
+### `POST /chat`
+
+Request: `{"message": "write add(a, b) in python"}` (text, up to 4000 characters)
+
+Response 200:
+
+```json
+{
+  "task_id": "9c1e...",
+  "specialist": "coder",
+  "state": "done",
+  "text": "Done. I wrote solution.py and it compiles. ...",
+  "checks": ["schema pass: schema", "command pass: command"],
+  "plan": ["[done] Read the goal", "[done] coder specialist drafts output", "..."]
+}
+```
+
+- `specialist`: `coder` or `study`.
+- `state`: `done`, `failed` or `rejected`.
+- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
+- Model text is data. It never changes the rules, the allow-list or approvals.
+
+### `GET /tasks/{task_id}/plan`
+
+Response 200: `{"plan": [{"idx": 0, "title": "Read the goal", "state": "done"}, ...]}`
+Response 404 if the task is not this user's.
+
+## Memory
+
+Facts are stored per user. A fact from a web page or a specialist is a **candidate** until
+you accept it or the same fact comes from two different source types. Only accepted facts
+are listed and used.
+
+### `GET /memory`
+
+Response 200: `{"facts": [{"id": 4, "text": "My exam is on 3 March", "source": "user"}]}`
+
+### `DELETE /memory/{id}`
+
+Deletes the fact for good (the row is removed from storage).
+
+Response 200: `{"ok": true}`. Response 404 if the id is not this user's.
+
+## Approvals (tier 3)
+
+Irreversible actions (tier 3: run a shell command, install a package, delete a file, send an
+email, read a secret) are denied by default. Each one waits here as a request. Approving it
+covers only that exact action, once. No answer means deny.
+
+### `GET /approvals`
+
+Response 200:
+
+```json
+{"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
+              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+```
+
+### `POST /approvals/{id}`
+
+Request: `{"decision": "approve"}` or `{"decision": "deny"}`
+
+Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+
+## Settings
+
+Per user. Only the keys below are accepted.
+
+### `GET /settings`
+
+Response 200: `{"rules": "Answer in short bullets."}`
+
+### `PUT /settings`
+
+Request: `{"rules": "Answer in short bullets."}`
+
+- `rules`: text, up to 200 lines (the same limit as `RULES.md`). It is read first in every
+  prompt for this user, and it takes effect right away.
+
+Response 200: the saved settings. Response 400 for an unknown key or too many lines.
+
+## Status codes used
+
+| Code | Meaning |
+|---|---|
+| 200 | done |
+| 201 | created |
+| 400 | bad input |
+| 401 | no token, expired token, or wrong login |
+| 403 | bad Host header or missing `X-Requested-With` |
+| 404 | not found (also for another user's ids) |
+| 409 | name taken |
+| 413 | body over 16 KB |
+
+## Binding
+
+- Default: `127.0.0.1:8765`.
+- `python -m mahiki serve --host <addr>` sets another address. Anything other than a loopback
+  address also needs `--allow-remote`, and the server prints a warning. Remote access has no
+  TLS yet (see README, NOT_BUILT).
+
+## Start the server
+
+```
+python -m mahiki serve            # 127.0.0.1:8765
+python -m mahiki chat --user NAME # terminal chat for one user (needs their key in MAHIKI_KEY)
+```
+
+Data lives in `MAHIKI_HOME` (default: `~/.mahiki`). Each user has a folder of their own under
+`users/<user id>/`: memory, tasks, audit log, sandbox and settings. Nothing is shared between
+users.
