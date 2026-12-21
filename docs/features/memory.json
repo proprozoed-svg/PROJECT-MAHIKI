@@ -369,14 +369,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis reads every paper you ever scanned and files it",
     "what_it_does": "Scans, OCRs and tags documents by date, sender and topic, then makes them searchable.",
-    "real_world_today": "paperless-ngx (opened https://github.com/paperless-ngx/paperless-ngx): scan, index and archive documents; GPL-3.0. The repo page does not name the OCR engine or describe tags; check the docs.",
+    "real_world_today": "paperless-ngx (opened https://github.com/paperless-ngx/paperless-ngx): scan, index and archive documents; GPL-3.0. OCRmyPDF (opened) adds OCR text layers to PDFs; the repo page does not name the OCR engine or describe tags; check the docs.",
     "maturity": 3,
     "local_doable": "Yes. Tesseract OCR and ocrmypdf, plus a local model for tags.",
     "hardware": "16 GB laptop, scanner or phone photos.",
     "risks_and_safety": "Documents hold IDs, bank and health data. Encrypt at rest and keep off cloud LLMs.",
     "effort": "M",
     "sources": [
-      "https://github.com/paperless-ngx/paperless-ngx"
+      "https://github.com/paperless-ngx/paperless-ngx",
+      "https://ocrmypdf.readthedocs.io/en/latest/"
     ],
     "verification": "corrected",
     "tier": "verified"
@@ -514,17 +515,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds notes when you type the wrong word",
     "what_it_does": "Expands queries with synonyms and fixes spelling before searching.",
-    "real_world_today": "Spell correction in search engines (general practice, not opened)",
+    "real_world_today": "SQLite FTS5 tokenizers (opened https://sqlite.org/fts5.html): unicode61 default (case and diacritic folding), porter stemming (matches corrected, correcting), trigram for substring search. Synonyms are not built in; we add them ourselves.",
     "maturity": 3,
     "local_doable": "Yes. Simple edit-distance and a small synonym list.",
     "hardware": "Any machine.",
     "risks_and_safety": "Expansion can add wrong matches. Show the expanded terms.",
     "effort": "S",
     "sources": [
-      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+      "https://sqlite.org/fts5.html"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M118",
@@ -1640,17 +1641,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers on your phone what you told it on the laptop",
     "what_it_does": "Syncs an encrypted copy of selected memories to the phone, where they can be read but not indexed.",
-    "real_world_today": "Encrypted sync in Apple Notes and Signal-style apps (general knowledge, not opened)",
+    "real_world_today": "Syncthing (opened https://syncthing.net/): peer-to-peer continuous sync, TLS with forward secrecy, only allowed devices connect, no central server. Licence not named on the page. Phone needs the app and storage; it cannot index.",
     "maturity": 2,
     "local_doable": "Partly. The Galaxy J6 (4 GB RAM, 32 GB storage) can store and read a small encrypted copy. Running an LLM or embeddings there is not realistic.",
     "hardware": "Galaxy J6 for reading only. Laptop or server does the work.",
     "risks_and_safety": "Phone loss exposes copies. Use a device lock and remote wipe.",
     "effort": "M",
     "sources": [
-      "Hardware limits from the project memory notes"
+      "https://syncthing.net/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M41",
@@ -1730,17 +1731,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis turns a textbook chapter into notes and a quiz",
     "what_it_does": "Reads a PDF with OCR where needed, splits by chapter, and writes structured notes and questions with source page numbers.",
-    "real_world_today": "NotebookLM and Quizlet AI (product names from general knowledge, not opened); OCRmyPDF (general knowledge)",
+    "real_world_today": "OCRmyPDF (opened https://ocrmypdf.readthedocs.io/en/latest/): adds a searchable text layer to scanned PDFs with image cleanup; Tesseract appears to be the engine (inferred from error notes). Redo-OCR and existing-text handling are in linked sections, not read.",
     "maturity": 2,
     "local_doable": "Yes. OCR, then qwen3.5:9b for notes, then M17 for review scheduling.",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Copyright on textbook content. Keep it for personal study and cite pages.",
     "effort": "M",
     "sources": [
-      "https://github.com/paperless-ngx/paperless-ngx (search result context; not opened)"
+      "https://ocrmypdf.readthedocs.io/en/latest/"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M46",
