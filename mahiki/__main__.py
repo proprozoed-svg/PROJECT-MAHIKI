@@ -9,6 +9,7 @@
     python -m mahiki kill on|off|status      global background kill switch (local command line only)
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
+    python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -46,6 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     task = sub.add_parser("task", help="background tasks from ready-made templates")
     tsub = task.add_subparsers(dest="task_cmd")
     tsub.add_parser("templates", help="list the templates")
+    tsub.add_parser("selftest", help="run the queue under load in a temp folder and print PASS or FAIL")
     tnew = tsub.add_parser("new", help="create a task from a template")
     tnew.add_argument("template")
     tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
@@ -156,6 +158,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
 def _task(service: Service, args: argparse.Namespace) -> int:
     from .templates import TEMPLATES, build_body
 
+    if args.task_cmd == "selftest":
+        from .selftest import run_selftest
+
+        return 0 if run_selftest() else 1
     if args.task_cmd in (None, "templates"):
         for name, info in TEMPLATES.items():
             print(f"{name:20} {info['about']}")

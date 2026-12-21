@@ -1,0 +1,78 @@
+# Known weaknesses (background queue, kill switch, desktop tools)
+
+Written before the outside review of PR #14. Each item says what is wrong, where, and what is or is not
+done about it. Line numbers are from the branch at commit 2e1d2cdc and will drift.
+
+## Queue and worker
+
+1. **A timed-out step keeps running.** Python cannot stop a thread. When a step passes its time limit,
+   the task is marked failed (`mahiki/background.py:661-665`), but the helper thread keeps going. Its
+   per-user lock is held until it really ends, so that user's later background steps wait. A write it
+   has already passed the stop check for still lands.
+2. **Stops only take effect between actions.** `stop_owner` and `set_kill` change the database. A
+   running step notices only at its next gateway check (`gateway.stop_check`, `background.py` `_run_step`).
+   A single long action, such as a desktop command already started, runs to its own end.
+3. **Create and journal are two writes, not one.** `Service.create_task` writes the task row
+   (`mahiki/background.py:256`), then the journal line (`mahiki/service.py:246`). A crash between them
+   leaves a task with no journal entry.
+4. **Lease renewal only while a step is being waited on.** The lease is renewed in the wait loop
+   (`background.py:661-662`). If the server dies, its tasks stay "running" until a restart sees the
+   lease has expired (30 s, `LEASE_S`). Recovery runs only in `serve` (`__main__.py`).
+5. **Cross-process kill is polled.** `kill on` from the command line writes the database. The running
+   server sees it on its next tick (`TICK_S`, 0.5 s) or at the next stop check. Nothing wakes it sooner.
+6. **One database connection behind one lock.** Every store call in `BackgroundStore` serializes
+   (`background.py`, `self._lock`). Fine for the self-test load; not measured beyond it.
+7. **Per-user lock table only grows.** One lock per user ever seen (`background.py:542`, `677-678`).
+   Small, but unbounded.
+8. **Step results are stored as text and can carry file or web content.** Results are capped
+   (`MAX_RESULT_CHARS`, `background.py:392`) but not checked. A later model reading a task's results
+   reads untrusted text. Results are meant to be data; nothing enforces that a reader treats them so.
+
+## Kill switch and stops
+
+9. **Kill switch and stop are not authenticated per call from the command line.** The local command line
+   is trusted by design (the server's own folder). Anyone who can run `python -m mahiki kill on` on the
+   server machine can stop everything. That is intended, but it is a full trust boundary.
+
+## Journal and files
+
+10. **Deleting the head file weakens the journal check.** `verify()` falls back to the chain alone when
+    the `.head` file is missing (`mahiki/journal.py:88-92`). Someone who can write the data folder can
+    delete the head, then rewrite the journal and its chain. Known since the review; needs a signature or
+    an off-machine copy of the last hash to close.
+11. **Windows does not enforce file modes.** `mahiki/perms.py:17` and `:28`: `secure_tree()` only warns,
+    and `os.umask(0o077)` (`perms.py:22`) has no effect there. The data folder must be kept private by the
+    owner.
+12. **Writes are atomic but not durable.** The temp-file-then-replace write (`mahiki/gateway.py:181-183`)
+    does not fsync, so a power cut can lose the last write.
+
+## Login and admin gate
+
+13. **Failure records are in memory and capped.** `MAX_TRACKED = 10_000` (`mahiki/users.py:33`). A flood
+    from many sources can push out records (`users.py:173-175`), and a restart clears all lockout state.
+    Wrong guesses are slowed, not stopped, by this.
+14. **The admin key has no global limit.** The admin gate is per source address (`mahiki/api.py`). Many
+    addresses can each try a few times. The key needs to be long; there is no lockout across addresses.
+
+## Desktop tools (fake backend tested; real backends partly tested)
+
+15. **X11 titles reach the model as data.** `wmctrl -l` titles (`mahiki/desktop_x11.py:133`) are cleaned of
+    control characters and capped, but they are still window titles the owner did not write. They are
+    returned as data and can hold anything.
+16. **App opening runs with the server's full rights.** `open_app` spawns the command from `desktop.json`
+    (`desktop_x11.py:142-148`) detached, with no sandbox. A started app keeps running after a kill switch.
+    The map is the only control; a wrong entry in it is not caught.
+17. **macOS parsing is unverified.** `mahiki/desktop_mac.py:23-42` assumes the `lsappinfo visibleProcessList`
+    layout (first quoted name per line). If the format changes, the list comes back empty without an error.
+    Checked with fake output only.
+18. **Windows and macOS have no real-machine run.** The Windows listing is tested with a fake user32; the
+    macOS listing with a fake runner. Permission prompts are described from the docs, not seen.
+
+## Tests and what they do not prove
+
+19. **The self-test is a load check, not a proof.** `python -m mahiki task selftest` covers the queue with
+    `fs.write` steps, a stop, the kill switch, journal chains and a restart-free run. It does not cover
+    step timeouts (item 1), approvals, the desktop tools, a server crash, recovery, or two processes
+    sharing the database. It uses no model.
+20. **Scripted tests only.** Nothing here tests a real model choosing tasks. The queue's behaviour under
+    a wrong model output is not covered.
