@@ -2082,6 +2082,60 @@
     "tier": "verified"
   },
   {
+    "id": "M195",
+    "name": "Put the key memory first in long prompts",
+    "area": "memory",
+    "jarvis_version": "Jarvis places the most important fact where the model reads it best",
+    "what_it_does": "Orders retrieved passages so the most relevant ones sit at the start or end of the prompt, not the middle.",
+    "real_world_today": "Lost in the Middle, arXiv 2307.03172 (opened https://arxiv.org/abs/2307.03172): relevant information in the middle of long contexts is used worse, even by long-context models.",
+    "maturity": 3,
+    "local_doable": "Yes. Sort by score and place the top passages first and last.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Abstract only; the model list is in the PDF, not checked.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2307.03172"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M196",
+    "name": "LLM-as-judge for memory answers, with bias checks",
+    "area": "memory",
+    "jarvis_version": "Jarvis grades its own memory answers, and checks the grader is not biased",
+    "what_it_does": "Uses a second model to score answers for correctness against a reference, and swaps answer order to cancel position bias.",
+    "real_world_today": "Judging LLM-as-a-Judge, arXiv 2306.05685 (opened https://arxiv.org/abs/2306.05685): strong judges report over 80 percent agreement with humans; position, verbosity and self-enhancement biases documented (paper figures not checked here).",
+    "maturity": 3,
+    "local_doable": "Partly. A local judge is weaker than a strong cloud judge; measure agreement on a small hand-labelled set first.",
+    "hardware": "16 GB laptop for a 7B judge.",
+    "risks_and_safety": "Judges share the blind spots of the model they grade. Keep human review on high-stakes items.",
+    "effort": "M",
+    "sources": [
+      "https://arxiv.org/abs/2306.05685"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M197",
+    "name": "Memory answer quality metrics (Ragas style)",
+    "area": "memory",
+    "jarvis_version": "Jarvis scores each answer on faithfulness and whether it used the right memories",
+    "what_it_does": "Scores faithfulness to retrieved passages, context precision and recall, and answer relevancy, with some metrics using a judge and some plain string checks.",
+    "real_world_today": "Ragas (opened https://docs.ragas.io/en/stable/): faithfulness, context precision, context recall, response relevancy; mix of LLM-driven and non-LLM metrics such as exact match.",
+    "maturity": 3,
+    "local_doable": "Yes for non-LLM metrics; LLM metrics need a judge model (see M196).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Judge-based scores vary between runs; fix the judge and seed.",
+    "effort": "M",
+    "sources": [
+      "https://docs.ragas.io/en/stable/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M20",
     "name": "Routine learning from behaviour logs",
     "area": "memory",
