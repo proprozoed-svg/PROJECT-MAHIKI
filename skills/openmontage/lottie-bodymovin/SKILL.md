@@ -1,6 +1,6 @@
 ---
 name: lottie-bodymovin
-description: Use when implementing Disney's 12 animation principles with Lottie animations exported from After Effects
+description: Use when playing, editing or debugging Lottie JSON (bodymovin) animations exported from After Effects. Not for hand-coded React motion, use framer-motion for that.
 ---
 
 # Lottie Animation Principles

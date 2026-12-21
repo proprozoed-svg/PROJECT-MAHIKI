@@ -45,4 +45,57 @@ Not included: career-ops (app, not a skill), get-shit-done (installed by npx, no
 | benchmark | gstack web perf | ecc renamed `performance-baseline` | ecc also covers API latency, kept it |
 
 Note: plugin hooks.json files are still not installed. Only SKILL.md frontmatter hooks are present (taste-skill, gstack guard skills).
-Trigger-level overlap (e.g. several code-review skills across repos) is not resolved here.
+## Overlap pass (Dec 21, 2026)
+
+Goal: one skill per job, and no two skills that answer the same "when to use" question without a reason.
+Rule used: a skill was dropped only if no other kept skill links to it by name, so no internal chain breaks. Everything dropped is still in git history on this branch.
+
+**Dropped (22)**
+
+| Dropped | Kept instead | Why |
+|---|---|---|
+| addy/using-agent-skills | superpowers/using-superpowers | same "start of session, find the right skill" job |
+| caveman/investigate-first | superpowers/systematic-debugging | same job: diagnose before editing |
+| caveman/surgical-patch | superpowers/systematic-debugging + ecc/orch-fix-defect | overlapping bug-fix trigger |
+| caveman/safe-refactor | addy/code-simplification | same job: behavior-preserving cleanup |
+| caveman/verify-and-stop | superpowers/verification-before-completion | same job: prove work is done |
+| claude-mem/build-and-release | claude-mem/release + gstack/ship | build/release trigger overlapped two others |
+| ecc/ai-first-engineering | ecc/agentic-engineering | same "operating model" trigger |
+| ecc/ck | claude-mem memory skills | per-project memory, same job as claude-mem |
+| ecc/config-health | ecc/config-gc | same config-audit job |
+| ecc/dev-team | ecc/council, bmad-party-mode | persona panel, same job |
+| ecc/marketing-campaign | marketing/marketing-plan + marketing/launch | same campaign-planning job |
+| marketing/marketing-council | ecc/council | expert-panel trigger duplicated the council |
+| openmontage/playwright-recording | ecc/ui-demo | same "record a demo video" job |
+| openmontage/remotion-best-practices | ecc/remotion-video-creation | same description, same Remotion rules |
+| openmontage/tailwind-design-system | uiux/ui-styling | same Tailwind design-system job |
+| openmontage/vercel-react-best-practices | ecc/react-performance | same Vercel source |
+| understand/understand-onboard | ecc/codebase-onboarding | same onboarding job |
+| ecc/autonomous-agent-harness | ecc/continuous-agent-loop | same autonomous-loop trigger |
+| ecc/skill-scout | anthropic/skill-creator | same "before creating a skill" job |
+| ecc/tasteforge-video | ecc/taste-distillation + ecc/taste-application | same taste-to-video job |
+| mattpocock/diagnosing-bugs | superpowers/systematic-debugging | same bug-diagnosis trigger |
+| gstack/spec | addy/spec-driven-development + mattpocock/to-spec | same "turn intent into a spec" trigger, no inbound links |
+
+Reference edits made so the kept skills still point to something real:
+- mattpocock/ask-matt: routes bugs to superpowers systematic-debugging now.
+- ecc/agent-architecture-audit, ecc/skill-host-compat, ecc/fal-ai-media: point to kept skills.
+- openmontage/lottie-bodymovin: description narrowed to Lottie JSON only, so it no longer shares the Disney-principles trigger with openmontage/framer-motion.
+
+**Overlaps kept on purpose (linked by other skills, so dropping would break a chain). Needs your call later:**
+- Code review: gstack/review, addy/code-review-and-quality, bmad/bmad-code-review, bmad/bmad-review, mattpocock/code-review, caveman/caveman-review, ponytail/ponytail-review. Several share the "review this diff" trigger.
+- TDD: superpowers/test-driven-development (primary), mattpocock/tdd, ecc/tdd-workflow.
+- Interview and grilling: mattpocock/grill-me, grill-with-docs, addy/interview-me.
+- Ideas: superpowers/brainstorming, addy/idea-refine, bmad-forge-idea, gstack/office-hours, ecc/product-lens.
+- Security: addy/security-and-hardening (primary); ecc/security-review kept because bmad templates link it.
+- Design critique: impeccable, anthropic/frontend-design, uiux/design-system.
+- Research: ecc/deep-research, mattpocock/research, anthropic auto-research, ecc/market-research.
+- Diagrams: archify and ecc/manim-video. diagram/diagram-design was kept after all (15 inbound links).
+- Video: several overlapping Remotion, ffmpeg, video-editing skills.
+- Deprecated but kept: ecc/continuous-learning (marked deprecated; 5 inbound links).
+
+**Descriptions not checked (no description text, or a folded `>` block that my scan could not read)**
+- Empty description (cannot be triggered until one is written): openmontage/ai-video-gen, avatar-video, create-video, faceswap, heygen, manim-composer, manimce-best-practices, manimgl-best-practices, text-to-speech, video-download, video-edit, video-translate, video-understand, visual-style, vercel-composition-patterns, humanizer/humanizer, agent-reach/skill, gstack/complexity-killer, gstack/port, anthropic/claude-api (`|-`).
+- Folded `>` description: about 40 caveman, ecc, ponytail, taste and pptmaster skills.
+
+Still open after this pass: about 650 skills. Pack-by-pack trigger rewrites for the kept skills are not done. This pass removed only the clear duplicates.

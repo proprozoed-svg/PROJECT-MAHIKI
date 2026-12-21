@@ -99,4 +99,4 @@ every `skills/` entry to have a Cursor copy.
 
 - `skill-comply` — runtime behavioral traces, not host-portability
 - `skill-stocktake` — holistic audit of installed `~/.claude/skills`
-- `skill-scout` — search existing skills before creating a new one
+- `skill-creator` — search existing skills before creating a new one
