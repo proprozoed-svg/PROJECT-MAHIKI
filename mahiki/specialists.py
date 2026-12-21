@@ -32,7 +32,7 @@ class Specialist:
     name = "base"
     instructions = ""
 
-    def prompt(self, request: TaskRequest, rules: str = "") -> tuple[str, str]:
+    def prompt(self, request: TaskRequest, rules: str = "", extra: str = "") -> tuple[str, str]:
         base = (
             f"You are the {self.name} specialist for MAHIKI. You have no tools. "
             "Reply with ONE JSON object and nothing else. Shape: " + RESULT_SHAPE + "\n" + self.instructions
@@ -48,10 +48,12 @@ class Specialist:
             f"Output path: {request.output_path or 'none'}\n"
             f"Checks run on your output (cite these refs in evidence_ref):\n{checks}"
         )
+        if extra:  # chat history and skills change per task, so they stay out of the system prefix
+            user += "\n\n" + extra
         return system, user
 
-    def run(self, request: TaskRequest, model: ModelAdapter, rules: str = "") -> SpecialistResult:
-        system, user = self.prompt(request, rules)
+    def run(self, request: TaskRequest, model: ModelAdapter, rules: str = "", extra: str = "") -> SpecialistResult:
+        system, user = self.prompt(request, rules, extra)
         text = model.complete(system, user, request.max_tokens)
         return parse_model_text(text, request.task_id)
 
