@@ -4886,7 +4886,7 @@
       "area": "device safety",
       "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
       "what_it_does": "A stolen Mac cannot be wiped and reused without the owner's Apple Account.",
-      "real_world_today": "Activation Lock (Apple page, opened): page lists the topic but did not describe how it works; the claim is not verified here.",
+      "real_world_today": "Activation Lock (Apple, page opened): the page only lists the topic and does not describe it. Mechanism not verified.",
       "maturity": 2,
       "local_doable": "Mac only, managed by Apple.",
       "hardware": "Mac or home server",
@@ -4896,8 +4896,8 @@
         "https://support.apple.com/guide/security/activation-lock-sec6d7aefc9f/web"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened",
-      "check": "verified",
+      "verification": "general",
+      "check": null,
       "mahiki_fit": "Mac or home server"
     }
   ],
