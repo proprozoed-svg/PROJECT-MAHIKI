@@ -3351,5 +3351,175 @@
       "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients"
     ],
     "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-213",
+    "name": "Zigbee devices without a vendor hub",
+    "area": "smart home",
+    "jarvis_version": "Every cheap sensor and bulb works with the assistant, whatever brand.",
+    "what_it_does": "Zigbee2MQTT bridges Zigbee devices to MQTT, so you do not need a proprietary vendor bridge. It needs a supported Zigbee coordinator adapter and an MQTT broker such as Mosquitto.",
+    "real_world_today": "Zigbee2MQTT getting-started guide (opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Runs on a Pi or laptop; no cloud.",
+    "hardware": "Linux, Windows or macOS host; Zigbee coordinator adapter.",
+    "risks_and_safety": "Licence not stated on the page; check before bundling.",
+    "effort": "M",
+    "sources": [
+      "https://www.zigbee2mqtt.io/guide/getting-started/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-214",
+    "name": "MQTT as the local device bus",
+    "area": "smart home",
+    "jarvis_version": "Devices, sensors and the assistant share one simple messaging layer.",
+    "what_it_does": "MQTT is an OASIS standard with MQTT 5 as the current version, and MQTT-SN targets embedded devices on non-TCP networks such as Zigbee. The spec index names the Technical Committee members; the page did not describe topics or QoS.",
+    "real_world_today": "MQTT specification index (mqtt.org, opened; partial)",
+    "maturity": 4,
+    "local_doable": "Yes. Local broker.",
+    "hardware": "Any laptop or Pi.",
+    "risks_and_safety": "Unauthenticated brokers let anyone publish commands; require passwords or TLS.",
+    "effort": "S",
+    "sources": [
+      "https://mqtt.org/mqtt-specification/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-215",
+    "name": "Mosquitto as a local MQTT broker",
+    "area": "smart home",
+    "jarvis_version": "A private message hub that runs on the user's own machine.",
+    "what_it_does": "Mosquitto is an open-source MQTT broker with a password-file plugin, and mosquitto_passwd generates its password files. The docs link a TLS cheat sheet, and the page did not state the licence.",
+    "real_world_today": "Mosquitto documentation (mosquitto.org, opened; partial)",
+    "maturity": 4,
+    "local_doable": "Yes. Runs locally.",
+    "hardware": "Any laptop or Pi.",
+    "risks_and_safety": "Set a password file and TLS before exposing the broker to the network.",
+    "effort": "S",
+    "sources": [
+      "https://mosquitto.org/documentation/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-216",
+    "name": "Home Assistant MQTT discovery",
+    "area": "smart home",
+    "jarvis_version": "New devices appear in the home app by themselves.",
+    "what_it_does": "Home Assistant's MQTT integration has discovery on by default under the homeassistant topic prefix, with config payloads sent to each component's topic. It needs a broker that supports MQTT 5, and Mosquitto is the recommended option.",
+    "real_world_today": "Home Assistant MQTT integration (home-assistant.io, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. All local.",
+    "hardware": "Home Assistant host plus Mosquitto.",
+    "risks_and_safety": "A rogue device publishing discovery messages can add fake entities; restrict the broker.",
+    "effort": "S",
+    "sources": [
+      "https://www.home-assistant.io/integrations/mqtt/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-217",
+    "name": "Keep unencrypted MQTT ports off the network",
+    "area": "smart home",
+    "jarvis_version": "The home's messages stay inside the house.",
+    "what_it_does": "The Home Assistant MQTT page says the internal unencrypted ports can be removed from the Mosquitto app's network settings, so only the hub reaches the broker. This keeps device messages off the rest of the LAN.",
+    "real_world_today": "Home Assistant MQTT integration (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Home Assistant plus Mosquitto add-on.",
+    "risks_and_safety": "Removing ports can break devices that connect directly; test each device.",
+    "effort": "S",
+    "sources": [
+      "https://www.home-assistant.io/integrations/mqtt/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-218",
+    "name": "HomeKit accessory control and automations",
+    "area": "smart home",
+    "jarvis_version": "Apple devices run the lights, locks and thermostats, and Siri runs routines.",
+    "what_it_does": "HomeKit lets apps control supported accessories from many vendors, group actions into automations and trigger them with Siri. The developer page did not describe a home hub or local control, so local behaviour is unverified.",
+    "real_world_today": "HomeKit (developer.apple.com, opened)",
+    "maturity": 4,
+    "local_doable": "Partly. Local behaviour not stated on the page.",
+    "hardware": "Apple devices; HomeKit-compatible accessories.",
+    "risks_and_safety": "Locks and alarms need approval; Siri commands can be heard nearby.",
+    "effort": "S",
+    "sources": [
+      "https://developer.apple.com/homekit/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-219",
+    "name": "CalDAV calendar access",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant reads and writes your calendar on any server that speaks CalDAV.",
+    "what_it_does": "CalDAV extends WebDAV so clients manage calendars and events in iCalendar format. Each calendar is a collection, and each event or to-do is a resource inside it.",
+    "real_world_today": "CalDAV, RFC 4791 (RFC Editor, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client on laptop; calendar server is your choice.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Calendar data is personal; use TLS.",
+    "effort": "M",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc4791"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-220",
+    "name": "Safe calendar edits with ETags",
+    "area": "email and calendar",
+    "jarvis_version": "Changes to an event never overwrite someone else's edit.",
+    "what_it_does": "CalDAV PUT creates a resource with If-None-Match set to * and changes one with If-Match and its ETag, so a stale copy is rejected instead of overwriting newer data.",
+    "real_world_today": "CalDAV, RFC 4791 PUT rules (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "A failed conflict needs a retry UI; show it to the user.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc4791"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-221",
+    "name": "Calendar free-busy and range queries",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant finds a free slot without reading every event.",
+    "what_it_does": "CalDAV's calendar-query report filters by time range, calendar-multiget fetches named resources, and free-busy-query returns busy time. The assistant can ask for free time and skip private event details.",
+    "real_world_today": "CalDAV, RFC 4791 reports (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any.",
+    "risks_and_safety": "Free-busy can still reveal when the user is busy; share only with consent.",
+    "effort": "S",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc4791"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-222",
+    "name": "IMAP mailbox access",
+    "area": "email and calendar",
+    "jarvis_version": "The assistant reads, searches and flags mail in any provider's inbox.",
+    "what_it_does": "IMAP4rev2 lets a client create and rename mailboxes, search, fetch parts of messages, set flags and resync with UIDs and UIDVALIDITY. Servers listen on port 143 with STARTTLS or port 993 with implicit TLS.",
+    "real_world_today": "IMAP4rev2, RFC 9051 (RFC Editor, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Client local; mail server is the provider.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Mail content is untrusted input; do not follow links it contains.",
+    "effort": "M",
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc9051"
+    ],
+    "verified": "opened"
   }
 ]
