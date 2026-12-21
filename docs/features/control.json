@@ -3164,5 +3164,175 @@
       "https://talonvoice.com/"
     ],
     "verified": "opened"
+  },
+  {
+    "id": "CTRL-201",
+    "name": "Noise triggers for hands-free clicks",
+    "area": "accessibility",
+    "jarvis_version": "A pop clicks and a hiss scrolls, for users who cannot use their hands.",
+    "what_it_does": "Talon's noise recognition uses sounds such as pops to click and hisses to scroll, and works alongside eye-tracking mouse movement.",
+    "real_world_today": "Talon (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local audio recognition.",
+    "hardware": "Laptop microphone; eye tracker optional.",
+    "risks_and_safety": "Background noise can trigger clicks; add a calibration step.",
+    "effort": "S",
+    "sources": [
+      "https://talonvoice.com/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-202",
+    "name": "Numbered overlays for voice targeting on Mac",
+    "area": "accessibility",
+    "jarvis_version": "Say a number to pick the item on screen.",
+    "what_it_does": "Apple Voice Control shows names, numbers or a numbered grid over the screen, and the user says the number or name to act on it. A Click command followed by the number acts on that item.",
+    "real_world_today": "Apple Voice Control (Mac Help, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. Built into macOS.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Numbers can be misheard; confirm destructive targets on screen.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/mac-help/voice-control-mh40719/mac"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-203",
+    "name": "Dictation and command modes on Mac",
+    "area": "accessibility",
+    "jarvis_version": "Switches between typing words and giving commands, so speech is not typed by mistake.",
+    "what_it_does": "Voice Control has Dictation mode as the default, Spelling mode for single characters, and Command mode that ignores text and responds only to commands. Standard macOS Dictation is off while Voice Control is on.",
+    "real_world_today": "Apple Voice Control (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Wrong mode types a command into a document; say the mode aloud.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/mac-help/voice-control-mh40719/mac"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-204",
+    "name": "Attach a process ID hint to a notification",
+    "area": "notifications",
+    "jarvis_version": "A popup can point back to the window that sent it.",
+    "what_it_does": "The freedesktop Notify hints dictionary can carry optional extra data such as a PID or window ID, which servers may use but are not required to. This lets a click on the popup find the window to focus.",
+    "real_world_today": "Desktop Notifications D-Bus protocol (freedesktop, opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Linux desktop.",
+    "risks_and_safety": "Hints can reveal which window is open; keep them local.",
+    "effort": "S",
+    "sources": [
+      "https://specifications.freedesktop.org/notification/latest/protocol.html"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-205",
+    "name": "Intercept browser network requests",
+    "area": "browser control",
+    "jarvis_version": "The assistant can see and block a page's requests before they leave the browser.",
+    "what_it_does": "WebDriver BiDi has network.addIntercept and network.beforeRequestSent events, so a client can watch or change requests. The draft is not final, so behavior may change.",
+    "real_world_today": "W3C WebDriver BiDi (Editor's Draft, opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Local browser.",
+    "hardware": "Laptop with Chromium or Firefox.",
+    "risks_and_safety": "Intercepting requests can expose session tokens; redact before logging.",
+    "effort": "M",
+    "sources": [
+      "https://w3c.github.io/webdriver-bidi/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-206",
+    "name": "Screenshot an Android phone over ADB",
+    "area": "phone control",
+    "jarvis_version": "The laptop shows the phone screen without a camera.",
+    "what_it_does": "ADB runs exec-out screencap -p to save a PNG of the phone screen to the laptop, after developer options and USB debugging are on.",
+    "real_world_today": "Android Debug Bridge (developer.android.com, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Laptop with platform tools; phone with USB debugging.",
+    "risks_and_safety": "Screenshots can show private content; delete after use.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/tools/adb"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-207",
+    "name": "Launch an Android app with an ADB intent",
+    "area": "phone control",
+    "jarvis_version": "The laptop opens a phone app by name.",
+    "what_it_does": "adb shell am start with the VIEW action opens an activity on the phone, and adb install adds an APK file. The page does not describe tap or typing input.",
+    "real_world_today": "Android Debug Bridge (opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "Laptop with platform tools; phone with USB debugging.",
+    "risks_and_safety": "Installing an APK runs code on the phone; approve each install.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/tools/adb"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-208",
+    "name": "Install an APK only after approval",
+    "area": "phone control",
+    "jarvis_version": "The assistant asks before adding any app to the phone.",
+    "what_it_does": "ADB's adb install puts an APK on the device from a path, and this card requires an approval step before the install runs.",
+    "real_world_today": "Android Debug Bridge install (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Laptop with platform tools.",
+    "risks_and_safety": "Unknown APKs can carry malware; check the source and hash first.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/tools/adb"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-209",
+    "name": "Moonlight on a Galaxy J6 class phone",
+    "area": "remote desktop",
+    "jarvis_version": "Checks whether an old 4 GB phone can be the remote viewer.",
+    "what_it_does": "Moonlight supports Android as a client, but the Galaxy J6 decode load is not tested here, so this card records a test to run rather than a result.",
+    "real_world_today": "Moonlight client list (opened); J6 untested",
+    "maturity": 2,
+    "local_doable": "Unverified.",
+    "hardware": "Galaxy J6 (4 GB RAM).",
+    "risks_and_safety": "Low RAM can drop frames; test before promising it.",
+    "effort": "S",
+    "sources": [
+      "https://moonlight-stream.org/"
+    ],
+    "verified": "opened (J6 untested)"
+  },
+  {
+    "id": "CTRL-210",
+    "name": "AutoHotkey licence check before bundling",
+    "area": "macros",
+    "jarvis_version": "Makes sure Mahiki's use of AutoHotkey meets its GPL licence.",
+    "what_it_does": "AutoHotkey's docs list the software licence as GPL, so bundling or linking it may carry copyleft duties. This is a check to do before shipping, not a feature.",
+    "real_world_today": "AutoHotkey docs (opened; licence line)",
+    "maturity": 3,
+    "local_doable": "Not applicable.",
+    "hardware": "Not applicable.",
+    "risks_and_safety": "Missed licence duties; ask a lawyer before bundling.",
+    "effort": "S",
+    "sources": [
+      "https://www.autohotkey.com/docs/v2/"
+    ],
+    "verified": "opened"
   }
 ]
