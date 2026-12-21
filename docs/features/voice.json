@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 86,
-  "notes": "Cards are based on pages opened this session where 'verified' says so; anything marked 'speculation' has no source checked yet. Where pages conflict (Moshi and openWakeWord licenses, Silero MIT vs CC BY-NC badge) both are recorded. Models and licenses change; re-check before use.",
+  "count": 96,
+  "notes": "Each card's 'verified' says what was checked. 'speculation' means no source was checked. Dropped duplicate or unsourced cards in pass 3. Porcupine pricing page returned no text, so pricing is unverified. Moshi license conflict resolved: code MIT/Apache-2.0, weights CC-BY-4.0.",
   "cards": [
     {
       "id": "VC-01",
@@ -117,8 +117,10 @@
       "hardware": "16 GB laptop.",
       "risks_and_safety": "Partial text can flicker and mislead the assistant if acted on early.",
       "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: whisper.cpp README seen; streaming not confirmed"
     },
     {
       "id": "VC-08",
@@ -169,6 +171,187 @@
       "verified": "opened HF page and Piper repo"
     },
     {
+      "id": "VC-100",
+      "name": "Porcupine free tier limits",
+      "area": "wake-word",
+      "jarvis_version": "Knows what it costs before shipping.",
+      "what_it_does": "Free tier limits for wake word SDK.",
+      "real_world_today": "Picovoice pricing page: could not be read this round (empty page text).",
+      "maturity": 4,
+      "local_doable": "Unknown.",
+      "hardware": "Any.",
+      "risks_and_safety": "Hidden cost if limits change.",
+      "effort": "S",
+      "sources": [
+        "https://picovoice.ai/pricing"
+      ],
+      "verified": "unverified: pricing page returned no text",
+      "license": ""
+    },
+    {
+      "id": "VC-101",
+      "name": "Speech to text on Galaxy J6-class phone",
+      "area": "devices",
+      "jarvis_version": "Hears you on a cheap phone.",
+      "what_it_does": "whisper.cpp tiny or base on Android.",
+      "real_world_today": "whisper.cpp README lists Android support and memory: tiny ~273 MB, base ~388 MB.",
+      "maturity": 3,
+      "local_doable": "Partly. Tiny or base only; not tested on J6.",
+      "hardware": "4 GB RAM phone.",
+      "risks_and_safety": "Battery use from mic and model.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: README opened; J6 untested",
+      "license": ""
+    },
+    {
+      "id": "VC-102",
+      "name": "Offline voice on a school PC",
+      "area": "listening",
+      "jarvis_version": "Works in a school lab with no internet.",
+      "what_it_does": "Vosk or whisper.cpp offline.",
+      "real_world_today": "Vosk Apache-2.0; whisper.cpp MIT.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Laptop CPU.",
+      "risks_and_safety": "Accuracy varies.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/alphacep/vosk-api",
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: READMEs opened",
+      "license": ""
+    },
+    {
+      "id": "VC-103",
+      "name": "Kid-safe voice speaker profile",
+      "area": "modes",
+      "jarvis_version": "A child's profile gets gentler voice and no risky actions.",
+      "what_it_does": "Profile rules plus voice match.",
+      "real_world_today": "Alexa voice profiles (Amazon) show profile-based personalization; child rules are app logic.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Filters can fail; parent controls it.",
+      "effort": "S",
+      "sources": [
+        "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
+      ],
+      "verified": "partly: Alexa blog seen",
+      "license": ""
+    },
+    {
+      "id": "VC-104",
+      "name": "Pocket TTS on a laptop",
+      "area": "personality",
+      "jarvis_version": "Speaks without a GPU.",
+      "what_it_does": "CPU-only TTS with cloning from a wav file.",
+      "real_world_today": "Kyutai Pocket TTS: cc-by-4.0, 100M, CPU, 6 languages.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Laptop CPU.",
+      "risks_and_safety": "Cloning needs explicit consent.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/kyutai/pocket-tts"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-105",
+      "name": "Kokoro with speed control",
+      "area": "personality",
+      "jarvis_version": "Speaks slower when you ask.",
+      "what_it_does": "Speed parameter in Kokoro API.",
+      "real_world_today": "Kokoro HF page: speed=1.0 option.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "None significant.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M"
+      ],
+      "verified": "opened HF page",
+      "license": ""
+    },
+    {
+      "id": "VC-106",
+      "name": "Hindi speech out",
+      "area": "personality",
+      "jarvis_version": "Speaks Hindi with a local voice.",
+      "what_it_does": "Indic TTS like svara-TTS (3B).",
+      "real_world_today": "svara-TTS: 19 languages including Hindi; license not named.",
+      "maturity": 2,
+      "local_doable": "Partly. 3B model needs GPU.",
+      "hardware": "GPU.",
+      "risks_and_safety": "License unclear before shipping.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india"
+      ],
+      "verified": "partly: blog opened",
+      "license": ""
+    },
+    {
+      "id": "VC-107",
+      "name": "Turn-end by meaning",
+      "area": "turn-taking",
+      "jarvis_version": "Waits for you to finish your thought.",
+      "what_it_does": "Semantic end-of-turn classifier.",
+      "real_world_today": "OpenAI Realtime semantic VAD (docs).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Wait too long feels slow.",
+      "effort": "M",
+      "sources": [
+        "https://developers.openai.com/api/docs/guides/realtime-vad"
+      ],
+      "verified": "opened OpenAI doc",
+      "license": ""
+    },
+    {
+      "id": "VC-108",
+      "name": "Speech emotion for tone",
+      "area": "expressive",
+      "jarvis_version": "Hears that you are tired and speaks softer.",
+      "what_it_does": "SER model outputs a label that sets TTS style.",
+      "real_world_today": "MERaLiON-SER (arXiv 2511.04914): English, Chinese, Malay, Tamil; no accuracy numbers on abstract.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Wrong reads; keep as a hint.",
+      "effort": "M",
+      "sources": [
+        "https://arxiv.org/abs/2511.04914"
+      ],
+      "verified": "opened arXiv abstract",
+      "license": ""
+    },
+    {
+      "id": "VC-109",
+      "name": "Speaker diarization in a meeting",
+      "area": "meetings",
+      "jarvis_version": "Labels who spoke each line of the meeting.",
+      "what_it_does": "Diarization pipeline.",
+      "real_world_today": "pyannote speaker-diarization-3.1: MIT, gated, CPU ok.",
+      "maturity": 3,
+      "local_doable": "Yes; slow on CPU.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Recording consent.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
       "id": "VC-11",
       "name": "Expressive, emotional TTS",
       "area": "voice",
@@ -184,6 +367,165 @@
         "https://github.com/SesameAILabs/csm"
       ],
       "verified": "opened GitHub README"
+    },
+    {
+      "id": "VC-110",
+      "name": "Silero VAD on the wake path",
+      "area": "listening",
+      "jarvis_version": "Only real speech reaches the big model.",
+      "what_it_does": "Lightweight VAD gate.",
+      "real_world_today": "Silero VAD: MIT per PyPI (badge says CC BY-NC; check file), 2 MB JIT model.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU with AVX.",
+      "risks_and_safety": "Check license badge conflict.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/silero-vad/"
+      ],
+      "verified": "opened PyPI",
+      "license": ""
+    },
+    {
+      "id": "VC-111",
+      "name": "Quick local speech in Hinglish",
+      "area": "listening",
+      "jarvis_version": "Understands Hinglish when you switch mid-sentence.",
+      "what_it_does": "Multilingual Whisper.",
+      "real_world_today": "whisper.cpp supports multilingual models; Hinglish quality not measured.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "16 GB laptop.",
+      "risks_and_safety": "Accuracy unknown.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "partly: README; Hinglish not measured",
+      "license": ""
+    },
+    {
+      "id": "VC-112",
+      "name": "Offline wake word in 9 languages",
+      "area": "wake-word",
+      "jarvis_version": "Answers to the name in Spanish or Japanese.",
+      "what_it_does": "Porcupine wake words in listed languages.",
+      "real_world_today": "Porcupine repo: English, Chinese, French, German, Italian, Japanese, Korean, Portuguese, Spanish.",
+      "maturity": 3,
+      "local_doable": "Yes on-device; license and key apply.",
+      "hardware": "Any.",
+      "risks_and_safety": "Keys and pricing not verified.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/picovoice/porcupine"
+      ],
+      "verified": "partly: repo opened; pricing unverified",
+      "license": ""
+    },
+    {
+      "id": "VC-113",
+      "name": "Voice noise gate",
+      "area": "listening",
+      "jarvis_version": "Ignores the fan and the traffic.",
+      "what_it_does": "Noise suppression before STT.",
+      "real_world_today": "WebRTC APM includes noise suppression (Android source tree).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Over-suppresses quiet speech.",
+      "effort": "S",
+      "sources": [
+        "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
+      ],
+      "verified": "partly: APM doc seen",
+      "license": ""
+    },
+    {
+      "id": "VC-114",
+      "name": "Wake on a Raspberry Pi",
+      "area": "devices",
+      "jarvis_version": "A small box on the shelf listens all day.",
+      "what_it_does": "openWakeWord runs on Pi.",
+      "real_world_today": "openWakeWord README: one Raspberry Pi 3 core runs 15-20 models in real time.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Raspberry Pi.",
+      "risks_and_safety": "Pre-trained models are non-commercial.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-115",
+      "name": "Speech translation for travel",
+      "area": "translation",
+      "jarvis_version": "Talks to a shopkeeper in another language.",
+      "what_it_does": "Offline translation via Vosk or Whisper plus translation model.",
+      "real_world_today": "Vosk and Whisper do STT; translation model not verified in this round.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Mistranslation risk.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/alphacep/vosk-api"
+      ],
+      "verified": "partly: STT verified; translation not",
+      "license": ""
+    },
+    {
+      "id": "VC-116",
+      "name": "Voice command for lip-synced reply",
+      "area": "avatars",
+      "jarvis_version": "Its face speaks your reply.",
+      "what_it_does": "Lip-sync from TTS audio.",
+      "real_world_today": "NVIDIA LipSync and Wav2Lip (see VC-95, VC-96).",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "GPU.",
+      "risks_and_safety": "See VC-95, VC-96.",
+      "effort": "M",
+      "sources": [
+        "https://build.nvidia.com/nvidia/lipsync/modelcard",
+        "https://github.com/Rudrabha/Wav2Lip"
+      ],
+      "verified": "partly",
+      "license": ""
+    },
+    {
+      "id": "VC-117",
+      "name": "Visual speaker focus",
+      "area": "avatars",
+      "jarvis_version": "Looks at whoever is speaking.",
+      "what_it_does": "Face and gaze detection steers avatar.",
+      "real_world_today": "No source checked this round.",
+      "maturity": 1,
+      "local_doable": "Research.",
+      "hardware": "Webcam.",
+      "risks_and_safety": "Camera consent.",
+      "effort": "M",
+      "sources": [],
+      "verified": "speculation: no source checked yet; verify before use",
+      "license": ""
+    },
+    {
+      "id": "VC-118",
+      "name": "Conversational companion with limits",
+      "area": "personality",
+      "jarvis_version": "A warm friend that also says when it is unsure.",
+      "what_it_does": "Persona prompts with honesty and break rules.",
+      "real_world_today": "No product source checked this round.",
+      "maturity": 2,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Dependency and emotional reliance risks.",
+      "effort": "S",
+      "sources": [],
+      "verified": "speculation: no source checked yet; verify before use",
+      "license": ""
     },
     {
       "id": "VC-12",
@@ -208,17 +550,18 @@
       "area": "voice",
       "jarvis_version": "Talks and listens at the same time, like a person on the phone.",
       "what_it_does": "Speech-to-speech models process incoming audio while generating output, so they can handle overlaps.",
-      "real_world_today": "Moshi (Kyutai, arXiv 2410.00037): 'first real-time full-duplex spoken LLM', 160 ms theoretical, 200 ms practical latency (model card). HF weights: cc-by-4.0 on the model card. An earlier search showed CC BY-NC-SA 4.0 on the arXiv page: the two licenses conflict, so check before any use. Inference hardware not stated; code uses device='cuda'.",
+      "real_world_today": "Moshi (Kyutai): code MIT (Python) and Apache-2.0 (Rust); weights CC-BY 4.0 per the GitHub license section and HF model card. The arXiv page's CC BY-NC-SA label is the paper's, so the earlier conflict is resolved for weights. Latency 160 ms theoretical, 200 ms practical (model card). Inference hardware not stated; code uses device='cuda'.",
       "maturity": 1,
       "local_doable": "Research demo. Moshi needs a GPU; license limits commercial use.",
       "hardware": "GPU with lots of VRAM; not a laptop CPU product yet.",
       "risks_and_safety": "License blocks commercial use; latency and quality still research-grade.",
       "effort": "L",
       "sources": [
-        "https://huggingface.co/kyutai/moshiko-pytorch-bf16",
-        "https://arxiv.org/abs/2410.00037"
+        "https://github.com/kyutai-labs/moshi",
+        "https://huggingface.co/kyutai/moshiko-pytorch-bf16"
       ],
-      "verified": "opened HF model card and arXiv; license conflict noted"
+      "verified": "opened GitHub license section and HF model card",
+      "license": "code MIT/Apache-2.0; weights CC-BY-4.0"
     },
     {
       "id": "VC-14",
@@ -255,21 +598,6 @@
       "verified": "opened OpenAI VAD doc"
     },
     {
-      "id": "VC-16",
-      "name": "Backchannel and filler sounds",
-      "area": "voice",
-      "jarvis_version": "Says 'mm-hm' and 'right' while you talk, so it feels present.",
-      "what_it_does": "Short acknowledgements are inserted during long user speech based on timing rules.",
-      "real_world_today": "Used in some voice agent demos; not a standard product feature.",
-      "maturity": 1,
-      "local_doable": "Yes as rules; natural models are research.",
-      "hardware": "Any.",
-      "risks_and_safety": "Can feel fake if too frequent.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-17",
       "name": "Speaker diarization (who said what)",
       "area": "voice",
@@ -304,21 +632,6 @@
       "verified": "opened arXiv abstract page"
     },
     {
-      "id": "VC-19",
-      "name": "Tone matching in replies",
-      "area": "voice",
-      "jarvis_version": "Replies gently when you sound upset and playfully when you are joking.",
-      "what_it_does": "Reply style and TTS prosody are chosen from the detected emotion and conversation context.",
-      "real_world_today": "Done in consumer voice companions; in practice via LLM system prompts plus expressive TTS.",
-      "maturity": 2,
-      "local_doable": "Yes with a local LLM and expressive TTS.",
-      "hardware": "GPU helps for expressive TTS.",
-      "risks_and_safety": "Manipulation risk if used to push the user; keep the persona transparent.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-20",
       "name": "Persona and named companion",
       "area": "personality",
@@ -349,109 +662,22 @@
       "verified": "speculation: no source checked yet; verify before use"
     },
     {
-      "id": "VC-22",
-      "name": "Proactive speech",
-      "area": "personality",
-      "jarvis_version": "Speaks up first with a reminder or a warning, without being asked.",
-      "what_it_does": "Scheduled or event-triggered speech based on calendar, sensors or context.",
-      "real_world_today": "Reminders in phone assistants; proactive suggestions in several products.",
-      "maturity": 3,
-      "local_doable": "Yes, with local triggers and rules.",
-      "hardware": "Any.",
-      "risks_and_safety": "Too many interruptions; needs quiet hours and a per-type off switch.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-23",
-      "name": "Presence indicator and avatar",
-      "area": "personality",
-      "jarvis_version": "Has a face on screen that looks at you and reacts while you speak.",
-      "what_it_does": "A small animated face or orb shows listening, thinking and speaking states.",
-      "real_world_today": "Simple state orbs are common in voice apps; photoreal avatars exist in cloud products.",
-      "maturity": 3,
-      "local_doable": "Yes for a simple orb or 2D face; realistic avatars need a GPU.",
-      "hardware": "Any; GPU for realistic avatars.",
-      "risks_and_safety": "Uncanny look can backfire; keep it simple.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-24",
-      "name": "Visual attention (look at the user)",
-      "area": "personality",
-      "jarvis_version": "Turns its head toward whoever is speaking.",
-      "what_it_does": "Camera and face detection estimate where the user is and steer the avatar's gaze.",
-      "real_world_today": "Face detection models are open source; robot heads (Reachy, others) do this in research.",
-      "maturity": 2,
-      "local_doable": "Yes for gaze on a screen avatar; camera privacy needs an indicator.",
-      "hardware": "Webcam; CPU for small detectors.",
-      "risks_and_safety": "Camera use requires explicit consent and a visible indicator.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-25",
-      "name": "Voice-only companion mode",
-      "area": "personality",
-      "jarvis_version": "Chats like a friend while you walk, with no screen.",
-      "what_it_does": "Long voice sessions with short replies and no UI needed.",
-      "real_world_today": "Voice companion apps exist; quality depends on latency and persona.",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Laptop or phone headset.",
-      "risks_and_safety": "Emotional dependence risk; keep honest about being an AI and offer breaks.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-26",
-      "name": "Multiple personas and switching",
-      "area": "personality",
-      "jarvis_version": "Can switch to a sarcastic mode, a teacher mode or a calm mode on command.",
-      "what_it_does": "Several persona files with separate voices and rules; switched by voice or hotkey.",
-      "real_world_today": "Common in character apps and in assistant settings with tone presets.",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Persona switch must not bypass safety rules.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-27",
-      "name": "Whisper mode and volume adaptation",
-      "area": "voice",
-      "jarvis_version": "Speaks softly at night when you whisper, and loud in a noisy room.",
-      "what_it_does": "Measures input loudness and matches output volume and speed.",
-      "real_world_today": "Basic gain control exists in OS audio stacks; adaptive TTS volume is less common.",
-      "maturity": 2,
-      "local_doable": "Yes, a simple loudness rule.",
-      "hardware": "Any.",
-      "risks_and_safety": "Quiet replies can be missed in noise.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-28",
       "name": "Voice authentication for risky actions",
       "area": "voice",
       "jarvis_version": "Asks for your voice before it sends money or deletes files.",
       "what_it_does": "Speaker verification gates high-risk commands, combined with a PIN or approval prompt.",
-      "real_world_today": "Bank voice ID products exist; open speaker embedding models are available.",
+      "real_world_today": "Alexa voice profiles (Amazon developer blog, 2019) let skills recognize a speaker; Apple's personalized Hey Siri matches the enrolled user's voice for the wake phrase (ML research blog).",
       "maturity": 2,
       "local_doable": "Yes for low-stakes checks; not a strong security control alone.",
       "hardware": "CPU.",
       "risks_and_safety": "Voice can be cloned or recorded; never use voice alone for money or secrets.",
       "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri",
+        "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
+      ],
+      "verified": "partly: Apple personalized Hey Siri (speaker-matching research) and Alexa voice profiles seen"
     },
     {
       "id": "VC-29",
@@ -459,14 +685,16 @@
       "area": "voice",
       "jarvis_version": "Hears you talk over its own voice without confusion.",
       "what_it_does": "Acoustic echo cancellation subtracts the speaker output from the mic signal.",
-      "real_world_today": "WebRTC audio processing (open source) includes echo cancellation; used in many apps.",
+      "real_world_today": "WebRTC Audio Processing Module (Google, in Android source tree) includes acoustic echo cancellation; a standalone open-source wrapper exists (tonarino/webrtc-audio-processing).",
       "maturity": 4,
-      "local_doable": "Yes. WebRTC APM runs on CPU.",
+      "local_doable": "Yes. Runs on CPU.",
       "hardware": "Any.",
       "risks_and_safety": "Poor cancellation breaks barge-in.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
+      ],
+      "verified": "partly: APM doc listed in search; AEC claim from search results"
     },
     {
       "id": "VC-30",
@@ -485,36 +713,6 @@
         "https://github.com/SesameAILabs/csm"
       ],
       "verified": "partly: Moshi and CSM pages opened"
-    },
-    {
-      "id": "VC-31",
-      "name": "Cascade pipeline: STT, LLM, TTS",
-      "area": "voice",
-      "jarvis_version": "Low delay chat from start to finish.",
-      "what_it_does": "Speech goes through Whisper, a local LLM and a TTS model in a streaming pipeline.",
-      "real_world_today": "LiveKit Agents, Pipecat and similar frameworks chain these components (open source).",
-      "maturity": 3,
-      "local_doable": "Yes, with local models. Expect a few seconds of latency on a laptop.",
-      "hardware": "16 GB laptop; GPU improves latency.",
-      "risks_and_safety": "Latency adds up; each stage needs a timeout.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-32",
-      "name": "Filler-free speed: answer first",
-      "area": "voice",
-      "jarvis_version": "Starts speaking the first words of an answer before the full reply is written.",
-      "what_it_does": "LLM streams tokens; TTS starts on the first sentence.",
-      "real_world_today": "Standard in streaming LLM and TTS APIs.",
-      "maturity": 4,
-      "local_doable": "Yes with streaming local LLM.",
-      "hardware": "Any.",
-      "risks_and_safety": "Sentence splitting can speak nonsense if the model revises.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
     },
     {
       "id": "VC-33",
@@ -540,14 +738,16 @@
       "area": "personality",
       "jarvis_version": "Notices a doorbell, a kettle or a laugh and reacts.",
       "what_it_does": "Sound event classification labels environmental audio.",
-      "real_world_today": "YAMNet and AudioSet models are open; used in home audio alerts.",
+      "real_world_today": "YAMNet (TensorFlow Hub tutorial): audio event classifier for 521 AudioSet classes; ONNX and LiteRT versions exist on Hugging Face.",
       "maturity": 3,
       "local_doable": "Yes with small CNN models on CPU.",
       "hardware": "CPU.",
       "risks_and_safety": "Always-on recording raises privacy issues; process locally and discard raw audio.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://www.tensorflow.org/hub/tutorials/yamnet"
+      ],
+      "verified": "partly: TF tutorial page seen; model license not opened"
     },
     {
       "id": "VC-35",
@@ -555,29 +755,16 @@
       "area": "personality",
       "jarvis_version": "Recognizes family members by voice and greets each by name.",
       "what_it_does": "Speaker enrollment stores voice embeddings per person for identification.",
-      "real_world_today": "Speaker ID is used in smart speakers (Alexa voice profiles); open embeddings exist.",
+      "real_world_today": "Alexa voice profiles (Amazon developer blog, 2019) recognize individual voices for personalization.",
       "maturity": 3,
       "local_doable": "Yes, small embedding model.",
       "hardware": "CPU.",
       "risks_and_safety": "Biometric data; store only with consent and allow deletion.",
       "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-36",
-      "name": "Ambient context wake (no phrase)",
-      "area": "listening",
-      "jarvis_version": "Joins a conversation when it is addressed, without a wake word.",
-      "what_it_does": "Uses gaze, direction or a turn-taking model to detect when speech is aimed at it.",
-      "real_world_today": "Research topic; some smart displays use attention signals.",
-      "maturity": 1,
-      "local_doable": "Research only.",
-      "hardware": "Camera or mic array.",
-      "risks_and_safety": "Privacy and false joins; higher risk than a wake word.",
-      "effort": "L",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
+      ],
+      "verified": "partly: Alexa voice profiles seen"
     },
     {
       "id": "VC-37",
@@ -602,16 +789,16 @@
       "area": "voice",
       "jarvis_version": "Recognizes 'open the browser' instantly with no delay.",
       "what_it_does": "Fixed command grammar matched on text, skipping the LLM for speed.",
-      "real_world_today": "Common in older assistants and in Vosk (open source offline recognizer).",
+      "real_world_today": "Vosk (alphacep/vosk-api): Apache-2.0; 20+ languages and dialects including Hindi, English, Chinese; small models (about 50 MB each, per its page). Runs offline.",
       "maturity": 4,
-      "local_doable": "Yes. Vosk and small grammars run on CPU.",
+      "local_doable": "Yes. Vosk runs offline on CPU.",
       "hardware": "Any.",
       "risks_and_safety": "Limited to known phrases.",
       "effort": "S",
       "sources": [
         "https://github.com/alphacep/vosk-api"
       ],
-      "verified": "partly: Vosk repo listed in search; license and content not opened"
+      "verified": "opened GitHub README"
     },
     {
       "id": "VC-39",
@@ -625,21 +812,6 @@
       "hardware": "Any.",
       "risks_and_safety": "Misheard yes can approve the wrong action; repeat the target back.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-40",
-      "name": "Dialect and accent adaptation",
-      "area": "voice",
-      "jarvis_version": "Gets better at your accent after a week of use.",
-      "what_it_does": "Fine-tunes or adapts a model using the user's corrected transcripts.",
-      "real_world_today": "Personalized ASR is research and some product features exist.",
-      "maturity": 2,
-      "local_doable": "Partly. Adapter training on a GPU; keep data local.",
-      "hardware": "GPU for training.",
-      "risks_and_safety": "Stored voice data needs consent and deletion.",
-      "effort": "L",
       "sources": [],
       "verified": "speculation: no source checked yet; verify before use"
     },
@@ -815,36 +987,23 @@
       "verified": "partly: pyannote and whisper.cpp pages opened"
     },
     {
-      "id": "VC-51",
-      "name": "Action items from meetings",
-      "area": "meetings",
-      "jarvis_version": "Lists who promised what and sets reminders.",
-      "what_it_does": "Extract tasks from transcript with an LLM and push them to the task queue.",
-      "real_world_today": "Summary tools exist; task extraction is a standard LLM task.",
-      "maturity": 3,
-      "local_doable": "Yes with local LLM.",
-      "hardware": "16 GB laptop.",
-      "risks_and_safety": "Wrong owner assigned; require confirmation.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-52",
       "name": "Real-time speech translation",
       "area": "translation",
       "jarvis_version": "Speaks to someone in another language and they hear it in theirs.",
       "what_it_does": "Speech translation model maps speech to speech or speech to text in another language.",
-      "real_world_today": "SeamlessM4T (Meta, arXiv 2308.11596, 2023): speech and text translation; license not checked this round.",
+      "real_world_today": "SeamlessM4T (Meta): code MIT; SeamlessM4T and SeamlessStreaming weights are CC-BY-NC 4.0 (non-commercial). Seamless and SeamlessExpressive weights have a separate Seamless license (check file); SeamlessExpressive needs an access request.",
       "maturity": 2,
-      "local_doable": "Partly. Seamless models are large; check license and size.",
+      "local_doable": "Partly. Research and personal use only for SeamlessM4T weights; GPU likely.",
       "hardware": "GPU likely needed.",
       "risks_and_safety": "Mistranslation in high-stakes talks; show it is machine translation.",
       "effort": "L",
       "sources": [
+        "https://github.com/facebookresearch/seamless_communication",
         "https://arxiv.org/abs/2308.11596"
       ],
-      "verified": "partly: arXiv abstract listed; license and size not opened"
+      "verified": "opened GitHub README license section",
+      "license": "code MIT; weights CC-BY-NC-4.0 (non-commercial)"
     },
     {
       "id": "VC-53",
@@ -954,16 +1113,18 @@
       "area": "avatars",
       "jarvis_version": "A face on screen moves its lips to the words it speaks.",
       "what_it_does": "Audio-driven model animates a face in sync with speech.",
-      "real_world_today": "NVIDIA lipsync model card (build.nvidia.com) exists; SadTalker and Wav2Lip-style open models are in research lists; licenses not checked.",
+      "real_world_today": "NVIDIA LipSync model card: NVIDIA Open Model License, commercial use allowed, but gated (Private Access Program), GPU-only (Ampere to Blackwell). Wav2Lip (Rudrabha): research and personal use only; commercial use strictly prohibited because it was trained on LRS2.",
       "maturity": 2,
       "local_doable": "Partly. Wav2Lip-style runs on GPU; CPU is slow.",
       "hardware": "GPU.",
       "risks_and_safety": "Deepfake risk; add watermark or label.",
       "effort": "M",
       "sources": [
-        "https://build.nvidia.com/nvidia/lipsync/modelcard"
+        "https://build.nvidia.com/nvidia/lipsync/modelcard",
+        "https://github.com/Rudrabha/Wav2Lip"
       ],
-      "verified": "partly: model card URL seen; license not opened"
+      "verified": "opened NVIDIA model card and Wav2Lip repo",
+      "license": "NVIDIA Open Model License (gated) vs Wav2Lip non-commercial"
     },
     {
       "id": "VC-60",
@@ -986,61 +1147,18 @@
       "area": "devices",
       "jarvis_version": "Runs in the living room and hears you from across the room.",
       "what_it_does": "Far-field mic array plus wake word and noise suppression.",
-      "real_world_today": "Home Assistant Voice uses openWakeWord and Wyoming protocol (HA docs seen).",
+      "real_world_today": "Home Assistant Assist uses Wyoming protocol satellites with local wake words (HA docs, rhasspy/wyoming-satellite). Several community reports of audio routing bugs in satellite mode.",
       "maturity": 3,
       "local_doable": "Yes with a USB mic array and a small PC.",
       "hardware": "Mini PC or Raspberry Pi with mic array.",
       "risks_and_safety": "Always-on mic in shared rooms; add mute.",
       "effort": "M",
       "sources": [
+        "https://www.home-assistant.io/integrations/wyoming/",
+        "https://github.com/rhasspy/wyoming-satellite",
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "partly: openWakeWord README; HA wake page seen in search"
-    },
-    {
-      "id": "VC-62",
-      "name": "In-car voice assistant",
-      "area": "devices",
-      "jarvis_version": "Talks while you drive and keeps your hands on the wheel.",
-      "what_it_does": "Wake word, STT, TTS and short replies, with no screen use.",
-      "real_world_today": "Car voice systems exist; local stack is possible on a laptop, not checked for car hardware.",
-      "maturity": 2,
-      "local_doable": "Partly; needs car audio and power.",
-      "hardware": "Car-mounted small PC.",
-      "risks_and_safety": "Driver distraction; keep replies short and avoid long reads.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-63",
-      "name": "Wearable voice pin",
-      "area": "devices",
-      "jarvis_version": "A clip on your shirt that you talk to all day.",
-      "what_it_does": "Small mic and speaker with a phone or PC doing the heavy work.",
-      "real_world_today": "Wearable AI pins exist in market (not checked).",
-      "maturity": 1,
-      "local_doable": "Partly; the heavy model must run on a server or phone.",
-      "hardware": "Phone or PC server.",
-      "risks_and_safety": "Battery, recording consent, and bystander privacy.",
-      "effort": "L",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-64",
-      "name": "Singing voice synthesis",
-      "area": "music",
-      "jarvis_version": "Sings a song with your lyrics in a chosen voice.",
-      "what_it_does": "Singing TTS models control pitch and melody.",
-      "real_world_today": "Research and some open singing models exist (not checked here).",
-      "maturity": 2,
-      "local_doable": "Unclear; test.",
-      "hardware": "GPU likely.",
-      "risks_and_safety": "Voice cloning rules apply.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "verified": "partly: Home Assistant Wyoming and satellite pages seen"
     },
     {
       "id": "VC-65",
@@ -1048,29 +1166,16 @@
       "area": "music",
       "jarvis_version": "Identifies a song you hum.",
       "what_it_does": "Melody matching against a song database.",
-      "real_world_today": "Query by humming exists in research; Shazam-style fingerprinting is common (not checked).",
-      "maturity": 3,
+      "real_world_today": "Google Hum to Search uses an ML model to match a hummed melody to songs (Google Research blog).",
+      "maturity": 4,
       "local_doable": "Yes with a local fingerprint library (not checked).",
       "hardware": "Laptop.",
       "risks_and_safety": "Copyright use limits.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-66",
-      "name": "Voice-driven music control",
-      "area": "music",
-      "jarvis_version": "Plays the song you describe and changes the mood.",
-      "what_it_does": "Maps voice request to a music app command.",
-      "real_world_today": "Music apps have APIs; needs account login.",
-      "maturity": 3,
-      "local_doable": "Yes via app APIs.",
-      "hardware": "Any.",
-      "risks_and_safety": "Needs account permission approval.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://research.google/blog/the-machine-learning-behind-hum-to-search/"
+      ],
+      "verified": "partly: Google Hum to Search research blog seen"
     },
     {
       "id": "VC-67",
@@ -1103,21 +1208,6 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: whisper.cpp README; coaching products not checked"
-    },
-    {
-      "id": "VC-69",
-      "name": "Pronunciation coach",
-      "area": "personality",
-      "jarvis_version": "Listens to you say a word and corrects your vowels.",
-      "what_it_does": "Phoneme alignment against a reference speaker.",
-      "real_world_today": "Research and products exist (not checked).",
-      "maturity": 2,
-      "local_doable": "Partly.",
-      "hardware": "Laptop.",
-      "risks_and_safety": "Accent bias in scoring.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
     },
     {
       "id": "VC-70",
@@ -1240,21 +1330,6 @@
       "verified": "partly: abstract opened"
     },
     {
-      "id": "VC-77",
-      "name": "Conversation summaries of the day",
-      "area": "personality",
-      "jarvis_version": "Tells you what you talked about today in three bullets.",
-      "what_it_does": "Daily summary from stored transcripts.",
-      "real_world_today": "LLM summarization is standard.",
-      "maturity": 4,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Stored transcripts are private; keep local and deletable.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-78",
       "name": "Wake word in many languages",
       "area": "wake-word",
@@ -1277,14 +1352,16 @@
       "area": "modes",
       "jarvis_version": "Stops talking at night unless it is urgent.",
       "what_it_does": "Schedule and urgency rule set output volume and channel.",
-      "real_world_today": "App logic; OS focus modes exist.",
+      "real_world_today": "Android Modes and Do Not Disturb let you set schedules and allowed contacts (Google support page).",
       "maturity": 4,
       "local_doable": "Yes.",
       "hardware": "Any.",
       "risks_and_safety": "Missing an urgent alert; always allow a set list.",
       "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
+      "sources": [
+        "https://support.google.com/android/answer/9069335"
+      ],
+      "verified": "partly: Android Modes and Do Not Disturb support page seen"
     },
     {
       "id": "VC-80",
@@ -1322,51 +1399,6 @@
       "verified": "partly"
     },
     {
-      "id": "VC-82",
-      "name": "Text-to-speech with sound effects",
-      "area": "expressive",
-      "jarvis_version": "Reads a story with rain and footsteps in the background.",
-      "what_it_does": "Mixes TTS with sound effects from a library.",
-      "real_world_today": "Audio mixing is standard; not checked for models.",
-      "maturity": 4,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Copyright for sound effects.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-83",
-      "name": "Speech for real-time chat in games",
-      "area": "personality",
-      "jarvis_version": "Voice chat with an in-game character.",
-      "what_it_does": "Low-latency STT, LLM and TTS in a game loop.",
-      "real_world_today": "Cascade pipeline; game engines have voice plugins (not checked).",
-      "maturity": 2,
-      "local_doable": "Partly.",
-      "hardware": "GPU helps.",
-      "risks_and_safety": "Latency; players can get annoyed.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
-      "id": "VC-84",
-      "name": "Voice shortcuts across apps",
-      "area": "personality",
-      "jarvis_version": "Says 'send the report to Ana' and the app does it.",
-      "what_it_does": "Intent parse maps speech to action with confirm step.",
-      "real_world_today": "Mahiki approval gate pattern; app APIs.",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Wrong recipient; require read-back.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: no source checked yet; verify before use"
-    },
-    {
       "id": "VC-85",
       "name": "Voice-first accessibility for reading",
       "area": "accessibility",
@@ -1399,6 +1431,243 @@
         "https://arxiv.org/abs/2511.04914"
       ],
       "verified": "partly"
+    },
+    {
+      "id": "VC-87",
+      "name": "Hum a tune to find the song",
+      "area": "music",
+      "jarvis_version": "Hum it and the song plays.",
+      "what_it_does": "Melody matching turns a hummed tune into a search query over songs.",
+      "real_world_today": "Google Hum to Search (Google Research blog).",
+      "maturity": 4,
+      "local_doable": "Partly. Needs a local melody index; not tested.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "Copyright limits on playback.",
+      "effort": "M",
+      "sources": [
+        "https://research.google/blog/the-machine-learning-behind-hum-to-search/"
+      ],
+      "verified": "partly: Google research blog seen",
+      "license": ""
+    },
+    {
+      "id": "VC-88",
+      "name": "Speaker-matched wake word",
+      "area": "wake-word",
+      "jarvis_version": "Responds to you, not to the TV.",
+      "what_it_does": "Wake phrase plus voice match to enrolled user.",
+      "real_world_today": "Apple personalized Hey Siri (ML research blog, 2018).",
+      "maturity": 4,
+      "local_doable": "Partly. Needs small speaker model.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Voice spoofing risk.",
+      "effort": "M",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "partly: Apple research blog seen",
+      "license": ""
+    },
+    {
+      "id": "VC-89",
+      "name": "Household voice profiles",
+      "area": "personality",
+      "jarvis_version": "Knows which family member is talking.",
+      "what_it_does": "Voice profiles tied to skills and settings.",
+      "real_world_today": "Alexa voice profiles (Amazon developer blog).",
+      "maturity": 4,
+      "local_doable": "Yes with pyannote-style embeddings (speaker model MIT via pyannote; gated).",
+      "hardware": "CPU.",
+      "risks_and_safety": "Biometric data; consent and deletion.",
+      "effort": "S",
+      "sources": [
+        "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills",
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "partly: Alexa blog seen",
+      "license": ""
+    },
+    {
+      "id": "VC-90",
+      "name": "Do Not Disturb with allowed people",
+      "area": "modes",
+      "jarvis_version": "Quiet hours, but calls from family still ring.",
+      "what_it_does": "Schedules and allowed contacts pass through.",
+      "real_world_today": "Android Modes and Do Not Disturb (Google support page).",
+      "maturity": 4,
+      "local_doable": "Yes; OS-level, with Mahiki reading the schedule.",
+      "hardware": "Any.",
+      "risks_and_safety": "Missing a real emergency.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/android/answer/9069335"
+      ],
+      "verified": "partly: Google support page seen",
+      "license": ""
+    },
+    {
+      "id": "VC-91",
+      "name": "Wyoming satellite room speaker",
+      "area": "devices",
+      "jarvis_version": "A cheap mic in every room that talks to one brain.",
+      "what_it_does": "Satellites stream audio to a central server; wake words run locally on the satellite.",
+      "real_world_today": "Home Assistant Wyoming protocol and wyoming-satellite (rhasspy).",
+      "maturity": 3,
+      "local_doable": "Yes; one Mahiki server handles STT and LLM.",
+      "hardware": "Raspberry Pi per room or mini PC.",
+      "risks_and_safety": "Audio routing bugs reported in HA community.",
+      "effort": "M",
+      "sources": [
+        "https://www.home-assistant.io/integrations/wyoming/",
+        "https://github.com/rhasspy/wyoming-satellite"
+      ],
+      "verified": "partly: HA and satellite repos seen",
+      "license": ""
+    },
+    {
+      "id": "VC-92",
+      "name": "Echo-safe barge-in",
+      "area": "turn-taking",
+      "jarvis_version": "Cut-in works without the assistant hearing itself.",
+      "what_it_does": "AEC removes speaker output from mic before VAD.",
+      "real_world_today": "WebRTC APM (Google, Android source tree).",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Any.",
+      "risks_and_safety": "Weak AEC breaks barge-in.",
+      "effort": "S",
+      "sources": [
+        "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
+      ],
+      "verified": "partly: APM doc seen",
+      "license": ""
+    },
+    {
+      "id": "VC-93",
+      "name": "Offline Hindi and English speech",
+      "area": "listening",
+      "jarvis_version": "Understands Hindi on a plane with no internet.",
+      "what_it_does": "Offline Vosk recognizer with Hindi model.",
+      "real_world_today": "Vosk (Apache-2.0), 20+ languages including Hindi, small models.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any CPU.",
+      "risks_and_safety": "Vosk accuracy lower than Whisper on noisy audio (not measured).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/alphacep/vosk-api"
+      ],
+      "verified": "partly: Vosk README seen; accuracy not measured",
+      "license": ""
+    },
+    {
+      "id": "VC-94",
+      "name": "Translation on a call, open weights",
+      "area": "translation",
+      "jarvis_version": "Translates your call live.",
+      "what_it_does": "Speech translation model.",
+      "real_world_today": "SeamlessM4T: code MIT, weights CC-BY-NC 4.0 (non-commercial).",
+      "maturity": 2,
+      "local_doable": "Partly. Personal use only.",
+      "hardware": "GPU likely.",
+      "risks_and_safety": "Non-commercial license.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/facebookresearch/seamless_communication"
+      ],
+      "verified": "partly: repo license opened",
+      "license": ""
+    },
+    {
+      "id": "VC-95",
+      "name": "Lip-synced avatar, commercial",
+      "area": "avatars",
+      "jarvis_version": "A face that speaks with synced lips for your business.",
+      "what_it_does": "Audio-driven lip-sync model.",
+      "real_world_today": "NVIDIA LipSync model card: NVIDIA Open Model License, commercial OK, gated, GPU only.",
+      "maturity": 2,
+      "local_doable": "No. NVIDIA GPU only; gated access.",
+      "hardware": "NVIDIA GPU.",
+      "risks_and_safety": "Deepfake misuse; watermark or label.",
+      "effort": "M",
+      "sources": [
+        "https://build.nvidia.com/nvidia/lipsync/modelcard"
+      ],
+      "verified": "partly: model card opened",
+      "license": ""
+    },
+    {
+      "id": "VC-96",
+      "name": "Lip-synced avatar, personal",
+      "area": "avatars",
+      "jarvis_version": "A face that talks with your voice.",
+      "what_it_does": "Wav2Lip-style lip sync.",
+      "real_world_today": "Wav2Lip (research and personal use only).",
+      "maturity": 3,
+      "local_doable": "Partly. GPU helps.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Non-commercial; deepfake misuse.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Rudrabha/Wav2Lip"
+      ],
+      "verified": "partly: repo opened",
+      "license": ""
+    },
+    {
+      "id": "VC-97",
+      "name": "Sound event alert: doorbell",
+      "area": "devices",
+      "jarvis_version": "Pings you when the doorbell rings.",
+      "what_it_does": "Sound event classifier triggers an alert.",
+      "real_world_today": "YAMNet (TF Hub tutorial).",
+      "maturity": 3,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Laptop mic.",
+      "risks_and_safety": "Privacy: process and discard audio.",
+      "effort": "S",
+      "sources": [
+        "https://www.tensorflow.org/hub/tutorials/yamnet"
+      ],
+      "verified": "partly: tutorial seen",
+      "license": ""
+    },
+    {
+      "id": "VC-98",
+      "name": "Live captions for calls and media",
+      "area": "accessibility",
+      "jarvis_version": "Captions the call and the video you watch.",
+      "what_it_does": "On-device caption engine renders text on screen.",
+      "real_world_today": "Android Live Caption (Google support page).",
+      "maturity": 4,
+      "local_doable": "Yes with Vosk or whisper.cpp.",
+      "hardware": "Phone or laptop.",
+      "risks_and_safety": "Errors; label as auto.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9350862"
+      ],
+      "verified": "partly: Google support page seen",
+      "license": ""
+    },
+    {
+      "id": "VC-99",
+      "name": "Wake word licensing check",
+      "area": "wake-word",
+      "jarvis_version": "Works for a paid product without legal trouble.",
+      "what_it_does": "Compare wake engine licenses.",
+      "real_world_today": "openWakeWord: code Apache-2.0, pre-trained models CC BY-NC-SA 4.0. Porcupine: repo Apache-2.0, AccessKey required, pricing page could not be read.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Using non-commercial models in a product is a license breach.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord",
+        "https://github.com/picovoice/porcupine"
+      ],
+      "verified": "partly: both READMEs opened; Porcupine pricing unverified",
+      "license": ""
     }
   ]
 }
