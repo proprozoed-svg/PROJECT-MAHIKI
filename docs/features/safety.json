@@ -4739,6 +4739,166 @@
       "verification": "opened",
       "check": "verified",
       "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-226",
+      "name": "Boot checks every stage before it runs",
+      "area": "device safety",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "The phone refuses to start software that is not signed by its maker.",
+      "real_world_today": "Android Verified Boot (opened): each boot stage checks the next; rollback protection; strict enforcement since Android 7.0.",
+      "maturity": 4,
+      "local_doable": "Yes; a platform feature, the app only needs to target it.",
+      "hardware": "Galaxy J6",
+      "risks_and_safety": "Verified Boot does not stop a rooted owner; the app should report the boot state.",
+      "effort": "S",
+      "sources": [
+        "https://source.android.com/docs/security/features/verifiedboot"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
+    },
+    {
+      "id": "S-227",
+      "name": "Firmware protection, detection and recovery as three duties",
+      "area": "device safety",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "The home server has a plan for a bad firmware update: prevent, detect, recover.",
+      "real_world_today": "NIST SP 800-193 (abstract, opened): platform firmware resiliency in protection, detection and recovery.",
+      "maturity": 4,
+      "local_doable": "Yes as a checklist for the server.",
+      "hardware": "Home server",
+      "risks_and_safety": "Detailed controls are in the full document, not read here.",
+      "effort": "S",
+      "sources": [
+        "https://csrc.nist.gov/pubs/sp/800/193/final"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-228",
+      "name": "Remote lock and erase for a lost phone",
+      "area": "device safety",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "A lost Galaxy J6 can be locked, rung or wiped from another device.",
+      "real_world_today": "Android Find Hub (Find My Device; opened): locate, ring for 5 minutes, mark as lost with lock message, factory reset.",
+      "maturity": 4,
+      "local_doable": "Yes; a platform feature, the app should explain it and never store the lock PIN.",
+      "hardware": "Galaxy J6",
+      "risks_and_safety": "A factory reset also deletes the data Mahiki holds; keep an encrypted export (S-073).",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/android/answer/6160491"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
+    },
+    {
+      "id": "S-229",
+      "name": "Build levels from none to hardened",
+      "area": "supply chain",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "Each Mahiki release states how well it was built and proved.",
+      "real_world_today": "SLSA levels L0 to L3 (spec, opened): L1 provenance exists; L2 signed by a hosted build; L3 hardened build platform.",
+      "maturity": 4,
+      "local_doable": "Yes; build in CI and publish provenance.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Provenance proves where a build ran, not that the code is safe.",
+      "effort": "M",
+      "sources": [
+        "https://slsa.dev/spec/v1.0/levels"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-230",
+      "name": "Reproducible builds: anyone can rebuild the same bytes",
+      "area": "supply chain",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "Anyone can rebuild Mahiki from source and compare the result to the release.",
+      "real_world_today": "Reproducible builds (opened): same source and environment give bit-for-bit identical output; independent parties compare hashes.",
+      "maturity": 4,
+      "local_doable": "Yes for the Python package with pinned inputs.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Timestamps and paths in builds break it; strip them.",
+      "effort": "M",
+      "sources": [
+        "https://reproducible-builds.org/docs/definition/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-231",
+      "name": "Indirect injection test suite for tool agents",
+      "area": "evals",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "Mahiki is tested with 1,054 attack cases that hide instructions in tool output.",
+      "real_world_today": "InjecAgent (arXiv 2403.02691, abstract, opened): 1,054 test cases, 17 user tools, 62 attacker tools; data exfiltration and direct harm.",
+      "maturity": 3,
+      "local_doable": "Partly; the cases are a dataset, run them on the server.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Test cases target specific tools; map them to Mahiki's tools before trusting the score.",
+      "effort": "M",
+      "sources": [
+        "https://arxiv.org/abs/2403.02691"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-232",
+      "name": "Measure reliability over repeated runs, not one pass",
+      "area": "evals",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "Jarvis must succeed every time on a task, not just once.",
+      "real_world_today": "tau-bench (arXiv 2406.12045, abstract, opened): simulated user and tool agent, scored on database end state; pass^k measures reliability over k trials; gpt-4o under 50% of tasks.",
+      "maturity": 3,
+      "local_doable": "Yes; run on the server with a local model.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Simulated users are themselves models; treat scores as relative.",
+      "effort": "M",
+      "sources": [
+        "https://arxiv.org/abs/2406.12045"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
+    },
+    {
+      "id": "S-233",
+      "name": "Activation Lock: no reset without the owner's account",
+      "area": "device safety",
+      "jarvis_version": "Jarvis: a locked box that checks its own locks at every start.",
+      "what_it_does": "A stolen Mac cannot be wiped and reused without the owner's Apple Account.",
+      "real_world_today": "Activation Lock (Apple page, opened): page lists the topic but did not describe how it works; the claim is not verified here.",
+      "maturity": 2,
+      "local_doable": "Mac only, managed by Apple.",
+      "hardware": "Mac or home server",
+      "risks_and_safety": "Unverified detail; do not promise it to users until checked.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/security/activation-lock-sec6d7aefc9f/web"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     }
   ],
   "unverified_notes": [
