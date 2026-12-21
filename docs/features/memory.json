@@ -166,6 +166,166 @@
     ]
   },
   {
+    "id": "M100",
+    "name": "Privacy-preserving analytics on personal data",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you your stats without sending anything out",
+    "what_it_does": "Computes personal summaries (counts, trends) locally, and any sharing uses noise or aggregates only.",
+    "real_world_today": "Differential privacy used by Apple and in US Census statistics (general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Local stats in SQLite. Differential privacy only if you ever share aggregates.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Small groups can still be identified. Set a minimum group size.",
+    "effort": "M",
+    "sources": [
+      "Technique from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M101",
+    "name": "Right to erasure workflow (GDPR Article 17)",
+    "area": "memory",
+    "jarvis_version": "Jarvis deletes everything about a person when asked, and proves it",
+    "what_it_does": "Given a person or item, finds every copy across memory, index, backups and exports, deletes them and writes a receipt.",
+    "real_world_today": "GDPR right to erasure (general legal knowledge, not opened; check the regulation text before relying on it). Deletion tools in ChatGPT and Google account settings (product features, not opened).",
+    "maturity": 3,
+    "local_doable": "Yes. Needs a list of all stores (see M06).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Legal duty varies by place. Not legal advice. Keep a receipt, not the deleted content.",
+    "effort": "M",
+    "sources": [
+      "Legal reference from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M102",
+    "name": "Right to data portability (GDPR Article 20)",
+    "area": "memory",
+    "jarvis_version": "Jarvis gives you your whole memory in a format another app can read",
+    "what_it_does": "Exports a user's data in a machine-readable format such as JSON or CSV, with a manifest of what is included.",
+    "real_world_today": "Data export tools in Google Takeout and ChatGPT (product features, not opened); GDPR Article 20 (general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. JSON export plus a manifest (see M27, M74).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Exports are full copies. Encrypt and warn the user.",
+    "effort": "S",
+    "sources": [
+      "Legal reference from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M103",
+    "name": "Teaching the model your writing style",
+    "area": "memory",
+    "jarvis_version": "Jarvis writes the email the way you would, with your short sentences and your jokes",
+    "what_it_does": "Learns a style profile from samples you choose (sentence length, words you use, sign-offs) and checks new drafts against it.",
+    "real_world_today": "Style guides and tone settings in Grammarly and Notion AI (product features, not opened); custom instructions in chat assistants",
+    "maturity": 2,
+    "local_doable": "Yes. Profile as a short file; a local model rewrites drafts with the profile as instructions.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Style can copy someone else's writing if you feed it theirs. Use only your own samples. Never send without review (see M12).",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M104",
+    "name": "Onboarding questionnaire for the memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis asks you 20 short questions on day one so it starts knowing you",
+    "what_it_does": "Asks a short set of questions about preferences, routines and goals, and stores each answer with its source as user-stated.",
+    "real_world_today": "Onboarding quizzes in apps such as Duolingo and Notion (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. A questionnaire file writes entries with trust level user-stated.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Too many questions cause drop-off. Let the user skip any question.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M105",
+    "name": "Family calendar memory with shared events",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows the family dinner is on Sunday for everyone",
+    "what_it_does": "Keeps a shared family calendar with event owners, reminders and edit history.",
+    "real_world_today": "Shared family calendars in Google Calendar and Apple Calendar (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. ICS import and a shared table (see M25, M79, M80).",
+    "hardware": "Laptop as home server.",
+    "risks_and_safety": "Children's schedules are sensitive. Owner-only by default.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M106",
+    "name": "Location history with consent",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers where you were on the trip when you ask, and nothing else",
+    "what_it_does": "Stores location points only while on, with a time limit, and answers where-was-I questions.",
+    "real_world_today": "Google Timeline and Apple Significant Locations (product features, not opened; Google has changed Timeline storage to on-device, verify)",
+    "maturity": 3,
+    "local_doable": "Yes. Import an export file locally; no live tracking needed.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Location reveals home, work and routine. Off by default, retention limit, delete on request.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M107",
+    "name": "Location-aware reminders with consent",
+    "area": "memory",
+    "jarvis_version": "Jarvis reminds you to buy milk when you pass the shop",
+    "what_it_does": "Triggers reminders when the phone enters a saved place, using a geofence the user set.",
+    "real_world_today": "Location reminders in iOS and Google Keep (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Needs the phone, not the laptop; the Galaxy J6 can run a simple geofence app.",
+    "hardware": "Galaxy J6 (4 GB RAM) is fine for geofence reminders.",
+    "risks_and_safety": "Saved places reveal home. Keep the list on the device only.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M108",
+    "name": "Ask before remembering sensitive categories",
+    "area": "memory",
+    "jarvis_version": "Jarvis asks before it remembers anything about your health or money",
+    "what_it_does": "Tags categories such as health, money, religion and children, and requires a yes before saving each.",
+    "real_world_today": "Sensitive data categories in GDPR Article 9 (general legal knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. A category field and a yes-gate in the write path (see M03).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Asking too often causes fatigue. Batch the questions.",
+    "effort": "S",
+    "sources": [
+      "Legal reference from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M109",
+    "name": "Memory version history and rollback",
+    "area": "memory",
+    "jarvis_version": "Jarvis lets you undo a memory edit from last week",
+    "what_it_does": "Keeps every version of a memory and lets you roll back one item or a whole day.",
+    "real_world_today": "Version history in Notion and Google Docs (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Version table in SQLite.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Old versions keep deleted data. Purge versions when a memory is deleted (see M06).",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
     "id": "M11",
     "name": "OCR and auto-tagging of scanned documents",
     "area": "memory",
@@ -183,6 +343,167 @@
     ]
   },
   {
+    "id": "M110",
+    "name": "Memory export to a spreadsheet for review",
+    "area": "memory",
+    "jarvis_version": "Jarvis gives you a table of everything it knows so you can check it",
+    "what_it_does": "Exports memories as a CSV with source, date and confidence columns for manual review.",
+    "real_world_today": "Data export to CSV in most apps (general practice)",
+    "maturity": 4,
+    "local_doable": "Yes. Standard library csv module.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "CSV opens in spreadsheets that can run formulas. Escape leading equals signs.",
+    "effort": "S",
+    "sources": [
+      "Standard library documentation (not opened)"
+    ]
+  },
+  {
+    "id": "M111",
+    "name": "Memory quality review queue",
+    "area": "memory",
+    "jarvis_version": "Jarvis asks you to check its three most doubtful memories each week",
+    "what_it_does": "Ranks memories by low confidence or conflicts and shows a short review queue to the user.",
+    "real_world_today": "Human review queues in data labelling (general practice, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Confidence and conflict flags in SQLite (see M04, M31).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Queue fatigue. Keep it to a few items per week.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M112",
+    "name": "Study material from a classroom recording",
+    "area": "memory",
+    "jarvis_version": "Jarvis turns the teacher's lecture into notes you can search",
+    "what_it_does": "Transcribes a class recording and produces notes with timestamps for each topic.",
+    "real_world_today": "Otter.ai and Notta lecture transcription (product names, Otter opened via TechCrunch; Notta not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. whisper.cpp plus qwen3.5:9b summary (see M15, M16).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Recording a teacher or classmates needs consent and may break school rules.",
+    "effort": "S",
+    "sources": [
+      "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe",
+      "https://github.com/ggml-org/whisper.cpp"
+    ]
+  },
+  {
+    "id": "M113",
+    "name": "Study streak and exam countdown memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows the exam is in 23 days and plans backwards",
+    "what_it_does": "Stores exam dates and topics, then builds a backwards plan with daily targets.",
+    "real_world_today": "Study planners in Anki and Notion templates (general practice, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Dates and topics in SQLite plus FSRS (see M17, M19).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Overloaded plans cause burnout. Cap daily hours.",
+    "effort": "S",
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
+  },
+  {
+    "id": "M114",
+    "name": "Email-to-memory import with filters",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers only the mail you choose, not everything",
+    "what_it_does": "Imports mail from chosen labels or senders into memory, and skips newsletters, banks and anything tagged private.",
+    "real_world_today": "Mail filters and labels in Gmail (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. IMAP sync plus a filter rule (see M12).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "A bad filter pulls in private mail. Show the filter before the first import.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M115",
+    "name": "Paper and citation memory for research",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers the paper that said the thing, with page number",
+    "what_it_does": "Stores papers, their authors and quotes, and answers with the page and a citation string.",
+    "real_world_today": "Zotero and Semantic Scholar (product names, not opened); Zotero is open source (general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. BibTeX import into SQLite plus embeddings (see M36).",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Model summaries can misstate a paper. Always quote and check the page.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M116",
+    "name": "Photo library cleanup suggestions",
+    "area": "memory",
+    "jarvis_version": "Jarvis suggests deleting the screenshots you never open",
+    "what_it_does": "Ranks photos and screenshots by age, duplicates and use, and suggests a cleanup list for review.",
+    "real_world_today": "Storage cleanup features in phones (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Hashes and dates (see M70).",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Never delete without review. Keep a trash folder for 30 days.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M117",
+    "name": "Notes search with synonyms and spelling",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds notes when you type the wrong word",
+    "what_it_does": "Expands queries with synonyms and fixes spelling before searching.",
+    "real_world_today": "Spell correction in search engines (general practice, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Simple edit-distance and a small synonym list.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Expansion can add wrong matches. Show the expanded terms.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
+  },
+  {
+    "id": "M118",
+    "name": "Forget-me test before release",
+    "area": "memory",
+    "jarvis_version": "Jarvis proves a deleted fact is gone from every answer",
+    "what_it_does": "Adds a known fact, deletes it, then asks questions that would have used it and checks it never comes back.",
+    "real_world_today": "Deletion testing is standard in privacy engineering (general practice, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. A test in the eval harness (see M38, M97).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Test data must be synthetic.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M119",
+    "name": "Local memory cache limits on a 16 GB laptop",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps memory fast without eating your whole RAM",
+    "what_it_does": "Caps the in-memory cache and the embedding batch size so the laptop stays responsive.",
+    "real_world_today": "Cache size limits in SQLite and databases (general practice)",
+    "maturity": 3,
+    "local_doable": "Yes. SQLite cache_size pragma and batch limits.",
+    "hardware": "16 GB laptop; plan for model plus memory store to stay under about 12 GB (estimate).",
+    "risks_and_safety": "Too small a cache slows search. Measure.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
+  },
+  {
     "id": "M12",
     "name": "Personal email memory and summaries",
     "area": "memory",
@@ -196,6 +517,38 @@
     "effort": "M",
     "sources": [
       "Gmail connector in session toolset (not a web source)"
+    ]
+  },
+  {
+    "id": "M120",
+    "name": "Shared household memory consent log",
+    "area": "memory",
+    "jarvis_version": "Jarvis records that each person agreed to what the family shares",
+    "what_it_does": "Logs each person's consent for each shared item, and lets them withdraw it later.",
+    "real_world_today": "Consent management in privacy tools (general practice, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Consent table in SQLite (see M79, M80).",
+    "hardware": "Laptop as home server.",
+    "risks_and_safety": "Withdrawn consent must delete shared copies (see M101).",
+    "effort": "S",
+    "sources": [
+      "Legal reference from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M121",
+    "name": "Memory onboarding privacy explainer",
+    "area": "memory",
+    "jarvis_version": "Jarvis explains in plain words what it stores and where, before it stores anything",
+    "what_it_does": "Shows a one-screen summary of what is stored, where, how long, and how to delete it.",
+    "real_world_today": "Privacy notices in apps (general practice; GDPR transparency rules, general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. A static page in the app.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Long text is ignored. Keep it to one screen.",
+    "effort": "S",
+    "sources": [
+      "Legal reference from general knowledge (not opened)"
     ]
   },
   {
@@ -221,15 +574,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis hears the room and remembers who said what",
     "what_it_does": "A small clip-on mic records conversations and turns them into searchable notes and summaries.",
-    "real_world_today": "Limitless pendant (from Rewind; pivot covered by TechCrunch https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations )",
+    "real_world_today": "Limitless pendant (opened https://www.limitless.ai/new): weatherproof wearable, records and summarises conversations, speaker recognition, 100+ languages, sold with a 1-year plan ($299 to $399 bundle), REST API and MCP connector. Page shows no acquisition news; the pivot is covered by TechCrunch 2024.",
     "maturity": 3,
     "local_doable": "Partly. A phone or laptop mic plus whisper.cpp for transcription can run locally. A dedicated wearable needs hardware Mahiki does not have.",
     "hardware": "Phone mic or a laptop mic. Galaxy J6 has weak CPU for transcription, so record only and send to the laptop.",
     "risks_and_safety": "Recording other people is illegal in some places without consent. Show a recording light and give a clear off switch.",
     "effort": "L",
     "sources": [
-      "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations",
-      "https://www.limitless.ai/new (search result)"
+      "https://www.limitless.ai/new",
+      "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ]
   },
   {
@@ -561,14 +914,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers the article you read last week and what it said",
     "what_it_does": "Saves clean copies of pages you read, highlights, and lets you ask questions across them.",
-    "real_world_today": "Readwise Reader (product name from general knowledge, not opened); Pocket-style read-later apps",
+    "real_world_today": "Readwise Reader (opened https://readwise.io/read): saves articles, PDFs, newsletters, RSS and YouTube transcripts; highlights sync to Readwise and export to Obsidian and Notion; built-in Ghostreader assistant; MCP server for AI assistants.",
     "maturity": 3,
     "local_doable": "Yes. Extract text with readability tools, store in SQLite, search with sqlite-vec.",
     "hardware": "Any machine.",
     "risks_and_safety": "Saved pages can include paywalled or copyrighted text. Keep it for personal use.",
     "effort": "S",
     "sources": [
-      "https://github.com/asg017/sqlite-vec"
+      "https://readwise.io/read"
     ]
   },
   {
@@ -977,14 +1330,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis asks how your day went and keeps the answer",
     "what_it_does": "Asks a short daily question, saves the answer encrypted, and lets you search past entries.",
-    "real_world_today": "Day One and Apple Journal (product names from general knowledge, not opened)",
+    "real_world_today": "Day One (opened https://dayoneapp.com/): free on iPhone, Android, Mac, web; passcode and biometric locks, end-to-end encryption claimed on the page, data export any time. Page describes no AI features and no sync detail.",
     "maturity": 3,
     "local_doable": "Yes. Encrypted SQLite (see M28).",
     "hardware": "Any machine.",
     "risks_and_safety": "Most private data. Never send entries to a cloud model without explicit yes.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://dayoneapp.com/"
     ]
   },
   {
@@ -1089,14 +1442,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds three forgotten subscriptions you still pay",
     "what_it_does": "Reads a bank CSV export, finds repeat charges, and lists likely subscriptions with the monthly total.",
-    "real_world_today": "Rocket Money and similar subscription finders (product names from general knowledge, not opened)",
+    "real_world_today": "Rocket Money (opened https://www.rocketmoney.com/): finds and tracks subscriptions, can cancel them for you, budgeting and net worth. Bank linking method not named on the page; check the privacy policy before any use.",
     "maturity": 3,
     "local_doable": "Yes. Pandas-free CSV parsing and a repeat-charge rule.",
     "hardware": "Any machine.",
-    "risks_and_safety": "Bank data is highly sensitive. Local only, no bank login.",
+    "risks_and_safety": "Bank data is highly sensitive. Local only: use a CSV export and no bank login. Do not hand bank credentials to any app for this.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://www.rocketmoney.com/"
     ]
   },
   {
@@ -1233,14 +1586,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows which facts it is likely to have lost",
     "what_it_does": "Estimates how likely a stored fact is to be forgotten by the user or the model, and schedules re-checks.",
-    "real_world_today": "Ebbinghaus forgetting curve, used by FSRS in Anki (see M17, docs.ankiweb.net)",
+    "real_world_today": "Ebbinghaus forgetting curve (opened https://en.wikipedia.org/wiki/Forgetting_curve): 1880 to 1885 self-study, nonsense syllables, spacing effect. Note: the page says simple exponential fits did not match the data well, so use it as a rough model only.",
     "maturity": 2,
     "local_doable": "Yes. Simple exponential formula per fact.",
     "hardware": "Any machine.",
     "risks_and_safety": "Wrong estimates waste checks. Keep re-check counts small.",
     "effort": "S",
     "sources": [
-      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+      "https://en.wikipedia.org/wiki/Forgetting_curve"
     ]
   },
   {
@@ -1313,14 +1666,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a sealed copy of your memory that you can really restore",
     "what_it_does": "Writes encrypted backups on a schedule, then restores one into a test folder and checks it.",
-    "real_world_today": "restic and borg backup tools (names from general knowledge, not opened)",
+    "real_world_today": "restic (opened https://github.com/restic/restic): encrypted, deduplicated backups; local, SFTP, S3 and B2 targets; BSD 2-Clause. BorgBackup (opened https://github.com/borgbackup/borg, Borg2 beta README): chunk deduplication, 256-bit authenticated encryption, BSD 3-clause. Borg2 page is beta, not for production.",
     "maturity": 3,
     "local_doable": "Yes. Encrypt with an age-style key and run a restore check.",
     "hardware": "External disk or NAS.",
     "risks_and_safety": "Backups without restore tests fail silently. Delete from backups must also be tested (see M06).",
     "effort": "S",
     "sources": [
-      "Tool names from general knowledge (not opened)"
+      "https://github.com/restic/restic",
+      "https://github.com/borgbackup/borg"
     ]
   },
   {
@@ -1345,14 +1699,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis can get you back in if you forget the passphrase, but no one else can",
     "what_it_does": "Splits the recovery key into parts held by different places, so any enough parts can restore it.",
-    "real_world_today": "Shamir secret sharing (general cryptography technique, not opened)",
+    "real_world_today": "Shamir secret sharing (opened https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing): secret is a polynomial constant, any k of n shares recover it, fewer than k reveal nothing (information-theoretic).",
     "maturity": 3,
     "local_doable": "Yes. Libraries exist for Shamir splitting; check licence before use.",
     "hardware": "Any machine.",
     "risks_and_safety": "Parts stored together defeat the point. Store them in different places.",
     "effort": "M",
     "sources": [
-      "Technique from general knowledge (not opened)"
+      "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing"
     ]
   },
   {
@@ -1465,6 +1819,137 @@
     "effort": "S",
     "sources": [
       "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M92",
+    "name": "Local embedding model choice and RAM budget",
+    "area": "memory",
+    "jarvis_version": "Jarvis picks a small translator for meaning that fits in your laptop",
+    "what_it_does": "Chooses an embedding model by language, quality and memory use, and sets the vector size to match.",
+    "real_world_today": "Embedding models served by Ollama such as nomic-embed-text and bge-m3 (search result https://insiderllm.com/guides/embedding-models-rag/ and https://www.morphllm.com/ollama-embedding-models, not opened in full)",
+    "maturity": 3,
+    "local_doable": "Yes. Run the embedding model through Ollama on CPU. Check the MTEB score and RAM in the research note before choosing.",
+    "hardware": "Roughly 1 to 2 GB RAM for small embedding models (estimate, verify on the laptop).",
+    "risks_and_safety": "Changing the model means re-indexing everything. Store the model name with each vector.",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/",
+      "https://www.morphllm.com/ollama-embedding-models"
+    ]
+  },
+  {
+    "id": "M93",
+    "name": "Reranking retrieved passages",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks its top search hits again before answering",
+    "what_it_does": "Takes the top 20 search hits and re-scores them with a stronger model, keeping the best 3 to 5 for the answer.",
+    "real_world_today": "Cross-encoder rerankers in RAG pipelines (general technique, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes, slower. A small reranker on CPU for 20 passages is fine (speed to measure).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Adds latency. Skip it for simple exact lookups.",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+    ]
+  },
+  {
+    "id": "M94",
+    "name": "Chunking strategy for notes and documents",
+    "area": "memory",
+    "jarvis_version": "Jarvis cuts your notes at the right places so each piece still makes sense",
+    "what_it_does": "Splits text by headings or paragraphs, with overlap, and keeps the parent section so answers keep context.",
+    "real_world_today": "Chunking in LangChain and LlamaIndex RAG guides (general practice, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Heading-based splitting in Python, no extra library.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Bad chunks cut a fact in half and cause wrong answers. Test with the eval set (M38).",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+    ]
+  },
+  {
+    "id": "M95",
+    "name": "Hybrid search (keyword plus meaning)",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the exact invoice number and also the note about the same idea",
+    "what_it_does": "Combines keyword search (BM25 style) with vector search and merges the two lists.",
+    "real_world_today": "Graphiti hybrid retrieval combines embeddings, BM25 and graph traversal (opened: https://github.com/getzep/graphiti)",
+    "maturity": 3,
+    "local_doable": "Yes. SQLite FTS5 for keywords plus sqlite-vec for vectors, merged with reciprocal rank fusion.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Keyword side can leak exact private strings into results. Apply the same access check to both.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti",
+      "https://github.com/asg017/sqlite-vec"
+    ]
+  },
+  {
+    "id": "M96",
+    "name": "Long context versus retrieval trade-off",
+    "area": "memory",
+    "jarvis_version": "Jarvis decides whether to read the whole file or search it",
+    "what_it_does": "Chooses between putting the full document in the model prompt or retrieving only relevant parts, based on size and cost.",
+    "real_world_today": "Long-context models and RAG are both used in products; the trade-off is a general research topic (not opened)",
+    "maturity": 2,
+    "local_doable": "Partly. Local models have smaller usable context on 16 GB, so retrieval is the default. Measure the real limit before relying on long context.",
+    "hardware": "16 GB laptop: context length is limited by RAM for the KV cache.",
+    "risks_and_safety": "Long prompts can hide an instruction inside untrusted text. Keep the data-trust rule (see M89).",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+    ]
+  },
+  {
+    "id": "M97",
+    "name": "Memory benchmark suite for Mahiki",
+    "area": "memory",
+    "jarvis_version": "Jarvis proves it remembers, with numbers",
+    "what_it_does": "Runs fixed memory tests: recall after restart, deletion, poisoning rejection and wrong-answer rate, and reports scores over time.",
+    "real_world_today": "Long-term memory benchmarks such as LongMemEval (name from general knowledge, not opened; verify before use)",
+    "maturity": 2,
+    "local_doable": "Yes. Build with synthetic memories so no private data is used. Fits the Phase 4 gate in the blueprint.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Benchmarks can be gamed by tuning to them. Keep a held-out set (see M38).",
+    "effort": "M",
+    "sources": [
+      "Benchmark name from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M98",
+    "name": "Retrieval precision and recall dashboard",
+    "area": "memory",
+    "jarvis_version": "Jarvis shows how often its memory search finds the right thing",
+    "what_it_does": "Logs search queries, which results were used, and user thumbs-up or down, then charts precision over weeks.",
+    "real_world_today": "Search quality dashboards in enterprise search tools (general practice, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Logs in SQLite with argument names only, never content (blueprint rule).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Logs of queries can reveal private questions. Keep them local and deletable.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
+  },
+  {
+    "id": "M99",
+    "name": "Multi-modal memory (text, image, audio together)",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds a note, the photo and the voice memo from the same day together",
+    "what_it_does": "Stores each item with its text, image and audio embeddings and links them by time and topic.",
+    "real_world_today": "OpenCLIP for image and text embeddings (opened: https://github.com/mlfoundations/open_clip); whisper.cpp for audio (search result)",
+    "maturity": 2,
+    "local_doable": "Yes, slower. CLIP and Whisper on CPU, linked in SQLite.",
+    "hardware": "16 GB laptop. Indexing audio and photos takes hours on first run (estimate).",
+    "risks_and_safety": "Multi-modal data is larger and more sensitive. Encrypt per item.",
+    "effort": "L",
+    "sources": [
+      "https://github.com/mlfoundations/open_clip",
+      "https://github.com/ggml-org/whisper.cpp"
     ]
   }
 ]
