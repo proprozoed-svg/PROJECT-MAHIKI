@@ -15,7 +15,8 @@
       "https://sky.cs.berkeley.edu/project/memgpt/",
       "https://docs.letta.com/guides/agents/architectures/memgpt"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M02",
@@ -33,7 +34,8 @@
       "https://sky.cs.berkeley.edu/project/memgpt/",
       "https://docs.letta.com/guides/agents/architectures/memgpt"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M03",
@@ -50,7 +52,8 @@
     "sources": [
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M04",
@@ -67,7 +70,8 @@
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M05",
@@ -84,7 +88,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M06",
@@ -101,7 +106,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M07",
@@ -119,7 +125,8 @@
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/",
       "https://www.microsoft.com/research/blog/graphrag-unlocking-llm-discovery-on-narrative-private-data/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M08",
@@ -136,7 +143,8 @@
     "sources": [
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M09",
@@ -155,7 +163,8 @@
       "https://insiderllm.com/guides/embedding-models-rag/",
       "https://github.com/asg017/sqlite-vec"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M10",
@@ -173,7 +182,8 @@
       "https://github.com/asg017/sqlite-vec",
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M100",
@@ -190,7 +200,8 @@
     "sources": [
       "Technique from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M101",
@@ -208,7 +219,8 @@
       "https://gdpr-info.eu/art-17-gdpr/",
       "https://gdpr-info.eu/art-12-gdpr/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M102",
@@ -225,7 +237,8 @@
     "sources": [
       "https://gdpr-info.eu/art-20-gdpr/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M103",
@@ -242,7 +255,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M104",
@@ -259,7 +273,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M105",
@@ -276,7 +291,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M106",
@@ -293,7 +309,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M107",
@@ -310,7 +327,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M108",
@@ -327,7 +345,8 @@
     "sources": [
       "https://gdpr-info.eu/art-9-gdpr/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M109",
@@ -344,7 +363,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M11",
@@ -362,7 +382,8 @@
       "https://github.com/icereed/paperless-gpt (search result)",
       "https://dev.to/signal-weekly/self-host-paperless-ngx-with-local-ai-private-documents-better-search-zero-cloud-3mim (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M110",
@@ -370,16 +391,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis gives you a table of everything it knows so you can check it",
     "what_it_does": "Exports memories as a CSV with source, date and confidence columns for manual review.",
-    "real_world_today": "Data export to CSV in most apps (general practice)",
+    "real_world_today": "Python csv module (opened https://docs.python.org/3/library/csv.html): quoting options, but NO escaping of formula-like cells.",
     "maturity": 4,
     "local_doable": "Yes. Standard library csv module.",
     "hardware": "Any machine.",
-    "risks_and_safety": "CSV opens in spreadsheets that can run formulas. Escape leading equals signs.",
+    "risks_and_safety": "CSV opens in spreadsheets that can run formulas. The csv module does not neutralise cells starting with =, +, - or @; prefix them in your own code before writerow().",
     "effort": "S",
     "sources": [
-      "Standard library documentation (not opened)"
+      "https://docs.python.org/3/library/csv.html"
     ],
-    "verification": "not opened"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M111",
@@ -396,7 +418,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M112",
@@ -414,7 +437,8 @@
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe",
       "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M113",
@@ -431,7 +455,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M114",
@@ -448,7 +473,8 @@
     "sources": [
       "https://support.google.com/mail/answer/6579"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M115",
@@ -465,7 +491,8 @@
     "sources": [
       "https://github.com/zotero/zotero"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M116",
@@ -482,7 +509,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M117",
@@ -499,7 +527,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M118",
@@ -516,7 +545,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M119",
@@ -533,7 +563,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M12",
@@ -550,7 +581,8 @@
     "sources": [
       "Gmail connector in session toolset (not a web source)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M120",
@@ -567,7 +599,8 @@
     "sources": [
       "Legal reference from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M121",
@@ -584,7 +617,8 @@
     "sources": [
       "Legal reference from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M13",
@@ -602,7 +636,8 @@
       "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
       "https://github.com/mediar-ai/screenpipe"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M14",
@@ -620,7 +655,8 @@
       "https://www.limitless.ai/new",
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M15",
@@ -637,7 +673,8 @@
     "sources": [
       "https://github.com/ggml-org/whisper.cpp (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M16",
@@ -654,7 +691,8 @@
     "sources": [
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M17",
@@ -672,7 +710,8 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md",
       "https://github.com/open-spaced-repetition/fsrs4anki"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M18",
@@ -689,7 +728,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M19",
@@ -706,7 +746,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M20",
@@ -723,7 +764,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M21",
@@ -740,7 +782,8 @@
     "sources": [
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M22",
@@ -757,7 +800,8 @@
     "sources": [
       "Product history from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M23",
@@ -774,7 +818,8 @@
     "sources": [
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M24",
@@ -791,7 +836,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M25",
@@ -808,7 +854,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M26",
@@ -826,7 +873,8 @@
       "https://community.obsidian.md/plugins/khoj",
       "https://dev.to/jovan_chan_9500711396d4e6/khoj-review-2026-your-self-hosted-ai-second-brain-28mi (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M27",
@@ -843,7 +891,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M28",
@@ -860,7 +909,8 @@
     "sources": [
       "https://www.zetetic.net/sqlcipher/about/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M29",
@@ -877,7 +927,8 @@
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M30",
@@ -894,7 +945,8 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M31",
@@ -912,7 +964,8 @@
       "https://github.com/getzep/graphiti",
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M32",
@@ -929,7 +982,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M33",
@@ -946,7 +1000,8 @@
     "sources": [
       "https://github.com/mlfoundations/open_clip"
     ],
-    "verification": "corrected"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M34",
@@ -963,7 +1018,8 @@
     "sources": [
       "https://github.com/ggml-org/whisper.cpp (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M35",
@@ -980,7 +1036,8 @@
     "sources": [
       "https://readwise.io/read"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M36",
@@ -997,7 +1054,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M37",
@@ -1014,7 +1072,8 @@
     "sources": [
       "Technique from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M38",
@@ -1031,7 +1090,8 @@
     "sources": [
       "https://www.morphllm.com/ollama-embedding-models (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M39",
@@ -1048,7 +1108,8 @@
     "sources": [
       "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M40",
@@ -1065,7 +1126,8 @@
     "sources": [
       "Hardware limits from the project memory notes"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M41",
@@ -1082,7 +1144,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M42",
@@ -1099,7 +1162,8 @@
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M43",
@@ -1116,7 +1180,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M44",
@@ -1133,7 +1198,8 @@
     "sources": [
       "Fiction reference (Jarvis); no source needed"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M45",
@@ -1150,7 +1216,8 @@
     "sources": [
       "https://github.com/paperless-ngx/paperless-ngx (search result context; not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M46",
@@ -1167,7 +1234,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M47",
@@ -1184,7 +1252,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M48",
@@ -1201,7 +1270,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M49",
@@ -1218,7 +1288,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M50",
@@ -1235,7 +1306,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M51",
@@ -1252,7 +1324,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "corrected"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M52",
@@ -1260,7 +1333,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a copy of a page before it disappears",
     "what_it_does": "Saves a readable copy of bookmarked pages, adds tags, and flags links that now fail.",
-    "real_world_today": "Raindrop.io (opened https://raindrop.io/): saves copies of pages, daily backup to Dropbox or Google Drive, AI Assistant and MCP. Pinboard and Wayback Machine: blocked, not opened.",
+    "real_world_today": "Wayback Machine (opened https://help.archive.org/help/wayback-machine-general-information/): archives public pages only; excludes password-protected and form-only pages; removal by copyright notice. Save Page Now not described on that page. Raindrop.io (opened) backs up pages. Pinboard: robots.txt blocked the fetch.",
     "maturity": 3,
     "local_doable": "Yes. Fetch and store text locally, check links on a schedule.",
     "hardware": "Any machine.",
@@ -1269,7 +1342,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M53",
@@ -1286,7 +1360,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "corrected"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M54",
@@ -1303,7 +1378,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M55",
@@ -1320,7 +1396,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M56",
@@ -1337,7 +1414,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M57",
@@ -1345,16 +1423,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices you sleep later on exam weeks",
     "what_it_does": "Summarises your own logged sleep and wake times into weekly patterns, without diagnosis.",
-    "real_world_today": "Sleep trackers in phones and watches (product features, not opened)",
+    "real_world_today": "Apple Health (opened https://www.apple.com/ios/health/): sleep stages, sleep score and apnea signs are tracked; no general export described on the page.",
     "maturity": 3,
     "local_doable": "Yes with manual entry. Device data needs an export file.",
     "hardware": "Any machine.",
     "risks_and_safety": "Not medical advice. Flag if the user reports severe problems and suggest a doctor, never a diagnosis.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://www.apple.com/ios/health/"
     ],
-    "verification": "unverified"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M58",
@@ -1371,7 +1450,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M59",
@@ -1388,7 +1468,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M60",
@@ -1405,7 +1486,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M61",
@@ -1422,7 +1504,8 @@
     "sources": [
       "https://dayoneapp.com/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M62",
@@ -1439,7 +1522,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M63",
@@ -1456,7 +1540,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M64",
@@ -1464,7 +1549,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows you ran 40 km more this month than last",
     "what_it_does": "Imports workout exports and produces local weekly and monthly summaries.",
-    "real_world_today": "Strava (opened https://www.strava.com/): GPS activity tracking; privacy zones and data export NOT confirmed on the page (the start and end blur idea is unverified). Apple Health and Google Fit export: not opened.",
+    "real_world_today": "Strava (opened https://www.strava.com/): GPS tracking; privacy zones and export not confirmed. Apple Health (opened https://www.apple.com/ios/health/): tracks heart, sleep, activity, cycle, mental health and lab data; encrypted on device, end-to-end with iCloud two-factor; no general export described on the page.",
     "maturity": 3,
     "local_doable": "Yes. Parse the export file to SQLite.",
     "hardware": "Any laptop. Galaxy J6 can only view summaries.",
@@ -1473,7 +1558,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "corrected"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M65",
@@ -1490,7 +1576,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "corrected"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M66",
@@ -1507,7 +1594,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M67",
@@ -1515,7 +1603,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows what you spent on taxis in October",
     "what_it_does": "Photographs receipts, OCRs total, date and merchant, and files them by category.",
-    "real_world_today": "Dext (opened https://dext.com/): receipt capture by photo, email or WhatsApp, claims over 99 percent extraction accuracy, ISO 27001, data stored in the EU, 10-year retention. Expensify: page failed to load.",
+    "real_world_today": "Dext (opened https://dext.com/): photo, email or WhatsApp capture, claims over 99 percent accuracy, ISO 27001, EU storage. Expensify (help page opened, but no SmartScan or retention detail on it): unverified.",
     "maturity": 3,
     "local_doable": "Yes. Tesseract OCR plus simple parsing (see M11).",
     "hardware": "Phone camera, laptop for OCR.",
@@ -1524,7 +1612,8 @@
     "sources": [
       "https://dext.com/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M68",
@@ -1541,7 +1630,8 @@
     "sources": [
       "https://www.rocketmoney.com/"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M69",
@@ -1558,7 +1648,8 @@
     "sources": [
       "https://github.com/icereed/paperless-gpt (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M70",
@@ -1575,7 +1666,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M71",
@@ -1592,7 +1684,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M72",
@@ -1609,7 +1702,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M73",
@@ -1626,7 +1720,8 @@
     "sources": [
       "https://www.notion.com/help/export-your-content"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M74",
@@ -1643,7 +1738,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M75",
@@ -1661,7 +1757,8 @@
       "https://obsidian.md/sync",
       "https://community.obsidian.md/plugins/khoj"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M76",
@@ -1678,7 +1775,8 @@
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M77",
@@ -1695,7 +1793,8 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Forgetting_curve"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M78",
@@ -1712,7 +1811,8 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M79",
@@ -1729,7 +1829,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M80",
@@ -1746,7 +1847,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "unverified"
+    "verification": "unverified",
+    "tier": "lead"
   },
   {
     "id": "M81",
@@ -1763,7 +1865,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M82",
@@ -1781,7 +1884,8 @@
       "https://github.com/restic/restic",
       "https://github.com/borgbackup/borg"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M83",
@@ -1798,7 +1902,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M84",
@@ -1815,7 +1920,8 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M85",
@@ -1832,7 +1938,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M86",
@@ -1849,7 +1956,8 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M87",
@@ -1866,7 +1974,8 @@
     "sources": [
       "Technique from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M88",
@@ -1883,7 +1992,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M89",
@@ -1900,7 +2010,8 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M90",
@@ -1917,7 +2028,8 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M91",
@@ -1934,7 +2046,8 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M92",
@@ -1942,17 +2055,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis picks a small translator for meaning that fits in your laptop",
     "what_it_does": "Chooses an embedding model by language, quality and memory use, and sets the vector size to match.",
-    "real_world_today": "Embedding models served by Ollama such as nomic-embed-text and bge-m3 (search result https://insiderllm.com/guides/embedding-models-rag/ and https://www.morphllm.com/ollama-embedding-models, not opened in full)",
+    "real_world_today": "Ollama nomic-embed-text (opened https://ollama.com/library/nomic-embed-text): about 137M params, 2K token context, 274 MB, needs Ollama 0.1.26+; dimensions and licence not stated. Ollama bge-m3 (opened https://ollama.com/library/bge-m3): 567M params, 8K context, 1.2 GB, 100+ languages; dimensions and licence not stated.",
     "maturity": 3,
     "local_doable": "Yes. Run the embedding model through Ollama on CPU. Check the MTEB score and RAM in the research note before choosing.",
     "hardware": "Roughly 1 to 2 GB RAM for small embedding models (estimate, verify on the laptop).",
     "risks_and_safety": "Changing the model means re-indexing everything. Store the model name with each vector.",
     "effort": "S",
     "sources": [
-      "https://insiderllm.com/guides/embedding-models-rag/",
-      "https://www.morphllm.com/ollama-embedding-models"
+      "https://ollama.com/library/nomic-embed-text",
+      "https://ollama.com/library/bge-m3"
     ],
-    "verification": "not opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M93",
@@ -1969,7 +2083,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M94",
@@ -1986,7 +2101,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M95",
@@ -1994,17 +2110,18 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the exact invoice number and also the note about the same idea",
     "what_it_does": "Combines keyword search (BM25 style) with vector search and merges the two lists.",
-    "real_world_today": "Graphiti hybrid retrieval combines embeddings, BM25 and graph traversal (opened: https://github.com/getzep/graphiti)",
+    "real_world_today": "SQLite FTS5 (opened https://sqlite.org/fts5.html): full-text virtual table, bm25() ranking where lower is better, MATCH and rank columns. Graphiti hybrid retrieval (opened).",
     "maturity": 3,
     "local_doable": "Yes. SQLite FTS5 for keywords plus sqlite-vec for vectors, merged with reciprocal rank fusion.",
     "hardware": "Any machine.",
     "risks_and_safety": "Keyword side can leak exact private strings into results. Apply the same access check to both.",
     "effort": "S",
     "sources": [
-      "https://github.com/getzep/graphiti",
-      "https://github.com/asg017/sqlite-vec"
+      "https://sqlite.org/fts5.html",
+      "https://github.com/getzep/graphiti"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M96",
@@ -2021,7 +2138,8 @@
     "sources": [
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M97",
@@ -2038,7 +2156,8 @@
     "sources": [
       "https://github.com/xiaowu0162/LongMemEval"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M98",
@@ -2055,7 +2174,8 @@
     "sources": [
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
-    "verification": "not opened"
+    "verification": "not opened",
+    "tier": "lead"
   },
   {
     "id": "M99",
@@ -2073,6 +2193,7 @@
       "https://github.com/mlfoundations/open_clip",
       "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "opened"
+    "verification": "opened",
+    "tier": "verified"
   }
 ]
