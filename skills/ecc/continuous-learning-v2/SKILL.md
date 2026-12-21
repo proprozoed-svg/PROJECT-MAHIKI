@@ -347,6 +347,16 @@ python3 instinct-cli.py promote --dry-run
 
 The `/evolve` command also suggests promotion candidates.
 
+## Review Gate
+
+Every new instinct starts with `review: pending`. Nothing applies until a person approves it:
+
+```bash
+python3 scripts/instinct-cli.py approve <instinct-id>   # sets review: approved in that instinct file
+```
+
+`evolve`, `export` and `promote` use approved instincts only. `status` still lists pending ones. The observer never sets `review: approved`.
+
 ## Confidence Scoring
 
 Confidence evolves over time:
@@ -354,8 +364,8 @@ Confidence evolves over time:
 | Score | Meaning | Behavior |
 |-------|---------|----------|
 | 0.3 | Tentative | Suggested but not enforced |
-| 0.5 | Moderate | Applied when relevant |
-| 0.7 | Strong | Auto-approved for application |
+| 0.5 | Moderate | Proposed; applies only after review |
+| 0.7 | Strong | Proposed; applies only after review |
 | 0.9 | Near-certain | Core behavior |
 
 **Confidence increases** when:

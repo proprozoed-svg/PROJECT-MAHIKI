@@ -717,6 +717,41 @@ def _append_observations(from_project_dir: Path, into_project_dir: Path) -> int:
     return len([line for line in lines if line.strip()])
 
 
+def is_reviewed(inst: dict) -> bool:
+    """True only when a person approved the instinct (``review: approved``).
+
+    Missing or other values count as pending. Observer output is always pending.
+    """
+    return str(inst.get('review', '')).strip().lower() == 'approved'
+
+
+def _reviewed(instincts: "list[dict]") -> "list[dict]":
+    """Keep only approved instincts. Every path that applies instincts goes through this."""
+    return [i for i in instincts if is_reviewed(i)]
+
+
+def _set_review_approved(text: str) -> str:
+    """Return the file text with ``review: approved`` in the first frontmatter block."""
+    out = []
+    fence = 0
+    done = False
+    for line in text.split('\n'):
+        if line.strip() == '---':
+            fence += 1
+            if fence == 2 and not done:
+                out.append('review: approved')
+                done = True
+            out.append(line)
+            continue
+        if fence == 1 and line.lower().startswith('review:'):
+            if not done:
+                out.append('review: approved')
+                done = True
+            continue
+        out.append(line)
+    return '\n'.join(out)
+
+
 def load_all_instincts(project: dict, include_global: bool = True) -> "list[dict]":
     """Load all instincts: project-scoped + global.
 
@@ -1132,6 +1167,11 @@ def cmd_export(args) -> int:
     else:
         instincts = load_all_instincts(project)
 
+    pending = len([i for i in instincts if not is_reviewed(i)])
+    instincts = _reviewed(instincts)
+    if pending:
+        print(f"Skipped {pending} pending instinct(s). Approve them with: instinct-cli.py approve <id>")
+
     if not instincts:
         print("No instincts to export.")
         return 1
@@ -1352,7 +1392,7 @@ def _cluster_by_keyword_overlap(instincts: list) -> dict:
 def cmd_evolve(args) -> int:
     """Analyze instincts and suggest evolutions to skills/commands/agents."""
     project = detect_project()
-    instincts = load_all_instincts(project)
+    instincts = _reviewed(load_all_instincts(project))
 
     if len(instincts) < 3:
         print("Need at least 3 instincts to analyze patterns.")
@@ -1713,14 +1753,14 @@ def _promote_specific(project: dict, instinct_id: str, force: bool, dry_run: boo
         print(f"Invalid instinct ID: '{instinct_id}'.", file=sys.stderr)
         return 1
 
-    project_instincts = load_project_only_instincts(project)
+    project_instincts = _reviewed(load_project_only_instincts(project))
     target = next((i for i in project_instincts if i.get('id') == instinct_id), None)
 
     if not target:
         print(f"Instinct '{instinct_id}' not found in project {project['name']}.")
         return 1
 
-    # Check if already global
+    # Check if already global (ungated: any copy in global scope counts, reviewed or not)
     global_instincts = _load_instincts_from_dir(GLOBAL_PERSONAL_DIR, "personal", "global")
     global_instincts += _load_instincts_from_dir(GLOBAL_INHERITED_DIR, "inherited", "global")
     if any(i.get('id') == instinct_id for i in global_instincts):
@@ -1769,8 +1809,8 @@ def _promote_auto(project: dict, force: bool, dry_run: bool) -> int:
     """Auto-promote instincts found in multiple projects."""
     cross = _find_cross_project_instincts()
 
-    global_instincts = _load_instincts_from_dir(GLOBAL_PERSONAL_DIR, "personal", "global")
-    global_instincts += _load_instincts_from_dir(GLOBAL_INHERITED_DIR, "inherited", "global")
+    global_instincts = _reviewed(_load_instincts_from_dir(GLOBAL_PERSONAL_DIR, "personal", "global"))
+    global_instincts += _reviewed(_load_instincts_from_dir(GLOBAL_INHERITED_DIR, "inherited", "global"))
     global_ids = {i.get('id') for i in global_instincts}
 
     candidates = []
@@ -1846,6 +1886,29 @@ def _promote_auto(project: dict, force: bool, dry_run: bool) -> int:
 # ─────────────────────────────────────────────
 # Projects Command
 # ─────────────────────────────────────────────
+
+def cmd_approve(args) -> int:
+    """Mark one instinct as approved so evolve, export and promote may use it."""
+    if not _validate_instinct_id(args.instinct_id):
+        print(f"Invalid instinct id: {args.instinct_id}", file=sys.stderr)
+        return 1
+    project = detect_project()
+    matches = [i for i in load_all_instincts(project) if i.get('id') == args.instinct_id]
+    if not matches:
+        print(f"No instinct with id {args.instinct_id}.")
+        return 1
+    if len(matches) > 1:
+        print("The same id appears in more than one place. Edit the files by hand.")
+        return 1
+    path = Path(matches[0]['_source_file'])
+    text = path.read_text(encoding='utf-8')
+    if len(parse_instinct_file(text)) != 1:
+        print("That file holds more than one instinct. Edit it by hand.")
+        return 1
+    path.write_text(_set_review_approved(text), encoding='utf-8')
+    print(f"Approved {args.instinct_id}. It can now be evolved, exported or promoted.")
+    return 0
+
 
 def cmd_projects(args) -> int:
     """List or maintain known projects and their instinct counts."""
@@ -2335,6 +2398,9 @@ def main() -> int:
     # Status
     status_parser = subparsers.add_parser('status', help='Show instinct status (project + global)')
 
+    approve_parser = subparsers.add_parser('approve', help='Mark one instinct as reviewed (review: approved)')
+    approve_parser.add_argument('instinct_id', help='Instinct id to approve')
+
     # Import
     import_parser = subparsers.add_parser('import', help='Import instincts')
     import_parser.add_argument('source', help='File path or URL')
@@ -2400,6 +2466,8 @@ def main() -> int:
         return cmd_evolve(args)
     elif args.command == 'promote':
         return cmd_promote(args)
+    elif args.command == 'approve':
+        return cmd_approve(args)
     elif args.command == 'projects':
         return cmd_projects(args)
     elif args.command == 'prune':

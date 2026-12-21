@@ -36,6 +36,7 @@ _validate_file_path = _mod._validate_file_path
 detect_project = _mod.detect_project
 load_all_instincts = _mod.load_all_instincts
 load_project_only_instincts = _mod.load_project_only_instincts
+_set_review_approved = _mod._set_review_approved
 _load_instincts_from_dir = _mod._load_instincts_from_dir
 cmd_status = _mod.cmd_status
 cmd_projects = _mod.cmd_projects
@@ -822,7 +823,7 @@ def test_cmd_projects_with_registry(patch_globals, capsys):
     # Create a project dir with instincts
     pid = "test123abc"
     project = _make_project(tree, pid=pid, pname="my-app")
-    (project["instincts_personal"] / "inst.yaml").write_text(SAMPLE_INSTINCT_YAML)
+    (project["instincts_personal"] / "inst.yaml").write_text(_set_review_approved(SAMPLE_INSTINCT_YAML))
 
     # Write registry
     registry = {
@@ -876,7 +877,7 @@ def test_promote_specific_already_global(patch_globals, capsys):
     project = _make_project(tree)
 
     # Write same-id instinct in both project and global
-    (project["instincts_personal"] / "shared.yaml").write_text(SAMPLE_INSTINCT_YAML)
+    (project["instincts_personal"] / "shared.yaml").write_text(_set_review_approved(SAMPLE_INSTINCT_YAML))
     global_yaml = SAMPLE_INSTINCT_YAML  # same id: test-instinct
     (tree["global_personal"] / "shared.yaml").write_text(global_yaml)
 
@@ -891,7 +892,7 @@ def test_promote_specific_success(patch_globals, capsys):
     tree = patch_globals
     project = _make_project(tree)
 
-    (project["instincts_personal"] / "inst.yaml").write_text(SAMPLE_INSTINCT_YAML)
+    (project["instincts_personal"] / "inst.yaml").write_text(_set_review_approved(SAMPLE_INSTINCT_YAML))
 
     ret = _promote_specific(project, "test-instinct", force=True)
     assert ret == 0
@@ -1291,7 +1292,7 @@ def test_promote_specific_dry_run_writes_nothing(patch_globals, capsys):
     """dry_run returns 0, prints [DRY RUN], and writes no global file."""
     tree = patch_globals
     project = _make_project(tree)
-    (project["instincts_personal"] / "inst.yaml").write_text(SAMPLE_INSTINCT_YAML)
+    (project["instincts_personal"] / "inst.yaml").write_text(_set_review_approved(SAMPLE_INSTINCT_YAML))
 
     ret = _promote_specific(project, "test-instinct", force=True, dry_run=True)
     assert ret == 0
