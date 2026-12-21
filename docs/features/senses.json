@@ -1,7 +1,7 @@
 {
   "area": "senses and perception",
   "generated": "2026-12-21",
-  "verification_note": "Sources opened in full for about 40 cards; partial for about 20; the rest are unverified general knowledge or search listings. Check each card's verification field before relying on it.",
+  "verification_note": "Verification field per card: opened, partial, listing or unverified. Cards with no checkable source were dropped in round 5 (SNS-063, 082, 083, 100).",
   "cards": [
     {
       "id": "SNS-001",
@@ -81,15 +81,15 @@
       "what_it_does": "Takes one screenshot and gives a short plain-language description of what is shown and what the user can do next.",
       "real_world_today": "Vision chat in Ollama and cloud models; screenshot tools in computer-use agents.",
       "maturity": 3,
-      "local_doable": "Yes. qwen3-vl:8b (6.1 GB) or qwen3.5:9b (vision, 6.6 to 7.6 GB) through Ollama on 16 GB.",
-      "hardware": "Mac or 16 GB laptop, about 8 GB free RAM for the model",
+      "local_doable": "Yes, likely. qwen3-vl:8b on Ollama (0.12.7 or newer) at 6.2 GB on disk; RAM use at runtime not stated, so test on the target Mac.",
+      "hardware": "Mac 16 GB. Ollama page: qwen3-vl:8b is about 6.2 GB on disk (5.0 GB model + 1.2 GB vision projector), 256K context. Ollama gives no RAM figure; runtime memory must be measured.",
       "risks_and_safety": "The screenshot may contain private data; keep it local and do not upload.",
       "effort": "S",
       "sources": [
         "https://registry.ollama.ai/library/qwen3-vl",
         "https://insiderllm.com/guides/vision-models-locally/"
       ],
-      "verification": "opened: Ollama registry qwen3-vl tags"
+      "verification": "opened: Ollama qwen3-vl:8b page (size and context; no RAM figure)"
     },
     {
       "id": "SNS-006",
@@ -1062,21 +1062,6 @@
       "verification": "unverified: general knowledge"
     },
     {
-      "id": "SNS-063",
-      "name": "Fridge inventory from camera",
-      "area": "food and kitchen",
-      "jarvis_version": "JARVIS knows you are out of milk",
-      "what_it_does": "Lists items seen in a fridge camera frame and tracks changes.",
-      "real_world_today": "Smart fridge camera prototypes; mostly research.",
-      "maturity": 1,
-      "local_doable": "Partly. Object detection plus a list; many items are hard to see.",
-      "hardware": "Camera in fridge",
-      "risks_and_safety": "Low; keep camera local.",
-      "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge"
-    },
-    {
       "id": "SNS-064",
       "name": "Recipe help from what is in view",
       "area": "food and kitchen",
@@ -1229,14 +1214,14 @@
       "area": "satellite and maps",
       "jarvis_version": "JARVIS finds the cafe on the corner",
       "what_it_does": "Answers where a place is using map data.",
-      "real_world_today": "Google Maps, OpenStreetMap.",
+      "real_world_today": "OpenStreetMap map data under ODbL; attribution required.",
       "maturity": 4,
       "local_doable": "Partly; OSM data offline on Mac.",
       "hardware": "Mac disk",
       "risks_and_safety": "Location privacy.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: OpenStreetMap copyright page"
     },
     {
       "id": "SNS-074",
@@ -1343,7 +1328,7 @@
       "risks_and_safety": "Eye safety for some lasers.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "unverified: LIDAR claims are general knowledge; a Hackaday and The Robot Report listing exist but were not opened"
     },
     {
       "id": "SNS-081",
@@ -1357,36 +1342,6 @@
       "hardware": "Thermal camera",
       "risks_and_safety": "Surveillance concerns.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge"
-    },
-    {
-      "id": "SNS-082",
-      "name": "Typing-rhythm context",
-      "area": "sensor fusion",
-      "jarvis_version": "JARVIS knows you are typing fast and tired",
-      "what_it_does": "Infers activity from keyboard timing.",
-      "real_world_today": "Research on keystroke dynamics.",
-      "maturity": 2,
-      "local_doable": "Yes, but keystroke logging is a major privacy risk.",
-      "hardware": "Mac",
-      "risks_and_safety": "Keylogging risk; do not build.",
-      "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge"
-    },
-    {
-      "id": "SNS-083",
-      "name": "Tactile sensing for robot hands",
-      "area": "robotics perception",
-      "jarvis_version": "JARVIS feels the cup slipping",
-      "what_it_does": "Measures touch and slip from fingertip sensors.",
-      "real_world_today": "Research robot hands.",
-      "maturity": 2,
-      "local_doable": "No without sensors.",
-      "hardware": "Tactile sensors",
-      "risks_and_safety": "Low.",
-      "effort": "L",
       "sources": [],
       "verification": "unverified: general knowledge"
     },
@@ -1491,7 +1446,7 @@
       "name": "Camera calibration",
       "area": "calibration",
       "jarvis_version": "JARVIS knows how far things are",
-      "what_it_does": "Estimate camera intrinsics and distortion with a checkerboard, needed for depth and AR.",
+      "what_it_does": "Estimates camera intrinsics and lens distortion with a checkerboard: take about 10 or more images, find corners, then calibrateCamera() returns the camera matrix and distortion coefficients.",
       "real_world_today": "OpenCV calibration is standard.",
       "maturity": 4,
       "local_doable": "Yes; pure OpenCV on Mac.",
@@ -1499,7 +1454,7 @@
       "risks_and_safety": "Wrong calibration gives wrong distances.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: OpenCV Python calibration tutorial"
     },
     {
       "id": "SNS-091",
@@ -1582,14 +1537,14 @@
       "area": "smart home",
       "jarvis_version": "JARVIS knows who has a phone nearby",
       "what_it_does": "Detects phones or watches by Bluetooth proximity to infer presence.",
-      "real_world_today": "Home Assistant BLE presence tracking.",
+      "real_world_today": "ESPresense: ESP32 BLE presence nodes for Home Assistant's mqtt_room integration (AGPL-3.0). MQTT requirement stated only by implication.",
       "maturity": 4,
       "local_doable": "Yes with a Bluetooth adapter.",
       "hardware": "Mac Bluetooth",
       "risks_and_safety": "Tracks other people's devices; only with consent.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: ESPresense GitHub README"
     },
     {
       "id": "SNS-097",
@@ -1639,21 +1594,6 @@
       "verification": "opened: Frigate README (retention features listed)"
     },
     {
-      "id": "SNS-100",
-      "name": "Smell sensing (e-nose)",
-      "area": "other senses",
-      "jarvis_version": "JARVIS smells gas leaks",
-      "what_it_does": "Electronic nose sensors detect gas or smoke by smell chemistry.",
-      "real_world_today": "Gas leak sensors exist; general e-nose products are early.",
-      "maturity": 2,
-      "local_doable": "Only with a sensor; no model needed.",
-      "hardware": "Gas sensor",
-      "risks_and_safety": "Not a certified gas alarm.",
-      "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge"
-    },
-    {
       "id": "SNS-101",
       "name": "Touch and haptic feedback",
       "area": "other senses",
@@ -1674,14 +1614,14 @@
       "area": "other senses",
       "jarvis_version": "JARVIS reads your thoughts",
       "what_it_does": "Reads brain signals (EEG) to pick commands. Research only.",
-      "real_world_today": "Consumer EEG headbands and research BCIs exist; accuracy is low.",
+      "real_world_today": "Research: consumer EEG headsets (Emotiv EPOC X, Muse S) were less reliable than a research-grade system in a 24-person study (Ronca et al., Brain Informatics 2025).",
       "maturity": 1,
       "local_doable": "Not recommended for Mahiki. Research only.",
       "hardware": "EEG headset",
       "risks_and_safety": "Privacy of brain data; medical claims.",
       "effort": "L",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: PubMed 41456250 abstract summary"
     },
     {
       "id": "SNS-103",
@@ -1708,10 +1648,10 @@
       "maturity": 3,
       "local_doable": "No flight control from Mahiki; read video only.",
       "hardware": "Drone",
-      "risks_and_safety": "Flight safety and privacy; no autonomous flight.",
+      "risks_and_safety": "Drone obstacle sensing fails in low light, glare, and with wires, glass or snow. LiDAR needs objects wider than about 2.5 cm at over 40% reflectivity. Mahiki must not fly drones.",
       "effort": "L",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: Space.com obstacle avoidance article"
     },
     {
       "id": "SNS-105",
@@ -1723,10 +1663,10 @@
       "maturity": 3,
       "local_doable": "Read-only OBD data is doable; no control.",
       "hardware": "OBD dongle",
-      "risks_and_safety": "Never write to vehicle control.",
+      "risks_and_safety": "CMU SEI: many OBD dongles relay radio data to the CAN bus without filtering, and such devices have been shown exploitable. Use read-only apps only and avoid unknown dongles.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge"
+      "verification": "opened: CMU SEI blog on OBD-II dongle risks"
     },
     {
       "id": "SNS-106",
