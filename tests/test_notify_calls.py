@@ -164,6 +164,86 @@ class UrgentEvents(unittest.TestCase):
             self.assertEqual(notify.urgent(OWNER, "credit_low", "x"), "queued")
 
 
+OTHER = "b" * 32
+
+
+def two_users(tmp: str):
+    """Asha (OWNER) and Ravi (OTHER), both with texts and calls on. Returns the env plus the call fake."""
+    texts, calls = FakeNotifier(), FakeNotifier(channel="call")
+    root, bg, notify, clock = env(tmp, calls=calls, texts=texts)
+    notify.contacts.set(OTHER, Contact(phone="+14155550100", enabled=True, call_enabled=True))
+    return root, bg, notify, clock, texts, calls
+
+
+def task_body(goal: str) -> dict:
+    return validate_new_task({"goal": goal, "steps": [{"tool": "fs.write", "args": {"path": "a", "content": "x"}}],
+                              "grants": ["fs.write"]})
+
+
+def owners_of(notify) -> set[str]:
+    return {row["owner"] for row in notify.status()}
+
+
+class OnlyTheRequesterIsMessaged(unittest.TestCase):
+    def test_finished_task_alerts_only_its_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, bg, notify, _, texts, _ = two_users(tmp)
+            task_id = bg.create(OWNER, task_body("Asha's errand"))
+            bg.finish(task_id, "done", "all steps finished")
+            notify.flush()
+            self.assertEqual(owners_of(notify), {OWNER})
+            self.assertEqual(len(texts.sent), 1)
+            self.assertEqual(texts.sent[0][0], PHONE)  # Asha's number, not Ravi's
+
+    def test_approval_call_goes_only_to_the_task_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, bg, notify, _, _, calls = two_users(tmp)
+            task_id = bg.create(OTHER, task_body("Ravi's printer job"))
+            with bg._lock:
+                bg.db.execute("UPDATE bg_tasks SET state = 'running' WHERE id = ?", (task_id,))
+                bg.db.commit()
+            bg.request_approval(task_id, "fs.write", {"path": "a", "content": "x"}, "fp9")
+            self.assertEqual(owners_of(notify), {OTHER})
+            notify.flush()
+            self.assertEqual([to for to, _ in calls.sent], ["+14155550100"])  # Ravi's number only
+
+    def test_kill_switch_calls_each_owner_only_for_their_own_tasks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, bg, notify, _, _, calls = two_users(tmp)
+            bg.create(OWNER, task_body("Asha job"))
+            bg.create(OTHER, task_body("Ravi job"))
+            bg.set_kill(True, "local command line")
+            calls_rows = [r for r in notify.status() if r["channel"] == "call"]
+            self.assertEqual(sorted(r["owner"] for r in calls_rows), sorted([OWNER, OTHER]))
+            self.assertEqual(len(calls_rows), 2)  # one call each, no extra copies
+            notify.flush()
+            self.assertEqual(sorted(to for to, _ in calls.sent), sorted([PHONE, "+14155550100"]))
+
+    def test_kill_switch_with_no_active_task_messages_nobody(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, bg, notify, _, texts, calls = two_users(tmp)
+            bg.set_kill(True, "local command line")
+            self.assertEqual(notify.status(), [])
+            notify.flush()
+            self.assertEqual(texts.sent, [])
+            self.assertEqual(calls.sent, [])
+
+    def test_kill_switch_does_not_call_a_user_who_has_no_task(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, bg, notify, _, _, _ = two_users(tmp)
+            bg.create(OWNER, task_body("Asha only"))
+            bg.set_kill(True, "local command line")
+            self.assertNotIn(OTHER, owners_of(notify))
+
+    def test_manual_urgent_event_is_for_the_named_user_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, notify, _, _, calls = two_users(tmp)
+            notify.urgent(OWNER, "credit_low", "c1")
+            notify.flush()
+            self.assertEqual(owners_of(notify), {OWNER})
+            self.assertEqual([to for to, _ in calls.sent], [PHONE])
+
+
 class Languages(unittest.TestCase):
     def test_english_and_hindi_summaries(self) -> None:
         view = {"goal": "Print the form", "state": "done", "detail": "", "steps_done": 1, "steps_total": 1,

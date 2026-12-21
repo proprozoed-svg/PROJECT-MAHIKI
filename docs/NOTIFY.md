@@ -44,6 +44,17 @@ Two call senders exist, and both are off until enabled:
 
 Test a call: `python3 -m mahiki notify test --user Asha --call`.
 
+## Who gets messages
+
+Only the person who asked for a task is messaged about it. Other family members are never messaged about someone else's task.
+
+- A task's summary goes to its owner only.
+- An approval call goes to the owner of the task that needs approval.
+- The kill switch calls each owner who has an active task, once, for their own tasks. A kill switch with no active task messages nobody. The switch is a local command and does not name a user.
+- `credit_low` and test messages go to the one named user.
+
+Tests that prove this are in `tests/test_notify_calls.py` (`OnlyTheRequesterIsMessaged`).
+
 ## Hindi and English
 
 - Each contact has one language: `--language hi` or `--language en` (default en). Every message to that contact is in that language: task summaries, test messages, and urgent calls.
