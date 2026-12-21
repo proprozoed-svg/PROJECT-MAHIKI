@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 196,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit).",
+  "count": 204,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so.",
   "cards": [
     {
       "id": "VC-01",
@@ -2682,6 +2682,150 @@
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
       "verified": "opened OpenAI doc",
+      "license": ""
+    },
+    {
+      "id": "VC-240",
+      "name": "On-device speaker match for wake word",
+      "area": "personality",
+      "jarvis_version": "Wakes only for the enrolled person.",
+      "what_it_does": "Each utterance gets a speaker vector, compared to the stored profile; wake if the average score passes a threshold.",
+      "real_world_today": "Apple personalized Hey Siri (Apple ML research): cosine scores against profile vectors, average vs threshold; profile stored on device.",
+      "maturity": 4,
+      "local_doable": "Yes; a small speaker model is enough.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Threshold trades missed wakes against false wakes.",
+      "effort": "M",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "opened Apple research page",
+      "license": ""
+    },
+    {
+      "id": "VC-241",
+      "name": "Speaker profile enrollment",
+      "area": "personality",
+      "jarvis_version": "Learns your voice in five short phrases.",
+      "what_it_does": "Explicit enrollment with five phrases, then implicit learning up to 40 samples.",
+      "real_world_today": "Apple personalized Hey Siri: five explicit enrollment phrases; accepted utterances added until the profile holds 40.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Phone or laptop.",
+      "risks_and_safety": "Only enroll with the person's consent.",
+      "effort": "S",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "opened Apple research page",
+      "license": ""
+    },
+    {
+      "id": "VC-242",
+      "name": "Keep audio to rebuild speaker profiles",
+      "area": "privacy",
+      "jarvis_version": "Rebuilds your profile after a model update without re-enrolling.",
+      "what_it_does": "Apple stores the wake audio on the device so profiles can be rebuilt after an over-the-air update.",
+      "real_world_today": "Apple personalized Hey Siri page: stores Hey Siri audio on the phone for rebuilds.",
+      "maturity": 4,
+      "local_doable": "Yes, if kept local.",
+      "hardware": "Any.",
+      "risks_and_safety": "Stored voice audio is sensitive; encrypt and allow delete (VC-162).",
+      "effort": "S",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "opened Apple research page",
+      "license": ""
+    },
+    {
+      "id": "VC-243",
+      "name": "Car media voice queries",
+      "area": "devices",
+      "jarvis_version": "Says 'pause music' and it pauses.",
+      "what_it_does": "Android Auto maps voice queries like pause and next to media session callbacks.",
+      "real_world_today": "Android developer docs: voice queries such as pause music and next song map to onPause and onSkipToNext.",
+      "maturity": 4,
+      "local_doable": "Yes on Android Auto.",
+      "hardware": "Car head unit.",
+      "risks_and_safety": "Needs an Android Auto media app.",
+      "effort": "M",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "opened Android developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-244",
+      "name": "Empty query means general music request",
+      "area": "devices",
+      "jarvis_version": "Plays something good when asked generally.",
+      "what_it_does": "Empty query string is a general request for music.",
+      "real_world_today": "Android developer docs: an app must handle an empty query string as a general music request.",
+      "maturity": 4,
+      "local_doable": "Yes on Android Auto.",
+      "hardware": "Car head unit.",
+      "risks_and_safety": "None significant.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "opened Android developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-245",
+      "name": "Play one song by voice while in a car",
+      "area": "devices",
+      "jarvis_version": "Switches song without touching the screen.",
+      "what_it_does": "When one media item is playing, 'Play [song title]' plays another without looking at the display.",
+      "real_world_today": "Android developer docs: voice actions minimize driver distraction; 'Play [song title]' works without touching the display; design guide at docs.partner.android.com/drivingux (not read).",
+      "maturity": 4,
+      "local_doable": "Yes on Android Auto.",
+      "hardware": "Car head unit.",
+      "risks_and_safety": "Driver distraction: keep it short.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "opened Android developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-246",
+      "name": "Design for driving guide",
+      "area": "devices",
+      "jarvis_version": "Designs car voice UI that is safe.",
+      "what_it_does": "Car UX rules for voice and screens.",
+      "real_world_today": "Android developer docs point to Design for driving (drivingux); page not read this round.",
+      "maturity": 3,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Not read; check before car work.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "partly: linked page not read",
+      "license": ""
+    },
+    {
+      "id": "VC-247",
+      "name": "Speaker match and voice assistant safety",
+      "area": "privacy",
+      "jarvis_version": "Refuses risky commands from a voice that is not yours.",
+      "what_it_does": "Require speaker match before high-risk actions.",
+      "real_world_today": "Apple personalized Hey Siri gives a match score, but a score is not proof of identity (our inference; see VC-28 and VC-123).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Voices can be cloned; use with a PIN or approval, not alone.",
+      "effort": "S",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "partly: Apple page opened; the safety point is our inference",
       "license": ""
     },
     {
