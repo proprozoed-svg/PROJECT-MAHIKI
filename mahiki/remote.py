@@ -52,24 +52,28 @@ class RemoteGate:
     def call(self, url: str, body: bytes, headers: dict[str, str], estimate: int) -> dict[str, Any]:
         """POST one prepared body. Returns the parsed reply; raises RemoteDenied or EgressDenied."""
         try:
-            self.limits.spend_admit(estimate)
+            reservation = self.limits.spend_admit(estimate)
         except LimitExceeded as exc:
             self._audit({"decision": "deny: daily token cap", "host": urllib.parse.urlsplit(url).hostname or "",
                          "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise RemoteDenied(str(exc)) from None
-        status, data = self.policy.request(url, "POST", body, headers, self._audit)
-        if status != 200:
-            raise RemoteDenied(f"the cloud service answered HTTP {status}")
         try:
-            reply = json.loads(data)
-        except ValueError:
-            raise RemoteDenied("the cloud service sent a reply that is not JSON") from None
+            status, data = self.policy.request(url, "POST", body, headers, self._audit)
+            if status != 200:
+                raise RemoteDenied(f"the cloud service answered HTTP {status}")
+            try:
+                reply = json.loads(data)
+            except ValueError:
+                raise RemoteDenied("the cloud service sent a reply that is not JSON") from None
+        except BaseException:
+            self.limits.spend_settle(reservation, estimate)  # a failed call is charged its estimate
+            raise
         usage = reply.get("usage") if isinstance(reply, dict) else None
         if isinstance(usage, dict):
             used = sum(int(usage.get(k, 0) or 0) for k in ("input_tokens", "output_tokens"))
         else:
             used = estimate  # no usage in the reply: count the estimate, never less
-        self.limits.spend_record(used)
+        self.limits.spend_settle(reservation, used)
         return reply
 
     def _audit(self, record: dict[str, Any]) -> None:

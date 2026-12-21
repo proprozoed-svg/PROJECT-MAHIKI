@@ -184,14 +184,15 @@ class TokenCapTests(unittest.TestCase):
                 self.assertEqual(self.adapter.complete("s", "hi", 20), "hi there")
         self.assertEqual(len(cloud.sent), 2)
 
-    def test_spend_admit_and_record_directly(self):
+    def test_spend_reserve_and_settle_directly(self):
         rl = RateLimits(self.folder, clock=self.clock)
         with mock.patch("mahiki.limits.TOKENS_PER_DAY", 50):
-            rl.spend_admit(40)
-            rl.spend_record(45)
+            res = rl.spend_admit(40)
             with self.assertRaises(LimitExceeded):
-                rl.spend_admit(10)
-        self.assertEqual(rl.tokens_used_today(), 45)
+                rl.spend_admit(20)  # 40 is reserved, so 20 more would pass the cap of 50
+            rl.spend_settle(res, 25)  # the call really used 25
+            rl.spend_admit(20)  # now 45 used, so 20 more is over the cap, but 5 more is fine
+        self.assertEqual(rl.tokens_used_today(), 45)  # 25 settled + 20 reserved
 
     def test_reply_without_usage_counts_the_estimate(self):
         cloud = FakeCloud(replies=[(200, {"content": [{"type": "text", "text": "ok"}]})])

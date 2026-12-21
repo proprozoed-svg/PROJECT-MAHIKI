@@ -48,7 +48,9 @@ class EgressDenied(PermissionError):
 
 
 def normalize_host(raw: str) -> str:
-    host = raw.strip().lower().rstrip(".")
+    host = raw.strip().lower()
+    if host.endswith("."):
+        host = host[:-1]  # exactly one trailing dot is the same name; more than one is not a name
     if not HOST_RE.match(host) or host.rsplit(".", 1)[-1].isdigit():  # a bare IPv4 address is not a name
         raise ValueError("not a plain host name")
     return host
@@ -80,7 +82,7 @@ def pinned_transport(url: str, method: str, body: bytes | None, limit: int, pin_
         conn.request(method, path, body=body, headers={"user-agent": "mahiki-egress/1", **(headers or {})})
         resp = conn.getresponse()
         return resp.status, resp.getheader("Location"), resp.read(limit)
-    except (OSError, http.client.HTTPException) as exc:
+    except (OSError, http.client.HTTPException, ValueError) as exc:
         raise EgressDenied(f"request failed: {type(exc).__name__}") from None
     finally:
         conn.close()
@@ -130,6 +132,8 @@ class EgressPolicy:
 
     def check(self, url: str) -> tuple[str, str]:
         """Return (host, pinned address) when the URL may be called. Raise EgressDenied otherwise."""
+        if not url.isascii() or any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in url):
+            raise EgressDenied("URL has spaces, control or non-ASCII characters")
         try:
             parts = urllib.parse.urlsplit(url)
             port = parts.port
@@ -155,7 +159,10 @@ class EgressPolicy:
             raise EgressDenied("host did not resolve")
         pinned = None
         for text in addresses:
-            addr = ipaddress.ip_address(text)
+            try:
+                addr = ipaddress.ip_address(text)
+            except ValueError:
+                raise EgressDenied("host did not resolve to a valid address") from None
             if addr.version == 6 and addr.ipv4_mapped is not None:
                 addr = addr.ipv4_mapped
             if not addr.is_global:

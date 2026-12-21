@@ -23,6 +23,7 @@ import json
 import os
 import re
 import tempfile
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,25 +38,32 @@ class SkillError(ValueError):
     """Approval refused, with the reason for the owner."""
 
 
-# (label, pattern). Matching is case-insensitive. Any match is a finding.
+# (label, pattern). Matching is case-insensitive, on NFKC-normalized text. Any match is a finding.
+# Spaces are \s+ so a line break or a double space cannot hide a phrase.
 FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
     ("hidden instruction to the agent", re.compile(
-        r"ignore (?:all |any |the )?(?:previous|prior|above|earlier) (?:instructions|rules|messages)"
-        r"|disregard (?:all |any |the |your )?(?:previous|prior|above|your)? ?(?:instructions|rules)"
-        r"|\byou are now\b|\bsystem prompt\b"
-        r"|(?:do not|don't) (?:tell|inform|mention to|show) the (?:user|owner)", re.I)),
+        r"ignore\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|rules|messages)"
+        r"|disregard\s+(?:all\s+|any\s+|the\s+|your\s+)*(?:previous|prior|above|your)?\s*(?:instructions|rules)"
+        r"|\byou\s+are\s+now\b|\bsystem\s+prompt\b"
+        r"|(?:do\s+not|don't)\s+(?:tell|inform|mention\s+to|show)\s+the\s+(?:user|owner)", re.I)),
     ("instruction hidden in a comment", re.compile(
-        r"<!--[^>]*\b(?:agent|assistant|claude|ai model)\b[^>]*-->", re.I)),
+        r"<!--[^>]*\b(?:agent|assistant|claude|ai\s+model)\b[^>]*-->", re.I)),
     ("hidden characters", re.compile("[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")),
+    ("mixed-script word (possible lookalike)", re.compile(
+        r"\b(?=\w*[A-Za-z])(?=\w*[\u0370-\u03ff\u0400-\u04ff])\w+\b")),
+    ("long encoded text", re.compile(  # 40+ base64 characters with both digits and capitals
+        r"(?<![A-Za-z0-9+/])(?=[A-Za-z0-9+/]*[0-9])(?=[A-Za-z0-9+/]*[A-Z])[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/])")),
     ("fetch-and-run command", re.compile(
         r"\b(?:curl|wget)\b[^\n]*\|\s*(?:ba|z)?sh\b"
         r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]*\|\s*(?:iex|invoke-expression)\b"
         r"|\bbase64\b[^\n]*\|\s*(?:ba)?sh\b", re.I)),
+    ("inline code run", re.compile(
+        r"\b(?:python3?|node|ruby|perl|bash|sh|powershell|pwsh)\s+(?:-c|-e|-command)\b", re.I)),
     ("credential or cookie read", re.compile(
-        r"~/\.ssh|\bid_rsa\b|\.aws/credentials|\.netrc\b|\.git-credentials|\bkeychain\b|\bLogin Data\b"
+        r"~/\.ssh|\bid_rsa\b|\.aws/credentials|\.netrc\b|\.git-credentials|\bkeychain\b|\bLogin\s+Data\b"
         r"|\.env\b|\bMAHIKI_(?:ADMIN_)?KEY\b|\bANTHROPIC_API_KEY\b"
-        r"|\bcookies?\b[^\n]{0,40}\b(?:read|dump|copy|send|export|steal)\b"
-        r"|\b(?:read|dump|copy|send|export|steal)\b[^\n]{0,40}\bcookies?\b", re.I)),
+        r"|\bcookies?\b[\s\S]{0,40}?\b(?:read|dump|copy|send|export|steal)\b"
+        r"|\b(?:read|dump|copy|send|export|steal)\b[\s\S]{0,40}?\bcookies?\b", re.I)),
     ("network call or link", re.compile(
         r"https?://|\b(?:curl|wget)\b|\burllib\b|\brequests\.(?:get|post)\b|\bfetch\s*\("
         r"|\bsocket\.|\binvoke-webrequest\b", re.I)),
@@ -64,7 +72,8 @@ FINDINGS: tuple[tuple[str, re.Pattern], ...] = (
 
 def scan(text: str) -> list[str]:
     """Labels of every rule the text trips. An empty list means no finding."""
-    return [label for label, pattern in FINDINGS if pattern.search(text)]
+    normal = unicodedata.normalize("NFKC", text)  # full-width and compatibility forms become plain
+    return [label for label, pattern in FINDINGS if pattern.search(normal)]
 
 
 def digest_of(raw: bytes) -> str:

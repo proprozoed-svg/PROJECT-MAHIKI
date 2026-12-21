@@ -58,7 +58,10 @@ class RateLimits:
         today = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).strftime("%Y-%m-%d")
         data = self._load()
         day = data.get("day") if isinstance(data.get("day"), dict) else {}
-        if day.get("date") != today or not isinstance(day.get("tier3"), dict):
+        stored = day.get("date")
+        if isinstance(stored, str) and stored > today:
+            today = stored  # the clock went back: keep counting the stored day, never reset it early
+        if stored != today or not isinstance(day.get("tier3"), dict):
             day = {"date": today, "tier3": {}, "remote": 0, "tokens": 0}
         day.setdefault("remote", 0)
         day.setdefault("tokens", 0)
@@ -91,22 +94,32 @@ class RateLimits:
             minute[tool] = window
             self._save({"day": day, "minute": minute})
 
-    def spend_admit(self, estimate: int) -> None:
-        """Refuse a cloud call that would take today's tokens past TOKENS_PER_DAY. Counts nothing."""
+    def spend_admit(self, estimate: int) -> tuple[str, int]:
+        """Reserve the estimate for one cloud call, or refuse it when it would pass TOKENS_PER_DAY.
+
+        The reservation is added now, under the lock, so calls running at the same time cannot all
+        pass on the same count. Pass the returned reservation to spend_settle when the call ends.
+        """
         with _LOCK:
-            _, day, _ = self._state(self.clock())
+            now = self.clock()
+            _, day, minute = self._state(now)
             used = int(day["tokens"])
             if used + estimate > TOKENS_PER_DAY:
                 left = max(0, TOKENS_PER_DAY - used)
                 raise LimitExceeded(f"Daily token cap: {TOKENS_PER_DAY} tokens per day. This call needs about "
                                     f"{estimate} and {left} are left. Resets at 00:00 UTC.")
+            day["tokens"] = used + estimate
+            self._save({"day": day, "minute": minute})
+            return (day["date"], estimate)
 
-    def spend_record(self, tokens: int) -> None:
-        """Add the tokens a cloud call actually used, as reported by the provider."""
+    def spend_settle(self, reservation: tuple[str, int], actual: int) -> None:
+        """Replace a reservation with the tokens the call really used (or its estimate on failure)."""
         with _LOCK:
-            data, day, minute = self._state(self.clock())
-            day["tokens"] = int(day["tokens"]) + max(0, int(tokens))
-            self._save({"day": day, "minute": minute if isinstance(minute, dict) else {}})
+            _, day, minute = self._state(self.clock())
+            held_date, reserved = reservation
+            change = max(0, int(actual)) - (reserved if held_date == day["date"] else 0)
+            day["tokens"] = max(0, int(day["tokens"]) + change)
+            self._save({"day": day, "minute": minute})
 
     def tokens_used_today(self) -> int:
         with _LOCK:
