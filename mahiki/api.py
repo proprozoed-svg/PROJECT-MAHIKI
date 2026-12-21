@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import __version__
 from .audit_summary import route_contract
 from .service import ApiError, Service
 
@@ -64,6 +65,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/audit/summary", "audit_summary", True),
+    ("GET", API + "/policy", "policy", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
 ]
@@ -229,7 +231,10 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"ok": True}
 
     def _h_status(self, user, body, found):
-        return 200, self.service.status()
+        return 200, {**self.service.status(), "version": __version__}
+
+    def _h_policy(self, user, body, found):
+        return 200, self.service.policy_view(user)
 
     def _h_me(self, user, body, found):
         return 200, {"user": {"id": user.id, "name": user.name}}

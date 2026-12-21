@@ -84,6 +84,8 @@ Shows whether the server is up, whether Ollama answers, which configured models 
 and each model route's circuit breaker. It probes Ollama's `/api/tags` with a 2-second timeout.
 It sends no prompt to any model. It never includes keys, environment values, or any user's data.
 
+The response also has `"version"`: the server's version string (the same value as `mahiki.__version__`).
+
 Response 200:
 
 ```json
@@ -382,6 +384,25 @@ A tier-2 tool runs only when every one of these holds, checked in this order:
    public addresses only, and be reached by a pinned https connection (see "Remote calls" above).
 
 Nothing in tier 2 needs an approval unless the policy asks for one. Tier 3 always asks.
+
+## Policy view
+
+### `GET /api/v1/policy`
+
+Signed-in user only, read-only. Returns this user's own `policy.json` rules in plain words, the same lines
+`python -m mahiki policy explain --user NAME` prints. Nothing from another user, and no paths. The route
+cannot change the policy: `PUT` and `POST` get 404 or 405.
+
+Response 200:
+
+```json
+{"state": "ok", "rules": ["Refused for this user, always: net.fetch.", "..."], "problem": null}
+```
+
+- `state` is `ok` (a policy file is present and valid), `none` (no file, so no rules are set) or
+  `invalid` (the file fails validation).
+- `problem` is set only for `invalid`, with the reason. In that case `rules` is empty, and the server
+  still refuses every tier-1+ tool until the file is fixed.
 
 ## Audit summary
 

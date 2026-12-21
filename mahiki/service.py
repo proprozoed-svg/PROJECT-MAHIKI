@@ -23,6 +23,8 @@ from .background import BackgroundStore, BackgroundWorker, TaskError, validate_n
 from .context import ChatSession
 from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
+from . import policy as policy_module
+from .policy import explain as explain_policy
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
@@ -275,6 +277,18 @@ class Service:
             folder = ws.folder
             background = self.background.approval_events(user.id)
         return summarize(folder, background)
+
+    def policy_view(self, user: User) -> dict[str, Any]:
+        """This user's own policy in plain words. Read-only; reads only their folder. An invalid file
+        is reported with its reason and no rules, so nothing is shown as allowed by mistake."""
+        with self.workspaces.locked(user.id) as ws:
+            policy, error = policy_module.load(ws.folder)
+            present = (ws.folder / policy_module.POLICY_FILE).exists()
+        if error is not None:
+            return {"state": "invalid", "rules": [], "problem": error}
+        if policy is None or not present:
+            return {"state": "none", "rules": explain_policy(policy_module.Policy()), "problem": None}
+        return {"state": "ok", "rules": explain_policy(policy), "problem": None}
 
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.
