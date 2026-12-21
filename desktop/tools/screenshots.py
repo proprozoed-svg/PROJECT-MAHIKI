@@ -29,6 +29,8 @@ def main(out):
     app.processEvents()
     shots = [("01-sign-in.png", None)]
     win.grab().save(os.path.join(out, "01-sign-in.png"))
+    from mahiki_desktop.views.welcome import WelcomeDialog  # first-run welcome, shown once after sign-in
+    WelcomeDialog(win).grab().save(os.path.join(out, "00-welcome.png"))
     win.sign_in.name.setText("Asha")
     win.sign_in.key.setText("demo-key")  # the mock accepts any key
     win.sign_in._submit()
