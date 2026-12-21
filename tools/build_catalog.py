@@ -336,6 +336,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Mahiki feature catalog</title>
+<meta name="claude:search" content="A searchable catalog of about 1,400 feature ideas for the Mahiki desktop assistant, merged from six research branches. Filter by area, verification status, maturity, local fit and effort, read each card and its sources, see the safety gap list and print the best bets. Shows which claims are not confirmed.">
 <style>
 :root{--bg:#0b0e15;--panel:#151b27;--panel2:#1c2435;--line:#29334a;--text:#e5eaf4;--muted:#9aa6bd;
 --blue:#7cb8ff;--purple:#b99cff;--green:#4fd18b;--amber:#f2b84b;--grey:#aab3c5;--teal:#4fc9d1;--slate:#8fa0bd;--red:#ff8a8a}
