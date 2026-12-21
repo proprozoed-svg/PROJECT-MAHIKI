@@ -5,7 +5,7 @@
     "scale": "jarvis_version: how the fictional Jarvis does it. maturity: 0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved.",
     "verification": "Sources are URLs returned by WebSearch on 2026-12-21 (search results, not all pages opened). Items marked unverified have no checked source and must be checked before use.",
     "local_note": "Target: Mac or 16 GB laptop with local models via Ollama. Galaxy J6 (4 GB RAM) cannot run any LLM; it is a client only.",
-    "tiers": "cards = checked (source_check opened, search-only, fiction). leads = unverified, do not build on them until status changes."
+    "tiers": "cards = checked (source_check opened, corrected or fiction). leads = empty after round 7. dropped = unverified cards removed, with reason."
   },
   "cards": [
     {
@@ -1914,610 +1914,469 @@
         "https://calibre-ebook.com"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "SEC-03",
+      "name": "Dependency vulnerability scan (OSV-Scanner)",
+      "area": "coding",
+      "jarvis_version": "Jarvis tells me which library flaw my project really has.",
+      "what_it_does": "Checks project dependencies against known security flaws in osv.dev data.",
+      "real_world_today": "OSV-Scanner (GitHub google, opened; Apache-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes for the scanner. Vulnerability data comes from osv.dev per the page, so an online lookup or a saved copy is needed.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Known flaws only. Reachability not checked.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/google/osv-scanner"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PERF-01",
+      "name": "Live Python profiler (py-spy)",
+      "area": "coding",
+      "jarvis_version": "Jarvis shows which function eats the CPU while the app runs.",
+      "what_it_does": "Samples a running Python process to show where time goes, with no code changes.",
+      "real_world_today": "py-spy (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Needs permission to attach to a process.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/benfred/py-spy"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PERF-02",
+      "name": "Query plan reader (PostgreSQL EXPLAIN)",
+      "area": "coding",
+      "jarvis_version": "Jarvis tells me why my database query is slow.",
+      "what_it_does": "Shows a query plan as a tree of nodes with cost estimates.",
+      "real_world_today": "PostgreSQL EXPLAIN (postgresql.org docs, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Needs a local PostgreSQL; the model only explains the plan.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Plan estimates can be wrong on stale statistics.",
+      "effort": "S",
+      "sources": [
+        "https://www.postgresql.org/docs/current/using-explain.html"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "OPS-02",
+      "name": "Infrastructure as code scanner (Checkov)",
+      "area": "coding",
+      "jarvis_version": "Jarvis catches the open port in my Terraform before deploy.",
+      "what_it_does": "Static scanner for Terraform, CloudFormation, Kubernetes, Helm, Dockerfile, Bicep and ARM files.",
+      "real_world_today": "Checkov (GitHub bridgecrewio, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on the files.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Rule false positives. Tune the policy.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/bridgecrewio/checkov"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PRIV-03",
+      "name": "Encrypted database (SQLCipher)",
+      "area": "coding",
+      "jarvis_version": "Jarvis keeps my notes database locked with my key.",
+      "what_it_does": "SQLite extension that encrypts the whole database with 256-bit AES.",
+      "real_world_today": "SQLCipher (zetetic.net, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Local database; key handling is the risk.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Lost key means lost data. Back up the key.",
+      "effort": "M",
+      "sources": [
+        "https://www.zetetic.net/sqlcipher/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ROBO-03",
+      "name": "Robot simulation before real run (Gazebo)",
+      "area": "creation",
+      "jarvis_version": "Jarvis runs the robot in a simulator before it moves.",
+      "what_it_does": "Robotics simulation suite for testing robot designs and control strategies.",
+      "real_world_today": "Gazebo (gazebosim.org, opened).",
+      "maturity": 3,
+      "local_doable": "Partly. Runs on a laptop; heavy scenes need a good GPU (not checked).",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Sim-to-real gap. Keep hardware limits.",
+      "effort": "L",
+      "sources": [
+        "https://gazebosim.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "HW-03",
+      "name": "Embedded firmware tool (PlatformIO)",
+      "area": "coding",
+      "jarvis_version": "Jarvis builds and flashes my sensor code to the board.",
+      "what_it_does": "Embedded development ecosystem with an IDE, CLI, debugging, unit testing and library management.",
+      "real_world_today": "PlatformIO (platformio.org, opened; boards not listed on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; the model writes the code.",
+      "hardware": "Mac or Windows PC with USB.",
+      "risks_and_safety": "Wrong pin or voltage can damage hardware. Read the datasheet.",
+      "effort": "M",
+      "sources": [
+        "https://platformio.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CRE-11",
+      "name": "Word and PowerPoint files from code (python-docx, python-pptx)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the report and the slide deck as real files.",
+      "what_it_does": "Python libraries that create and edit .docx Word files and .pptx PowerPoint decks.",
+      "real_world_today": "python-docx and python-pptx (readthedocs, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Libraries run offline; a local model writes the code.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Formatting errors. Open each file to check.",
+      "effort": "M",
+      "sources": [
+        "https://python-docx.readthedocs.io/en/latest/",
+        "https://python-pptx.readthedocs.io/en/latest/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LANG-03",
+      "name": "Localization platform (Weblate)",
+      "area": "coding",
+      "jarvis_version": "Jarvis flags the translation that overflows the button.",
+      "what_it_does": "Open-source localization platform for translating software.",
+      "real_world_today": "Weblate (weblate.org, opened; open source per page).",
+      "maturity": 4,
+      "local_doable": "Partly. Self-hosted server; checks run locally.",
+      "hardware": "Mac or Linux server.",
+      "risks_and_safety": "Translation memory can carry errors.",
+      "effort": "M",
+      "sources": [
+        "https://weblate.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MIG-01",
+      "name": "Large-scale code migration (OpenRewrite)",
+      "area": "coding",
+      "jarvis_version": "Jarvis upgrades my framework across 200 repos.",
+      "what_it_does": "Open-source refactoring tool that automates framework migrations and security fixes.",
+      "real_world_today": "OpenRewrite (docs.openrewrite.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Recipes run locally; no model needed.",
+      "hardware": "Any laptop with Java for the tool.",
+      "risks_and_safety": "Automated edits can change behaviour. Run tests.",
+      "effort": "M",
+      "sources": [
+        "https://docs.openrewrite.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VID-03",
+      "name": "Scene cut detection for highlights (PySceneDetect)",
+      "area": "creation",
+      "jarvis_version": "Jarvis finds every scene change in my 3-hour recording.",
+      "what_it_does": "Detects where a video switches shot, as a program and a library.",
+      "real_world_today": "PySceneDetect (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Python and OpenCV.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Misses fades on some footage.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Breakthrough/PySceneDetect"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "IMG-02",
+      "name": "Photo management and AI tagging (digiKam)",
+      "area": "creation",
+      "jarvis_version": "Jarvis tags my 2,000 photos so I can find them.",
+      "what_it_does": "Open-source digital asset manager that can use AI to tag and rate photos.",
+      "real_world_today": "digiKam (digikam.org, opened).",
+      "maturity": 4,
+      "local_doable": "Partly. Runs locally; AI tagging models not checked.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Wrong tags. Review.",
+      "effort": "M",
+      "sources": [
+        "https://www.digikam.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MUSIC-02",
+      "name": "Automatic mastering to a reference (Matchering)",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes my demo sound like the reference track.",
+      "what_it_does": "Masters one track to match the loudness, frequency balance and stereo width of a reference.",
+      "real_world_today": "Matchering (GitHub, opened; open source).",
+      "maturity": 4,
+      "local_doable": "Yes. Python library runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Over-compression. Listen on speakers.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/sergree/matchering"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "FIN-01",
+      "name": "Self-hosted budget tracker (Firefly III)",
+      "area": "research",
+      "jarvis_version": "Jarvis shows my budget by category, on my own server.",
+      "what_it_does": "Self-hosted open-source personal finance manager for expenses, income and budgets.",
+      "real_world_today": "Firefly III (firefly-iii.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted; no model needed.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Financial data. Keep it private. Not advice.",
+      "effort": "M",
+      "sources": [
+        "https://www.firefly-iii.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "QA-03",
+      "name": "Coverage-guided fuzzer (AFL++)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the input that crashes my parser.",
+      "what_it_does": "State-of-the-art fuzzer that tests source code, binaries, network services and GUI programs.",
+      "real_world_today": "AFL++ (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; run it in a sandbox.",
+      "hardware": "Linux or Mac.",
+      "risks_and_safety": "Fuzzing can fill disk or hang. Set time and memory limits.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/AFLplusplus/AFLplusplus"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-02",
+      "name": "Invoice data extraction (invoice2data)",
+      "area": "research",
+      "jarvis_version": "Jarvis puts my invoice amounts into one CSV.",
+      "what_it_does": "Command-line tool and library that pulls issuer, amount, date, number and currency from PDF invoices.",
+      "real_world_today": "invoice2data (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on PDFs with templates.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Needs a template per vendor. Check totals.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/invoice-x/invoice2data"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-12",
+      "name": "PDF text and table extraction (pdfplumber)",
+      "area": "research",
+      "jarvis_version": "Jarvis pulls the table out of my bank statement PDF.",
+      "what_it_does": "Python library that extracts text, characters, lines and tables from PDFs.",
+      "real_world_today": "pdfplumber (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Scanned PDFs need OCR first.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/jsvine/pdfplumber"
+      ],
+      "source_check": "opened"
     }
   ],
-  "leads": [
+  "leads": [],
+  "dropped": [
     {
       "id": "DATA-01",
       "name": "Spreadsheet formula writer",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Turns a plain question into an Excel or Sheets formula, explains it, and tests it on sample rows.",
-      "unverified_reason": "No product or source confirmed in round 4 (Microsoft Excel Copilot; Google Sheets Gemini features (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Yes. qwen2.5-coder:7b writes formulas; test them on sample rows since the model can be wrong.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "DATA-04",
       "name": "Chart and dashboard from a dataset",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Picks a chart type for the question, builds it and adds labels and notes.",
-      "unverified_reason": "No product or source confirmed in round 4 (Tableau and Power BI AI features (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Yes. matplotlib or plotly code written by qwen2.5-coder:7b; render locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "MATH-03",
       "name": "Math tutor that checks each step",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Checks each line of a student's solution with symbolic math and points to the first wrong line.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified in this round; similar to SymPy-based checkers.)",
-      "maturity": 2,
-      "local_doable": "Yes. SymPy checks steps; qwen3.5:9b explains mistakes.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "idea only, no product"
     },
     {
       "id": "LAB-01",
       "name": "Lab protocol and notebook assistant",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Drafts a lab protocol from a goal, tracks steps and writes the notebook entry.",
-      "unverified_reason": "No product or source confirmed in round 4 (Benchling and similar lab software (unverified this round).)",
-      "maturity": 2,
-      "local_doable": "Yes for writing. Do not use for hazardous work; biosafety rules apply.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "GAME-02",
       "name": "Procedural level generation",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Generates maps and levels from rules and seeds, and checks that they are playable.",
-      "unverified_reason": "No product or source confirmed in round 4 (Procedural generation is standard in engines (generic, no source opened).)",
-      "maturity": 3,
-      "local_doable": "Yes. Pure code, runs on any laptop.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "generic idea, Godot card already covers engines"
     },
     {
       "id": "GAME-03",
       "name": "NPC dialogue from a local model",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Gives game characters short dialogue that follows their personality and game state.",
-      "unverified_reason": "No product or source confirmed in round 4 (Research and game demos (unverified this round).)",
-      "maturity": 2,
-      "local_doable": "Partly. qwen3.5:9b works but adds latency per line; test response time first.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "PRINT-03",
       "name": "Print failure detection with camera",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Watches the print with a camera and flags failed layers or spaghetti.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; camera-based print monitoring exists (unverified).)",
-      "maturity": 2,
-      "local_doable": "Partly. A small vision model like qwen3-vl:8b (from research memory) checks frames slowly.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "MUSIC-02",
-      "name": "Mixing and mastering assistant",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Suggests EQ, compression and loudness settings from a reference track.",
-      "unverified_reason": "No product or source confirmed in round 4 (Commercial plugins with AI mixing (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Yes. Audio DSP runs locally; the suggestions come from rules or a small model.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "IMG-02",
-      "name": "Photo culling and tagging",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Ranks photos by sharpness and faces, groups near-duplicates and adds tags.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Sharpness and duplicate checks run locally with image code; a small vision model adds tags.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "VID-03",
-      "name": "Highlight reel from a long video",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Finds scenes with speech, laughter or motion and joins the best parts.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. ffmpeg, scene detection and Whisper run locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "LANG-02",
       "name": "Document translation keeping formatting",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Translates text while keeping headings, tables and styles.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Partly. qwen3.5:9b translates common languages; low-resource quality is unverified.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "LANG-03",
-      "name": "UI string localization checker",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Checks translated strings for length, placeholders and missing keys in app files.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; common i18n lint checks exist.)",
-      "maturity": 2,
-      "local_doable": "Yes. Pure text and file checks run locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "LEGAL-01",
       "name": "Contract clause finder and risk flags",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Finds termination, liability and renewal clauses and flags unusual terms.",
-      "unverified_reason": "No product or source confirmed in round 4 (Legal AI tools (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Yes. Text analysis with qwen3.5:9b. Not legal advice; show the clause text.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened; legal advice risk"
     },
     {
       "id": "LEGAL-02",
       "name": "Privacy policy summarizer",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Summarizes data collection, sharing and deletion rights from a policy text.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Local model with the policy text.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "FIN-01",
-      "name": "Budget tracker from bank CSV",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Categorizes bank transactions and shows spending trends from a CSV export.",
-      "unverified_reason": "No product or source confirmed in round 4 (Budget apps (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Yes. pandas and rules on local files; no bank login.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "FIN-02",
       "name": "Financial filing summarizer",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Summarizes risks, revenue lines and changes in a company's filing.",
-      "unverified_reason": "No product or source confirmed in round 4 (SEC EDGAR filings (unverified this round).)",
-      "maturity": 3,
-      "local_doable": "Partly. Long documents need chunking on a 9B model.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "QA-02",
       "name": "Flaky test detector",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Runs tests many times, finds flaky ones and suggests fixes.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Test runs are local; the model only suggests fixes.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "QA-03",
-      "name": "Fuzz test seed generator",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Generates unusual inputs to find crashes and feeds them to a fuzzer.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; fuzzing tools exist (unverified).)",
-      "maturity": 2,
-      "local_doable": "Yes. Fuzzing runs locally; keep time limits.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "MIG-01",
-      "name": "Code migration between language versions",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Rewrites code to a new language version or library API and runs the tests.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Partly. Small files work; large migrations need a bigger model.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "SEC-03",
-      "name": "Dependency vulnerability triage",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Matches known vulnerabilities to the code paths that use them.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Partly. Database lookup needs internet; triage is local.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "PERF-01",
-      "name": "Profiling hotspot explainer",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Reads a profiler output and names the slowest functions with a suggested fix.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Yes. Profiler output is text; qwen2.5-coder:7b reads it.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "PERF-02",
-      "name": "Database query plan reviewer",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Reads a query plan and suggests indexes or rewrites.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Yes. Query plan text plus local model.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "OPS-01",
       "name": "Incident log summarizer",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Reads logs from a window of time and writes a timeline with likely cause.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Logs stay local; qwen3.5:9b summarizes in chunks.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "OPS-02",
-      "name": "Infrastructure as code reviewer",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Reviews Terraform or similar files for open ports, secrets and cost.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Partly. Rules checks run locally; model review is weaker on large plans.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "OPS-03",
       "name": "Runbook executor with approvals",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Runs a known runbook step by step, asks approval for each risky step, and logs each action.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; matches the ToolGateway approval design in this repo.)",
-      "maturity": 2,
-      "local_doable": "Yes. Runbooks are plain scripts; the model only picks steps.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "idea only, safety design not a product"
     },
     {
       "id": "PRIV-01",
       "name": "Local analytics without uploads",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Computes usage and trend stats from local logs with no upload.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Pandas and local charts; no model needed.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "PRIV-03",
-      "name": "Encrypted local memory store",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Stores notes and embeddings in an encrypted local database with a user key.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Yes. Local encryption libraries; key management is the hard part.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "PRIV-04",
       "name": "Local face and plate blur",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Detects faces or plates in photos and video frames and blurs them.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Small detection models on a Mac; slow on long video.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "DOC-01",
       "name": "Form filling from a template",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Fills fields in a PDF or DOCX form from a profile, and marks any missing field.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; PDF form tools exist (pdf skill in this environment).)",
-      "maturity": 3,
-      "local_doable": "Yes. Local PDF libraries plus a small model for matching fields.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "DOC-02",
-      "name": "Invoice extraction to spreadsheet",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Reads invoice PDFs or images and writes amount, date and vendor into a table.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Partly. OCR runs locally; field extraction with qwen3.5:9b is untested on real invoices.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "DOC-03",
       "name": "Recurring report automation",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Runs a script on a schedule that pulls data, builds the report and saves it.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; cron and scheduled tasks exist.)",
-      "maturity": 3,
-      "local_doable": "Yes. Scripts run locally on a schedule.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "generic idea, scheduler not opened"
     },
     {
       "id": "DOC-04",
       "name": "Meeting notes to action items",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Pulls decisions and owners from meeting notes and writes a task list.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. qwen3.5:9b reads the notes locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "READ-01",
       "name": "E-book chapter summaries",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Summarizes each chapter of a local e-book with key terms.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. qwen3.5:9b with chunking.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "READ-02",
       "name": "Reading comprehension quiz",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Makes questions from a passage and marks answers against the text.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Local model with the passage.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "READ-03",
       "name": "Word-in-context helper",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Explains a word in its sentence, with synonyms and usage notes.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Local model.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "LANG-05",
       "name": "Grammar drills with feedback",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Creates grammar drills, checks answers and explains the rule.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. Local model.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "CW-01",
       "name": "Creative writing partner with attribution log",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Helps draft prose and logs which passages came from the model, for honest attribution.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 3,
-      "local_doable": "Yes. gemma3:12b or qwen3.5:9b locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "ROBO-01",
       "name": "Robot task planner with hard limits",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Plans robot moves from a goal, but limits like speed and workspace are checked by plain code outside the model.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; robotics research (unverified).)",
-      "maturity": 1,
-      "local_doable": "Partly. Planning with a local model is slow; the safety layer is plain code.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product; safety-critical, not checked"
     },
     {
       "id": "ROBO-02",
       "name": "Drone geofence with model advice",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Suggests routes; a fixed geofence in code always overrides the suggestion.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 1,
-      "local_doable": "Partly. Only the advice runs in the model; the fence is code.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "ROBO-03",
-      "name": "Simulated robot test before a real run",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Runs robot code in a simulator and reports collisions before anything moves.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; robot simulators exist (unverified).)",
-      "maturity": 2,
-      "local_doable": "Yes. Simulators run on a laptop.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product; safety-critical, not checked"
     },
     {
       "id": "HW-01",
       "name": "Circuit schematic review",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Reads a schematic netlist and flags common wiring mistakes.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Partly. Netlist rules run locally; model checks are weak.",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "HW-03",
-      "name": "Microcontroller code from pinout",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Writes firmware from a pin map and a sensor datasheet, then flags unit mismatches.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Yes. qwen2.5-coder:7b writes code; compile locally.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "APP-02",
       "name": "Backend scaffold with auth",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Creates a server, database schema and login flow from a spec.",
-      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
-      "maturity": 2,
-      "local_doable": "Partly. Small models make simple CRUD apps; auth code needs review.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "CODE-05",
       "name": "Inline code completion",
-      "area": "coding",
-      "status": "lead",
-      "short_description": "Suggests the next lines of code while you type, in the editor.",
-      "unverified_reason": "No product or source confirmed in round 4 (GitHub Copilot inline suggestions (unverified this round). Cursor tab completion (unverified).)",
-      "maturity": 4,
-      "local_doable": "Yes, small models. phi4-mini or qwen2.5-coder:7b with Continue (Continue as a local backend is unverified here). Latency on a laptop is the main limit.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "Copilot inline claim not confirmed on opened page; Continue card covers editor AI"
     },
     {
       "id": "CRE-10",
       "name": "Remove background and upscale images",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Removes the background from a photo and enlarges low resolution images.",
-      "unverified_reason": "No product or source confirmed in round 4 (Background removal and upscaling: not confirmed on the Canva page. Canva MCP tools in this environment are listed as remove-background and upscale-image (environment tool names, not verified on a product page).)",
-      "maturity": 4,
-      "local_doable": "Yes. Small segmentation models run on a laptop. Upscaler models need more RAM (unverified).",
-      "sources": [],
-      "source_check": "none"
-    },
-    {
-      "id": "CRE-11",
-      "name": "Office documents from a prompt",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Creates Word, PowerPoint, Excel and PDF files with tables, styles and charts.",
-      "unverified_reason": "No product or source confirmed in round 4 (Claude skills for docx, pptx, xlsx and pdf (installed in this environment).)",
-      "maturity": 3,
-      "local_doable": "Yes. Python libraries (python-docx, python-pptx, openpyxl) run offline; a local model writes the code.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "duplicate of IMG-03 and IMG-04"
     },
     {
       "id": "CRE-13",
       "name": "Storyboard to animation",
-      "area": "creation",
-      "status": "lead",
-      "short_description": "Turns sketches into moving shots with camera moves.",
-      "unverified_reason": "No product or source confirmed in round 4 (Animation tools with AI in-betweening (unverified in this round).)",
-      "maturity": 2,
-      "local_doable": "No on 16 GB for quality. Simple 2D animation with scripts is possible.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "FIC-03",
       "name": "Invent a new material from a prompt",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Proposes molecules or alloys with target properties and checks them in simulation.",
-      "unverified_reason": "No product or source confirmed in round 4 (AI materials discovery research (unverified in this round).)",
-      "maturity": 1,
-      "local_doable": "No for real chemistry.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "fiction-like, no source"
     },
     {
       "id": "RES-14",
       "name": "Scientific simulation assistant",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Writes input files for a simulation tool, runs it and explains the output.",
-      "unverified_reason": "No product or source confirmed in round 4 (Research tools for simulation setup (unverified in this round).)",
-      "maturity": 2,
-      "local_doable": "Yes for small simulations with Python tools. Large ones need a server.",
-      "sources": [],
-      "source_check": "none"
+      "reason": "no product named or opened"
     },
     {
       "id": "RES-10",
       "name": "Fact-checking claims",
-      "area": "research",
-      "status": "lead",
-      "short_description": "Splits text into claims, finds sources, and labels each as supported, weak or unsupported.",
-      "unverified_reason": "No product or source confirmed in round 4 (Deep research tools with citations (Gemini Deep Research); fact-check tools (unverified).)",
-      "maturity": 2,
-      "local_doable": "Partly. Claim splitting is local; source search needs internet.",
-      "sources": [
-        "https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/"
-      ],
-      "source_check": "none"
+      "reason": "source is a Gemini blog that does not cover fact-checking"
     }
   ]
 }
