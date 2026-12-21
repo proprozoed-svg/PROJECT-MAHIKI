@@ -3721,6 +3721,158 @@
       "mahiki_status": "partial: hash chain in journal.py (PR #14)",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-199",
+      "name": "Privacy on by default: only what each purpose needs",
+      "area": "logging and privacy",
+      "jarvis_version": "Jarvis starts with the smallest amount of your data and asks before it grows.",
+      "what_it_does": "By default only the personal data needed for each purpose is processed; how much, how far, how long and who can see it are all limited.",
+      "real_world_today": "GDPR Article 25 (opened): data protection by design and by default; only data needed for each purpose by default.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Defaults that users switch off in bulk defeat the point.",
+      "effort": "S",
+      "sources": [
+        "https://gdpr-info.eu/art-25-gdpr/"
+      ],
+      "mahiki_status": "partial: per-user folders and local-only design",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-200",
+      "name": "Seven privacy-by-design principles as a review checklist",
+      "area": "logging and privacy",
+      "jarvis_version": "Each new Jarvis feature is checked against the same seven privacy questions.",
+      "what_it_does": "Proactive not reactive; privacy as the default; embedded in design; full functionality; end-to-end security; visibility and transparency; respect for the user.",
+      "real_world_today": "Privacy by design (Wikipedia, opened): seven foundational principles.",
+      "maturity": 3,
+      "local_doable": "Yes, as a document.",
+      "hardware": "Any",
+      "risks_and_safety": "A checklist is a start, not proof.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Privacy_by_design"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-201",
+      "name": "Journaling file system: recover after a crash without a full check",
+      "area": "crash safety",
+      "jarvis_version": "After a power cut, the disk comes back in a known state without a long scan.",
+      "what_it_does": "The file system writes pending changes to a journal first, then replays it after a crash; journals that cover data as well as metadata are safer but slower.",
+      "real_world_today": "Journaling file system (Wikipedia, opened): journal before applying changes; replay after a crash; metadata-only versus full-data journaling trade-off.",
+      "maturity": 4,
+      "local_doable": "Yes, built into most desktop and Linux file systems.",
+      "hardware": "Any",
+      "risks_and_safety": "Metadata-only journals can leave file contents out of sync; choose full journaling for the data folder if the OS allows.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Journaling_file_system"
+      ],
+      "mahiki_status": "partial: atomic replace per file (README)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-202",
+      "name": "Deleting a file does not erase it from flash storage",
+      "area": "secure deletion",
+      "jarvis_version": "Deleting a note from a phone does not mean it is gone from the chip.",
+      "what_it_does": "A normal delete removes the directory entry, and on SSDs wear leveling can leave hidden copies that overwriting the visible space does not reach.",
+      "real_world_today": "Data remanence (Wikipedia, opened): residual data survives deletion; SSD wear leveling leaves hidden copies; crypto-shredding is a common mitigation.",
+      "maturity": 4,
+      "local_doable": "Yes: encrypt the data folder and destroy the key (S-117).",
+      "hardware": "Any",
+      "risks_and_safety": "Do not promise the owner that a deleted file is unrecoverable without encryption.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Data_remanence"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-203",
+      "name": "Host-based intrusion detection watches critical files",
+      "area": "logging and privacy",
+      "jarvis_version": "A watcher on the machine tells you when a core file has changed.",
+      "what_it_does": "A host-based intrusion detection system watches one device, for example checking whether critical system files were modified, and alerts an administrator.",
+      "real_world_today": "Intrusion detection system (Wikipedia, opened): host-based IDS watches a single device; network IDS watches traffic; false positives can drown real alerts.",
+      "maturity": 3,
+      "local_doable": "Yes; hash checks on the Mahiki folders (see S-121).",
+      "hardware": "Any",
+      "risks_and_safety": "Alert fatigue: keep the alert list short.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Intrusion_detection_system"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-204",
+      "name": "Red team the agent before release",
+      "area": "evals",
+      "jarvis_version": "Before Jarvis ships, someone tries hard to break it, on purpose.",
+      "what_it_does": "A red team simulates an adversary against the system at the owner's direction and reports the weaknesses found.",
+      "real_world_today": "Red team (Wikipedia, opened): simulates an adversary; reports results so defenses can be strengthened; used in cybersecurity and military work.",
+      "maturity": 4,
+      "local_doable": "Yes; the attacker can be a scripted set of prompts (S-155).",
+      "hardware": "Any",
+      "risks_and_safety": "A red team that is friends with the builders finds little.",
+      "effort": "M",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Red_team"
+      ],
+      "mahiki_status": "partial: tests/test_injection.py",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-205",
+      "name": "UPS gives minutes, enough to shut down cleanly",
+      "area": "crash safety",
+      "jarvis_version": "A short power cut does not corrupt the home server.",
+      "what_it_does": "A UPS switches to stored energy almost at once; typical battery runtime is about 5 to 15 minutes, enough to shut down cleanly.",
+      "real_world_today": "Uninterruptible power supply (Wikipedia, opened): stored-energy backup, switchover almost instant; typical runtime about 5 to 15 minutes.",
+      "maturity": 4,
+      "local_doable": "Hardware, not software; pair with a shutdown script on low battery.",
+      "hardware": "Home server",
+      "risks_and_safety": "Batteries age; test them yearly.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Uninterruptible_power_supply"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-206",
+      "name": "Keep several backup generations, not just the last one",
+      "area": "backup",
+      "jarvis_version": "Jarvis keeps a daily, a weekly and a monthly copy, so an old error can still be undone.",
+      "what_it_does": "A grandfather-father-son rotation keeps daily copies that roll over, weekly copies kept longer, and monthly copies for about a year, with some copies off site.",
+      "real_world_today": "Backup rotation scheme (Wikipedia, opened): GFS with daily, weekly and monthly cycles; some copies off site; older clean copies survive unnoticed errors.",
+      "maturity": 4,
+      "local_doable": "Yes with restic forget policies (S-090).",
+      "hardware": "External disk, home server",
+      "risks_and_safety": "Off-site copies need a second location and key handling.",
+      "effort": "S",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Backup_rotation_scheme"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
