@@ -380,14 +380,17 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS hears the smoke alarm, the doorbell and glass breaking",
       "what_it_does": "Labels non-speech sounds such as alarms, dogs, doorbells or breaking glass.",
-      "real_world_today": "PANNs (arXiv 1912.10211): pretrained audio tagging on AudioSet; best system mAP 0.439 (paper). Class count and model size not on the abstract page.",
+      "real_world_today": "PANNs (open source, pretrained models on GitHub) tags AudioSet sound events; best reported mAP 0.439, up from 0.392 for the previous best. Class count not on the paper abstract.",
       "maturity": 3,
       "local_doable": "Yes. Small classifier on CPU. Not yet checked in detail for this research.",
       "hardware": "Mac with mic",
       "risks_and_safety": "False alarms; do not treat it as a safety device.",
       "effort": "S",
-      "sources": [],
-      "verification": "partial: PANNs arXiv abstract opened; class count not confirmed",
+      "sources": [
+        "https://arxiv.org/abs/1912.10211",
+        "https://github.com/qiuqiangkong/audioset_tagging_cnn"
+      ],
+      "verification": "partial: PANNs arXiv abstract and GitHub link opened; mAP confirmed, class count not confirmed",
       "status": "partial"
     },
     {
@@ -943,16 +946,16 @@
       "area": "accessibility",
       "jarvis_version": "JARVIS understands sign language",
       "what_it_does": "Reads hand shapes and motion to turn signs into text.",
-      "real_world_today": "MediaPipe gives hand landmarks and a few ASL-style gestures; full sign language is still research.",
+      "real_world_today": "MediaPipe Gesture Recognizer (on device; Pixel 6 CPU about 16.8 ms per frame per Google): built-in closed fist, open palm, pointing up, thumb up/down, peace, ASL I Love You. Full sign language is not covered.",
       "maturity": 2,
       "local_doable": "Partly. Only a small fixed vocabulary is realistic.",
       "hardware": "Laptop webcam",
       "risks_and_safety": "Wrong meaning is serious; say when confidence is low.",
       "effort": "L",
       "sources": [
-        "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
+        "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer"
       ],
-      "verification": "partial: MediaPipe docs opened",
+      "verification": "partial: MediaPipe gesture recognizer page opened; a handful of signs only, not full sign language",
       "status": "partial"
     },
     {
