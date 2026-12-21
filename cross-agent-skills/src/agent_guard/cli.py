@@ -1,9 +1,11 @@
-"""agent-guard: keep coding agents from destroying uncommitted work.
+"""agent-guard: keep coding agents from destroying work.
 
-Three jobs:
   check     classify a shell command; exit 2 if it would discard work
-  snapshot  save uncommitted changes (tracked diff + untracked files) to .git/agent-guard
-  restore   put a snapshot back
+  snapshot  save uncommitted changes (tracked diff + untracked files) for a git repo
+  backup    copy files or folders (full content) before a risky step; works without git
+  run       back up the folder, then run a command (for scripts that may delete files)
+  restore   put a snapshot or backup back; never overwrites unless --force
+  list      show snapshots and backups
   hook      Claude Code PreToolUse hook (reads JSON on stdin)
 """
 from __future__ import annotations
@@ -16,11 +18,15 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 ALLOW_ENV = "AGENT_GUARD_ALLOW"  # e.g. AGENT_GUARD_ALLOW=git-restore,rm-recursive (human opt-in)
-MAX_UNTRACKED_BYTES = 50 * 1024 * 1024
+MAX_FILE_BYTES = 50 * 1024 * 1024
+MAX_TREE_BYTES = 500 * 1024 * 1024
+TREE_BACKUP_COOLDOWN_S = 120
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist", ".agent-guard"}
 
 # rule id -> (regex, why it is dangerous). Matched per simple command.
 RULES: list[tuple[str, str, str]] = [
@@ -42,6 +48,10 @@ RULES: list[tuple[str, str, str]] = [
     ("shred", r"\bshred\b", "shred destroys files unrecoverably"),
     ("truncate-zero", r"\btruncate\s+-s\s*0\b", "truncate -s 0 empties files"),
 ]
+
+# Commands that may delete files through a script or tool. The hook backs up the folder first.
+RISKY_WORDS = re.compile(
+    r"\b(rm|rmdir|unlink|del|find|shred|truncate|mv|python3?|node|bash|sh|pwsh|powershell)\b")
 
 _SPLIT = re.compile(r"&&|\|\||;|\|")
 
@@ -74,34 +84,77 @@ def check(command: str) -> Verdict:
     return Verdict(True)
 
 
-# ---------- snapshots ----------
+# ---------- locations ----------
 
 def _git(args: list[str], cwd: Path, check_ok: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
                           check=check_ok)
 
 
-def _repo_root(cwd: Path) -> Path:
-    try:
-        out = _git(["rev-parse", "--show-toplevel"], cwd).stdout.strip()
-    except subprocess.CalledProcessError:
-        raise SystemExit("agent-guard: not inside a git repository")
-    return Path(out)
+def _git_root(cwd: Path) -> Path | None:
+    proc = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd,
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    return Path(proc.stdout.strip())
 
 
-def _snap_root(repo: Path) -> Path:
-    git_dir = _git(["rev-parse", "--git-dir"], repo).stdout.strip()
-    git_dir_path = Path(git_dir)
-    if not git_dir_path.is_absolute():
-        git_dir_path = repo / git_dir_path
-    return git_dir_path / "agent-guard" / "snapshots"
+def _root_for(cwd: Path) -> Path:
+    """Git repo root if inside one, otherwise the folder itself."""
+    return _git_root(cwd) or cwd.resolve()
 
+
+def _snap_root(root: Path) -> Path:
+    if _git_root(root) is None:
+        return root / ".agent-guard" / "snapshots"
+    git_dir = Path(_git(["rev-parse", "--git-dir"], root).stdout.strip())
+    if not git_dir.is_absolute():
+        git_dir = root / git_dir
+    return git_dir / "agent-guard" / "snapshots"
+
+
+def _stamp(label: str) -> str:
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    return f"{stamp}-{label}" if label else stamp
+
+
+def _write_untracked(files: list[str], root: Path, dest: Path) -> tuple[list[str], list[str]]:
+    saved, skipped = [], []
+    for rel in files:
+        src = root / rel
+        if not src.is_file():
+            continue
+        if src.stat().st_size > MAX_FILE_BYTES:
+            skipped.append(rel)
+            continue
+        target = dest / "untracked" / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, target)
+        saved.append(rel)
+    return saved, skipped
+
+
+def _write_meta(dest: Path, kind: str, root: Path, head: str, patch_bytes: int,
+                saved: list[str], skipped: list[str]) -> None:
+    meta = {
+        "kind": kind,
+        "created": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "root": str(root),
+        "head": head,
+        "tracked_patch_bytes": patch_bytes,
+        "files_saved": len(saved),
+        "files_skipped_size_or_cap": skipped,
+    }
+    (dest / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+
+# ---------- snapshots (git: tracked diff + untracked files) ----------
 
 def snapshot(cwd: Path, label: str = "") -> Path:
-    repo = _repo_root(cwd)
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    name = f"{stamp}-{label}" if label else stamp
-    dest = _snap_root(repo) / name
+    repo = _git_root(cwd)
+    if repo is None:
+        raise SystemExit("agent-guard: not inside a git repository (use `agent-guard backup`)")
+    dest = _snap_root(repo) / _stamp(label)
     (dest / "untracked").mkdir(parents=True)
 
     head = _git(["rev-parse", "--verify", "-q", "HEAD"], repo, check_ok=False).stdout.strip()
@@ -112,44 +165,66 @@ def snapshot(cwd: Path, label: str = "") -> Path:
                 _git(["diff", "--binary"], repo).stdout
     (dest / "tracked.patch").write_text(patch, encoding="utf-8")
 
-    untracked_raw = _git(["ls-files", "--others", "--exclude-standard", "-z"], repo).stdout
-    saved, skipped = [], []
-    for rel in filter(None, untracked_raw.split("\0")):
-        src = repo / rel
-        if not src.is_file():
-            continue
-        if src.stat().st_size > MAX_UNTRACKED_BYTES:
-            skipped.append(rel)
-            continue
-        target = dest / "untracked" / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, target)
-        saved.append(rel)
+    untracked = _git(["ls-files", "--others", "--exclude-standard", "-z"], repo).stdout
+    saved, skipped = _write_untracked([r for r in untracked.split("\0") if r], repo, dest)
+    _write_meta(dest, "git", repo, head, len(patch.encode("utf-8")), saved, skipped)
+    return dest
 
-    meta = {
-        "created": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "repo": str(repo),
-        "head": head,
-        "tracked_patch_bytes": len(patch.encode("utf-8")),
-        "untracked_saved": saved,
-        "untracked_skipped_too_big": skipped,
-    }
-    (dest / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+# ---------- backups (any folder, full file content, works without git) ----------
+
+def _tree_files(paths: list[Path], root: Path) -> list[str]:
+    found: set[str] = set()
+    base = root.resolve()
+    for p in paths:
+        p = p if p.is_absolute() else (root / p)
+        if p.is_file():
+            found.add(str(p.resolve().relative_to(base)))
+            continue
+        for dirpath, dirnames, filenames in os.walk(p):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            for name in filenames:
+                found.add(str((Path(dirpath) / name).resolve().relative_to(base)))
+    return sorted(found)
+
+
+def backup(cwd: Path, paths: list[str] | None = None, label: str = "") -> Path:
+    root = _root_for(cwd)
+    files = _tree_files([Path(p) for p in (paths or ["."])], root)
+    dest = _snap_root(root) / _stamp(label or "backup")
+    (dest / "untracked").mkdir(parents=True)
+    total, kept, over_cap = 0, [], []
+    for rel in files:
+        size = (root / rel).stat().st_size
+        if total + size > MAX_TREE_BYTES:
+            over_cap.append(rel)
+            continue
+        total += size
+        kept.append(rel)
+    saved, too_big = _write_untracked(kept, root, dest)
+    _write_meta(dest, "backup", root, "", 0, saved, too_big + over_cap)
     return dest
 
 
 def list_snapshots(cwd: Path) -> list[Path]:
-    root = _snap_root(_repo_root(cwd))
-    if not root.exists():
+    base = _snap_root(_root_for(cwd))
+    if not base.exists():
         return []
-    return sorted(p for p in root.iterdir() if p.is_dir())
+    return sorted(p for p in base.iterdir() if p.is_dir())
 
+
+def _latest_backup(root: Path) -> Path | None:
+    hits = [s for s in list_snapshots(root) if s.name.endswith("-hook-tree")]
+    return hits[-1] if hits else None
+
+
+# ---------- restore ----------
 
 def restore(cwd: Path, name: str | None, force: bool = False) -> Path:
-    repo = _repo_root(cwd)
+    root = _root_for(cwd)
     snaps = list_snapshots(cwd)
     if not snaps:
-        raise SystemExit("agent-guard: no snapshots in this repo")
+        raise SystemExit("agent-guard: no snapshots or backups here")
     if name is None:
         chosen = snaps[-1]
     else:
@@ -159,9 +234,10 @@ def restore(cwd: Path, name: str | None, force: bool = False) -> Path:
         chosen = matches[0]
 
     patch_file = chosen / "tracked.patch"
-    if patch_file.stat().st_size:
+    has_patch = patch_file.exists() and patch_file.stat().st_size > 0
+    if has_patch:
         proc = subprocess.run(["git", "apply", "--binary", str(patch_file)],
-                              cwd=repo, capture_output=True, text=True)
+                              cwd=root, capture_output=True, text=True)
         if proc.returncode != 0:
             raise SystemExit("agent-guard: patch did not apply cleanly, nothing else changed.\n"
                              + proc.stderr)
@@ -171,25 +247,26 @@ def restore(cwd: Path, name: str | None, force: bool = False) -> Path:
         if not src.is_file():
             continue
         rel = src.relative_to(chosen / "untracked")
-        target = repo / rel
+        target = root / rel
         if target.exists() and not force:
             continue  # never overwrite a file that exists now unless asked
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, target)
         restored.append(str(rel))
-    print(f"restored {chosen.name}: tracked patch {'applied' if patch_file.stat().st_size else 'empty'}, "
-          f"{len(restored)} untracked file(s) written")
+    print(f"restored {chosen.name}: tracked patch {'applied' if has_patch else 'empty'}, "
+          f"{len(restored)} file(s) written"
+          + ("" if force else " (existing files kept)"))
     return chosen
 
 
 # ---------- CLI ----------
 
+def _strip_sep(parts: list[str]) -> list[str]:
+    return parts[1:] if parts and parts[0] == "--" else parts
+
+
 def _cmd_check(args: argparse.Namespace) -> int:
-    parts = list(args.command)
-    if parts and parts[0] == "--":
-        parts = parts[1:]
-    command = " ".join(parts)
-    v = check(command)
+    v = check(" ".join(_strip_sep(list(args.command))))
     if v.allowed:
         print("allowed")
         return 0
@@ -199,9 +276,19 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_snapshot(args: argparse.Namespace) -> int:
-    dest = snapshot(Path.cwd(), args.label or "")
-    print(dest)
+    print(snapshot(Path.cwd(), args.label or ""))
     return 0
+
+
+def _cmd_backup(args: argparse.Namespace) -> int:
+    print(backup(Path.cwd(), args.paths or None, args.label or ""))
+    return 0
+
+
+def _cmd_run(args: argparse.Namespace) -> int:
+    dest = backup(Path.cwd(), None, "run")
+    print(f"agent-guard: backed up folder to {dest.name}", file=sys.stderr)
+    return subprocess.run(_strip_sep(list(args.command))).returncode
 
 
 def _cmd_restore(args: argparse.Namespace) -> int:
@@ -224,11 +311,24 @@ def _cmd_hook(_: argparse.Namespace) -> int:
     if payload.get("tool_name") != "Bash":
         return 0
     command = (payload.get("tool_input") or {}).get("command", "")
+    cwd = Path(payload.get("cwd") or os.getcwd())
+
+    # Commands that can delete through a script or tool: back up the folder first.
+    # Rate-limited so a busy session does not copy the repo on every call.
+    if RISKY_WORDS.search(command):
+        last = _latest_backup(cwd)
+        recent = last is not None and (time.time() - last.stat().st_mtime) < TREE_BACKUP_COOLDOWN_S
+        if not recent:
+            try:
+                backup(cwd, None, "hook-tree")
+            except OSError:
+                pass  # a failed backup must not block the agent's own work
+
     v = check(command)
     if v.allowed:
         return 0
     try:
-        snapshot(Path(payload.get("cwd") or os.getcwd()), "blocked")
+        snapshot(cwd, "blocked")
         saved = " A snapshot of uncommitted work was saved (agent-guard restore)."
     except SystemExit:
         saved = ""
@@ -246,16 +346,25 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("command", nargs=argparse.REMAINDER)
     c.set_defaults(fn=_cmd_check)
 
-    s = sub.add_parser("snapshot", help="save uncommitted work in this repo")
+    s = sub.add_parser("snapshot", help="save uncommitted work in this git repo")
     s.add_argument("--label", default="")
     s.set_defaults(fn=_cmd_snapshot)
 
-    r = sub.add_parser("restore", help="restore a snapshot (default: newest)")
+    b = sub.add_parser("backup", help="copy files/folders in full (works without git)")
+    b.add_argument("paths", nargs="*", help="default: whole folder")
+    b.add_argument("--label", default="")
+    b.set_defaults(fn=_cmd_backup)
+
+    rn = sub.add_parser("run", help="back up the folder, then run a command")
+    rn.add_argument("command", nargs=argparse.REMAINDER)
+    rn.set_defaults(fn=_cmd_run)
+
+    r = sub.add_parser("restore", help="restore a snapshot or backup (default: newest)")
     r.add_argument("name", nargs="?")
-    r.add_argument("--force", action="store_true", help="overwrite existing untracked files")
+    r.add_argument("--force", action="store_true", help="overwrite existing files")
     r.set_defaults(fn=_cmd_restore)
 
-    sub.add_parser("list", help="list snapshots").set_defaults(fn=_cmd_list)
+    sub.add_parser("list", help="list snapshots and backups").set_defaults(fn=_cmd_list)
     sub.add_parser("hook", help="Claude Code PreToolUse hook (stdin JSON)").set_defaults(fn=_cmd_hook)
 
     args = p.parse_args(argv)

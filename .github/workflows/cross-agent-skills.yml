@@ -1,0 +1,41 @@
+name: cross-agent-skills
+
+on:
+  pull_request:
+    paths: ["cross-agent-skills/**", ".github/workflows/cross-agent-skills.yml"]
+  push:
+    branches: ["claude/cross-agent-skills"]
+    paths: ["cross-agent-skills/**", ".github/workflows/cross-agent-skills.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: cross-agent-skills
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e .
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          agent-guard --help >/dev/null
+          agent-rules --help >/dev/null
+          agent-handoff --help >/dev/null
+          agent-guard check -- git reset --hard || test $? -eq 2
+          agent-guard check -- git status
