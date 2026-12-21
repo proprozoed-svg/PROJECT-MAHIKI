@@ -90,20 +90,29 @@ got a healthy answer, but a person has not yet done this by hand. (**untested by
 To check it is answering, open a browser and go to **http://127.0.0.1:8765/api/v1/health**.
 You should see `"ok": true`. (**untested by a person**)
 
-## Step 5: Create your user and save your key
+## Step 5: Run the first-run check (creates your user and shows your key)
 
 Open a **second** terminal window (the server stays running in the first one). Run:
 
 ```
-mahiki adduser "Your Name"          (packaged)
-python -m mahiki adduser "Your Name"    (source, Windows)
-python3 -m mahiki adduser "Your Name"   (source, macOS, Linux)
+mahiki init                  (packaged)
+python -m mahiki init        (source, Windows)
+python3 -m mahiki init       (source, macOS, Linux)
 ```
 
-Replace `Your Name` with your name, keep the quotes. The program prints a **key** once.
+It asks for your name, creates your user, and prints your **key once**. Then it checks Ollama and
+prints any `ollama pull` line you still need from Step 2. Run it again any time: it never creates
+a second user or changes anything that exists. Use `--name "Your Name"` to skip the question.
 
 > **Save the key now.** Copy it into a password manager or write it on paper and keep it safe.
-> It cannot be shown again. If you lose it, there is no reset yet. You would need a new user.
+> It cannot be shown again. If you lose it, run `mahiki reset-key "Your Name"` (this signs out
+> any open sessions).
+
+Adding another person later: `mahiki adduser "Their Name"`.
+
+(`mahiki init` needs the backend branch `claude/backend-init` (PR on top of PR #12). Until that
+is merged, use `mahiki adduser "Your Name"` instead. `init` is **untested by a person**; the
+project's tests run it with a fake Ollama and temporary folders.)
 
 ## Step 6: Start the Mahiki app
 
