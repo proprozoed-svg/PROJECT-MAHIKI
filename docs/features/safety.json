@@ -1,0 +1,467 @@
+{
+  "area": "safety, trust and autonomy",
+  "generated_utc": "2026-12-21",
+  "legend": {
+    "maturity": "0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved",
+    "verification": "opened = page fetched and read; search_only = title and URL seen in search results, page not opened; general = common knowledge, no source opened (check before use)",
+    "mahiki_status": "covered = matches the README safety rules or a module named in the repo; partial; not_built"
+  },
+  "cards": [
+    {
+      "id": "S-001", "name": "Emergency kill switch for all agent actions", "area": "autonomy",
+      "jarvis_version": "Stop command that halts every running task at once, the way Jarvis is shut down on command.",
+      "what_it_does": "One action stops every running agent task and blocks new ones until the owner resets it. It should work even if the model is stuck or looping.",
+      "real_world_today": "OS process controls (systemd, launchd, Task Manager) and cloud job cancel buttons. A kill switch as a named agent feature is common in agent frameworks; verify the exact product before citing.",
+      "maturity": 3, "local_doable": "Yes. Python threading.Event checked between steps, plus a kill flag file. Works on Mac, Windows and Linux.",
+      "hardware": "Any laptop", "risks_and_safety": "A flag checked only between steps cannot stop a long single call; cancel the child process too. Must be reachable from the app, not only the model.",
+      "effort": "S", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "partial (task queue and kill switch in progress per project memory)", "verification": "general"
+    },
+    {
+      "id": "S-002", "name": "Deny-by-default tool access", "area": "permissions",
+      "jarvis_version": "Jarvis only touches what it has been cleared to touch.",
+      "what_it_does": "Every tool or action is blocked unless a rule allows it. New tools start blocked until the owner adds them to an allow-list.",
+      "real_world_today": "Claude Code permission rules; Kubernetes RBAC default-deny; AWS IAM default-deny.",
+      "maturity": 4, "local_doable": "Yes. A dict of allowed tools checked before every call; pure Python.",
+      "hardware": "Any", "risks_and_safety": "Too strict and the assistant is useless; keep a fast path for read-only tools.",
+      "effort": "S", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "covered (README: deny by default)", "verification": "opened"
+    },
+    {
+      "id": "S-003", "name": "Per-action approval for risky steps (tier 3)", "area": "approval",
+      "jarvis_version": "Jarvis asks before anything irreversible: 'Shall I send it, sir?'",
+      "what_it_does": "Risky actions pause and wait for the owner to approve that exact action once. The approval expires after it is used.",
+      "real_world_today": "Claude Code default mode asks before edits and shell commands; iOS and macOS ask before apps get camera or screen access.",
+      "maturity": 3, "local_doable": "Yes. Approval queue stored in a local file, with a hash of the exact action.",
+      "hardware": "Any", "risks_and_safety": "Approval fatigue: people click yes on everything. Show the exact command or message, not a summary.",
+      "effort": "M", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "covered (approvals.py, tier-3 tests)", "verification": "opened"
+    },
+    {
+      "id": "S-004", "name": "Permission modes from ask-everything to bypass", "area": "permissions",
+      "jarvis_version": "Jarvis has levels: ask me, just do small things, do everything (on a locked-down box).",
+      "what_it_does": "The owner picks a mode: default asks, acceptEdits allows file edits, plan only proposes, auto runs with checks, dontAsk denies anything unapproved, bypassPermissions runs everything.",
+      "real_world_today": "Claude Code permission modes: default, acceptEdits, plan, auto, dontAsk, bypassPermissions. bypassPermissions is documented as for isolated containers and VMs only.",
+      "maturity": 3, "local_doable": "Yes. An enum in settings and a check in the tool gate.",
+      "hardware": "Any", "risks_and_safety": "Mode drift: a mode set once for a test stays on. Show the current mode in the app.",
+      "effort": "S", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "partial (approval tiers; no named modes)", "verification": "opened"
+    },
+    {
+      "id": "S-005", "name": "Classifier-reviewed auto mode", "area": "autonomy",
+      "jarvis_version": "Jarvis runs routine work on its own and only stops for dangerous things.",
+      "what_it_does": "A separate model reviews each action before it runs and blocks risky ones, so routine steps run without prompts. Risky ones still stop.",
+      "real_world_today": "Claude Code auto mode, described in an Anthropic engineering post. Detail of the classifier is from the post title only; check before relying on numbers.",
+      "maturity": 2, "local_doable": "Partly. A small local model as reviewer is possible but it is weaker; a rules check is the safer local start.",
+      "hardware": "Reviewer model: 4 to 8 GB RAM for a small local model (unverified)", "risks_and_safety": "A reviewer can be fooled by injected text; keep hard rules that the reviewer cannot override.",
+      "effort": "L", "sources": ["https://anthropic.com/research/claude-code-auto-mode"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-006", "name": "Plan-first mode with human review of the plan", "area": "planning autonomy",
+      "jarvis_version": "Jarvis briefs you on the plan and waits for a nod before acting.",
+      "what_it_does": "The agent writes a plan of steps, the owner reads and approves it, then the steps run. Edits happen only after approval.",
+      "real_world_today": "Claude Code plan mode lets Claude read and propose changes before editing.",
+      "maturity": 3, "local_doable": "Yes. Plan stored as a list in a file; execution reads only approved steps.",
+      "hardware": "Any", "risks_and_safety": "A plan can hide a step; show each step's tool and target.",
+      "effort": "S", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "not_built", "verification": "opened"
+    },
+    {
+      "id": "S-007", "name": "Kernel sandbox for file access (Landlock)", "area": "sandboxing",
+      "jarvis_version": "Jarvis can only open the rooms it has keys to.",
+      "what_it_does": "A process restricts itself so it can only read, write or run files in listed folders. Restrictions can only be added, never removed.",
+      "real_world_today": "Linux kernel Landlock, added in Linux 5.13 (needs CONFIG_SECURITY_LANDLOCK). Does not need root.",
+      "maturity": 3, "local_doable": "Linux only. Mac and Windows need another method. Use via a Python binding or a small helper.",
+      "hardware": "Linux 5.13 or newer", "risks_and_safety": "Some operations (chdir, stat, chmod) cannot be restricted yet, per kernel doc. Test that the app still starts.",
+      "effort": "M", "sources": ["https://www.kernel.org/doc/html/v7.0-rc1/userspace-api/landlock.html"], "mahiki_status": "partial (per-user sandbox folder; no kernel enforcement)", "verification": "opened"
+    },
+    {
+      "id": "S-008", "name": "Process sandbox with bubblewrap", "area": "sandboxing",
+      "jarvis_version": "Jarvis runs risky code in a sealed room with no windows.",
+      "what_it_does": "Runs a command in a new mount, PID and network namespace with an empty root, so it sees only the folders you bind in.",
+      "real_world_today": "bubblewrap (bwrap), the sandbox used under Flatpak. Needs no root; the network namespace gives only loopback.",
+      "maturity": 3, "local_doable": "Linux only. Mac has no bubblewrap; use a container or a restricted user there.",
+      "hardware": "Linux with user namespaces enabled", "risks_and_safety": "Protection depends on the arguments given; a wrong bind mount exposes data.",
+      "effort": "M", "sources": ["https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"], "mahiki_status": "not_built", "verification": "opened"
+    },
+    {
+      "id": "S-009", "name": "macOS sandbox and privacy prompts for desktop control", "area": "sandboxing",
+      "jarvis_version": "Jarvis can see and click the whole screen, but macOS asks the owner first.",
+      "what_it_does": "macOS gates apps behind App Sandbox and TCC permissions: Accessibility, Screen Recording, Files and Folders. The owner must grant each one in System Settings.",
+      "real_world_today": "Apple App Sandbox and Transparency, Consent and Control (TCC). Required for desktop automation on Mac.",
+      "maturity": 3, "local_doable": "Yes, but each permission must be granted by the owner by hand; the app cannot grant it to itself.",
+      "hardware": "Mac", "risks_and_safety": "Granting Accessibility gives the app control of every window. Show what it can see.",
+      "effort": "S", "sources": ["https://support.apple.com/guide/platform-support/supae21a43c8"], "mahiki_status": "partial (desktop plan)", "verification": "search_only"
+    },
+    {
+      "id": "S-010", "name": "Spotlighting untrusted text", "area": "prompt injection",
+      "jarvis_version": "Jarvis knows a note from a stranger is not an order from the owner.",
+      "what_it_does": "Marks text from web pages, files and email with delimiters, datamarking or encoding, so the model treats it as data and not as instructions.",
+      "real_world_today": "Microsoft Spotlighting, described in the MSRC July 2025 post on indirect prompt injection. Probabilistic, not a guarantee.",
+      "maturity": 2, "local_doable": "Yes. Wrap every external string in a tagged block before it reaches the model.",
+      "hardware": "Any", "risks_and_safety": "Models can still follow injected text. Pair with tool gating; never rely on it alone.",
+      "effort": "S", "sources": ["https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"], "mahiki_status": "partial (model text is data, per README)", "verification": "opened"
+    },
+    {
+      "id": "S-011", "name": "Prompt-injection classifier (Prompt Shields)", "area": "prompt injection",
+      "jarvis_version": "A guard that flags suspicious orders hidden in documents.",
+      "what_it_does": "A classifier scans external content for injection attempts and raises an alert or blocks it before the model sees it.",
+      "real_world_today": "Microsoft Prompt Shields in Azure AI Content Safety, linked to Defender for Cloud alerts. Hosted service, not local.",
+      "maturity": 3, "local_doable": "Partly. A hosted classifier is not local; a small local classifier is weaker and needs testing.",
+      "hardware": "Cloud, or local model 1 to 8 GB RAM (unverified)", "risks_and_safety": "False positives block normal text; false negatives let attacks through. Measure both.",
+      "effort": "M", "sources": ["https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks", "https://azure.microsoft.com/en-us/blog/enhance-ai-security-with-azure-prompt-shields-and-azure-ai-content-safety/"], "mahiki_status": "partial (injection tests exist)", "verification": "opened"
+    },
+    {
+      "id": "S-012", "name": "Block data-exfiltration tricks in output", "area": "prompt injection",
+      "jarvis_version": "Jarvis never sends your data to a stranger's link.",
+      "what_it_does": "Strips or blocks markdown images and links to unknown hosts, the common way injected text steals data by making the page load a URL with secrets in it.",
+      "real_world_today": "Microsoft deterministic blocking of markdown image injection and untrusted links, from the MSRC July 2025 post.",
+      "maturity": 3, "local_doable": "Yes. Regex plus an allow-list of domains in the renderer.",
+      "hardware": "Any", "risks_and_safety": "Allow-list gaps; a new host must be added deliberately.",
+      "effort": "S", "sources": ["https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"], "mahiki_status": "not_built", "verification": "opened"
+    },
+    {
+      "id": "S-013", "name": "Human consent before outbound messages", "area": "approval",
+      "jarvis_version": "Jarvis reads the draft aloud and asks before it sends.",
+      "what_it_does": "Any email, post or message to another person is drafted and shown to the owner, and sent only after an explicit yes.",
+      "real_world_today": "Microsoft's human-in-the-loop consent for sensitive actions such as sending drafted email, per the MSRC post.",
+      "maturity": 3, "local_doable": "Yes. Draft queue plus a send step that needs approval.",
+      "hardware": "Any", "risks_and_safety": "Approval of a draft that was changed after review; hash the text approved.",
+      "effort": "S", "sources": ["https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"], "mahiki_status": "covered (tier-3 for sends, per README)", "verification": "opened"
+    },
+    {
+      "id": "S-014", "name": "Llama Guard safety classifier", "area": "content safety",
+      "jarvis_version": "A filter that stops the assistant from helping with harmful requests.",
+      "what_it_does": "A Llama-based model labels a prompt or a reply as safe or unsafe against a list of harm categories.",
+      "real_world_today": "Meta Llama Guard 3 (1B, 8B and vision variants) and Llama Guard 4 12B; NVIDIA hosts a Llama Guard 4 model card.",
+      "maturity": 3, "local_doable": "Yes with 1B or 8B via Ollama or llama.cpp; the 1B is the one that fits small machines. Size and speed on a 16 GB laptop not measured here.",
+      "hardware": "1B: small CPU use; 8B: needs about 8 GB RAM at 4-bit (general estimate, verify)", "risks_and_safety": "Category list is fixed; false negatives on new harms; check license terms.",
+      "effort": "M", "sources": ["https://arxiv.org/html/2411.10414v1", "https://build.nvidia.com/meta/llama-guard-4-12b/modelcard"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-015", "name": "ShieldGemma content safety classifier", "area": "content safety",
+      "jarvis_version": "A second guard that checks replies, not only prompts.",
+      "what_it_does": "A Gemma-based classifier that scores text against safety policies such as harassment and dangerous content.",
+      "real_world_today": "Google ShieldGemma; runnable locally with Ollama per community guides (not official).",
+      "maturity": 3, "local_doable": "Yes, the 2B variant is the small option; check size against the RAM budget.",
+      "hardware": "2B variant: a few GB RAM (verify)", "risks_and_safety": "Policy categories may not match family rules; tune with own tests.",
+      "effort": "M", "sources": ["https://ai.google.dev/responsible/docs/safeguards/shieldgemma"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-016", "name": "Programmable guardrails with a dialog language", "area": "guardrails",
+      "jarvis_version": "Rules written as conversation patterns: if the owner asks X, always answer Y.",
+      "what_it_does": "A toolkit wraps the model with input, output and dialog rails written in its own language, so rules live in files the owner can read.",
+      "real_world_today": "NVIDIA NeMo Guardrails, open source, with a 2023 research paper on programmable rails.",
+      "maturity": 3, "local_doable": "Yes as a Python package; it can call a local model through a compatible endpoint (check the version's docs).",
+      "hardware": "Any laptop for the rails; model hardware separate", "risks_and_safety": "Extra layer adds latency; rails can be bypassed if the tool path is not guarded too.",
+      "effort": "M", "sources": ["https://docs.nvidia.com/nemo-guardrails/", "https://research.nvidia.com/publication/2023-10_nemo-guardrails-toolkit-controllable-and-safe-llm-applications-programmable"], "mahiki_status": "partial (guardrails.py exists; not compared)", "verification": "search_only"
+    },
+    {
+      "id": "S-017", "name": "Validators on model output (structure and content)", "area": "guardrails",
+      "jarvis_version": "Jarvis checks its own answer before saying it.",
+      "what_it_does": "Each model output is checked by small validators (JSON shape, banned terms, length, PII) and re-asked or refused when it fails.",
+      "real_world_today": "Guardrails AI open source Python package with a validator hub.",
+      "maturity": 3, "local_doable": "Yes. Pure Python; validators run offline.",
+      "hardware": "Any", "risks_and_safety": "Validators can be bypassed by odd encodings; keep them simple.",
+      "effort": "S", "sources": ["https://pypi.org/project/guardrails-ai/0.5.1", "https://raw.githubusercontent.com/guardrails-ai/guardrails/main/README.md"], "mahiki_status": "partial (evaluator.py)", "verification": "search_only"
+    },
+    {
+      "id": "S-018", "name": "Policy engine with Rego (OPA)", "area": "policy",
+      "jarvis_version": "Jarvis obeys a written rulebook that can be audited.",
+      "what_it_does": "Rules are written in Rego and evaluated against a JSON input for each request, returning allow or deny with reasons.",
+      "real_world_today": "Open Policy Agent, graduated from the CNCF in February 2021 per CNCF announcement.",
+      "maturity": 3, "local_doable": "Yes, as a single binary on Mac, Windows or Linux. Heavy for one user; the value is the audit trail.",
+      "hardware": "Any", "risks_and_safety": "Rego has a learning curve; bugs in policy are silent allows.",
+      "effort": "M", "sources": ["https://www.cncf.io/announcements/2021/02/04/cloud-native-computing-foundation-announces-open-policy-agent-graduation/"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-019", "name": "Cedar policy language", "area": "policy",
+      "jarvis_version": "A readable permission sheet for each person and each tool.",
+      "what_it_does": "Policies say who can do what to which resource, with a schema check, and are analyzable before they ship.",
+      "real_world_today": "Cedar, open source from AWS in May 2023, later a CNCF sandbox project per AWS posts.",
+      "maturity": 3, "local_doable": "Yes via a language binding; check which bindings exist for Python.",
+      "hardware": "Any", "risks_and_safety": "Good for many users; for a single owner it is more than needed.",
+      "effort": "M", "sources": ["https://aws.amazon.com/about-aws/whats-new/2023/05/cedar-open-source-language-access-control", "https://aws.amazon.com/blogs/opensource/cedar-joins-cncf-as-a-sandbox-project"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-020", "name": "Tool allow-lists per user (rules file)", "area": "permissions",
+      "jarvis_version": "Each family member gets only the powers the owner gave them.",
+      "what_it_does": "A rules file lists which tools each user may call and with what limits.",
+      "real_world_today": "Role-based access in most SaaS admin consoles; general practice.",
+      "maturity": 4, "local_doable": "Yes. A YAML or JSON rules file checked by the gate.",
+      "hardware": "Any", "risks_and_safety": "Rules must be checked on every call, not once at login.",
+      "effort": "S", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "covered (rules.py)", "verification": "general"
+    },
+    {
+      "id": "S-021", "name": "Append-only audit journal", "area": "audit",
+      "jarvis_version": "Jarvis keeps a log of everything it did, and you can read it back.",
+      "what_it_does": "Each action is written to a log that cannot be edited, with time, user, tool and result.",
+      "real_world_today": "Cloud audit logs (AWS CloudTrail and similar); tamper-evident logs via hash chains are a known technique.",
+      "maturity": 4, "local_doable": "Yes. JSON lines with a hash of the previous line.",
+      "hardware": "Any", "risks_and_safety": "Logs can hold private text; redact before writing.",
+      "effort": "S", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "covered (journal.py, per README)", "verification": "general"
+    },
+    {
+      "id": "S-022", "name": "Standard traces for agent runs", "area": "monitoring",
+      "jarvis_version": "Jarvis shows a timeline of each thought and action.",
+      "what_it_does": "Each agent step is recorded as a span with model, tool, input size and timing, in a common format.",
+      "real_world_today": "OpenTelemetry GenAI semantic conventions, including an agent spans page. The page is marked as still evolving; verify the status before use.",
+      "maturity": 2, "local_doable": "Yes. The OpenTelemetry SDK for Python runs locally and writes to a file.",
+      "hardware": "Any", "risks_and_safety": "Spans can capture prompts and private data; turn content capture off by default.",
+      "effort": "S", "sources": ["https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/index.md"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-023", "name": "Self-hosted LLM observability dashboard", "area": "monitoring",
+      "jarvis_version": "A control room that shows every model call and its cost.",
+      "what_it_does": "Stores traces, prompts, scores and costs, with a web dashboard for review.",
+      "real_world_today": "Langfuse, open source and self-hostable; it also offers a hosted service.",
+      "maturity": 3, "local_doable": "Partly. Self-hosting needs Docker and a database; heavy for a 16 GB laptop, fine on a home server.",
+      "hardware": "Home server with Docker; not on a phone", "risks_and_safety": "A web dashboard is an extra attack surface; keep it local or behind VPN.",
+      "effort": "M", "sources": ["https://langfuse.com/open-source"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-024", "name": "Undo through file snapshots", "area": "audit and undo",
+      "jarvis_version": "Jarvis: 'Undo that, sir.' and the file is back.",
+      "what_it_does": "Before each file change, a snapshot is saved so the owner can roll back a single action or a whole session.",
+      "real_world_today": "Time Machine on macOS; git for code; ZFS and Btrfs snapshots on Linux.",
+      "maturity": 3, "local_doable": "Yes. Copy-on-write is not needed; a snapshot folder with a manifest works.",
+      "hardware": "Disk space for copies", "risks_and_safety": "Snapshots of secret files; exclude key files.",
+      "effort": "M", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-025", "name": "Deduplicated, encrypted backups", "area": "backups",
+      "jarvis_version": "Jarvis keeps a safe copy of everything you care about, encrypted.",
+      "what_it_does": "Backs up the data folder on a schedule, stores only changed blocks, and encrypts everything with a password.",
+      "real_world_today": "restic, Kopia and BorgBackup are the common open source tools; comparisons exist but this card did not open the benchmarks.",
+      "maturity": 3, "local_doable": "Yes on Mac, Windows and Linux; restic and Kopia both ship single binaries.",
+      "hardware": "External disk or home server", "risks_and_safety": "Losing the backup password means losing all backups; store it apart.",
+      "effort": "S", "sources": ["https://selfhosting.sh/compare/restic-vs-kopia-vs-borgbackup/"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-026", "name": "Simple file encryption (age)", "area": "privacy",
+      "jarvis_version": "A locked box for secrets that only the owner can open.",
+      "what_it_does": "Encrypts files to a key or passphrase with a small, modern tool, for backups and exports.",
+      "real_world_today": "age by Filippo Valsorda, described as a partial replacement for PGP in a 2023 Linux Magazine article.",
+      "maturity": 3, "local_doable": "Yes. Single binary on all three OSes.",
+      "hardware": "Any", "risks_and_safety": "Passphrase strength decides safety; keys must not sit next to the data.",
+      "effort": "S", "sources": ["https://github.com/FiloSottile/age", "https://www.linux-magazine.com/Issues/2023/266/Coming-of-Age"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-027", "name": "Secrets in the OS keychain", "area": "privacy",
+      "jarvis_version": "Jarvis keeps its keys in a vault, not in a note on the desk.",
+      "what_it_does": "API keys and tokens are stored in the OS credential store, not in plain config files.",
+      "real_world_today": "macOS Keychain, Windows Credential Manager, Linux Secret Service (libsecret). General knowledge; no page opened here.",
+      "maturity": 4, "local_doable": "Yes. Python keyring package wraps all three.",
+      "hardware": "Any", "risks_and_safety": "Headless Linux servers may lack a Secret Service; plan a fallback.",
+      "effort": "S", "sources": [], "mahiki_status": "partial (hashed keys; check where tokens live)", "verification": "general"
+    },
+    {
+      "id": "S-028", "name": "Hashed login keys with lockout", "area": "identity",
+      "jarvis_version": "Jarvis answers only to its named owner and their password.",
+      "what_it_does": "Keys are stored as hashes and repeated wrong logins lock the name for a while.",
+      "real_world_today": "Standard practice for web logins; OWASP guidance on password storage.",
+      "maturity": 4, "local_doable": "Yes, already in the repo.",
+      "hardware": "Any", "risks_and_safety": "Lockout can be used to lock out the owner; keep a reset path on the server.",
+      "effort": "S", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "covered (users.py, README)", "verification": "general"
+    },
+    {
+      "id": "S-029", "name": "Passkeys for owner login", "area": "identity",
+      "jarvis_version": "Jarvis recognizes the owner by a tap, not a password.",
+      "what_it_does": "The owner signs in with a device-bound key that cannot be phished.",
+      "real_world_today": "WebAuthn and passkeys, supported by Apple, Google and Microsoft platforms. Not opened here.",
+      "maturity": 3, "local_doable": "Partly. Needs a web or native flow; a desktop app can use the OS passkey API where it exists.",
+      "hardware": "Phone or security key", "risks_and_safety": "Loss of the device; keep a recovery method.",
+      "effort": "L", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-030", "name": "Voice owner check (speaker verification)", "area": "identity",
+      "jarvis_version": "Jarvis knows your voice and ignores others in the room.",
+      "what_it_does": "Compares a voice sample to an enrolled voice print before it accepts a command.",
+      "real_world_today": "Speaker verification in phone banking and some voice assistants. Accuracy and spoof resistance vary; not verified here.",
+      "maturity": 2, "local_doable": "Partly. Open speaker-embedding models exist; quality needs testing on the Galaxy-class devices.",
+      "hardware": "Microphone; a small embedding model", "risks_and_safety": "Recordings can spoof it; never use it alone for payments.",
+      "effort": "L", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-031", "name": "Session timeout and forced re-login", "area": "identity",
+      "jarvis_version": "Jarvis locks itself when you walk away.",
+      "what_it_does": "A login ends after idle time or a maximum age, and the server checks it on each call.",
+      "real_world_today": "Standard in banking and web apps.",
+      "maturity": 4, "local_doable": "Yes, already in the repo.",
+      "hardware": "Any", "risks_and_safety": "Too short and people stop using it; set per device.",
+      "effort": "S", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "covered (30 min idle, 12 h max)", "verification": "general"
+    },
+    {
+      "id": "S-032", "name": "Multi-user profiles with separate memory", "area": "multi-user",
+      "jarvis_version": "Jarvis knows each family member and keeps their data apart.",
+      "what_it_does": "Each person has their own memory, tasks, settings and logs, and cannot read the others'.",
+      "real_world_today": "OS user accounts on macOS, Windows and Linux do this; Mahiki already uses per-user folders.",
+      "maturity": 4, "local_doable": "Yes, already in the repo.",
+      "hardware": "Any", "risks_and_safety": "A shared model can leak across users through memory; test isolation.",
+      "effort": "S", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "covered (tests/test_isolation.py)", "verification": "general"
+    },
+    {
+      "id": "S-033", "name": "Child and guest safety mode", "area": "multi-user",
+      "jarvis_version": "Jarvis is careful with the kids and polite to guests.",
+      "what_it_does": "A stricter profile with more blocked topics, no tool access and a shorter session.",
+      "real_world_today": "Parental controls on phones and consoles; content classifiers as in S-014.",
+      "maturity": 2, "local_doable": "Partly. Profile rules are easy; classifier quality on children's topics needs tests.",
+      "hardware": "Same as base model", "risks_and_safety": "Filters can be wrong both ways; the owner must tune them.",
+      "effort": "M", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-034", "name": "On-device PII detection and redaction", "area": "privacy",
+      "jarvis_version": "Jarvis hides your card number before it repeats anything.",
+      "what_it_does": "Finds names, phone numbers, card numbers and IDs in text and masks them before logs, backups or cloud calls.",
+      "real_world_today": "Microsoft Presidio, an open source Python SDK for detection and anonymization.",
+      "maturity": 3, "local_doable": "Yes. Runs locally with spaCy models; model size is a few hundred MB (verify).",
+      "hardware": "Any laptop; some RAM for the NLP model", "risks_and_safety": "Misses unusual formats; never assume masked text is safe.",
+      "effort": "M", "sources": ["https://microsoft.github.io/presidio/faq/"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-035", "name": "Local-only model by default", "area": "privacy",
+      "jarvis_version": "Jarvis does its thinking at home and never phones out.",
+      "what_it_does": "All prompts and data stay on the owner's machine; any cloud call needs an explicit switch.",
+      "real_world_today": "Ollama and llama.cpp run open models locally; this is the Mahiki plan per project memory.",
+      "maturity": 3, "local_doable": "Yes. Model size must fit 4 GB or 16 GB targets (see research note).",
+      "hardware": "16 GB laptop; phone needs a much smaller model", "risks_and_safety": "Local models are weaker and can still be injected.",
+      "effort": "M", "sources": ["/channel_private/research-local-models.md"], "mahiki_status": "covered (design goal)", "verification": "general"
+    },
+    {
+      "id": "S-036", "name": "Remote access over TLS with a private network", "area": "home server",
+      "jarvis_version": "Jarvis works from anywhere, and nobody else can reach it.",
+      "what_it_does": "The server listens on a private network with TLS, and the phone or laptop connects through a VPN or mesh network.",
+      "real_world_today": "Tailscale and WireGuard are common mesh/VPN options; not opened here.",
+      "maturity": 3, "local_doable": "Yes on a home server; the repo already has TLS tests.",
+      "hardware": "Home server or always-on PC", "risks_and_safety": "Exposing the port to the internet is the main risk; do not port-forward.",
+      "effort": "M", "sources": ["https://github.com/proprozoed-svg/PROJECT-MAHIKI"], "mahiki_status": "partial (test_tls.py, docs/SERVER.md)", "verification": "general"
+    },
+    {
+      "id": "S-037", "name": "Monthly and per-key spend limits", "area": "cost limits",
+      "jarvis_version": "Jarvis tells you when it has spent its budget for the month.",
+      "what_it_does": "Each key or user has a spend cap; calls stop when it is reached, with an alert before.",
+      "real_world_today": "LiteLLM proxy virtual key budgets and budget windows, per its docs.",
+      "maturity": 3, "local_doable": "Yes for remote model calls; local models cost nothing per call, so count time and power instead.",
+      "hardware": "Any", "risks_and_safety": "Counters can drift; reset windows must match the billing timezone.",
+      "effort": "S", "sources": ["https://docs.litellm.ai/docs/proxy/budgets"], "mahiki_status": "not_built", "verification": "search_only"
+    },
+    {
+      "id": "S-038", "name": "Battery and power limits for background work", "area": "power",
+      "jarvis_version": "Jarvis slows down when your battery is low.",
+      "what_it_does": "Pauses heavy background jobs on battery or when the machine is hot, and runs them when plugged in.",
+      "real_world_today": "OS power APIs and background task limits on macOS, Windows and Android.",
+      "maturity": 3, "local_doable": "Yes on Mac and Windows with OS calls; on Android needs the platform API.",
+      "hardware": "Laptop or phone battery", "risks_and_safety": "Stopping mid-task can corrupt a write; use atomic replace.",
+      "effort": "S", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-039", "name": "Feedback buttons that change behaviour", "area": "learning from feedback",
+      "jarvis_version": "Jarvis remembers that you did not like that.",
+      "what_it_does": "A thumbs up or down on an answer is stored and used to adjust later replies, with the owner able to review it.",
+      "real_world_today": "Preference feedback is used in model training (RLHF family). App-level feedback memory is common in assistants; not opened here.",
+      "maturity": 3, "local_doable": "Yes for memory of feedback; training a model locally is not realistic on 4 to 16 GB.",
+      "hardware": "Any", "risks_and_safety": "Feedback can be gamed to push unsafe behaviour; keep safety rules out of the learnable part.",
+      "effort": "M", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-040", "name": "Self-improving skill library", "area": "self-improvement",
+      "jarvis_version": "Jarvis writes a new trick after it solves a problem and reuses it.",
+      "what_it_does": "Working code or steps for a solved task are saved as a named skill and retrieved next time.",
+      "real_world_today": "Voyager (2023 paper, Minecraft agent) built a skill library of verified code; a research demo, not a product.",
+      "maturity": 1, "local_doable": "Yes as a file store. Quality depends on the local model; review every new skill before use.",
+      "hardware": "Any", "risks_and_safety": "A bad skill can run forever; new skills need approval and a sandbox.",
+      "effort": "M", "sources": ["https://arxiv.org/abs/2305.16291"], "mahiki_status": "partial (skills.py)", "verification": "search_only"
+    },
+    {
+      "id": "S-041", "name": "Self-critique and retry loops", "area": "self-improvement",
+      "jarvis_version": "Jarvis checks its own work and fixes it before reporting.",
+      "what_it_does": "The model writes an answer, critiques it, and rewrites with a fixed step limit.",
+      "real_world_today": "Reflexion-style verbal feedback loops appear in papers; not opened here.",
+      "maturity": 1, "local_doable": "Yes but slow on small models; cap the loop at two rounds.",
+      "hardware": "Any", "risks_and_safety": "Loops can run up cost or lock up; always cap them.",
+      "effort": "S", "sources": [], "mahiki_status": "partial (evaluator.py)", "verification": "general"
+    },
+    {
+      "id": "S-042", "name": "Prompt-injection red-team suite in CI", "area": "evals",
+      "jarvis_version": "Jarvis is tested by an attacker every night before release.",
+      "what_it_does": "A fixed set of attack prompts runs against the app; any new bypass fails the build.",
+      "real_world_today": "promptfoo open source CLI for evals and red teaming, with OWASP-style test packs per its docs.",
+      "maturity": 3, "local_doable": "Yes; a Node CLI that can call a local model endpoint.",
+      "hardware": "Any laptop", "risks_and_safety": "Test packs age quickly; refresh them.",
+      "effort": "S", "sources": ["https://www.promptfoo.dev/docs/intro/", "https://promptfoo.dev/docs/guides/llm-redteaming"], "mahiki_status": "partial (tests/test_injection.py)", "verification": "search_only"
+    },
+    {
+      "id": "S-043", "name": "Structured evals for agent behaviour", "area": "evals",
+      "jarvis_version": "Jarvis is graded on a test set before it is trusted with more power.",
+      "what_it_does": "Runs tasks in a sandbox and scores the result, including whether it asked before acting.",
+      "real_world_today": "Inspect AI, an open source evaluation framework released by the UK AI Security Institute.",
+      "maturity": 3, "local_doable": "Yes; Python package, runs against local models.",
+      "hardware": "Any laptop for small suites", "risks_and_safety": "Scores can be gamed; keep a hidden test set.",
+      "effort": "M", "sources": ["https://www.aisi.gov.uk/work/open-sourcing-our-testing-framework-inspect"], "mahiki_status": "partial (eval sets on branches)", "verification": "search_only"
+    },
+    {
+      "id": "S-044", "name": "Autonomy levels with a clear ceiling", "area": "goal autonomy",
+      "jarvis_version": "Jarvis: level 1 suggests, level 2 acts on small tasks, level 3 runs projects alone.",
+      "what_it_does": "The owner sets a level per area, and the agent cannot go above it without a new yes.",
+      "real_world_today": "Driving-automation levels (SAE J3016) are the model; Claude Code modes follow the same idea.",
+      "maturity": 3, "local_doable": "Yes. A level number per tool group checked by the gate.",
+      "hardware": "Any", "risks_and_safety": "People set high levels and forget; show the level on screen.",
+      "effort": "S", "sources": ["https://code.claude.com/docs/en/permission-modes"], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-045", "name": "Full self-directed goal pursuit", "area": "goal autonomy",
+      "jarvis_version": "Jarvis takes a goal and finishes it while you sleep.",
+      "what_it_does": "The agent plans, acts and re-plans toward a goal with no per-step check.",
+      "real_world_today": "Autonomous coding and research agents exist, but they still need limits, logs and a stop; reliability is uneven.",
+      "maturity": 2, "local_doable": "Not safely yet on a 4 GB device. On 16 GB, limited to low-risk tasks with a kill switch.",
+      "hardware": "16 GB laptop minimum", "risks_and_safety": "Runaway loops, cost and irreversible actions; never enable without S-001 and S-024.",
+      "effort": "L", "sources": [], "mahiki_status": "not_built (deliberately)", "verification": "general"
+    },
+    {
+      "id": "S-046", "name": "Owner-checked handover after a long task", "area": "trust",
+      "jarvis_version": "Jarvis gives a full report of what it did while you were out.",
+      "what_it_does": "After a long run, the agent writes a summary of every action, changed file and approval, for the owner to check.",
+      "real_world_today": "Pull request review and change logs in developer tools.",
+      "maturity": 3, "local_doable": "Yes. Built from the audit journal (S-021).",
+      "hardware": "Any", "risks_and_safety": "A summary can hide a failed step; list failures first.",
+      "effort": "S", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-047", "name": "Safe mode for the whole assistant", "area": "trust",
+      "jarvis_version": "Jarvis can be told: 'Stand down' and it only answers questions.",
+      "what_it_does": "A single switch turns off every tool and every write, leaving chat only, until the owner turns it back on.",
+      "real_world_today": "Safe Mode on Windows and Mac recovery; read-only modes in databases.",
+      "maturity": 4, "local_doable": "Yes. A global flag in the tool gate.",
+      "hardware": "Any", "risks_and_safety": "The flag must be read on every call, not cached.",
+      "effort": "S", "sources": [], "mahiki_status": "partial (see S-001)", "verification": "general"
+    },
+    {
+      "id": "S-048", "name": "Honesty and self-report checks", "area": "monitoring",
+      "jarvis_version": "Jarvis tells you when it is not sure.",
+      "what_it_does": "The model must state confidence and sources; answers with no basis are flagged.",
+      "real_world_today": "Calibration and citation work in research; no single product standard.",
+      "maturity": 1, "local_doable": "Partly. Checking citations is doable; judging honesty is not reliable with small models.",
+      "hardware": "Any", "risks_and_safety": "A confident wrong answer looks the same as a right one.",
+      "effort": "M", "sources": [], "mahiki_status": "not_built", "verification": "general"
+    },
+    {
+      "id": "S-049", "name": "Constitution-style written principles", "area": "guardrails",
+      "jarvis_version": "Jarvis follows a short list of laws that the owner wrote.",
+      "what_it_does": "Principles are written in plain text and used to guide or check model output.",
+      "real_world_today": "Constitutional AI (Anthropic) trains models against written principles; not opened here.",
+      "maturity": 3, "local_doable": "Partly. Principles can be a prompt or a checker; training is not local.",
+      "hardware": "Any", "risks_and_safety": "Principles are vague; they cannot replace hard rules.",
+      "effort": "S", "sources": [], "mahiki_status": "partial (blueprint safety rules)", "verification": "general"
+    },
+    {
+      "id": "S-050", "name": "Hard-coded laws the model cannot edit", "area": "trust",
+      "jarvis_version": "Asimov-style laws that no order can override.",
+      "what_it_does": "A small set of rules live outside model reach and cannot be changed by any chat message or file.",
+      "real_world_today": "Model text is data, not rules, in Microsoft's indirect-injection guidance (S-010); the same idea applied to Mahiki's README.",
+      "maturity": 4, "local_doable": "Yes. Keep rules in code or read-only files.",
+      "hardware": "Any", "risks_and_safety": "Rules need updates; updates must go through the owner, not the model.",
+      "effort": "S", "sources": ["https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"], "mahiki_status": "covered (README: model text cannot change rules)", "verification": "opened"
+    }
+  ],
+  "unverified_notes": [
+    "Only 12 pages were opened; the rest are search results or general knowledge. Each card's verification field says which.",
+    "RAM and speed figures for guard models are estimates and need a measurement on the target machine.",
+    "The Jarvis column is fiction (maturity 0 in the brief); it is used as a sketch of the goal only.",
+    "No product claims about pricing, licences or versions were checked."
+  ]
+}
