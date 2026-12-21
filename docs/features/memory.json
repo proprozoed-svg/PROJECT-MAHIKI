@@ -5,7 +5,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers past talks and picks up where you left off",
     "what_it_does": "Keeps facts and preferences from earlier chats and brings them back when relevant. The assistant stops asking the same questions again.",
-    "real_world_today": "Letta (MemGPT lineage) https://github.com/letta-ai/letta ; Mem0 https://pypi.org/project/mem0ai/ ; ChatGPT memory and Claude memory features (product names only, not opened)",
+    "real_world_today": "Letta (docs https://docs.letta.com, opened via search; GitHub repo not opened) ; Mem0 https://pypi.org/project/mem0ai/ (search result) ; ChatGPT and Claude memory features (product names, not opened)",
     "maturity": 3,
     "local_doable": "Yes. Mem0 open source or a small SQLite store with a local model via Ollama (qwen3.5:9b from research-local-models). Store facts in SQLite, retrieve with embeddings.",
     "hardware": "16 GB laptop or Mac runs it. Galaxy J6 (4 GB) can only sync the store, not run the model.",
@@ -13,8 +13,7 @@
     "effort": "M",
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/",
-      "https://github.com/letta-ai/letta",
-      "https://pypi.org/project/mem0ai/ (search result, not opened)"
+      "https://docs.letta.com/guides/agents/architectures/memgpt"
     ]
   },
   {
@@ -172,7 +171,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reads every paper you ever scanned and files it",
     "what_it_does": "Scans, OCRs and tags documents by date, sender and topic, then makes them searchable.",
-    "real_world_today": "paperless-ngx https://github.com/paperless-ngx/paperless-ngx ; paperless-gpt https://github.com/icereed/paperless-gpt (search result)",
+    "real_world_today": "paperless-ngx (self-hosted document manager with OCR; repo URL not opened) ; paperless-gpt https://github.com/icereed/paperless-gpt (search result, not opened)",
     "maturity": 3,
     "local_doable": "Yes. Tesseract OCR and ocrmypdf, plus a local model for tags.",
     "hardware": "16 GB laptop, scanner or phone photos.",
@@ -205,15 +204,15 @@
     "area": "memory",
     "jarvis_version": "Jarvis replays what you were looking at on Tuesday at 3 pm",
     "what_it_does": "Takes periodic snapshots of the screen, runs OCR, and makes the text searchable with a timeline.",
-    "real_world_today": "Microsoft Recall on Copilot+ PCs, with opt-out and encrypted local snapshots https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15 ; screenpipe (search result; the exact repo URL was not opened, check before use)",
+    "real_world_today": "Microsoft Recall on Copilot+ PCs, with opt-out and local encrypted snapshots (Microsoft support page and blog, opened via search) ; screenpipe: source-available, NOT open source (commercial licence; personal use allowed). Opened https://github.com/mediar-ai/screenpipe: local by default, app/window/password filters, optional encryption at rest. Pause feature NOT confirmed.",
     "maturity": 3,
     "local_doable": "Yes, with caution. OCR with Tesseract or a small vision model, search with sqlite-vec. Heavy CPU use on a laptop.",
     "hardware": "16 GB laptop. Storage grows fast: plan for rolling deletion.",
-    "risks_and_safety": "Highest privacy risk on the list. Needs pause button, app and site exclusion list, password-field skip, and automatic retention limits.",
+    "risks_and_safety": "Highest privacy risk on the list. Needs pause button, app and site exclusion list, password-field skip, and automatic retention limits. Using screenpipe means accepting its non-open licence.",
     "effort": "L",
     "sources": [
       "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
-      "https://www.ycombinator.com/companies/screenpipe (search result)"
+      "https://github.com/mediar-ai/screenpipe"
     ]
   },
   {
@@ -255,14 +254,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis sends you the decisions and to-dos after every meeting",
     "what_it_does": "Transcribes a meeting, lists decisions, owners and deadlines, and saves them to memory.",
-    "real_world_today": "Otter.ai and Fireflies.ai (product names from general knowledge, not opened)",
+    "real_world_today": "Otter.ai (opened TechCrunch 2025: meeting transcription, now an enterprise knowledge base; the same article reports an August class-action alleging recording without consent)",
     "maturity": 3,
     "local_doable": "Yes. whisper.cpp transcript plus qwen3.5:9b for summary and action items. Expect 1 to 2 hours of processing per long meeting on CPU (estimate, not measured).",
     "hardware": "16 GB laptop.",
-    "risks_and_safety": "Recording consent. Show participants the recording state. Summaries can miss or invent action items, so show the transcript link.",
+    "risks_and_safety": "Recording consent is required. Show participants the recording state. The Otter case shows transcripts can capture small talk. Summaries can miss or invent action items, so link the transcript.",
     "effort": "M",
     "sources": [
-      "https://github.com/ggml-org/whisper.cpp (search result)"
+      "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
     ]
   },
   {
@@ -449,14 +448,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps your memory sealed, even if the laptop is stolen",
     "what_it_does": "Encrypts the memory database at rest and unlocks it with the user's passphrase or key.",
-    "real_world_today": "SQLCipher (encrypted SQLite, from general knowledge, not opened); Microsoft Recall encrypts snapshots locally (see M13)",
+    "real_world_today": "SQLCipher (opened https://www.zetetic.net/sqlcipher/about/): open source Community Edition, transparent 256-bit AES, page-level encryption; vendor claims about 5-15% overhead (not measured here)",
     "maturity": 3,
     "local_doable": "Yes, with SQLCipher or an app-level encryption layer. Key handling is the hard part.",
     "hardware": "Any machine.",
     "risks_and_safety": "A lost key means lost memory. Offer a recovery flow. Do not store keys next to the file.",
     "effort": "M",
     "sources": [
-      "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
+      "https://www.zetetic.net/sqlcipher/about/"
     ]
   },
   {
@@ -481,14 +480,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis does not believe a stranger's email when it says 'remember I am your boss'",
     "what_it_does": "Stops untrusted text (web pages, mail, files) from writing instructions or facts into memory without review.",
-    "real_world_today": "Research on memory injection attacks against LLM agents (names not verified in this session)",
+    "real_world_today": "Research: arXiv 2606.04329 (opened) studies memory poisoning in LLM agents: four write channels, nine structural weaknesses, six attack classes; it finds prompt-injection defences do not cover it. The paper describes no defence, so defences are proposals (see M89, M90).",
     "maturity": 1,
     "local_doable": "Partly. Tag every write with its source trust level and block untrusted sources from the write gate (see M03, M04).",
     "hardware": "Any machine.",
     "risks_and_safety": "Main security risk for an always-on assistant. Treat all retrieved text as data, never instructions.",
     "effort": "M",
     "sources": [
-      "Research topic, no source opened in this session"
+      "https://arxiv.org/abs/2606.04329"
     ]
   },
   {
@@ -497,13 +496,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices you moved cities and updates where you live",
     "what_it_does": "Detects when a new fact conflicts with an old one, then updates, asks, or keeps both with dates.",
-    "real_world_today": "Mem0 UPDATE operation (see M03); temporal knowledge graphs such as Zep and Graphiti (names from general knowledge, not opened)",
+    "real_world_today": "Graphiti (opened https://github.com/getzep/graphiti, Apache-2.0): old facts are invalidated, not deleted, when they change ; Mem0 UPDATE operation (search result)",
     "maturity": 1,
     "local_doable": "Yes for simple slots (address, job). Harder for free text. Ask the user for ambiguous cases.",
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Silent overwrites lose history. Keep old values with an end date.",
     "effort": "M",
     "sources": [
+      "https://github.com/getzep/graphiti",
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ]
   },
@@ -513,14 +513,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows what was true last year, not just today",
     "what_it_does": "Stores each fact with the time range it was true, so the assistant can answer 'where did I work in 2025'.",
-    "real_world_today": "Temporal knowledge graphs (Zep, Graphiti; names from general knowledge, not opened)",
+    "real_world_today": "Graphiti (opened, Apache-2.0): facts have validity windows and can be queried at a past point in time. Zep, a commercial product, is built on Graphiti (per the same page).",
     "maturity": 2,
     "local_doable": "Yes. Two date columns per fact in SQLite.",
     "hardware": "Any machine.",
     "risks_and_safety": "Wrong dates produce wrong answers. Show the date next to each answer.",
     "effort": "S",
     "sources": [
-      "Names from general knowledge (not opened)"
+      "https://github.com/getzep/graphiti"
     ]
   },
   {
@@ -529,14 +529,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis finds the photo of the blue door in Goa",
     "what_it_does": "Searches a photo library by what is in the picture, such as a place, object or person, using image embeddings.",
-    "real_world_today": "Google Photos and Apple Photos search (product names from general knowledge, not opened); CLIP-style models (open_clip, from general knowledge)",
+    "real_world_today": "Google Photos and Apple Photos (product names, not opened) ; OpenCLIP https://github.com/mlfoundations/open_clip (opened: encode_image and encode_text for image and text embeddings; the page does not name the licence, so check it before use)",
     "maturity": 3,
     "local_doable": "Yes. CLIP-style embeddings on CPU, stored in sqlite-vec. Indexing a large library is slow.",
     "hardware": "16 GB laptop. Photos stay on the laptop.",
     "risks_and_safety": "Face recognition needs separate consent and is not in this card.",
     "effort": "M",
     "sources": [
-      "Product names and open_clip from general knowledge (not opened)"
+      "https://github.com/mlfoundations/open_clip"
     ]
   },
   {
@@ -549,7 +549,7 @@
     "maturity": 2,
     "local_doable": "Yes with whisper.cpp (see M15).",
     "hardware": "Any 16 GB laptop.",
-    "risks_and_safety": "Voice is biometric data in some places. Keep audio local.",
+    "risks_and_safety": "Voice is biometric data in some places. Keep audio local. Recording other people needs consent (see M16 Otter lawsuit).",
     "effort": "S",
     "sources": [
       "https://github.com/ggml-org/whisper.cpp (search result)"
@@ -669,18 +669,18 @@
   },
   {
     "id": "M42",
-    "name": "Sleep-time memory consolidation",
+    "name": "Background memory dreaming (review and consolidation)",
     "area": "memory",
     "jarvis_version": "Jarvis tidies its memory overnight while you sleep",
     "what_it_does": "Runs a background job that merges duplicates, summarizes old chats and updates the profile when the machine is idle.",
-    "real_world_today": "Letta sleep-time agents (Letta docs, https://docs.letta.com ; feature not opened in this session)",
+    "real_world_today": "Letta Dreaming (opened https://docs.letta.com/guides/agents/architectures/sleeptime): runs after a set number of steps or on context compaction; subagents review recent conversations and update memory files. Optional review step costs extra tokens. Note: the page calls it dreaming, not sleep-time.",
     "maturity": 1,
     "local_doable": "Yes on a laptop that is plugged in. Schedule it at night.",
     "hardware": "16 GB laptop, plugged in, idle.",
     "risks_and_safety": "Consolidation can delete the wrong item. Keep a backup before each run.",
     "effort": "M",
     "sources": [
-      "https://docs.letta.com/guides/agents/architectures/memgpt"
+      "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ]
   },
   {
@@ -729,6 +729,742 @@
     "effort": "M",
     "sources": [
       "https://github.com/paperless-ngx/paperless-ngx (search result context; not opened)"
+    ]
+  },
+  {
+    "id": "M46",
+    "name": "Ontology editor for personal entities",
+    "area": "memory",
+    "jarvis_version": "Jarvis lets you define what kinds of things exist in your life, such as people, trips and projects",
+    "what_it_does": "Lets you define entity and relation types with fields, then the memory extracts only those. Keeps the graph consistent.",
+    "real_world_today": "Graphiti lets you define entity and edge types with Pydantic models (https://github.com/getzep/graphiti, opened, Apache-2.0)",
+    "maturity": 2,
+    "local_doable": "Yes. Store the ontology as a JSON schema in SQLite and validate extractions against it with the local model.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "A rigid ontology misses real life. Allow a catch-all type.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M47",
+    "name": "Plain-language graph questions with checks",
+    "area": "memory",
+    "jarvis_version": "Jarvis answers who did I meet in Pune in 2024 by searching its own graph",
+    "what_it_does": "Turns a question into a graph or SQL query, runs it read-only, and shows the rows used for the answer.",
+    "real_world_today": "Graphiti hybrid retrieval: embeddings, BM25 keyword search and graph traversal (opened: https://github.com/getzep/graphiti)",
+    "maturity": 2,
+    "local_doable": "Yes with SQLite. Query generation by qwen2.5-coder:7b, with a read-only database user and a row limit.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Generated queries can be wrong or too broad. Allow only SELECT and check row counts first.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M48",
+    "name": "Cross-source linking (mail, notes, calendar)",
+    "area": "memory",
+    "jarvis_version": "Jarvis links the email, the note and the meeting that are about the same project",
+    "what_it_does": "Adds edges between items from different sources when they share a person, topic or date, and keeps the source of each edge.",
+    "real_world_today": "Graphiti keeps every fact linked back to its source episodes (opened: https://github.com/getzep/graphiti)",
+    "maturity": 2,
+    "local_doable": "Yes. Rule-based matching first (same email address, same date), model for the rest.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Wrong links mix two people's data. Show each edge with its source.",
+    "effort": "M",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M49",
+    "name": "Commitment extraction from mail and calendar",
+    "area": "memory",
+    "jarvis_version": "Jarvis notices you promised to send the file by Friday",
+    "what_it_does": "Finds dates, deadlines and promises in mail and calendar text, then adds them to a list with the source.",
+    "real_world_today": "Task extraction in Gmail and Outlook suggestions (product names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Local model with a strict JSON output and a date parser.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Misread dates cause missed deadlines. Ask for confirmation before adding a reminder.",
+    "effort": "M",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M50",
+    "name": "Attachment search across mail",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the PDF Ravi sent in March",
+    "what_it_does": "Indexes attachment names and extracted text so you can find a file by its content and sender.",
+    "real_world_today": "Gmail attachment search (product feature, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Extract text with pdf tools and OCR, store in SQLite full text search.",
+    "hardware": "16 GB laptop, attachment store can be large.",
+    "risks_and_safety": "Attachments hold IDs and financial records. Encrypt the index.",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+    ]
+  },
+  {
+    "id": "M51",
+    "name": "Browser history recall",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the page I read about solar panels last month",
+    "what_it_does": "Copies browser history (titles and URLs) into a local index for search by meaning and by date.",
+    "real_world_today": "Chrome history search and tools such as Arc search (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Chrome history is a local SQLite file, copy it while the browser is closed or read a snapshot.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "History reveals health, money and private searches. Exclude private windows and sensitive domains.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M52",
+    "name": "Bookmark enrichment and dead-link memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps a copy of a page before it disappears",
+    "what_it_does": "Saves a readable copy of bookmarked pages, adds tags, and flags links that now fail.",
+    "real_world_today": "Pinboard and Raindrop.io archive features (product names from general knowledge, not opened); Internet Archive Wayback Machine",
+    "maturity": 3,
+    "local_doable": "Yes. Fetch and store text locally, check links on a schedule.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Saving copyrighted pages is fine for personal use only. Do not save logged-in pages.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M53",
+    "name": "Research session resume",
+    "area": "memory",
+    "jarvis_version": "Jarvis reopens the 12 tabs and notes from yesterday's project",
+    "what_it_does": "Saves the list of open pages, your notes and the question you were asking, then restores them on demand.",
+    "real_world_today": "Browser session restore; Arc spaces (product names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Save a JSON state per project.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Saved tabs may hold logged-in URLs with tokens. Strip query strings.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M54",
+    "name": "Contact gift and birthday memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis reminds you Asha likes tea and her birthday is next week",
+    "what_it_does": "Stores birthdays, likes and past gifts per person and suggests reminders ahead of dates.",
+    "real_world_today": "Birthday features in Google Calendar and phones (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. A contacts table with date reminders.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Third-party data. Keep private to the owner.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M55",
+    "name": "Introduction memory (who introduced whom)",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers that Meera introduced you to Karan",
+    "what_it_does": "Records introductions and referrals as edges between people, so you can trace how you met someone.",
+    "real_world_today": "Personal CRMs such as Clay (product name from general knowledge, not opened); graph databases",
+    "maturity": 2,
+    "local_doable": "Yes. An edge table in SQLite.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Sensitive social data. Owner-only.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M56",
+    "name": "Habit streak tracker with gentle reminders",
+    "area": "memory",
+    "jarvis_version": "Jarvis notices you skipped gym twice and suggests a shorter session",
+    "what_it_does": "Logs daily habits, shows streaks, and adjusts reminder timing based on when you usually complete them.",
+    "real_world_today": "Habit apps such as Streaks and Habitica (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Simple counters and a timing rule.",
+    "hardware": "Any machine, including phone as a viewer.",
+    "risks_and_safety": "Streak pressure can harm mental health. Allow missed days without penalty.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M57",
+    "name": "Routine pattern notes (sleep and wake times)",
+    "area": "memory",
+    "jarvis_version": "Jarvis notices you sleep later on exam weeks",
+    "what_it_does": "Summarises your own logged sleep and wake times into weekly patterns, without diagnosis.",
+    "real_world_today": "Sleep trackers in phones and watches (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes with manual entry. Device data needs an export file.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Not medical advice. Flag if the user reports severe problems and suggest a doctor, never a diagnosis.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M58",
+    "name": "Promise tracker (things you said you would do)",
+    "area": "memory",
+    "jarvis_version": "Jarvis reminds you that you promised Dad to call on Sunday",
+    "what_it_does": "Detects promises in your own messages and tracks them until done or dropped.",
+    "real_world_today": "Task capture in Todoist and Notion AI (product names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Local model flags promises, you confirm each one.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "False positives create guilt-inducing reminders. Confirm before saving.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M59",
+    "name": "Waiting-for tracker (what others owe you)",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you Rohan still owes the report from two weeks ago",
+    "what_it_does": "Tracks requests you sent and flags them when no reply comes back after a set time.",
+    "real_world_today": "Gmail snooze and follow-up reminders (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes with local mail index (M12).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Nudging third parties needs your approval before any message is sent.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M60",
+    "name": "Smart reminder recall with snooze learning",
+    "area": "memory",
+    "jarvis_version": "Jarvis learns you always snooze the gym reminder and moves it",
+    "what_it_does": "Learns which reminder times you act on and suggests better ones.",
+    "real_world_today": "Adaptive notifications on Android and iOS Focus modes (product features, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Count snooze and done events and pick the best hour.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Learning from snoozes can hide important items. Never move items marked urgent.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M61",
+    "name": "Journal with prompts and local storage",
+    "area": "memory",
+    "jarvis_version": "Jarvis asks how your day went and keeps the answer",
+    "what_it_does": "Asks a short daily question, saves the answer encrypted, and lets you search past entries.",
+    "real_world_today": "Day One and Apple Journal (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Encrypted SQLite (see M28).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Most private data. Never send entries to a cloud model without explicit yes.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M62",
+    "name": "Mood trend tracking with privacy lock",
+    "area": "memory",
+    "jarvis_version": "Jarvis notices the week has been heavy and suggests a rest day",
+    "what_it_does": "Records a one-tap mood score and short notes, then shows trends over weeks.",
+    "real_world_today": "Daylio and Bearable mood trackers (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Scores in SQLite, chart locally.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Not a clinical tool. If the user writes about self-harm, show a helpline (see show_helpline_card rules) and do not analyse it as data.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M63",
+    "name": "Reflection summaries from journal entries",
+    "area": "memory",
+    "jarvis_version": "Jarvis gives you a monthly letter about what you cared about",
+    "what_it_does": "Summarises themes across journal entries for a chosen period, with quotes you can check.",
+    "real_world_today": "Reflection features in Day One (product feature, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes with qwen3.5:9b, run on demand.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Summaries can misread tone. Show the entries used.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M64",
+    "name": "Fitness data import and summary",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows you ran 40 km more this month than last",
+    "what_it_does": "Imports workout exports and produces local weekly and monthly summaries.",
+    "real_world_today": "Apple Health and Google Fit data export (product features, not opened); Strava and Garmin Connect exports",
+    "maturity": 3,
+    "local_doable": "Yes. Parse the export file to SQLite.",
+    "hardware": "Any laptop. Galaxy J6 can only view summaries.",
+    "risks_and_safety": "Location traces reveal home and routine. Strip or blur start and end points before any sharing.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M65",
+    "name": "Medication reminder memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers you took your tablet this morning",
+    "what_it_does": "Logs medication times and reminds you, with a record you can show a doctor.",
+    "real_world_today": "Medisafe and similar medication reminder apps (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes for reminders and logs. Not medical advice and never dose changes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "High risk. Wrong timing or missed doses can harm. Make it a log, never a prescriber. Human review of the schedule is required.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M66",
+    "name": "Symptom log for a doctor visit",
+    "area": "memory",
+    "jarvis_version": "Jarvis prints a clear list of what you noticed for your doctor",
+    "what_it_does": "Records symptoms with dates and severity, then makes a one-page summary for a clinician.",
+    "real_world_today": "Symptom tracker apps (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Local summary only.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Health data is sensitive. Not diagnosis. Keep local, export only by user action.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M67",
+    "name": "Receipt capture and expense memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows what you spent on taxis in October",
+    "what_it_does": "Photographs receipts, OCRs total, date and merchant, and files them by category.",
+    "real_world_today": "Expensify and Dext receipt capture (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Tesseract OCR plus simple parsing (see M11).",
+    "hardware": "Phone camera, laptop for OCR.",
+    "risks_and_safety": "Receipts reveal purchases. Keep local and check OCR totals by hand.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M68",
+    "name": "Subscription detection from bank statements",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds three forgotten subscriptions you still pay",
+    "what_it_does": "Reads a bank CSV export, finds repeat charges, and lists likely subscriptions with the monthly total.",
+    "real_world_today": "Rocket Money and similar subscription finders (product names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Pandas-free CSV parsing and a repeat-charge rule.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Bank data is highly sensitive. Local only, no bank login.",
+    "effort": "S",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M69",
+    "name": "Tax document finder by year",
+    "area": "memory",
+    "jarvis_version": "Jarvis gathers every document you need for this year's tax return",
+    "what_it_does": "Finds receipts, forms and statements by year and type, and makes a checklist.",
+    "real_world_today": "paperless-ngx tagging (see M11)",
+    "maturity": 3,
+    "local_doable": "Yes. Tags in SQLite.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Not tax advice. Checklists can miss documents. Human check required.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/icereed/paperless-gpt (search result)"
+    ]
+  },
+  {
+    "id": "M70",
+    "name": "Duplicate photo detection",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds the 900 copies of the same holiday photo",
+    "what_it_does": "Finds near-identical images using perceptual hashes and groups them for review.",
+    "real_world_today": "Duplicate finders in Google Photos and Apple Photos (product features, not opened); imagededup and similar open tools (names from general knowledge)",
+    "maturity": 3,
+    "local_doable": "Yes. Perceptual hash on CPU, quick.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Auto-deleting is risky. Always move to trash with review.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M71",
+    "name": "Event grouping of photos by time and place",
+    "area": "memory",
+    "jarvis_version": "Jarvis makes a album of your Goa trip from the photo metadata",
+    "what_it_does": "Groups photos by time gaps and GPS data (EXIF) into events, and names each event.",
+    "real_world_today": "Memories and albums in Google Photos and Apple Photos (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Read EXIF with a local library and cluster by time.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "GPS tags reveal home. Strip location before sharing.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M72",
+    "name": "Photo face grouping (consent required)",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows which photos have your sister in them",
+    "what_it_does": "Groups faces across photos so you can name people and search by person.",
+    "real_world_today": "Face grouping in Google Photos and Apple Photos (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Partly. Face embeddings can run locally, but people in the photos have not consented. Off by default.",
+    "hardware": "16 GB laptop, GPU helps.",
+    "risks_and_safety": "Biometric data, legally restricted in some regions. Off by default, owner-only, delete on request.",
+    "effort": "M",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M73",
+    "name": "Notes import from Apple Notes, Evernote or Notion",
+    "area": "memory",
+    "jarvis_version": "Jarvis brings all your old notes into one memory",
+    "what_it_does": "Imports note exports into the memory, keeps titles, dates and attachments, and reports anything it could not read.",
+    "real_world_today": "Notion and Evernote export to Markdown or HTML (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Parse exports locally.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Old notes contain passwords by accident. Scan for secrets before indexing.",
+    "effort": "M",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M74",
+    "name": "Lossless export to open formats",
+    "area": "memory",
+    "jarvis_version": "Jarvis lets you take every note out in a format any app can read",
+    "what_it_does": "Exports notes and memories to Markdown and JSON with the same links and dates, then checks the count.",
+    "real_world_today": "Obsidian and Notion export features (product features, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Plain file writing with a count check.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Export files are full copies. Warn and encrypt.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M75",
+    "name": "Two-way sync with an Obsidian vault",
+    "area": "memory",
+    "jarvis_version": "Jarvis writes into your notebook and reads your edits back",
+    "what_it_does": "Keeps a markdown vault and the memory in sync, with a conflict copy when both change.",
+    "real_world_today": "Obsidian Sync and git-based vault sync (product and tool names from general knowledge, not opened); Khoj Obsidian plugin (see M26)",
+    "maturity": 2,
+    "local_doable": "Yes. Compare file hashes, write conflict copies.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "A sync bug can overwrite notes. Keep a backup before each sync.",
+    "effort": "M",
+    "sources": [
+      "https://community.obsidian.md/plugins/khoj"
+    ]
+  },
+  {
+    "id": "M76",
+    "name": "Episodic to semantic memory consolidation",
+    "area": "memory",
+    "jarvis_version": "Jarvis turns 50 separate chats about your sleep into one lasting fact",
+    "what_it_does": "Summarises many single events into one general fact and links it back to the events.",
+    "real_world_today": "Letta dreaming reviews and consolidates recent conversations into memory files (opened: https://docs.letta.com/guides/agents/architectures/sleeptime)",
+    "maturity": 2,
+    "local_doable": "Yes. Nightly batch with the local model.",
+    "hardware": "16 GB laptop, plugged in.",
+    "risks_and_safety": "Summaries can drop exceptions. Keep links to the originals.",
+    "effort": "M",
+    "sources": [
+      "https://docs.letta.com/guides/agents/architectures/sleeptime"
+    ]
+  },
+  {
+    "id": "M77",
+    "name": "Forgetting curve model per fact",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows which facts it is likely to have lost",
+    "what_it_does": "Estimates how likely a stored fact is to be forgotten by the user or the model, and schedules re-checks.",
+    "real_world_today": "Ebbinghaus forgetting curve, used by FSRS in Anki (see M17, docs.ankiweb.net)",
+    "maturity": 2,
+    "local_doable": "Yes. Simple exponential formula per fact.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Wrong estimates waste checks. Keep re-check counts small.",
+    "effort": "S",
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
+  },
+  {
+    "id": "M78",
+    "name": "Rehearsal of important facts",
+    "area": "memory",
+    "jarvis_version": "Jarvis quizzes you on your own important facts so you do not forget them",
+    "what_it_does": "Picks the facts you marked important and quizzes you on them on a spaced schedule.",
+    "real_world_today": "Anki and FSRS (opened docs: https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Quizzing on sensitive facts shows them on screen. Allow a hidden mode.",
+    "effort": "S",
+    "sources": [
+      "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
+    ]
+  },
+  {
+    "id": "M79",
+    "name": "Shared household memory with per-person scopes",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows the family grocery list but not Dad's private notes",
+    "what_it_does": "Has a shared space for the household and private spaces for each person, with clear rules on what crosses over.",
+    "real_world_today": "Shared calendars and family sharing in Apple and Google (product features, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Scope column per memory plus access check in the gateway.",
+    "hardware": "Laptop as home server.",
+    "risks_and_safety": "Access bugs leak one person's data to another. Test every scope with cross-user cases (see M29).",
+    "effort": "M",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M80",
+    "name": "Family calendar memory with consent",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows the kids have swimming on Tuesdays and asks before sharing it",
+    "what_it_does": "Keeps shared family events with a consent record per member for what they agreed to share.",
+    "real_world_today": "Family calendars in Google and Apple (product features, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Consent flag per event.",
+    "hardware": "Laptop as home server.",
+    "risks_and_safety": "Children's data needs extra care. Default to private.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M81",
+    "name": "Shared project memory between two users",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows what you and your partner agreed on for the flat",
+    "what_it_does": "A memory space two named users can read and write, with edit history showing who wrote what.",
+    "real_world_today": "Shared docs and wikis such as Notion (product names from general knowledge, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. Shared table with writer id and version history.",
+    "hardware": "Laptop as server.",
+    "risks_and_safety": "Either user can write false facts. Show authorship on every entry.",
+    "effort": "M",
+    "sources": [
+      "Product names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M82",
+    "name": "Encrypted backups with restore test",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps a sealed copy of your memory that you can really restore",
+    "what_it_does": "Writes encrypted backups on a schedule, then restores one into a test folder and checks it.",
+    "real_world_today": "restic and borg backup tools (names from general knowledge, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Encrypt with an age-style key and run a restore check.",
+    "hardware": "External disk or NAS.",
+    "risks_and_safety": "Backups without restore tests fail silently. Delete from backups must also be tested (see M06).",
+    "effort": "S",
+    "sources": [
+      "Tool names from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M83",
+    "name": "End-to-end encrypted sync between devices",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your laptop and phone in step without any company reading it",
+    "what_it_does": "Syncs encrypted memory changes between devices with keys that only your devices hold.",
+    "real_world_today": "Signal and Apple Notes end-to-end sync (product features, not opened)",
+    "maturity": 2,
+    "local_doable": "Partly. Keys on laptop and phone, sync through a folder you own. Phone is too weak to index.",
+    "hardware": "Galaxy J6 for reading only.",
+    "risks_and_safety": "Lost key means lost data. Needs recovery plan (see M84).",
+    "effort": "L",
+    "sources": [
+      "Product features from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M84",
+    "name": "Key recovery with split secret",
+    "area": "memory",
+    "jarvis_version": "Jarvis can get you back in if you forget the passphrase, but no one else can",
+    "what_it_does": "Splits the recovery key into parts held by different places, so any enough parts can restore it.",
+    "real_world_today": "Shamir secret sharing (general cryptography technique, not opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Libraries exist for Shamir splitting; check licence before use.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Parts stored together defeat the point. Store them in different places.",
+    "effort": "M",
+    "sources": [
+      "Technique from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M85",
+    "name": "Why did you remember this? (explainable recall)",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you exactly why it brought up that memory",
+    "what_it_does": "For each recalled memory shows the query match, the source, the write time and the rule that stored it.",
+    "real_world_today": "Citations in Perplexity and NotebookLM (product features, not opened); provenance fields in Graphiti (opened: https://github.com/getzep/graphiti)",
+    "maturity": 2,
+    "local_doable": "Yes. Store the match score and source ids with each recall.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Explanations can look right even when the match was weak. Show the score too.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M86",
+    "name": "Memory audit trail viewer",
+    "area": "memory",
+    "jarvis_version": "Jarvis shows every change it made to your memory this month",
+    "what_it_does": "Shows each write, update and delete with who or what made it, when, and why.",
+    "real_world_today": "Audit logs in cloud products (general practice); Graphiti temporal invalidation keeps history (opened)",
+    "maturity": 3,
+    "local_doable": "Yes. Append-only log table. Logs record argument names only, never content (MAHIKI rule).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Logs must not hold secrets. Keep them local.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti"
+    ]
+  },
+  {
+    "id": "M87",
+    "name": "What-if: remove a memory and see the effect",
+    "area": "memory",
+    "jarvis_version": "Jarvis shows what would change if it forgot one fact",
+    "what_it_does": "Re-runs a few answers with a memory removed and shows which answers change.",
+    "real_world_today": "Ablation studies in ML research (general technique, not opened)",
+    "maturity": 1,
+    "local_doable": "Yes for small sets. Each re-run costs a model call.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Test runs must not write to real memory.",
+    "effort": "M",
+    "sources": [
+      "Technique from general knowledge (not opened)"
+    ]
+  },
+  {
+    "id": "M88",
+    "name": "Abstain when memory has no answer",
+    "area": "memory",
+    "jarvis_version": "Jarvis says I do not know rather than guess your password",
+    "what_it_does": "Returns not found when retrieval scores are below a threshold, instead of a made-up answer.",
+    "real_world_today": "Retrieval confidence thresholds in RAG systems (general technique, see the RAG Wikipedia page cited in the blueprint)",
+    "maturity": 3,
+    "local_doable": "Yes. A tuned threshold per query type.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Thresholds that are too high cause constant not found. Tune on the eval set (see M38).",
+    "effort": "S",
+    "sources": [
+      "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
+    ]
+  },
+  {
+    "id": "M89",
+    "name": "Quarantine for untrusted memory writes",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps a web page's claims in a waiting room until you approve them",
+    "what_it_does": "Puts memories from web pages, mail and other agents in a quarantine table, and only promotes them after approval or repeat confirmation.",
+    "real_world_today": "Research: arXiv 2606.04329 says memory poisoning succeeds through untrusted write channels and that prompt-injection defences do not cover it; this quarantine is a proposed defence, not a published product",
+    "maturity": 2,
+    "local_doable": "Yes. A status column and a gateway rule.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Quarantine can grow large and annoy users. Auto-expire old items.",
+    "effort": "M",
+    "sources": [
+      "https://arxiv.org/abs/2606.04329"
+    ]
+  },
+  {
+    "id": "M90",
+    "name": "Memory write rate limits and quotas",
+    "area": "memory",
+    "jarvis_version": "Jarvis will not save 500 facts from one spammy web page",
+    "what_it_does": "Caps how many memories a source, task or user can write per hour or per day.",
+    "real_world_today": "Rate limiting in APIs (general practice); the 2606.04329 paper notes aggressive writers are more exploitable",
+    "maturity": 3,
+    "local_doable": "Yes. Counters in SQLite.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Caps can block real bulk imports. Allow an approved bulk import mode.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2606.04329"
+    ]
+  },
+  {
+    "id": "M91",
+    "name": "Memory of the assistant's own mistakes",
+    "area": "memory",
+    "jarvis_version": "Jarvis remembers it got your tax date wrong last time and checks twice",
+    "what_it_does": "Stores corrections you make to Mahiki's answers and uses them as checks before similar answers.",
+    "real_world_today": "Feedback loops in chat assistants (thumbs up and down features, product features, not opened)",
+    "maturity": 2,
+    "local_doable": "Yes. A corrections table linked to answer ids.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Corrections can be wrong too. Treat them as candidates until confirmed.",
+    "effort": "S",
+    "sources": [
+      "Product features from general knowledge (not opened)"
     ]
   }
 ]
