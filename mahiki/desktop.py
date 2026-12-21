@@ -63,6 +63,13 @@ class DesktopBackend:
     def open_app(self, name: str) -> None:
         raise NotImplementedError
 
+    def argv_for(self, name: str) -> list[str] | None:
+        """The exact command an app name runs, so an approval can show it. None when there is none."""
+        return None
+
+    def stop_spawned(self) -> None:
+        """Stop apps this backend opened. Called while the kill switch is on. Default: nothing to stop."""
+
     def focused_window(self) -> dict[str, Any]:
         """{"app", "title", "pid"} of the foreground window. Not every backend can do this."""
         raise DesktopUnavailable("focused window is not available on this backend")
@@ -88,6 +95,7 @@ class FakeBackend(DesktopBackend):
     def __init__(self, windows: list[str] | None = None) -> None:
         self.windows = list(windows or [])
         self.opened: list[str] = []
+        self.argv: dict[str, list[str]] = {}  # app name -> command, set by a test
         self.focus: dict[str, Any] | None = None  # set by a test to fake the foreground window
         self.trees: dict[str, list[dict[str, Any]]] = {}  # window name -> nodes, set by a test
 
@@ -96,6 +104,9 @@ class FakeBackend(DesktopBackend):
 
     def open_app(self, name: str) -> None:
         self.opened.append(name)
+
+    def argv_for(self, name: str) -> list[str] | None:
+        return list(self.argv[name]) if name in self.argv else None
 
     def focused_window(self) -> dict[str, Any]:
         if self.focus is None:
@@ -184,6 +195,17 @@ class DesktopTools:
     def focus_matches(self, target: object) -> bool:
         return focus_matches(self.backend, target, blocked=self)
 
+    def shown_args(self, tool: str, args: dict[str, Any]) -> dict[str, Any]:
+        """The arguments an approval is based on. For app.open that includes the resolved command."""
+        if tool == "app.open" and isinstance(args.get("name"), str):
+            argv = self.backend.argv_for(args["name"])
+            if argv is not None:
+                return {**args, "argv": argv}
+        return dict(args)
+
+    def stop_spawned(self) -> None:
+        self.backend.stop_spawned()
+
     def handlers(self, user_id: str, journal, scope: frozenset[str]) -> dict[str, Callable[[dict[str, Any]], Any]]:
         """Handlers for one step. `journal` is the user's own journal; `scope` is the task's app scope."""
 
@@ -211,12 +233,25 @@ class DesktopTools:
             if self.dry_run:
                 journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="dry_run")
                 return f"dry run: would open {name}"
+            # At most once per approval. "started" is written first: if that fails, nothing ran and the
+            # approval is given back. Once the app is asked to open, the approval is spent, so no later
+            # journal failure may give it back and open the app again.
+            try:
+                journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="started")
+            except Exception:
+                raise Denied("could not write the journal; nothing was opened") from None
             try:
                 self.backend.open_app(name)
             except Exception as exc:  # refused, not retried: a failed open is a policy-level failure here
-                journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="failed")
+                try:
+                    journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="failed")
+                except Exception:
+                    pass
                 raise Denied(str(exc) or "could not open the app") from None
-            journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="opened")
+            try:
+                journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="opened")
+            except Exception:
+                return f"opened {name} (its journal line could not be written)"
             return f"opened {name}"
 
         def focused_window(args: dict[str, Any]) -> dict[str, Any]:

@@ -39,9 +39,11 @@ Both desktop tools sit at these tiers: `screen.list_windows` at 0, and `app.open
 - Deny by default. A tool that is not on a task's grants is refused. A chat turn has no desktop
   tools at all.
 - Grants and `app_scope` are fixed when the task is created. Nothing widens them later.
-- Every `app.open` writes one journal line to the owner's journal: `dry_run`, `opened` or `failed`.
-- A real `app.open` stops at `needs_approval` and shows the exact action, for example
-  `app.open {"name": "Calc"}`. Nothing opens until you approve it. One approval covers one open. Deny
+- Every `app.open` writes journal lines to the owner's journal: `dry_run` for a dry run; for a real open,
+  `started` first, then `opened` or `failed`. A `started` with no end line means the outcome is unknown: check it.
+- A real `app.open` stops at `needs_approval` and shows the exact action, including the command from
+  `desktop.json` (`app.open {"name": "Calc", "argv": ["/usr/bin/calc"]}`). If that command changes, the
+  approval no longer matches and you are asked again. Nothing opens until you approve it. One approval covers one open, and an approval is spent before the app is asked to open, so a later journal error never opens it twice. An approval with no answer is denied after `MAHIKI_APPROVAL_NO_ANSWER_S` seconds (default 300; 10 s to 24 h), and a late approve is refused. Deny
   cancels the task.
 - Dry run needs no approval. It only writes a journal line.
 - An app outside the task's scope is refused before anyone is asked, so it never reaches an approval.
@@ -138,8 +140,17 @@ the same effect.
 ## Stops
 
 A kill switch or a task stop prevents a queued `app.open` from running, and a stop that lands
-between the claim and the action blocks it too. Once a command has been started it is not
-killed: a started app keeps running.
+between the claim and the action blocks it too.
+
+Apps the server opened are stopped (SIGTERM to their process group) while the kill switch is on. The
+server checks this on every pass, so it can take a few hundred milliseconds. An app that starts a
+background process of its own may keep that process running.
+
+Opened apps get a short allow-list of environment variables only (`PATH`, `HOME`, `DISPLAY` and a few
+session keys). Mahiki's keys and tokens are never passed on. They start in the owner's home folder.
+
+The kill switch can be turned on over the API with the admin key. It can be turned off only from the
+server's own command line (`python -m mahiki kill off`); the API answers 403.
 
 ## Not built
 

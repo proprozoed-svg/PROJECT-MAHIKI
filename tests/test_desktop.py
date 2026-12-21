@@ -130,7 +130,7 @@ class DryRunAndRealRun(Base):
         self.approve_and_run(t["id"])
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, ["Calc"])
-        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["opened"])
+        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["started", "opened"])
 
     def test_failed_open_is_refused_not_retried_and_journaled(self) -> None:
         class Broken(FakeBackend):
@@ -145,7 +145,7 @@ class DryRunAndRealRun(Base):
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
         self.assertNotIn("step_retry", [e["event"] for e in got["log"]])
-        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["failed"])
+        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["started", "failed"])
 
 
 class ApprovalForRealOpen(Base):

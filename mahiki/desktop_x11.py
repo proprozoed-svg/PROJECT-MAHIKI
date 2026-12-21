@@ -65,6 +65,31 @@ def _check_argv(argv: object) -> list[str]:
     return argv
 
 
+APP_ENV_KEYS = ("PATH", "HOME", "USER", "LANG", "LC_ALL", "DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
+                "DBUS_SESSION_BUS_ADDRESS", "XDG_SESSION_TYPE")
+
+
+def app_environment(environ) -> dict[str, str]:
+    """The only environment an opened app gets. Mahiki's own settings (keys, tokens) are never passed on."""
+    return {k: environ[k] for k in APP_ENV_KEYS if k in environ}
+
+
+def app_folder() -> str | None:
+    home = Path.home()
+    return str(home) if home.is_dir() else None
+
+
+def _terminate_group(proc) -> None:
+    killpg = getattr(os, "killpg", None)
+    try:
+        if killpg is not None:
+            killpg(proc.pid, signal.SIGTERM)  # the app was started as its own session leader
+        else:
+            proc.terminate()
+    except (OSError, ProcessLookupError):
+        pass
+
+
 class SubprocessRunner:
     """Runs commands with no shell, with a time limit and an output cap."""
 
@@ -98,11 +123,13 @@ class SubprocessRunner:
             raise DesktopUnavailable(f"command failed (exit {code})")
         return data.decode("utf-8", errors="replace")
 
-    def spawn(self, argv: list[str]) -> None:
-        """Start a program and return at once. Its output is discarded."""
+    def spawn(self, argv: list[str]):
+        """Start a program and return at once, with its handle. Output is discarded. The program gets only
+        APP_ENV_KEYS from the server's environment, and starts in the owner's home folder."""
         argv = _check_argv(argv)
-        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         shell=False, close_fds=True, start_new_session=True)
+        return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True,
+                                env=app_environment(os.environ), cwd=app_folder())
 
 
 def _digest_file(path: str | Path) -> str | None:
@@ -197,6 +224,7 @@ class X11Backend(DesktopBackend):
         self.config_digest = config_digest
         self.accessibility = accessibility  # off unless desktop.json says "accessibility": true
         self.atspi = atspi or AtspiReader()
+        self._spawned: list = []  # apps this backend opened, so the kill switch can stop them
 
     def focused_window(self) -> dict:
         self._check_config()
@@ -245,7 +273,18 @@ class X11Backend(DesktopBackend):
         self._need_tools()
         if not isinstance(name, str) or not APP_RE.fullmatch(name) or name not in self.apps:
             raise DesktopUnavailable("app is not in the owner's desktop.json map")
-        self.runner.spawn(self.apps[name])
+        proc = self.runner.spawn(self.apps[name])
+        if proc is not None:
+            self._spawned = [p for p in self._spawned if p.poll() is None] + [proc]
+
+    def argv_for(self, name: str) -> list[str] | None:
+        return list(self.apps[name]) if name in self.apps else None
+
+    def stop_spawned(self) -> None:
+        for proc in self._spawned:
+            if proc.poll() is None:
+                _terminate_group(proc)
+        self._spawned = []
 
 
 MAX_BLOCKLIST = 100
