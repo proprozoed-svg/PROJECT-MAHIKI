@@ -16,6 +16,7 @@ from typing import Any
 from .context import ChatSession
 from .history import ConversationLimit
 from .journal import Journal
+from .status import build_status
 from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
 
@@ -39,12 +40,17 @@ class Service:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()  # one lock: Core and SQLite are used one call at a time
+        self.models = models
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
 
     def _ws(self, user: User):
         return self.workspaces.for_user(user.id)
+
+    def status(self) -> dict[str, Any]:
+        # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
+        return build_status(self.models)
 
     # --- users and sessions ----------------------------------------------
 

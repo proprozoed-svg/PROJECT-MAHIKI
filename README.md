@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 211 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 224 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -70,6 +70,8 @@ Things this round does not do, and what would be needed.
 - **Conversation search and export.** Not built. History is listed and opened by id only.
 - **Redaction is pattern-based.** It catches key-shaped tokens and `password is X` pairs. Other
   secrets typed in chat (for example "my gate code is 9911") are stored as typed.
+- **Status for cloud routes.** `GET /status` checks Ollama only. It does not test the cloud route's key or reachability.
+- **Model pulls.** `/status` gives the `ollama pull` command. The server does not run pulls itself.
 - **Token persistence.** Sessions end on restart. Needs hashed tokens in SQLite if wanted.
 - **Key reset over the network.** Only on the server machine, by design. A remote admin path needs
   its own login and its own limits.

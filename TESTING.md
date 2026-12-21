@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 211 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 224 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none

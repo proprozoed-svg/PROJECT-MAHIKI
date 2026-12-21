@@ -66,6 +66,32 @@ Ends the current token at once. Response 200: `{"ok": true}`.
 
 Response 200: `{"user": {"id": "...", "name": "Prozoe"}}`
 
+### `GET /status`
+
+Shows whether the server is up, whether Ollama answers, which configured models are installed,
+and each model route's circuit breaker. It probes Ollama's `/api/tags` with a 2-second timeout.
+It sends no prompt to any model. It never includes keys, environment values, or any user's data.
+
+Response 200:
+
+```json
+{
+  "server": {"up": true, "api": "v1"},
+  "ollama": {"url": "http://localhost:11434", "reachable": true},
+  "models": [
+    {"name": "qwen3.5:9b", "roles": ["study"], "installed": true, "pull": null},
+    {"name": "phi4-mini", "roles": ["coder", "study"], "installed": false, "pull": "ollama pull phi4-mini"}
+  ],
+  "routes": [
+    {"role": "study", "route": "local-main", "model": "qwen3.5:9b", "circuit": "closed", "failures": 0}
+  ]
+}
+```
+
+- `ollama.reachable` is `null` when no local model is configured. `installed` is `null` when Ollama does not answer.
+- `circuit`: `closed`, `open` or `half_open`, as of the last call on that route. `failures` counts failures since it last succeeded.
+- The cloud route, if enabled, shows its route name and model only. Its key is never shown.
+
 ## Health
 
 ### `GET /health`
