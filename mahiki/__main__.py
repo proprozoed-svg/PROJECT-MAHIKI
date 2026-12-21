@@ -91,6 +91,9 @@ def _run(service: Service, args: argparse.Namespace) -> int:
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 
+        if not 0 <= args.port <= 65535:
+            print("Refusing to start: the port must be 0 to 65535.")
+            return 2
         if bool(args.tls_cert) != bool(args.tls_key):
             print("Give both --tls-cert and --tls-key, or neither.")
             return 2
@@ -122,6 +125,9 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
+        except OSError as exc:
+            print(f"Refusing to start: cannot listen on {args.host}:{args.port} ({exc.strerror or exc}).")
+            return 2
         scheme = "https" if tls else "http"
         reason = "tls" if tls else ("plain http, accepted by flag" if args.accept_plain_http else "loopback only")
         service.auth_journal.append("server", "server_started", reason=reason)
@@ -147,7 +153,11 @@ def _run(service: Service, args: argparse.Namespace) -> int:
 
 
 def _chat(service: Service, name: str) -> int:
-    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    except (EOFError, KeyboardInterrupt):
+        print("No key given.")
+        return 1
     try:
         session = service.login(name, key)
     except ApiError as exc:

@@ -119,3 +119,38 @@ class ServeCommand(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CliRobustness(unittest.TestCase):
+    """Bad inputs at the command line end with a message and an exit code, never a traceback."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_cli(self, argv, stdin_text=""):
+        import sys
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"MAHIKI_HOME": self.tmp.name, "MAHIKI_KEY": ""}), \
+                mock.patch.object(sys, "stdin", io.StringIO(stdin_text)), redirect_stdout(out):
+            code = main(argv)
+        return code, out.getvalue()
+
+    def test_a_port_out_of_range_is_refused(self):
+        code, text = self.run_cli(["serve", "--port", "99999"])
+        self.assertEqual(code, 2)
+        self.assertIn("0 to 65535", text)
+
+    def test_an_address_that_cannot_be_bound_is_refused_with_a_message(self):
+        code, text = self.run_cli(["serve", "--host", "192.0.2.123", "--accept-plain-http", "--port", "0"])
+        self.assertEqual(code, 2)
+        self.assertIn("cannot listen", text)
+
+    def test_chat_with_no_key_input_returns_cleanly(self):
+        self.run_cli(["adduser", "Dana"])
+        with mock.patch("mahiki.__main__.getpass.getpass", side_effect=EOFError):
+            code, text = self.run_cli(["chat", "--user", "Dana"])
+        self.assertEqual(code, 1)
+        self.assertIn("No key given", text)
