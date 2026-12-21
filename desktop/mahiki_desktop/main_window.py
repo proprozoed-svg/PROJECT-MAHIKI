@@ -92,7 +92,8 @@ class MainWindow(QMainWindow):
         self.root.addWidget(self.sign_in)
         self.root.addWidget(main)
         self.setCentralWidget(self.root)
-        self.statusBar().showMessage("Ready")
+        notice = self.settings.extra.get("notice", "")
+        self.statusBar().showMessage(notice or "Ready")
 
         self.sign_in.signed_in.connect(self._signed_in)
         self.chat.send.connect(self._send_chat)

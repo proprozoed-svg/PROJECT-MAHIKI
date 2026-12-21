@@ -15,6 +15,8 @@ import urllib.request
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
+from .urls import check_url
+
 
 class ApiError(Exception):
     """Raised when the backend cannot be reached or answers with an error."""
@@ -291,11 +293,19 @@ class HttpApi:
             headers["Content-Type"] = "application/json"
         if auth and not self._token:
             raise ApiError(SESSION_ENDED, status=401)
+        address = check_url(self.base_url)
+        if not address.ok:  # the token and the key never go to a plain http address on another host
+            raise ApiError(address.message)
         req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return json.loads(resp.read() or b"{}")
+            with _OPENER.open(req, timeout=self.timeout) as resp:
+                raw = resp.read(MAX_REPLY_BYTES + 1)
+            if len(raw) > MAX_REPLY_BYTES:
+                raise ApiError("the server sent more data than the app accepts")
+            return json.loads(raw or b"{}")
         except urllib.error.HTTPError as exc:
+            if 300 <= exc.code < 400:
+                raise ApiError("the server tried to redirect the request, so the app refused it", status=exc.code) from exc
             if exc.code == 401:
                 self._token = ""
                 raise ApiError(SESSION_ENDED, status=401) from exc
@@ -402,6 +412,19 @@ class HttpApi:
         d = self._request("GET", f"/tasks/{task_id}/plan")
         return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
                 for item in d.get("plan", []) if isinstance(item, dict)]
+
+
+MAX_REPLY_BYTES = 1_048_576  # no reply from the server needs more than 1 MiB
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect could send the Bearer token to another host, so every redirect is refused."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        return None  # urllib then raises HTTPError with the 3xx code
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 @dataclass

@@ -5,6 +5,8 @@ Nothing here sends message content anywhere. It only asks "are you running?" and
 """
 from __future__ import annotations
 
+import re
+
 import json
 import urllib.request
 from dataclasses import dataclass, field
@@ -16,7 +18,13 @@ OLLAMA_FIX = "ollama serve"
 ROLE_LABELS = {"chat": "Chat", "code": "Code", "small": "Small"}
 
 
+MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
+
+
 def pull_command(model: str) -> str:
+    """The command is copied to the clipboard, so only a plain model name may go in it. Otherwise: no command."""
+    if not MODEL_NAME.fullmatch(model or ""):
+        return ""
     return f"ollama pull {model}"
 
 
