@@ -12,14 +12,14 @@
       "real_world_today": "Microsoft Recall: off by default; admins can disable it, cap storage (10 to 150 GB) and age (30 to 180 days), and deny apps or sites (Microsoft admin docs).",
       "maturity": 3,
       "local_doable": "Yes. Capture with OS APIs, index with OCR (see SNS-014) and a local VLM (qwen3-vl:8b) on a 16 GB laptop. Store encrypted, on the Mac only.",
-      "hardware": "Mac or 16 GB laptop, disk for screenshots (plan for storage limits)",
+      "hardware": "Mac 16 GB; needs Screen & System Audio Recording permission (Apple guide).",
       "risks_and_safety": "Recall is opt-in and off by default. Its default filters skip private browsing, passwords, ID and card numbers, and DRM content; snapshots are encrypted with TPM-protected keys. A Mahiki version needs the same: opt-in, exclusion list, pause switch, retention limit.",
       "effort": "M",
       "sources": [
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15",
         "https://learn.microsoft.com/en-us/training/modules/recall-preview/2-what-is-recall"
       ],
-      "verification": "opened: Microsoft Recall support and admin docs",
+      "verification": "opened: Microsoft Recall docs and Apple Mac user guide (permission)",
       "status": "verified"
     },
     {
@@ -50,13 +50,13 @@
       "maturity": 3,
       "local_doable": "Yes on macOS with a permission grant. Python can use pyobjc to call AX calls. Text-only, no model needed.",
       "hardware": "Mac",
-      "risks_and_safety": "Needs the user to grant Accessibility permission. Can read sensitive field values, so log only what is needed.",
+      "risks_and_safety": "Needs the user to grant Accessibility permission (System Settings > Privacy & Security). Can read sensitive field values; log only what is needed.",
       "effort": "M",
       "sources": [
         "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/",
         "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"
       ],
-      "verification": "partial: Apple archive opened, but the AX API and permission details are not on the fetched text; general knowledge",
+      "verification": "partial: Apple Mac user guide opened for the permission; AX API details not confirmed",
       "status": "partial"
     },
     {
@@ -250,7 +250,7 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads any paper in front of it",
       "what_it_does": "Turns an image of printed text into plain text.",
-      "real_world_today": "Tesseract (Apache 2.0), reference OCR engine, strong on clean printed text in 100+ languages.",
+      "real_world_today": "Tesseract (Apache 2.0), 100+ languages; Hindi (hin) traineddata is available in tessdata.",
       "maturity": 4,
       "local_doable": "Yes. Free, CPU only, runs in seconds per page on a laptop.",
       "hardware": "Any laptop",
@@ -260,7 +260,7 @@
         "https://www.llamaindex.ai/blog/best-ocr-libraries-for-developers",
         "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"
       ],
-      "verification": "opened: LlamaIndex list",
+      "verification": "opened: LlamaIndex list and tessdata repo",
       "status": "verified"
     },
     {
@@ -269,7 +269,7 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads tables and forms and keeps their structure",
       "what_it_does": "Finds text blocks, tables and reading order on a page, then reads them. Better than classic OCR on complex pages.",
-      "real_world_today": "PaddleOCR (Apache 2.0, tables and formulas, CPU or GPU), docTR, Docling (MIT, PDF to Markdown, local), LiteParse (Apache 2.0, CPU-only), olmOCR (needs NVIDIA GPU).",
+      "real_world_today": "PaddleOCR (Apache 2.0): CPU or GPU, Hindi (Devanagari) supported, 100+ languages claimed; also EasyOCR (Apache 2.0, 80+ languages, CPU mode).",
       "maturity": 3,
       "local_doable": "Yes. PaddleOCR or docTR on CPU for a few pages per minute; heavier models need a GPU.",
       "hardware": "Mac 16 GB",
@@ -279,7 +279,7 @@
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools",
         "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
       ],
-      "verification": "opened: LlamaIndex list and seanpedrick post",
+      "verification": "opened: PaddleOCR GitHub, LlamaIndex list",
       "status": "verified"
     },
     {
@@ -847,17 +847,17 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads the table on page 4",
       "what_it_does": "Pulls table cells and chart values into a spreadsheet-like form.",
-      "real_world_today": "Layout-aware OCR products (see SNS-015); VLM table extraction.",
+      "real_world_today": "Docling (MIT, local): converts PDF, DOCX, PPTX, XLSX, HTML and images to structured Markdown, with local execution for sensitive data.",
       "maturity": 3,
-      "local_doable": "Yes for simple tables with PaddleOCR or docTR; charts are weaker.",
+      "local_doable": "Yes. Docling runs locally on Mac for digital PDFs and Office files; scanned pages need OCR (SNS-015).",
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Silent cell misreads; check totals.",
       "effort": "M",
       "sources": [
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools"
       ],
-      "verification": "search listing",
-      "status": "listed"
+      "verification": "opened: Docling GitHub",
+      "status": "verified"
     },
     {
       "id": "SNS-048",
@@ -2178,6 +2178,115 @@
         "https://www.nist.gov/document/time-synchronization-instructions-macintosh-computerspdf"
       ],
       "verification": "opened: Meinberg KB and NIST instructions",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-126",
+      "name": "Hindi and Devanagari OCR on Mac",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS reads the Hindi notice on the wall",
+      "what_it_does": "Reads Devanagari text from images and PDFs, offline.",
+      "real_world_today": "PaddleOCR (Devanagari, Apache 2.0) and Tesseract hin (Apache 2.0).",
+      "maturity": 4,
+      "local_doable": "Yes on CPU; PaddleOCR-VL is heavier. Test on real Hindi scans first.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Accuracy on handwriting and noisy scans is weaker.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/PaddlePaddle/PaddleOCR",
+        "https://github.com/tesseract-ocr/tessdata"
+      ],
+      "verification": "opened: PaddleOCR GitHub and tessdata repo",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-127",
+      "name": "Multilingual OCR with bounding boxes (EasyOCR)",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS reads text in any language and shows where",
+      "what_it_does": "Returns text and bounding boxes in 80+ languages.",
+      "real_world_today": "EasyOCR (Apache 2.0), CPU mode with gpu=False.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU; simpler to use than PaddleOCR but less accurate on layout.",
+      "hardware": "Mac",
+      "risks_and_safety": "Hindi support is implied by Devanagari scripts, not named on the page.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/JaidedAI/EasyOCR"
+      ],
+      "verification": "opened: EasyOCR GitHub",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-128",
+      "name": "Local document conversion to structured text (Docling)",
+      "area": "document understanding",
+      "jarvis_version": "JARVIS reads a folder of PDFs and Word files at once",
+      "what_it_does": "Converts PDF, DOCX, PPTX, XLSX, HTML, images and audio to structured Markdown.",
+      "real_world_today": "Docling (MIT), local execution for sensitive or air-gapped data.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac for digital files; scanned pages need OCR first.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Model licenses differ from the code license; check each model.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/docling-project/docling"
+      ],
+      "verification": "opened: Docling GitHub",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-129",
+      "name": "macOS permission gate for screen and input",
+      "area": "privacy",
+      "jarvis_version": "JARVIS asks before it reads the screen or keys",
+      "what_it_does": "Mac needs explicit grants for Accessibility (control), Input Monitoring (keys and mouse) and Screen & System Audio Recording.",
+      "real_world_today": "Apple Mac user guide: Privacy & Security permissions.",
+      "maturity": 4,
+      "local_doable": "Yes; design Mahiki to ask once and show what it has.",
+      "hardware": "Mac",
+      "risks_and_safety": "Granting Input Monitoring allows keystroke capture; keep it off unless needed.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/mac-help/mchl211c911f"
+      ],
+      "verification": "opened: Apple Mac user guide",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-130",
+      "name": "Tesseract fast vs best models",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS picks speed or accuracy per page",
+      "what_it_does": "Tesseract ships integerized 'fast' LSTM models and larger 'best' ones; fast is quicker but less accurate.",
+      "real_world_today": "tessdata_fast and tessdata_best (Apache 2.0).",
+      "maturity": 4,
+      "local_doable": "Yes; use fast for drafts, best for final text.",
+      "hardware": "Mac",
+      "risks_and_safety": "Fast models can miss small text.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/tesseract-ocr/tessdata"
+      ],
+      "verification": "opened: tessdata repo",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-131",
+      "name": "Keystroke monitoring permission risk",
+      "area": "privacy",
+      "jarvis_version": "JARVIS sees everything you type",
+      "what_it_does": "Input Monitoring lets an app see keyboard input; Mahiki should never log keys.",
+      "real_world_today": "Apple Mac user guide describes Input Monitoring.",
+      "maturity": 4,
+      "local_doable": "Do not build keystroke capture; only use app-level commands.",
+      "hardware": "Mac",
+      "risks_and_safety": "High privacy and security risk; refuse.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/guide/mac-help/mchl211c911f"
+      ],
+      "verification": "opened: Apple Mac user guide",
       "status": "verified"
     }
   ],
