@@ -19,7 +19,14 @@
       "sources": [
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "opened GitHub README; license split confirmed"
+      "verified": "opened GitHub README; license split confirmed",
+      "licence_risk": "non-commercial license (NC wording); non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-02",
@@ -36,7 +43,14 @@
       "sources": [
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "opened GitHub README"
+      "verified": "opened GitHub README",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-03",
@@ -53,7 +67,14 @@
       "sources": [
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "partly: README mentions custom verifier models; the verifier doc was not opened"
+      "verified": "partly: README mentions custom verifier models; the verifier doc was not opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-04",
@@ -70,7 +91,14 @@
       "sources": [
         "https://pypi.org/project/silero-vad/"
       ],
-      "verified": "opened PyPI page"
+      "verified": "opened PyPI page",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-06",
@@ -88,7 +116,19 @@
         "https://github.com/SYSTRAN/faster-whisper",
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "opened both GitHub READMEs"
+      "verified": "opened both GitHub READMEs",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-185",
+        "VC-186",
+        "VC-203"
+      ]
     },
     {
       "id": "VC-07",
@@ -105,7 +145,14 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly: whisper.cpp README seen; streaming not confirmed"
+      "verified": "partly: whisper.cpp README seen; streaming not confirmed",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-10",
@@ -123,7 +170,19 @@
         "https://huggingface.co/hexgrad/Kokoro-82M",
         "https://github.com/rhasspy/piper"
       ],
-      "verified": "opened HF card, VOICES.md, Piper repo"
+      "verified": "opened HF card, VOICES.md, Piper repo",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-33",
+        "VC-192",
+        "VC-190"
+      ]
     },
     {
       "id": "VC-100",
@@ -141,7 +200,14 @@
         "https://picovoice.ai/pricing"
       ],
       "verified": "opened Porcupine README; pricing page still unreadable",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-101",
@@ -159,7 +225,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: README opened; J6 untested",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-102",
@@ -178,7 +251,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: READMEs opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-103",
@@ -196,7 +276,14 @@
         "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
       ],
       "verified": "partly: Alexa blog seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-104",
@@ -214,7 +301,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-105",
@@ -232,7 +326,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "opened HF page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-106",
@@ -250,7 +351,14 @@
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india"
       ],
       "verified": "opened HF blog and model card page",
-      "license": "Apache-2.0 (model card; per HF page)"
+      "license": "Apache-2.0 (model card; per HF page)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-107",
@@ -268,7 +376,17 @@
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
       "verified": "opened OpenAI doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-15"
+      ]
     },
     {
       "id": "VC-108",
@@ -286,7 +404,14 @@
         "https://arxiv.org/abs/2511.04914"
       ],
       "verified": "opened arXiv abstract",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-109",
@@ -304,7 +429,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-11",
@@ -321,7 +453,14 @@
       "sources": [
         "https://github.com/SesameAILabs/csm"
       ],
-      "verified": "opened GitHub README"
+      "verified": "opened GitHub README",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-110",
@@ -339,7 +478,14 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "opened PyPI",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-111",
@@ -357,7 +503,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: README; Hinglish not measured",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-112",
@@ -375,7 +528,14 @@
         "https://github.com/picovoice/porcupine"
       ],
       "verified": "partly: repo opened; pricing unverified",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-113",
@@ -393,7 +553,18 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-125",
+        "VC-206"
+      ]
     },
     {
       "id": "VC-114",
@@ -411,7 +582,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-115",
@@ -429,7 +607,14 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: STT verified; translation not",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-116",
@@ -448,7 +633,18 @@
         "https://github.com/Rudrabha/Wav2Lip"
       ],
       "verified": "partly",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-95",
+        "VC-96"
+      ]
     },
     {
       "id": "VC-119",
@@ -466,7 +662,14 @@
         "https://spectrum.ieee.org/computing/software/programming-by-voice-may-be-the-next-frontier-in-software-development"
       ],
       "verified": "partly: IEEE Spectrum article seen in search; Talon pages not opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-12",
@@ -483,7 +686,14 @@
       "sources": [
         "https://huggingface.co/kyutai/pocket-tts"
       ],
-      "verified": "opened HF model card"
+      "verified": "opened HF model card",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-120",
@@ -501,7 +711,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: whisper.cpp README opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-121",
@@ -519,7 +736,14 @@
         "https://spectrum.ieee.org/computing/software/programming-by-voice-may-be-the-next-frontier-in-software-development"
       ],
       "verified": "partly: article seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-122",
@@ -537,7 +761,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-123",
@@ -556,7 +787,18 @@
         "https://iapp.org/news/a/when-a-voice-becomes-data-how-voiceprint-litigation-informs-the-design-of-data-governance-controls"
       ],
       "verified": "partly: article titles and summaries seen; not read in full",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-162",
+        "VC-28"
+      ]
     },
     {
       "id": "VC-124",
@@ -575,7 +817,14 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "opened repo and PyPI",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-125",
@@ -593,7 +842,17 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc listed in search",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-113"
+      ]
     },
     {
       "id": "VC-126",
@@ -611,7 +870,14 @@
         "https://www.ftc.gov/news-events/news/press-releases/2017/10/ftc-provides-additional-guidance-coppa-voice-recordings"
       ],
       "verified": "partly: FTC press release listed in search",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-127",
@@ -629,7 +895,14 @@
         "https://www.ftc.gov/news-events/news/press-releases/2017/10/ftc-provides-additional-guidance-coppa-voice-recordings"
       ],
       "verified": "partly: FTC press release listed",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-128",
@@ -647,7 +920,14 @@
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india"
       ],
       "verified": "partly: blog opened; STT accuracy not measured",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-129",
@@ -666,7 +946,14 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: READMEs opened; not measured",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-13",
@@ -685,7 +972,14 @@
         "https://huggingface.co/kyutai/moshiko-pytorch-bf16"
       ],
       "verified": "opened GitHub license section and HF model card",
-      "license": "code MIT/Apache-2.0; weights CC-BY-4.0"
+      "license": "code MIT/Apache-2.0; weights CC-BY-4.0",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-130",
@@ -704,7 +998,17 @@
         "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-5"
       ],
       "verified": "partly: article titles and summaries seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-251"
+      ]
     },
     {
       "id": "VC-131",
@@ -722,7 +1026,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: Kokoro page opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-132",
@@ -740,7 +1051,14 @@
         "https://chicago.suntimes.com/technology/2026/05/19/tech-giants-sued-over-stealing-voices-of-well-known-journalists-voice-actors-to-train-ai"
       ],
       "verified": "partly: headline seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-133",
@@ -759,7 +1077,14 @@
         "https://www.samsung.com/hk_en/support/mobile-devices/know-what-the-green-dot-at-the-top-of-your-screen-means/"
       ],
       "verified": "partly: Android privacy indicator doc and Samsung support page seen in search; not read in full",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-134",
@@ -778,7 +1103,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: pages opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-135",
@@ -796,7 +1128,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: speed param seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-136",
@@ -815,7 +1154,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: pages opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-137",
@@ -833,7 +1179,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-138",
@@ -851,7 +1204,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-139",
@@ -935,7 +1295,14 @@
           "download_source": "github.com/DanielSWolf/rhubarb-lip-sync (releases page not opened); input WAV or OGG; Windows, macOS, Linux",
           "page_opened": "https://github.com/DanielSWolf/rhubarb-lip-sync"
         }
-      ]
+      ],
+      "licence_risk": "non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-14",
@@ -952,7 +1319,17 @@
       "sources": [
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
-      "verified": "opened OpenAI VAD doc"
+      "verified": "opened OpenAI VAD doc",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-73"
+      ]
     },
     {
       "id": "VC-140",
@@ -970,7 +1347,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: whisper.cpp opened; telephony not opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-141",
@@ -988,7 +1372,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: README opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-142",
@@ -1006,7 +1397,14 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: Vosk README opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-144",
@@ -1024,7 +1422,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-145",
@@ -1042,7 +1447,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-146",
@@ -1061,7 +1473,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "opened VOICES.md and tokenizer",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-147",
@@ -1079,7 +1498,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: Kokoro card opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-148",
@@ -1097,7 +1523,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: Kokoro page opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-149",
@@ -1115,7 +1548,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-15",
@@ -1132,7 +1572,19 @@
       "sources": [
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
-      "verified": "opened OpenAI VAD doc"
+      "verified": "opened OpenAI VAD doc",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-74",
+        "VC-107",
+        "VC-157"
+      ]
     },
     {
       "id": "VC-152",
@@ -1150,7 +1602,14 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "partly: Silero page opened; PTT claim unsourced",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-153",
@@ -1169,7 +1628,14 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: pages opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-155",
@@ -1187,7 +1653,14 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-157",
@@ -1205,7 +1678,17 @@
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
       "verified": "opened OpenAI doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-15"
+      ]
     },
     {
       "id": "VC-158",
@@ -1224,7 +1707,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: sources opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-159",
@@ -1242,7 +1732,14 @@
         "https://picovoice.ai/pricing"
       ],
       "verified": "unverified: pricing page empty",
-      "license": ""
+      "license": "",
+      "licence_risk": "license not checked",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-160",
@@ -1261,7 +1758,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly: local model pages opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-162",
@@ -1279,7 +1783,17 @@
         "https://www.americanbar.org/groups/litigation/resources/newsletters/class-actions-derivative-suits/voiceprints-ai-bipa-new-trends-biometric-privacy-litigation/"
       ],
       "verified": "partly: ABA article title seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-123"
+      ]
     },
     {
       "id": "VC-163",
@@ -1298,7 +1812,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "opened HF card; README opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-164",
@@ -1316,7 +1837,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-166",
@@ -1334,7 +1862,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-167",
@@ -1352,7 +1887,14 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "opened PyPI and LICENSE",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-168",
@@ -1370,7 +1912,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "partly: README and language list",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-169",
@@ -1388,7 +1937,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-17",
@@ -1405,7 +1961,14 @@
       "sources": [
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verified": "opened HF model card"
+      "verified": "opened HF model card",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-170",
@@ -1423,7 +1986,14 @@
         "https://github.com/huggingface/distil-whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-171",
@@ -1441,7 +2011,14 @@
         "https://github.com/k2-fsa/sherpa-onnx"
       ],
       "verified": "opened README (first 100k chars)",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-172",
@@ -1459,7 +2036,14 @@
         "https://github.com/microsoft/onnxruntime"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-173",
@@ -1477,7 +2061,14 @@
         "https://github.com/Kyutai-labs/delayed-streams-modeling"
       ],
       "verified": "opened README",
-      "license": "code MIT/Apache-2.0; weights CC-BY-4.0"
+      "license": "code MIT/Apache-2.0; weights CC-BY-4.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-174",
@@ -1495,7 +2086,14 @@
         "https://github.com/yl4579/StyleTTS2"
       ],
       "verified": "opened README",
-      "license": "MIT (code)"
+      "license": "MIT (code)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-175",
@@ -1513,7 +2111,14 @@
         "https://github.com/myshell-ai/MeloTTS"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-176",
@@ -1531,7 +2136,14 @@
         "https://github.com/canopyai/Orpheus-TTS"
       ],
       "verified": "opened README",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "research-only use per page",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-177",
@@ -1549,7 +2161,14 @@
         "https://github.com/coqui-ai/TTS"
       ],
       "verified": "opened README",
-      "license": "MPL-2.0"
+      "license": "MPL-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-178",
@@ -1567,7 +2186,14 @@
         "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-179",
@@ -1586,7 +2212,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened RVC README and Pocket TTS card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-18",
@@ -1603,7 +2236,14 @@
       "sources": [
         "https://arxiv.org/abs/2511.04914"
       ],
-      "verified": "opened arXiv abstract page"
+      "verified": "opened arXiv abstract page",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-180",
@@ -1621,7 +2261,14 @@
         "https://github.com/coqui-ai/TTS"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-181",
@@ -1639,7 +2286,14 @@
         "https://github.com/Kyutai-labs/delayed-streams-modeling"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-182",
@@ -1657,7 +2311,14 @@
         "https://github.com/ExistentialAudio/BlackHole"
       ],
       "verified": "opened README",
-      "license": "GPL-3.0"
+      "license": "GPL-3.0",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-183",
@@ -1677,7 +2338,14 @@
         "https://github.com/ExistentialAudio/BlackHole"
       ],
       "verified": "opened Microsoft Learn, PipeWire loopback page, BlackHole README",
-      "license": ""
+      "license": "",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-184",
@@ -1695,7 +2363,14 @@
         "https://pypi.org/project/mlx-whisper/"
       ],
       "verified": "opened PyPI page (GitHub page was robots-blocked and not used)",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-185",
@@ -1713,7 +2388,17 @@
         "https://github.com/SYSTRAN/faster-whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-06"
+      ]
     },
     {
       "id": "VC-186",
@@ -1731,7 +2416,17 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-06"
+      ]
     },
     {
       "id": "VC-187",
@@ -1749,7 +2444,14 @@
         "https://github.com/Kyutai-labs/delayed-streams-modeling"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-188",
@@ -1768,7 +2470,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened PyPI and HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-189",
@@ -1787,7 +2496,14 @@
         "https://github.com/rhasspy/piper"
       ],
       "verified": "opened piper1-gpl README; successor link not stated on page",
-      "license": "GPL-3.0"
+      "license": "GPL-3.0",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-190",
@@ -1805,7 +2521,14 @@
         "https://kokoro-82m.pages.dev/"
       ],
       "verified": "opened Kokoro page",
-      "license": ""
+      "license": "",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-191",
@@ -1824,7 +2547,14 @@
         "https://github.com/yl4579/StyleTTS2"
       ],
       "verified": "opened both READMEs",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-192",
@@ -1843,7 +2573,19 @@
         "https://huggingface.co/kenpath/svara-tts-v1"
       ],
       "verified": "opened all three",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-10",
+        "VC-33",
+        "VC-106"
+      ]
     },
     {
       "id": "VC-193",
@@ -1861,7 +2603,14 @@
         "https://github.com/coqui-ai/TTS"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-194",
@@ -1879,7 +2628,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened READMEs and cards",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-195",
@@ -1898,7 +2654,14 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "opened READMEs",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-196",
@@ -1917,7 +2680,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened READMEs",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-197",
@@ -1935,7 +2705,14 @@
         "https://github.com/huggingface/distil-whisper"
       ],
       "verified": "opened READMEs",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-198",
@@ -1953,7 +2730,14 @@
         "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py"
       ],
       "verified": "opened tokenizer.py",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-199",
@@ -1971,7 +2755,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-200",
@@ -1989,7 +2780,14 @@
         "https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording"
       ],
       "verified": "opened Microsoft Learn page",
-      "license": "Windows API"
+      "license": "Windows API",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-201",
@@ -2007,7 +2805,14 @@
         "https://docs.pipewire.org/page_module_loopback.html"
       ],
       "verified": "opened PipeWire page; PulseAudio not checked",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-202",
@@ -2025,7 +2830,14 @@
         "https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:).md"
       ],
       "verified": "opened Apple doc",
-      "license": "Apple platform"
+      "license": "Apple platform",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-203",
@@ -2043,7 +2855,17 @@
         "https://github.com/ggml-org/whisper.cpp"
       ],
       "verified": "opened whisper.cpp README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-06"
+      ]
     },
     {
       "id": "VC-204",
@@ -2061,7 +2883,17 @@
         "https://github.com/xiph/rnnoise"
       ],
       "verified": "opened README",
-      "license": "BSD-3-Clause"
+      "license": "BSD-3-Clause",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-206"
+      ]
     },
     {
       "id": "VC-205",
@@ -2079,7 +2911,17 @@
         "https://github.com/Rikorose/DeepFilterNet"
       ],
       "verified": "opened README",
-      "license": "MIT or Apache-2.0"
+      "license": "MIT or Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-206"
+      ]
     },
     {
       "id": "VC-206",
@@ -2098,7 +2940,19 @@
         "https://github.com/Rikorose/DeepFilterNet"
       ],
       "verified": "opened both READMEs",
-      "license": "mixed"
+      "license": "mixed",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-113",
+        "VC-204",
+        "VC-205"
+      ]
     },
     {
       "id": "VC-207",
@@ -2116,7 +2970,14 @@
         "https://community.home-assistant.io/t/tool-openwakeword-train-train-your-own-wake-words-locally-tts-examples-real-mic-negatives-onnx-tflite-export/1026289"
       ],
       "verified": "partly: forum post seen in search; repo not read",
-      "license": "unknown"
+      "license": "unknown",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-208",
@@ -2134,7 +2995,14 @@
         "https://github.com/espeak-ng/espeak-ng"
       ],
       "verified": "opened README; language list not read",
-      "license": "GPL-3.0-or-later"
+      "license": "GPL-3.0-or-later",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-209",
@@ -2153,7 +3021,14 @@
         "https://commonvoice.mozilla.org/en/datasets"
       ],
       "verified": "opened DeepSpeech README; Common Voice not readable",
-      "license": ""
+      "license": "",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-210",
@@ -2172,7 +3047,14 @@
         "https://github.com/rhasspy/piper"
       ],
       "verified": "opened both pages",
-      "license": ""
+      "license": "",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-211",
@@ -2192,7 +3074,14 @@
         "https://github.com/huggingface/distil-whisper"
       ],
       "verified": "partly: sourced numbers; budget is an estimate",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-212",
@@ -2211,7 +3100,14 @@
         "https://github.com/dscripka/openWakeWord"
       ],
       "verified": "partly: 80 ms frame from openWakeWord README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-213",
@@ -2230,7 +3126,14 @@
         "https://github.com/Rikorose/DeepFilterNet"
       ],
       "verified": "opened READMEs; no quality measured",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-214",
@@ -2248,7 +3151,14 @@
         "https://support.google.com/accessibility/android/answer/9350862"
       ],
       "verified": "partly: support page seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-215",
@@ -2266,7 +3176,14 @@
         "https://github.com/espeak-ng/espeak-ng"
       ],
       "verified": "partly",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-216",
@@ -2284,7 +3201,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-218",
@@ -2303,7 +3227,14 @@
         "https://developer.apple.com/documentation/avfoundation/avcapturedevice/requestaccess(for:completionhandler:).md"
       ],
       "verified": "opened both",
-      "license": ""
+      "license": "",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-219",
@@ -2322,7 +3253,14 @@
         "https://pypi.org/project/silero-vad/"
       ],
       "verified": "opened both",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-220",
@@ -2340,7 +3278,14 @@
         "https://github.com/rhasspy/piper/blob/master/VOICES.md"
       ],
       "verified": "opened VOICES.md",
-      "license": "MIT (Piper repo)"
+      "license": "MIT (Piper repo)",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-221",
@@ -2358,7 +3303,14 @@
         "https://github.com/rhasspy/piper/blob/master/VOICES.md"
       ],
       "verified": "opened VOICES.md",
-      "license": ""
+      "license": "",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-222",
@@ -2376,7 +3328,14 @@
         "https://github.com/espeak-ng/espeak-ng"
       ],
       "verified": "opened espeak-ng languages doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-223",
@@ -2394,7 +3353,14 @@
         "https://github.com/coqui-ai/TTS/blob/dev/README.md"
       ],
       "verified": "opened README",
-      "license": "MPL-2.0 (code); model license not read"
+      "license": "MPL-2.0 (code); model license not read",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-224",
@@ -2412,7 +3378,14 @@
         "https://github.com/coqui-ai/TTS/blob/dev/README.md"
       ],
       "verified": "opened README; language list not in page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-225",
@@ -2431,7 +3404,14 @@
         "https://huggingface.co/kyutai/pocket-tts"
       ],
       "verified": "opened three pages",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-226",
@@ -2449,7 +3429,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-227",
@@ -2467,7 +3454,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-228",
@@ -2485,7 +3479,14 @@
         "https://github.com/k2-fsa/sherpa-onnx"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-229",
@@ -2503,7 +3504,14 @@
         "https://github.com/k2-fsa/sherpa-onnx"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-230",
@@ -2521,7 +3529,14 @@
         "https://pypi.org/project/mlx-whisper/"
       ],
       "verified": "opened PyPI page",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-231",
@@ -2539,7 +3554,14 @@
         "https://github.com/huggingface/distil-whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-232",
@@ -2557,7 +3579,14 @@
         "https://github.com/canopyai/Orpheus-TTS"
       ],
       "verified": "opened README",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-233",
@@ -2575,7 +3604,14 @@
         "https://github.com/yl4579/StyleTTS2"
       ],
       "verified": "opened README",
-      "license": "MIT (code)"
+      "license": "MIT (code)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-234",
@@ -2593,7 +3629,14 @@
         "https://github.com/picovoice/porcupine"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-235",
@@ -2611,7 +3654,14 @@
         "https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording"
       ],
       "verified": "opened Microsoft Learn page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-236",
@@ -2630,7 +3680,14 @@
         "https://www.bluetooth.com/specifications/specs/advanced-audio-distribution-profile-1-4/"
       ],
       "verified": "opened Bluetooth SIG pages; quality claim not confirmed",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-237",
@@ -2648,7 +3705,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "no",
+        "reason": "platform or cloud feature: not part of our local stack",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-238",
@@ -2666,7 +3730,14 @@
         "https://www.home-assistant.io/integrations/wyoming/"
       ],
       "verified": "partly: search results",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-239",
@@ -2684,7 +3755,14 @@
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
       "verified": "opened OpenAI doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-240",
@@ -2702,7 +3780,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "opened Apple research page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-241",
@@ -2720,7 +3805,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "opened Apple research page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-242",
@@ -2738,7 +3830,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "opened Apple research page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-243",
@@ -2756,7 +3855,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-244",
@@ -2774,7 +3880,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-245",
@@ -2792,7 +3905,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-246",
@@ -2810,7 +3930,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "partly: linked Design for driving page still not read",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-247",
@@ -2828,7 +3955,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "partly: Apple page opened; the safety point is our inference",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-248",
@@ -2846,7 +3980,14 @@
         "https://huggingface.co/audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim"
       ],
       "verified": "opened HF card",
-      "license": "CC-BY-NC-SA-4.0"
+      "license": "CC-BY-NC-SA-4.0",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-249",
@@ -2864,7 +4005,14 @@
         "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
       ],
       "verified": "opened HF card",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-250",
@@ -2882,7 +4030,14 @@
         "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-251",
@@ -2900,7 +4055,17 @@
         "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
       ],
       "verified": "opened HF card",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-130"
+      ]
     },
     {
       "id": "VC-252",
@@ -2918,7 +4083,14 @@
         "https://developers.home.google.com/"
       ],
       "verified": "opened Google Home developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-253",
@@ -2936,7 +4108,14 @@
         "https://developers.home.google.com/"
       ],
       "verified": "opened Google Home developer page; MCP details not read",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "no",
+        "reason": "platform or cloud feature: not part of our local stack",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-254",
@@ -2954,7 +4133,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-255",
@@ -2972,7 +4158,14 @@
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
       "verified": "opened Android developer page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-256",
@@ -2990,7 +4183,14 @@
         "https://www.bluetooth.com/specifications/specs/hands-free-profile-1-8/"
       ],
       "verified": "opened Bluetooth SIG page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-257",
@@ -3008,7 +4208,14 @@
         "https://www.bluetooth.com/specifications/specs/advanced-audio-distribution-profile-1-4/"
       ],
       "verified": "opened Bluetooth SIG page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-258",
@@ -3026,7 +4233,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "opened Apple research page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-259",
@@ -3044,7 +4258,14 @@
         "https://github.com/vrm-c/UniVRM"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-260",
@@ -3062,7 +4283,14 @@
         "https://github.com/rive-app/rive-runtime"
       ],
       "verified": "opened README (license link; text not read)",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-261",
@@ -3080,7 +4308,14 @@
         "https://github.com/Live2D/CubismWebSamples"
       ],
       "verified": "opened README; license file not read",
-      "license": "unknown (LICENSE.md not read)"
+      "license": "unknown (LICENSE.md not read)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-262",
@@ -3098,7 +4333,14 @@
         "https://github.com/rive-app/rive-runtime"
       ],
       "verified": "partly: cross-reference to opened cards",
-      "license": ""
+      "license": "",
+      "licence_risk": "gated model: accept terms; research-only use per page",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-263",
@@ -3116,7 +4358,14 @@
         "https://github.com/SillyTavern/SillyTavern"
       ],
       "verified": "opened README",
-      "license": "AGPL-3.0"
+      "license": "AGPL-3.0",
+      "licence_risk": "AGPL: network use triggers source sharing",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-264",
@@ -3134,7 +4383,14 @@
         "https://github.com/facebookresearch/demucs"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-265",
@@ -3152,7 +4408,14 @@
         "https://github.com/facebookresearch/demucs"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "archived or discontinued repo",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-266",
@@ -3170,7 +4433,14 @@
         "https://github.com/yt-dlp/yt-dlp"
       ],
       "verified": "opened README (partly read)",
-      "license": "Unlicense; GPLv3+ bundles"
+      "license": "Unlicense; GPLv3+ bundles",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-267",
@@ -3188,7 +4458,14 @@
         "https://support.google.com/accessibility/android/answer/6151848"
       ],
       "verified": "opened Google Accessibility page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-268",
@@ -3206,7 +4483,14 @@
         "https://support.google.com/accessibility/android/answer/6151848"
       ],
       "verified": "opened Google Accessibility page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-269",
@@ -3224,7 +4508,14 @@
         "https://pypi.org/project/pyannote.audio/"
       ],
       "verified": "opened PyPI page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-270",
@@ -3242,7 +4533,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-271",
@@ -3260,7 +4558,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-272",
@@ -3278,7 +4583,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-273",
@@ -3296,7 +4608,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-274",
@@ -3314,7 +4633,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-275",
@@ -3332,7 +4658,14 @@
         "https://support.google.com/accessibility/android/answer/9158064"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-276",
@@ -3350,7 +4683,14 @@
         "https://www.openslr.org/12/"
       ],
       "verified": "opened OpenSLR page",
-      "license": "CC-BY-4.0"
+      "license": "CC-BY-4.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-277",
@@ -3368,7 +4708,14 @@
         "https://www.openslr.org/12/"
       ],
       "verified": "opened OpenSLR page",
-      "license": "CC-BY-4.0"
+      "license": "CC-BY-4.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-278",
@@ -3386,7 +4733,14 @@
         "https://developer.android.com/reference/android/app/AlarmManager"
       ],
       "verified": "not verified: fetch returned index only",
-      "license": ""
+      "license": "",
+      "licence_risk": "license not checked",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-279",
@@ -3404,7 +4758,14 @@
         "https://github.com/SYSTRAN/faster-whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-28",
@@ -3422,7 +4783,19 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri",
         "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
       ],
-      "verified": "partly: Apple personalized Hey Siri (speaker-matching research) and Alexa voice profiles seen"
+      "verified": "partly: Apple personalized Hey Siri (speaker-matching research) and Alexa voice profiles seen",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-123",
+        "VC-268",
+        "VC-247"
+      ]
     },
     {
       "id": "VC-280",
@@ -3440,7 +4813,14 @@
         "https://github.com/SYSTRAN/faster-whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-281",
@@ -3459,7 +4839,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "opened README; add-on licenses not read",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-282",
@@ -3477,7 +4864,14 @@
         "https://github.com/picovoice/porcupine/blob/master/README.md"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-283",
@@ -3495,7 +4889,14 @@
         "https://github.com/OHF-Voice/piper1-gpl"
       ],
       "verified": "opened README",
-      "license": "GPL-3.0"
+      "license": "GPL-3.0",
+      "licence_risk": "GPL or copyleft: check before linking",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-284",
@@ -3513,7 +4914,14 @@
         "https://github.com/picovoice/porcupine/blob/master/README.md"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-285",
@@ -3531,7 +4939,14 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-286",
@@ -3549,7 +4964,14 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-287",
@@ -3567,7 +4989,14 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-288",
@@ -3585,7 +5014,14 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-289",
@@ -3603,7 +5039,14 @@
         "https://support.google.com/translate/answer/6142474"
       ],
       "verified": "opened Google Translate help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-29",
@@ -3620,7 +5063,18 @@
       "sources": [
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
-      "verified": "partly: APM doc listed in search; AEC claim from search results"
+      "verified": "partly: APM doc listed in search; AEC claim from search results",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-92",
+        "VC-113"
+      ]
     },
     {
       "id": "VC-290",
@@ -3638,7 +5092,14 @@
         "https://support.google.com/translate/answer/6142474"
       ],
       "verified": "opened Google Translate help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-291",
@@ -3656,7 +5117,14 @@
         "https://github.com/facebookresearch/seamless_communication"
       ],
       "verified": "opened README",
-      "license": "MIT (code); CC-BY-NC-4.0 (weights)"
+      "license": "MIT (code); CC-BY-NC-4.0 (weights)",
+      "licence_risk": "non-commercial license (NC wording); non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-292",
@@ -3674,7 +5142,14 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-293",
@@ -3692,7 +5167,14 @@
         "https://github.com/common-voice/common-voice"
       ],
       "verified": "opened repo README; dataset license not read",
-      "license": "MPL-2.0 (code); CC0 (sentence text)"
+      "license": "MPL-2.0 (code); CC0 (sentence text)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-294",
@@ -3710,7 +5192,14 @@
         "https://github.com/openai/whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-295",
@@ -3728,7 +5217,14 @@
         "https://github.com/openai/whisper"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-296",
@@ -3746,7 +5242,14 @@
         "https://github.com/RVC-Boss/GPT-SoVITS"
       ],
       "verified": "opened README",
-      "license": "MIT (badge)"
+      "license": "MIT (badge)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-297",
@@ -3764,7 +5267,14 @@
         "https://github.com/RVC-Boss/GPT-SoVITS"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-298",
@@ -3782,7 +5292,14 @@
         "https://github.com/Stability-AI/stable-audio-tools"
       ],
       "verified": "opened README",
-      "license": "MIT (badge)"
+      "license": "MIT (badge)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-299",
@@ -3802,7 +5319,14 @@
         "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI"
       ],
       "verified": "opened READMEs",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-30",
@@ -3820,7 +5344,14 @@
         "https://huggingface.co/kyutai/moshiko-pytorch-bf16",
         "https://github.com/SesameAILabs/csm"
       ],
-      "verified": "partly: Moshi and CSM pages opened"
+      "verified": "partly: Moshi and CSM pages opened",
+      "licence_risk": "non-commercial license (NC wording)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-300",
@@ -3838,7 +5369,14 @@
         "https://pypi.org/project/open-dubbing/"
       ],
       "verified": "opened PyPI page",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-301",
@@ -3856,7 +5394,14 @@
         "https://pypi.org/project/open-dubbing/"
       ],
       "verified": "opened PyPI page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-302",
@@ -3874,7 +5419,14 @@
         "https://github.com/AI4Bharat/OpenHands"
       ],
       "verified": "opened GitHub README",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-303",
@@ -3892,7 +5444,14 @@
         "https://github.com/ms903x1/DDSP-SVC"
       ],
       "verified": "opened README; license not read",
-      "license": "not stated on page"
+      "license": "not stated on page",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-304",
@@ -3910,7 +5469,14 @@
         "https://www.apple.com/accessibility/hearing/"
       ],
       "verified": "opened Apple page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-305",
@@ -3928,7 +5494,14 @@
         "https://www.apple.com/accessibility/hearing/"
       ],
       "verified": "opened Apple page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-306",
@@ -3946,7 +5519,14 @@
         "https://www.apple.com/accessibility/hearing/"
       ],
       "verified": "opened Apple page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-307",
@@ -3964,7 +5544,14 @@
         "https://www.apple.com/accessibility/hearing/"
       ],
       "verified": "opened Apple page; details not read",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-308",
@@ -3982,7 +5569,14 @@
         "https://github.com/fixie-ai/ultravox"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-309",
@@ -4000,7 +5594,14 @@
         "https://github.com/fixie-ai/ultravox"
       ],
       "verified": "opened README",
-      "license": "MIT"
+      "license": "MIT",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-310",
@@ -4018,7 +5619,14 @@
         "https://www.w3.org/TR/speech-synthesis11/"
       ],
       "verified": "opened W3C spec (partly read)",
-      "license": "W3C document"
+      "license": "W3C document",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-311",
@@ -4036,7 +5644,14 @@
         "https://developer.android.com/training/wearables/apps/voice"
       ],
       "verified": "opened Android Wear OS page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-312",
@@ -4054,7 +5669,14 @@
         "https://developer.android.com/training/wearables/apps/voice"
       ],
       "verified": "opened Android Wear OS page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-313",
@@ -4072,7 +5694,14 @@
         "https://developer.apple.com/documentation/speech/sfspeechrecognizer.md"
       ],
       "verified": "opened Apple doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-314",
@@ -4090,7 +5719,14 @@
         "https://developer.apple.com/documentation/speech/sfspeechrecognizer.md"
       ],
       "verified": "opened Apple doc",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-315",
@@ -4108,7 +5744,14 @@
         "https://github.com/Picovoice/rhino"
       ],
       "verified": "opened README",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-316",
@@ -4126,7 +5769,14 @@
         "https://en.wikipedia.org/wiki/Smart_glasses"
       ],
       "verified": "opened Wikipedia page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-317",
@@ -4144,7 +5794,14 @@
         "https://en.wikipedia.org/wiki/Smart_glasses"
       ],
       "verified": "opened Wikipedia page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-318",
@@ -4162,7 +5819,14 @@
         "https://support.google.com/googlehome/answer/7685981?hl=en"
       ],
       "verified": "opened Google Home help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-319",
@@ -4180,7 +5844,14 @@
         "https://support.google.com/googlehome/answer/7685981?hl=en"
       ],
       "verified": "opened Google Home help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-320",
@@ -4198,7 +5869,14 @@
         "https://support.google.com/googlehome/answer/7685981?hl=en"
       ],
       "verified": "opened Google Home help page",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-321",
@@ -4216,7 +5894,14 @@
         "https://github.com/Pipecat-AI/pipecat"
       ],
       "verified": "opened README",
-      "license": "BSD-2-Clause"
+      "license": "BSD-2-Clause",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-322",
@@ -4234,7 +5919,14 @@
         "https://github.com/livekit/agents"
       ],
       "verified": "opened README",
-      "license": "Apache-2.0 (framework); LiveKit Model License (turn models)"
+      "license": "Apache-2.0 (framework); LiveKit Model License (turn models)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-323",
@@ -4252,7 +5944,14 @@
         "https://github.com/Pipecat-AI/pipecat"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-324",
@@ -4270,7 +5969,14 @@
         "https://github.com/livekit/agents"
       ],
       "verified": "opened README",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-325",
@@ -4289,7 +5995,14 @@
         "https://github.com/livekit/agents"
       ],
       "verified": "unverified: pages do not describe it",
-      "license": ""
+      "license": "",
+      "licence_risk": "license not checked",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-33",
@@ -4308,7 +6021,19 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "opened VOICES.md, svara blog and model card",
-      "license": "svara-TTS: Apache-2.0 (HF model card)"
+      "license": "svara-TTS: Apache-2.0 (HF model card)",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-10",
+        "VC-106",
+        "VC-192"
+      ]
     },
     {
       "id": "VC-34",
@@ -4325,7 +6050,14 @@
       "sources": [
         "https://www.tensorflow.org/hub/tutorials/yamnet"
       ],
-      "verified": "partly: TF tutorial page seen; model license not opened"
+      "verified": "partly: TF tutorial page seen; model license not opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-35",
@@ -4342,7 +6074,14 @@
       "sources": [
         "https://developer.amazon.com/en-US/blogs/alexa/alexa-skills-kit/2019/10/recognize-voices-and-personalize-your-skills"
       ],
-      "verified": "partly: Alexa voice profiles seen"
+      "verified": "partly: Alexa voice profiles seen",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-37",
@@ -4359,7 +6098,14 @@
       "sources": [
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-38",
@@ -4376,7 +6122,14 @@
       "sources": [
         "https://github.com/alphacep/vosk-api"
       ],
-      "verified": "opened GitHub README"
+      "verified": "opened GitHub README",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-41",
@@ -4394,7 +6147,14 @@
         "https://github.com/ggml-org/whisper.cpp",
         "https://github.com/picovoice/porcupine"
       ],
-      "verified": "opened whisper.cpp and Porcupine READMEs; J6 fit not tested"
+      "verified": "opened whisper.cpp and Porcupine READMEs; J6 fit not tested",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-42",
@@ -4412,7 +6172,14 @@
         "https://github.com/picovoice/porcupine",
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "opened Porcupine repo; pricing unverified"
+      "verified": "opened Porcupine repo; pricing unverified",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-43",
@@ -4430,7 +6197,14 @@
         "https://github.com/SesameAILabs/csm",
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "partly: repo and HF pages opened; emotion control not confirmed"
+      "verified": "partly: repo and HF pages opened; emotion control not confirmed",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-44",
@@ -4448,7 +6222,14 @@
         "https://github.com/SesameAILabs/csm",
         "https://huggingface.co/kyutai/moshiko-pytorch-bf16"
       ],
-      "verified": "partly: pages opened; laughter not confirmed on pages"
+      "verified": "partly: pages opened; laughter not confirmed on pages",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-45",
@@ -4465,7 +6246,14 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly: whisper.cpp README opened; accent claims not sourced"
+      "verified": "partly: whisper.cpp README opened; accent claims not sourced",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-46",
@@ -4482,7 +6270,14 @@
       "sources": [
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india"
       ],
-      "verified": "partly: svara blog opened"
+      "verified": "partly: svara blog opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-48",
@@ -4499,7 +6294,14 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly: whisper.cpp README opened"
+      "verified": "partly: whisper.cpp README opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-50",
@@ -4517,7 +6319,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1",
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly: pyannote and whisper.cpp pages opened"
+      "verified": "partly: pyannote and whisper.cpp pages opened",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-52",
@@ -4536,7 +6345,14 @@
         "https://arxiv.org/abs/2308.11596"
       ],
       "verified": "opened GitHub README license section",
-      "license": "code MIT; weights CC-BY-NC-4.0 (non-commercial)"
+      "license": "code MIT; weights CC-BY-NC-4.0 (non-commercial)",
+      "licence_risk": "non-commercial license (NC wording); non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-53",
@@ -4554,7 +6370,14 @@
         "https://support.google.com/accessibility/android/answer/9350862",
         "https://research.google/blog/on-device-captioning-with-live-caption/"
       ],
-      "verified": "verified: Google support and research pages seen in search; page text not fully read"
+      "verified": "verified: Google support and research pages seen in search; page text not fully read",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-54",
@@ -4571,7 +6394,14 @@
       "sources": [
         "https://support.google.com/accessibility/android/answer/9350862"
       ],
-      "verified": "partly: Google support page listed in search"
+      "verified": "partly: Google support page listed in search",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-55",
@@ -4589,7 +6419,14 @@
         "https://huggingface.co/hexgrad/Kokoro-82M",
         "https://huggingface.co/kyutai/pocket-tts"
       ],
-      "verified": "partly: HF pages opened"
+      "verified": "partly: HF pages opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-57",
@@ -4606,7 +6443,14 @@
       "sources": [
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "partly: Kokoro speed setting seen on model page"
+      "verified": "partly: Kokoro speed setting seen on model page",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-58",
@@ -4623,7 +6467,14 @@
       "sources": [
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "partly: Kokoro voice count opened"
+      "verified": "partly: Kokoro voice count opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-59",
@@ -4642,7 +6493,14 @@
         "https://github.com/Rudrabha/Wav2Lip"
       ],
       "verified": "opened NVIDIA model card and Wav2Lip repo",
-      "license": "NVIDIA Open Model License (gated) vs Wav2Lip non-commercial"
+      "license": "NVIDIA Open Model License (gated) vs Wav2Lip non-commercial",
+      "licence_risk": "non-commercial license; gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-61",
@@ -4661,7 +6519,14 @@
         "https://github.com/rhasspy/wyoming-satellite",
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "partly: Home Assistant Wyoming and satellite pages seen"
+      "verified": "partly: Home Assistant Wyoming and satellite pages seen",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-65",
@@ -4678,7 +6543,14 @@
       "sources": [
         "https://research.google/blog/the-machine-learning-behind-hum-to-search/"
       ],
-      "verified": "partly: Google Hum to Search research blog seen"
+      "verified": "partly: Google Hum to Search research blog seen",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-68",
@@ -4695,7 +6567,14 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly: whisper.cpp README; coaching products not checked"
+      "verified": "partly: whisper.cpp README; coaching products not checked",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "unknown",
+        "mac_server_local": "unknown",
+        "reason": "not checked; no fit estimate",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-70",
@@ -4713,7 +6592,14 @@
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india",
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy model mentioned; test on J6 before use",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-71",
@@ -4730,7 +6616,14 @@
       "sources": [
         "https://github.com/ggml-org/whisper.cpp"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-72",
@@ -4747,7 +6640,14 @@
       "sources": [
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-73",
@@ -4764,7 +6664,17 @@
       "sources": [
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
-      "verified": "partly: OpenAI doc opened"
+      "verified": "partly: OpenAI doc opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-14"
+      ]
     },
     {
       "id": "VC-74",
@@ -4781,7 +6691,17 @@
       "sources": [
         "https://developers.openai.com/api/docs/guides/realtime-vad"
       ],
-      "verified": "partly: OpenAI doc opened"
+      "verified": "partly: OpenAI doc opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-15"
+      ]
     },
     {
       "id": "VC-75",
@@ -4798,7 +6718,14 @@
       "sources": [
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verified": "partly: pyannote page opened"
+      "verified": "partly: pyannote page opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-76",
@@ -4815,7 +6742,14 @@
       "sources": [
         "https://arxiv.org/abs/2511.04914"
       ],
-      "verified": "partly: abstract opened"
+      "verified": "partly: abstract opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-78",
@@ -4832,7 +6766,14 @@
       "sources": [
         "https://github.com/picovoice/porcupine"
       ],
-      "verified": "partly: Porcupine repo opened"
+      "verified": "partly: Porcupine repo opened",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-79",
@@ -4849,7 +6790,14 @@
       "sources": [
         "https://support.google.com/android/answer/9069335"
       ],
-      "verified": "partly: Android Modes and Do Not Disturb support page seen"
+      "verified": "partly: Android Modes and Do Not Disturb support page seen",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-80",
@@ -4867,7 +6815,14 @@
         "https://github.com/picovoice/porcupine",
         "https://github.com/dscripka/openWakeWord"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-81",
@@ -4884,7 +6839,14 @@
       "sources": [
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-85",
@@ -4901,7 +6863,14 @@
       "sources": [
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-86",
@@ -4918,7 +6887,14 @@
       "sources": [
         "https://arxiv.org/abs/2511.04914"
       ],
-      "verified": "partly"
+      "verified": "partly",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-87",
@@ -4936,7 +6912,14 @@
         "https://research.google/blog/the-machine-learning-behind-hum-to-search/"
       ],
       "verified": "partly: Google research blog seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "partly",
+        "mac_server_local": "yes",
+        "reason": "heavy or unclear; keep on the Mac server",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-88",
@@ -4954,7 +6937,14 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "partly: Apple research blog seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-89",
@@ -4973,7 +6963,14 @@
         "https://huggingface.co/pyannote/speaker-diarization-3.1"
       ],
       "verified": "partly: Alexa blog seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-90",
@@ -4991,7 +6988,14 @@
         "https://support.google.com/android/answer/9069335"
       ],
       "verified": "partly: Google support page seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-91",
@@ -5010,7 +7014,14 @@
         "https://github.com/rhasspy/wyoming-satellite"
       ],
       "verified": "partly: HA and satellite repos seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-92",
@@ -5028,7 +7039,17 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-29"
+      ]
     },
     {
       "id": "VC-93",
@@ -5046,7 +7067,14 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: Vosk README seen; accuracy not measured",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-94",
@@ -5064,7 +7092,14 @@
         "https://github.com/facebookresearch/seamless_communication"
       ],
       "verified": "partly: repo license opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license (NC wording); non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-95",
@@ -5082,7 +7117,18 @@
         "https://build.nvidia.com/nvidia/lipsync/modelcard"
       ],
       "verified": "partly: model card opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "gated model: accept terms",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-96",
+        "VC-116"
+      ]
     },
     {
       "id": "VC-96",
@@ -5100,7 +7146,18 @@
         "https://github.com/Rudrabha/Wav2Lip"
       ],
       "verified": "partly: repo opened",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "no",
+        "mac_server_local": "partly",
+        "reason": "needs GPU; Mac server only if the model runs on Apple silicon",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      },
+      "see_also": [
+        "VC-95",
+        "VC-116"
+      ]
     },
     {
       "id": "VC-97",
@@ -5118,7 +7175,14 @@
         "https://www.tensorflow.org/hub/tutorials/yamnet"
       ],
       "verified": "partly: tutorial seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-98",
@@ -5136,7 +7200,14 @@
         "https://support.google.com/accessibility/android/answer/9350862"
       ],
       "verified": "partly: Google support page seen",
-      "license": ""
+      "license": "",
+      "licence_risk": "none found in cards (check file)",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     },
     {
       "id": "VC-99",
@@ -5155,7 +7226,121 @@
         "https://github.com/picovoice/porcupine"
       ],
       "verified": "partly: both READMEs opened; Porcupine pricing unverified",
-      "license": ""
+      "license": "",
+      "licence_risk": "non-commercial license (NC wording); non-commercial license",
+      "mahiki_fit": {
+        "galaxy_j6_4gb": "yes",
+        "mac_server_local": "yes",
+        "reason": "small CPU model; may fit 4 GB with care",
+        "basis": "rule estimate from hardware and local_doable text; not tested"
+      }
     }
-  ]
+  ],
+  "latency_budget": {
+    "note": "Only numbers a card states. RTF = processing time / audio length; derived from the faster-whisper README benchmark on 13 minutes (780 s) of audio on the README's hardware. Not measured here.",
+    "rows": [
+      {
+        "stage": "wake word",
+        "card_ids": [
+          "VC-01",
+          "VC-114",
+          "VC-234"
+        ],
+        "stated": "One Raspberry Pi 3 core runs 15-20 models in real time (openWakeWord README). No ms figure stated.",
+        "budget_note": "Measure on our hardware."
+      },
+      {
+        "stage": "VAD frame",
+        "card_ids": [
+          "VC-212",
+          "VC-04",
+          "VC-167"
+        ],
+        "stated": "openWakeWord uses 80 ms frames (README); Silero takes 8 kHz or 16 kHz (PyPI).",
+        "budget_note": "80 ms is the frame unit, not a latency."
+      },
+      {
+        "stage": "end of turn",
+        "card_ids": [
+          "VC-15",
+          "VC-74",
+          "VC-157"
+        ],
+        "stated": "OpenAI semantic VAD uses silence_duration_ms (smaller means faster end); no default ms value on the page read.",
+        "budget_note": "Tune by test."
+      },
+      {
+        "stage": "STT, CPU, small, int8 (faster-whisper)",
+        "card_ids": [
+          "VC-185",
+          "VC-06"
+        ],
+        "stated": "1m42s for 13 min of audio, i7-12700K, 8 threads.",
+        "rtf_derived": 0.131,
+        "budget_note": "About 0.13 x audio length."
+      },
+      {
+        "stage": "STT, CPU, small, fp32 (faster-whisper)",
+        "card_ids": [
+          "VC-06"
+        ],
+        "stated": "2m37s for 13 min.",
+        "rtf_derived": 0.201,
+        "budget_note": "About 0.20 x audio length."
+      },
+      {
+        "stage": "STT, GPU, large-v2, int8 (faster-whisper)",
+        "card_ids": [
+          "VC-06"
+        ],
+        "stated": "59s for 13 min on RTX 3070 Ti 8 GB.",
+        "rtf_derived": 0.076,
+        "budget_note": "About 0.08 x audio length."
+      },
+      {
+        "stage": "STT, distilled English (GPU)",
+        "card_ids": [
+          "VC-170",
+          "VC-231"
+        ],
+        "stated": "5.6-6.8x relative latency vs Whisper; speculative decoding about 2x with same outputs (README).",
+        "budget_note": "Relative only; no absolute ms."
+      },
+      {
+        "stage": "STT, streaming (server GPU)",
+        "card_ids": [
+          "VC-173",
+          "VC-187"
+        ],
+        "stated": "About 2.5 s delay (README); H100 serves 400 streams in real time; L40S 64 connections at 3x RTF.",
+        "budget_note": "2.5 s is the delay, not per-word lag."
+      },
+      {
+        "stage": "LLM",
+        "card_ids": [
+          "VC-308"
+        ],
+        "stated": "No latency number on the Ultravox page read.",
+        "budget_note": "Measure with our local model."
+      },
+      {
+        "stage": "TTS",
+        "card_ids": [
+          "VC-10",
+          "VC-104",
+          "VC-149"
+        ],
+        "stated": "Kokoro: speed parameter only. Pocket TTS: runs on CPU. No latency number stated.",
+        "budget_note": "Measure."
+      },
+      {
+        "stage": "whole speech loop (speech-to-speech)",
+        "card_ids": [
+          "VC-13"
+        ],
+        "stated": "Moshi: 160 ms theoretical, 200 ms practical (model card), GPU.",
+        "budget_note": "Research model; not on our stack."
+      }
+    ]
+  }
 }
