@@ -3088,6 +3088,159 @@
         "https://www.retroarch.com"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "CODE-29",
+      "name": "Editor language servers (Language Server Protocol)",
+      "area": "coding",
+      "jarvis_version": "Jarvis gives my editor autocomplete and go-to-definition in any language.",
+      "what_it_does": "Standard protocol between an editor and a language server for completion and navigation.",
+      "real_world_today": "Language Server Protocol (microsoft.github.io, opened; publisher inferred from page).",
+      "maturity": 4,
+      "local_doable": "Yes. Servers run locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Servers can be slow on huge repos.",
+      "effort": "M",
+      "sources": [
+        "https://microsoft.github.io/language-server-protocol/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-30",
+      "name": "Python package and env manager (uv)",
+      "area": "coding",
+      "jarvis_version": "Jarvis sets up my Python project in one command.",
+      "what_it_does": "Fast Python package and project manager written in Rust.",
+      "real_world_today": "uv (GitHub astral-sh, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Lockfile drift across machines. Commit the lockfile.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/astral-sh/uv"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-31",
+      "name": "Native debugger (GDB)",
+      "area": "coding",
+      "jarvis_version": "Jarvis shows me what the program was doing when it crashed.",
+      "what_it_does": "GNU debugger that inspects a program while it runs or after a crash, for many languages.",
+      "real_world_today": "GDB (gnu.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Command syntax is terse. A model can explain output.",
+      "effort": "M",
+      "sources": [
+        "https://www.gnu.org/software/gdb/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-32",
+      "name": "GitHub from the terminal (gh CLI)",
+      "area": "coding",
+      "jarvis_version": "Jarvis opens the pull request from my terminal.",
+      "what_it_does": "GitHub's official command-line tool for pull requests, issues and other GitHub features.",
+      "real_world_today": "GitHub CLI (GitHub cli/cli, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; needs GitHub login.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Token scope. Use least privilege.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/cli/cli"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-33",
+      "name": "Dockerfile linter (hadolint)",
+      "area": "coding",
+      "jarvis_version": "Jarvis catches the bad Dockerfile before it builds.",
+      "what_it_does": "GPL-3.0 Dockerfile linter that checks best practice and lints the shell in RUN lines.",
+      "real_world_today": "hadolint (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Rules can be strict. Tune ignores.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/hadolint/hadolint"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-34",
+      "name": "Spaced-repetition flashcards from Markdown (Mochi)",
+      "area": "research",
+      "jarvis_version": "Jarvis turns my lecture notes into flashcards for the week.",
+      "what_it_does": "Spaced-repetition flashcard app that makes cards from Markdown notes.",
+      "real_world_today": "Mochi (mochi.cards, opened).",
+      "maturity": 4,
+      "local_doable": "Partly. App is local-first; sync is cloud (not checked).",
+      "hardware": "Mac, Windows or phone.",
+      "risks_and_safety": "Bad cards teach bad facts.",
+      "effort": "S",
+      "sources": [
+        "https://www.mochi.cards"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RAG-05",
+      "name": "Chat with documents using Ollama (AnythingLLM)",
+      "area": "research",
+      "jarvis_version": "Jarvis answers from my study folder with my local model.",
+      "what_it_does": "Document chat app that lists Ollama as a supported chat model and embedder (opened README).",
+      "real_world_today": "AnythingLLM (GitHub, opened README).",
+      "maturity": 4,
+      "local_doable": "Yes. Ollama is listed as supported.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Check which provider is set before sending documents.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Mintplex-Labs/anything-llm/blob/master/README.md"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GAME-08",
+      "name": "Classic adventure game engine (ScummVM)",
+      "area": "creation",
+      "jarvis_version": "Jarvis lets me replay an old point-and-click adventure on my laptop.",
+      "what_it_does": "Runs classic adventure and RPG games on new systems, if you own the game data files.",
+      "real_world_today": "ScummVM (scummvm.org, opened; licence not stated on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally with your own game data.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Only play games you own. Copyright applies.",
+      "effort": "S",
+      "sources": [
+        "https://www.scummvm.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GAME-09",
+      "name": "Free chess server and analysis (Lichess)",
+      "area": "creation",
+      "jarvis_version": "Jarvis finds my weakest opening and gives puzzles.",
+      "what_it_does": "Free, open-source chess server with puzzles, study and game analysis.",
+      "real_world_today": "Lichess (lichess.org, opened).",
+      "maturity": 4,
+      "local_doable": "Online service. Analysis tools run in the browser.",
+      "hardware": "Any device with a browser.",
+      "risks_and_safety": "Account data is online.",
+      "effort": "S",
+      "sources": [
+        "https://lichess.org"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
