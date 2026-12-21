@@ -85,8 +85,22 @@ Things this round does not do, and what would be needed.
 - **Real-network TLS.** TLS is built and tested with a throwaway certificate (tests/test_tls.py).
   Not yet tried from a phone or another computer on a home network. Self-signed only: no
   certificate renewal, no client certificates, no HSTS. See docs/SERVER.md.
-- **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
-  Needs a per-address limit at the server. Failed-login records are capped at 10,000, oldest first.
+- **Lockouts refuse wrong keys only.** A name is locked after 5 wrong logins and an address after 20,
+  both for 15 minutes. A correct key always gets in, so the lock slows guessing without locking the
+  owner out. Records are swept when stale and capped at 10,000. Needs a network-level limit as well
+  for an attacker spread across many addresses.
+- **Shared sandbox.** Background steps and chat write the same user sandbox folder without a shared
+  lock, so two writes to one file at the same moment can race. The chat's own tools already have
+  this window.
+- **Stops inside a write.** `fs.write` and `fs.delete` honour a stop until the moment the file is
+  replaced or removed. Writes go to a temporary file first, so a stopped write leaves the old file
+  in place. Any future tool with a long outside effect (network, shell) needs its own stop point.
+- **File permissions on Windows.** Modes are not enforced there, so the startup check only warns.
+  Keep the data folder private yourself.
+- **Caps.** Per user: 20 active background tasks, 500 stored tasks (oldest finished are dropped),
+  2,000 memory facts. Other limits are not set yet.
+- **Journal truncation.** The head (last sequence number and hash) is in its own file, so a dropped
+  last line is found. Someone who deletes both files and rewrites the journal is not found.
 - **Lockout records.** A locked name keeps its lock: a flood of other names cannot clear it. When
   every record slot holds a locked name, new names are refused with 429 until a lock expires.
 - **Policy hooks.** Two default guardrails run on every call: an argument size cap, and a block on

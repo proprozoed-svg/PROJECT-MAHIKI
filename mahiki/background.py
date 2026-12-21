@@ -42,6 +42,8 @@ MAX_STEPS_CAP = 50
 MAX_SECONDS_CAP = 3_600
 MAX_RETRIES_CAP = 5
 MAX_LOG_TEXT = 80
+MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
+MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
 TOP_KEYS = frozenset({"goal", "steps", "grants", "dry_run", "max_steps", "max_seconds", "max_retries"})
@@ -240,6 +242,12 @@ class BackgroundStore:
         with self._lock:
             if self.kill_engaged():
                 raise TaskError("kill switch is on; no new tasks")
+            active = self.db.execute(
+                f"SELECT COUNT(*) FROM bg_tasks WHERE owner = ? AND state IN ({','.join('?' * len(ACTIVE))})",
+                (owner, *ACTIVE)).fetchone()[0]
+            if active >= MAX_ACTIVE_TASKS:
+                raise TaskError(f"too many active tasks (max {MAX_ACTIVE_TASKS}); wait for some or stop them")
+            self._make_room(owner)
             self.db.execute(
                 "INSERT INTO bg_tasks (id, owner, goal, steps, grants, dry_run, max_steps, max_seconds,"
                 " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
@@ -250,6 +258,21 @@ class BackgroundStore:
             self._log(task_id, "task_created", f"{len(fields['steps'])} steps")
             self.db.commit()
         return task_id
+
+    def _make_room(self, owner: str) -> None:
+        """Keep at most MAX_STORED_TASKS per user: drop the oldest finished ones. Active tasks are never dropped."""
+        total = self.db.execute("SELECT COUNT(*) FROM bg_tasks WHERE owner = ?", (owner,)).fetchone()[0]
+        excess = total - MAX_STORED_TASKS + 1
+        if excess <= 0:
+            return
+        ids = [r[0] for r in self.db.execute(
+            f"SELECT id FROM bg_tasks WHERE owner = ? AND state NOT IN ({','.join('?' * len(ACTIVE))})"
+            " ORDER BY created LIMIT ?", (owner, *ACTIVE, excess))]
+        if len(ids) < excess:
+            raise TaskError(f"too many stored tasks (max {MAX_STORED_TASKS}); none are finished to drop")
+        for task_id in ids:
+            self.db.execute("DELETE FROM bg_log WHERE task_id = ?", (task_id,))
+            self.db.execute("DELETE FROM bg_tasks WHERE id = ?", (task_id,))
 
     def get(self, owner: str, task_id: str, with_log: bool = True) -> dict[str, Any] | None:
         with self._lock:
@@ -297,11 +320,15 @@ class BackgroundStore:
 
     # --- worker side ----------------------------------------------------
 
-    def next_queued(self) -> dict[str, Any] | None:
+    def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
+        """The oldest queued task, skipping users in `exclude` (their earlier step is still running)."""
         with self._lock:
-            row = self.db.execute(
-                "SELECT * FROM bg_tasks WHERE state = 'queued' ORDER BY created LIMIT 1"
-            ).fetchone()
+            sql = "SELECT * FROM bg_tasks WHERE state = 'queued'"
+            args: list[str] = []
+            if exclude:
+                sql += f" AND owner NOT IN ({','.join('?' * len(exclude))})"
+                args = sorted(exclude)
+            row = self.db.execute(sql + " ORDER BY created LIMIT 1", args).fetchone()
             return dict(row) if row else None
 
     def mark_running(self, task_id: str, owner_id: str) -> bool:
@@ -370,16 +397,19 @@ class BackgroundStore:
         if ok and row["pos"] + 1 >= len(json.loads(row["steps"])):
             self.finish(task_id, "done", "dry run finished; nothing was changed")
 
-    def step_error(self, task_id: str, reason: str, max_retries: int) -> None:
+    def step_error(self, task_id: str, reason: str, max_retries: int, elapsed: float = 0.0) -> None:
+        """A try failed. Its time still counts toward max_seconds, which covers all tries of a step together."""
         with self._lock:
             row = self._row(task_id)
             if row is None:
                 return
             attempts = row["attempts"] + 1
+            active = row["active_s"] + elapsed
             if attempts > max_retries:
+                self._update_if(task_id, ("running",), active_s=active)
                 self.finish(task_id, "failed", f"step failed after {attempts} tries")
                 return
-            self._update_if(task_id, ("running",), state="queued", attempts=attempts, in_flight=0)
+            self._update_if(task_id, ("running",), state="queued", attempts=attempts, in_flight=0, active_s=active)
             self._log(task_id, "step_retry", f"try {attempts + 1}: {reason}")
             self.db.commit()
 
@@ -484,6 +514,8 @@ class BackgroundWorker:
         self.workspaces = workspaces
         self.clock = clock
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
+        self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
+        self._locks_guard = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         # Recovery is not run here: a CLI command that builds a Service must not touch a live server's tasks.
@@ -496,7 +528,8 @@ class BackgroundWorker:
         """Run one step of the oldest queued task. Returns False when nothing ran."""
         if self.store.kill_engaged():
             return False
-        row = self.store.next_queued()
+        busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
+        row = self.store.next_queued(busy)
         if row is None:
             return False
         self._run_step(row)
@@ -545,38 +578,52 @@ class BackgroundWorker:
         if row["dry_run"]:
             self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3)
             return
+        user_lock = self._user_lock(owner)
+        if not user_lock.acquire(blocking=False):
+            return  # a timed-out step of this user still holds the lock; the next pass tries again
         if not self.store.mark_running(task_id, self.owner_id):
+            user_lock.release()
             return  # cancelled or changed since it was picked
         remaining = max(row["max_seconds"] - row["active_s"], 0.0)
         result: dict[str, str] = {"outcome": "error", "reason": "step did not finish"}
+        # The step does not take the user's chat lock, so a slow or stuck step never makes chat wait.
+        # Its own per-user lock above is released when the step really ends, even after a timeout.
+        folder = self.workspaces.root / owner
 
         def attempt() -> None:
             try:
-                with self.workspaces.locked(owner) as ws:
-                    gateway = ToolGateway(
-                        ws.folder / "sandbox",
-                        audit_path=ws.folder / "audit.jsonl",
-                        approver=lambda tid, name, a: self._approve(tid, name, a),
-                        hooks=[*default_hooks(), self._still_running],
-                        on_commit=lambda tid, name, a: self.store.commit_approval(tid),
-                        on_release=lambda tid, name, a: self.store.release_approval(tid),
-                    )
-                    try:
-                        gateway.call(task_id, tool, args, grants)
-                        result["outcome"] = "ok"
-                    except NeedsApproval:
-                        result["outcome"] = "needs"  # request_approval already moved the task
-                    except Denied as exc:
-                        result["outcome"], result["reason"] = "refused", str(exc)
+                folder.mkdir(parents=True, exist_ok=True)
+                gateway = ToolGateway(
+                    folder / "sandbox",
+                    audit_path=folder / "audit.jsonl",
+                    approver=lambda tid, name, a: self._approve(tid, name, a),
+                    hooks=[*default_hooks(), self._still_running],
+                    on_commit=lambda tid, name, a: self.store.commit_approval(tid),
+                    on_release=lambda tid, name, a: self.store.release_approval(tid),
+                )
+                gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
+                try:
+                    gateway.call(task_id, tool, args, grants)
+                    result["outcome"] = "ok"
+                except NeedsApproval:
+                    result["outcome"] = "needs"  # request_approval already moved the task
+                except Denied as exc:
+                    result["outcome"], result["reason"] = "refused", str(exc)
             except Exception:
                 result["outcome"], result["reason"] = "error", "step raised an error"
+            finally:
+                user_lock.release()
 
         # The step runs in a helper thread so the time limit can stop waiting for it. A step cannot be
         # killed part-way, so a timed-out step is marked failed and is not retried.
         worker = threading.Thread(target=attempt, name="mahiki-step", daemon=True)
         started = self.clock()
         deadline = started + remaining
-        worker.start()
+        try:
+            worker.start()
+        except Exception:
+            user_lock.release()
+            raise
         while worker.is_alive():
             left = deadline - self.clock()
             if left <= 0:
@@ -594,7 +641,11 @@ class BackgroundWorker:
         elif outcome == "refused":
             self.store.finish(task_id, "failed", f"refused: {reason}")
         elif outcome == "error":
-            self.store.step_error(task_id, reason, row["max_retries"])
+            self.store.step_error(task_id, reason, row["max_retries"], elapsed)
+
+    def _user_lock(self, owner: str) -> threading.Lock:
+        with self._locks_guard:
+            return self._locks.setdefault(owner, threading.Lock())
 
     def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""
