@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 249,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure).",
+  "count": 256,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge).",
   "cards": [
     {
       "id": "VC-01",
@@ -3674,6 +3674,134 @@
         "https://support.google.com/assistant/answer/9118387"
       ],
       "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-293",
+      "name": "Common Voice dataset license check",
+      "area": "privacy",
+      "jarvis_version": "Trains on crowd speech with the right terms.",
+      "what_it_does": "Check the dataset license separately from the code.",
+      "real_world_today": "Common Voice repo (opened): code MPL-2.0; sentence text CC0; speech dataset license is in a separate cv-dataset metadata repo (not read).",
+      "maturity": 3,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Speech data license not confirmed here.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/common-voice/common-voice"
+      ],
+      "verified": "opened repo README; dataset license not read",
+      "license": "MPL-2.0 (code); CC0 (sentence text)"
+    },
+    {
+      "id": "VC-294",
+      "name": "Whisper model sizes",
+      "area": "listening",
+      "jarvis_version": "Picks the right Whisper size for the laptop.",
+      "what_it_does": "Eight sizes from tiny (39M) to large (1550M), plus turbo (809M).",
+      "real_world_today": "openai/whisper README (opened): tiny 39M, base 74M, small 244M, medium 769M, large 1550M, turbo 809M; .en models English-only.",
+      "maturity": 4,
+      "local_doable": "Yes; tiny and base run on CPU.",
+      "hardware": "16 GB laptop.",
+      "risks_and_safety": "English-only .en models perform better on English per the README.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/openai/whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-295",
+      "name": "English-only Whisper for English speech",
+      "area": "listening",
+      "jarvis_version": "Fast and accurate English-only transcript.",
+      "what_it_does": "tiny.en, base.en, small.en, medium.en for English.",
+      "real_world_today": "openai/whisper README (opened): .en models tend to perform better for English, especially tiny.en and base.en.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Do not use .en for Hindi.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/openai/whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-296",
+      "name": "Few-shot voice cloning from 5 seconds",
+      "area": "personality",
+      "jarvis_version": "Clones a voice from a short sample.",
+      "what_it_does": "Zero-shot TTS from a 5-second vocal sample; fine-tune with 1 minute of data.",
+      "real_world_today": "GPT-SoVITS README (opened): 5-second vocal sample zero-shot; 1 minute fine-tune; MIT badge (license text not read).",
+      "maturity": 3,
+      "local_doable": "GPU for fine-tune.",
+      "hardware": "GPU.",
+      "risks_and_safety": "No consent or misuse notes on the page (VC-179).",
+      "effort": "M",
+      "sources": [
+        "https://github.com/RVC-Boss/GPT-SoVITS"
+      ],
+      "verified": "opened README",
+      "license": "MIT (badge)"
+    },
+    {
+      "id": "VC-297",
+      "name": "GPT-SoVITS language limits",
+      "area": "personality",
+      "jarvis_version": "Speaks the languages it supports well.",
+      "what_it_does": "English, Japanese, Korean, Cantonese, Chinese.",
+      "real_world_today": "GPT-SoVITS README (opened): supports English, Japanese, Korean, Cantonese and Chinese; no Hindi listed.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "GPU.",
+      "risks_and_safety": "No Hindi.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/RVC-Boss/GPT-SoVITS"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-298",
+      "name": "Open audio generation toolkit",
+      "area": "music",
+      "jarvis_version": "Generates sound effects or music from a prompt.",
+      "what_it_does": "stable-audio-tools: training and inference for audio generation models.",
+      "real_world_today": "stable-audio-tools README (opened): training and inference code; model types diffusion, autoencoder, lm; MIT badge; which audio types not stated.",
+      "maturity": 2,
+      "local_doable": "GPU likely.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Copyright and training-data issues.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/Stability-AI/stable-audio-tools"
+      ],
+      "verified": "opened README",
+      "license": "MIT (badge)"
+    },
+    {
+      "id": "VC-299",
+      "name": "Voice clone rules across toolkits",
+      "area": "privacy",
+      "jarvis_version": "Keeps a consent rule across tools.",
+      "what_it_does": "Open cloning tools (GPT-SoVITS, Coqui XTTS, RVC) do not state consent rules on their pages.",
+      "real_world_today": "GPT-SoVITS, Coqui TTS and RVC READMEs (opened): none state consent rules; Pocket TTS does (HF card).",
+      "maturity": 4,
+      "local_doable": "Policy.",
+      "hardware": "Any.",
+      "risks_and_safety": "Legal risk for cloned voices.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/RVC-Boss/GPT-SoVITS",
+        "https://github.com/coqui-ai/TTS",
+        "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI"
+      ],
+      "verified": "opened READMEs",
       "license": ""
     },
     {
