@@ -254,6 +254,22 @@ and it prints each key once. At the end it prints the exact environment lines an
 `--dry-run` asks the same questions and prints what it would do. It creates nothing: no folder, no
 file, no database, and no key.
 
+## Local models: `mahiki models`
+
+`python3 -m mahiki models` shows the three task types, the model each uses, where that comes from
+(environment, saved, or default), and which specialist uses it. Below that it lists each route with
+its circuit state (closed, open or half-open), its failure count and the kind of its last error
+(for example `ValueError`; the message itself is never stored).
+
+`python3 -m mahiki models set TASK MODEL` saves a model for `chat`, `code` or `small-fast`. The name
+must be letters, digits, dot, dash, underscore or slash, with an optional `:tag`, up to 64 characters.
+Anything else is refused and nothing is written. The choice is stored in `models.json` in the data
+folder. An environment variable for that task still wins, and the command says so when one is set.
+The server reads the choice when it starts, so restart it after a change.
+
+The circuit states that `models` prints are from a fresh start. The live state of a running server is
+in `GET /api/v1/status` (after you log in), which also shows the last error per route.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.

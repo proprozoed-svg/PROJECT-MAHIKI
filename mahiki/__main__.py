@@ -26,6 +26,7 @@ import sys
 import time
 from pathlib import Path
 
+from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
 from .models import build_models
 from .service import ApiError, Service
 from .users import UserError
@@ -52,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     sub.add_parser("users", help="list users and whether they are disabled")
+    models_p = sub.add_parser("models", help="which local model each task uses, and route health")
+    models_sub = models_p.add_subparsers(dest="models_cmd")
+    set_p = models_sub.add_parser("set", help="save the model for a task type (takes effect on next start)")
+    set_p.add_argument("task", choices=sorted(TASK_ENV))
+    set_p.add_argument("model", help="for example qwen3.5:9b")
     doctor = sub.add_parser("doctor", help="read-only check of this machine's setup (no network)")
     doctor.add_argument("--host", default="127.0.0.1", help="the address you plan to serve on")
     doctor.add_argument("--port", type=int, default=8765, help="the port you plan to serve on")
@@ -95,7 +101,24 @@ def main(argv: list[str] | None = None) -> int:
         from .guided import run_guided
 
         return run_guided(default_home(), os.environ, dry_run=args.dry_run, name=args.name)
-    service = Service(default_home(), build_models())
+    home = default_home()
+    if args.cmd == "models" and args.models_cmd == "set":
+        try:
+            save_model(home, args.task, args.model)
+        except ModelConfigError as exc:
+            print(f"Not saved: {exc}.")
+            return 1
+        print(f"Saved: {args.task} uses {args.model}. It takes effect when the server next starts.")
+        if os.environ.get(TASK_ENV[args.task]):
+            print(f"Note: {TASK_ENV[args.task]} is set in the environment and still wins. "
+                  "Unset it to use the saved value.")
+        return 0
+    try:
+        config = load_config(home)
+    except ModelConfigError as exc:
+        print(f"Refusing to start: {exc}.")
+        return 2
+    service = Service(home, build_models(os.environ, config))
     try:
         return _run(service, args)
     except ApiError as exc:
@@ -115,6 +138,20 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         from .init_cmd import run_init
 
         return run_init(service, default_home(), os.environ, name=args.name)
+    if args.cmd == "models":
+        rows = describe(os.environ, load_config(default_home()))
+        print(f"{'Task':<12}{'Model':<20}{'Source':<30}Used by")
+        for r in rows:
+            print(f"{r['task']:<12}{r['model']:<20}{r['source']:<30}{r['used_by']}")
+        print("")
+        print("Routes (counts are for this start; the running server's live state is GET /api/v1/status):")
+        for role, model in service.models.items():
+            for (name, adapter, _), info in zip(model.routes, model.route_info()):
+                shown = getattr(adapter, "model", "cloud")
+                err = info["last_error"] or "none"
+                print(f"  {role:<6} {name:<12} {shown:<18} {info['circuit']:<10} "
+                      f"failures {info['failures']}  last error: {err}")
+        return 0
     if args.cmd == "users":
         users = service.list_users()
         if not users:
