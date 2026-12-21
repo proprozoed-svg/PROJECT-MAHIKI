@@ -11,14 +11,22 @@ Parts in this repo:
 - **Packaging** (`packaging/`): PyInstaller builds for both.
 - **Server plan** (`docs/SERVER.md`): one server-grade PC. Plan only.
 
-## What was verified here (Linux, Python 3.13)
+## What was verified
+
+Run locally on Linux (Python 3.13):
 
 - Backend tests: `python3 -m unittest`, 167 tests OK, offline. Scripted fake models prove the pipeline, **not** model quality.
-- Desktop tests: 52 OK, 2 skipped. `desktop/tests/test_e2e.py` ran against the backend and passed (2 of 2).
-- Backend packaged build: `sh packaging/build.sh` produced `dist/mahiki`. `adduser` worked.
-- Desktop packaged build: `sh packaging/build_desktop.sh` produced `dist/Mahiki/`. It ran with `--mock` for 15 s without crashing.
+- Desktop tests: 52 OK, 2 skipped. The end-to-end test against the backend passed (2 of 2).
+- Backend packaged build (`dist/mahiki`): `adduser` worked, and the health check passed.
+- Desktop packaged build (`dist/Mahiki/`): ran with `--mock` for 15 s without crashing.
 
-**Not verified here:** Windows and macOS builds, the GitHub Actions run on the three systems, and real local models. Check the CI tab on the PR for the first real results.
+Run in GitHub Actions on Ubuntu, Windows and macOS (commit `2f259562`, PR #9):
+
+- Backend unit tests: passed on all three.
+- Desktop tests and desktop build: passed on all three. Each build is uploaded as an artifact.
+- Backend build and health check: passed on all three. The packaged server starts, answers `GET /api/v1/health`, and is stopped.
+
+**Still not verified:** a person has not opened the desktop window on Windows or macOS. Real local models have not run. Signing and notarization are not set up. The steps in `docs/INSTALL.md` have not been followed on a real computer.
 
 ## Run from source
 
@@ -54,12 +62,13 @@ PyInstaller is a build-time tool only. Build on the OS you ship for.
 
 | Output | Linux | macOS | Windows |
 |---|---|---|---|
-| Backend `mahiki` | `sh packaging/build.sh` → `dist/mahiki` (**built and run here**) | `sh packaging/build.sh` → `dist/mahiki` (**not run**) | `.\packaging\build.ps1` → `dist\mahiki.exe` (**not run**) |
-| Desktop `Mahiki` | `sh packaging/build_desktop.sh` → `dist/Mahiki/` (**built and run here**) | `sh packaging/build_desktop.sh` → `dist/Mahiki/` (**not run**) | `.\packaging\build_desktop.ps1` → `dist\Mahiki\Mahiki.exe` (**not run**) |
+| Backend `mahiki` | `sh packaging/build.sh` → `dist/mahiki` (**built and health-checked here and in CI**) | `sh packaging/build.sh` → `dist/mahiki` (**built and health-checked in CI**) | `.\packaging\build.ps1` → `dist\mahiki.exe` (**built and health-checked in CI**) |
+| Desktop `Mahiki` | `sh packaging/build_desktop.sh` → `dist/Mahiki/` (**built here and in CI**) | `sh packaging/build_desktop.sh` → `dist/Mahiki/` (**built in CI**) | `.\packaging\build_desktop.ps1` → `dist\Mahiki\Mahiki.exe` (**built in CI**) |
 
 - Desktop builds are folders, not single files, because Qt loads many libraries.
 - No code signing or notarization yet. macOS will need a Developer ID and notarization before it opens cleanly for others. Windows will show a "unknown publisher" warning.
-- CI (`.github/workflows/test.yml`) runs the backend tests on Ubuntu, Windows and macOS. The `desktop-build` job runs the desktop tests and builds the desktop app on all three, and uploads each folder as an artifact. It does not build the backend binary.
+- CI (`.github/workflows/test.yml`) has three jobs on Ubuntu, Windows and macOS: `unit` (backend tests), `desktop-build` (desktop tests, build, artifact upload), and `backend-build` (backend build, start the packaged server, check `/api/v1/health`, stop, artifact upload). Artifacts are named `mahiki-desktop-<OS>` and `mahiki-backend-<OS>`.
+- Built artifacts are not signed. Windows may warn about an unknown publisher. macOS needs a right-click → Open the first time.
 
 ## NOT BUILT
 

@@ -2,16 +2,22 @@
 
 Written for someone who has not used a terminal before. Read the whole page once before you start.
 
-> **Status: UNTESTED.** These steps were written from the code, not run on a real computer yet.
-> Each step that has not been run on that system is marked **(untested)**. Tell us what
-> happens if a step differs from what is written here.
+> **Status:** the build and server start were checked by CI on Ubuntu, Windows and macOS
+> (the packaged server starts and answers its health check). The steps a person has to
+> follow by hand (installing Ollama, pulling models, signing in, opening the window) have
+> **not** been followed on a real computer yet. Those steps are marked **(untested)**. Tell
+> us what happens if a step differs from what is written here.
 
 ## What you will need
 
 - A computer with at least 16 GB of memory for the models suggested here.
 - An internet connection for the first download only.
 - About 15 GB of free disk space for the models.
-- The Mahiki files (a folder or a zip from the project's CI "Artifacts" section, or from the project owner).
+- The Mahiki files. Two ways to get them:
+- From the project's GitHub Actions run: open the run, scroll to **Artifacts**, and download
+  `mahiki-backend-<your system>` (the server) and `mahiki-desktop-<your system>` (the app).
+  Windows is `Windows`, Mac is `macOS`, Linux is `Linux`.
+- Or ask the project owner for the files.
 
 Mahiki has three parts. You install them once, then run two of them each time:
 
@@ -78,7 +84,11 @@ python3 -m mahiki serve       (macOS, Linux)
 ```
 
 Leave this window open. The server runs while this window is open. It listens on your own
-computer only, at `http://127.0.0.1:8765`. (**untested**)
+computer only, at `http://127.0.0.1:8765`. CI started the packaged server on each system and
+got a healthy answer, but a person has not yet done this by hand. (**untested by a person**)
+
+To check it is answering, open a browser and go to **http://127.0.0.1:8765/api/v1/health**.
+You should see `"ok": true`. (**untested by a person**)
 
 ## Step 5: Create your user and save your key
 
@@ -98,8 +108,9 @@ Replace `Your Name` with your name, keep the quotes. The program prints a **key*
 ## Step 6: Start the Mahiki app
 
 **Packaged app:** open the `Mahiki` folder and double-click `Mahiki` (Linux, macOS) or `Mahiki.exe`
-(Windows). On macOS the first open may be blocked because the app is not signed yet. Right-click
-it and choose Open. (**untested**)
+(Windows). The app is built in CI on all three systems, but it is not signed. On Windows you may see
+"Windows protected your PC": click More info, then Run anyway. On macOS the first open may be blocked:
+right-click the app, choose Open. (**untested by a person**)
 
 **Source:** in a terminal, go into the `desktop` folder, then:
 
@@ -137,6 +148,11 @@ the steps Mahiki took. (**untested**)
 | "Model not downloaded" | Run the `ollama pull` line the app shows (Step 2). |
 | Sign-in fails | Check the name is the same as in Step 5, and that you pasted the whole key. |
 | Mahiki replies with "model error" | Check Ollama is running and `ollama list` shows the models. |
+
+## Checked by CI
+
+- Backend: builds on Ubuntu, Windows and macOS; the packaged server starts and answers `GET /api/v1/health` with ok.
+- Desktop: tests pass offscreen and the app builds on all three systems.
 
 ## Not in this guide yet
 
