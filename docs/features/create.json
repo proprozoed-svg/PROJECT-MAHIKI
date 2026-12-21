@@ -13,18 +13,16 @@
       "area": "coding",
       "jarvis_version": "Jarvis says: fix the login bug and send me the pull request. It reads the repo, edits, tests and opens the PR.",
       "what_it_does": "Takes a bug or feature ticket, plans the change, edits many files, runs tests and proposes a pull request. A human reviews the result.",
-      "real_world_today": "Devin (Cognition), OpenHands (open source, All-Hands-AI), GitHub Copilot coding agent; SWE-bench Verified is the public benchmark for this task.",
+      "real_world_today": "OpenHands (MIT license per its page, runs as Agent Canvas); Devin (Cognition); GitHub Copilot coding agent; SWE-bench Verified is the public benchmark.",
       "maturity": 3,
-      "local_doable": "Partly. OpenHands can point at a local model, but small local models score much lower on SWE-bench than frontier models. Use qwen2.5-coder:7b or qwen3.5:9b for small single-file fixes only (unverified for OpenHands setup).",
+      "local_doable": "Not verified. OpenHands README page (opened) says it works with any LLM and mentions no Ollama path. Small local models are unlikely to match SWE-bench results; untested here.",
       "hardware": "Mac 16 GB for 7B-9B models. Docker needed for sandbox.",
       "risks_and_safety": "Runs shell commands and edits code. Needs sandbox, a file allow-list, and approval before any push.",
       "effort": "L",
       "sources": [
-        "https://github.com/All-Hands-AI/OpenHands",
-        "https://arxiv.org/abs/2407.16741",
-        "https://swebench.com/verified",
-        "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/reviewing-a-pull-request-created-by-copilot"
-      ]
+        "https://github.com/All-Hands-AI/OpenHands"
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CODE-02",
@@ -42,7 +40,8 @@
         "https://aider.chat/docs/repomap.html",
         "https://code.claude.com/docs/en/overview.md",
         "https://github.com/anthropics/claude-code"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-03",
@@ -58,7 +57,8 @@
       "effort": "M",
       "sources": [
         "https://aider.chat/docs/repomap.html"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-04",
@@ -66,9 +66,9 @@
       "area": "coding",
       "jarvis_version": "Jarvis asks before touching anything important.",
       "what_it_does": "Works inside VS Code. Shows each file change and each terminal command, and waits for the user to approve. Can call tools through MCP servers.",
-      "real_world_today": "Cline (open source VS Code extension, cline.bot), Roo Code, Continue.",
+      "real_world_today": "Cline (Apache 2.0, opened page; CLI, VS Code, JetBrains, SDK), Roo Code, Continue.",
       "maturity": 3,
-      "local_doable": "Yes with Ollama. Known issue: qwen2.5-coder via Ollama can get stuck in tool-call loops (DEV Community report, 2026). Test before relying on it.",
+      "local_doable": "Yes. Cline page (opened) lists Ollama / LM Studio for local models and supports MCP. Known issue: qwen2.5-coder via Ollama can loop on tool calls (DEV report, 2026). Test before relying on it.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Approval fatigue. Tool calls can run commands; limit to project folder.",
       "effort": "M",
@@ -76,7 +76,8 @@
         "https://github.com/cline/cline",
         "https://docs.cline.bot/introduction/overview",
         "https://dev.to/jovan_chan_9500711396d4e6/cline-ollama-stuck-in-a-loop-in-2026-the-qwen25-coder-json-tool-call-bug-and-the-90-second-98i"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CODE-05",
@@ -93,7 +94,8 @@
       "sources": [
         "https://docs.github.com/en/copilot/code-review",
         "https://docs.ollama.com/capabilities/tool-calling"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-06",
@@ -110,7 +112,8 @@
       "sources": [
         "https://docs.github.com/en/copilot/concepts/agents/code-review",
         "https://github.blog/changelog/2026-08-27-copilot-code-review-resolution-reasons-and-expanded-capabilities?from=bd_signal"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-07",
@@ -126,7 +129,8 @@
       "effort": "M",
       "sources": [
         "https://code.claude.com/docs/en/overview.md"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-08",
@@ -143,7 +147,8 @@
       "sources": [
         "https://arxiv.org/pdf/2406.01304",
         "https://arxiv.org/html/2506.17208v2"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-09",
@@ -160,7 +165,8 @@
       "sources": [
         "https://arxiv.org/pdf/2403.17927",
         "https://arxiv.org/pdf/2406.01304"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-10",
@@ -177,7 +183,8 @@
       "sources": [
         "https://github.com/All-Hands-AI/OpenHands",
         "https://arxiv.org/abs/2407.16741"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-11",
@@ -194,7 +201,8 @@
       "sources": [
         "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/reviewing-a-pull-request-created-by-copilot",
         "https://code.claude.com/docs/en/overview.md"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-12",
@@ -204,14 +212,14 @@
       "what_it_does": "Turns speech into text on the device, then the text can be a prompt, a comment or a commit message.",
       "real_world_today": "OpenAI Whisper open source model (github.com/openai/whisper).",
       "maturity": 3,
-      "local_doable": "Yes. Whisper runs locally. Smaller sizes run on a laptop; larger ones are slow without a GPU.",
+      "local_doable": "Yes. Whisper README (opened, MIT) lists VRAM: tiny ~1GB, base ~1GB, small ~2GB, medium ~5GB, turbo ~6GB, large ~10GB. Use base or small on a 16 GB Mac; CPU speed not stated on the page.",
       "hardware": "Mac 16 GB. Use a small or base model for live speech.",
       "risks_and_safety": "Mic access. Recordings must stay on the device.",
       "effort": "S",
       "sources": [
-        "https://github.com/openai/whisper",
-        "https://raw.githubusercontent.com/openai/whisper/main/README.md"
-      ]
+        "https://github.com/openai/whisper"
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CODE-13",
@@ -221,14 +229,15 @@
       "what_it_does": "Lets a local model call functions (read file, run test, search) with valid JSON arguments every time.",
       "real_world_today": "Ollama tool calling (docs.ollama.com); Docker blog on testing local models for tool calling.",
       "maturity": 2,
-      "local_doable": "Yes. Test a few models: qwen3.5:9b, qwen3:8b, qwen2.5-coder:7b. Quality varies a lot by model (Docker blog testing; Mahiki should run its own test).",
+      "local_doable": "Yes. Ollama tool-calling page (opened) shows the tools/tool_calls loop with qwen3 examples and says the single-call pattern is for models that return one call. It names no full supported-model list, so test qwen3.5:9b, qwen3:8b, qwen2.5-coder:7b here.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Bad JSON can run wrong commands. Validate every call against a schema before running.",
       "effort": "M",
       "sources": [
         "https://docs.ollama.com/capabilities/tool-calling",
         "https://www.docker.com/blog/local-llm-tool-calling-a-practical-evaluation/"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CODE-14",
@@ -245,7 +254,8 @@
       "sources": [
         "https://aider.chat/docs/repomap.html",
         "https://code.claude.com/docs/en/overview.md"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CODE-15",
@@ -259,7 +269,8 @@
       "hardware": "GPU server recommended.",
       "risks_and_safety": "Unsafe self-modification. Must run in sandbox with no network and human sign-off.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CODE-16",
@@ -273,7 +284,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Security holes in generated auth and database rules.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "RES-01",
@@ -290,7 +302,8 @@
       "sources": [
         "https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/",
         "https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents/use-deep-research"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-02",
@@ -298,7 +311,7 @@
       "area": "research",
       "jarvis_version": "Jarvis reads every paper on a topic and tells me what is known.",
       "what_it_does": "Finds papers on a question, extracts claims, sample sizes and results, and builds a comparison table.",
-      "real_world_today": "Elicit (elicit.com), Consensus (consensus.app).",
+      "real_world_today": "Consensus (opened page: 400+ million papers, extracted sample sizes and methods, high-effort mode runs search strategy and report, own-paper upload); Elicit.",
       "maturity": 3,
       "local_doable": "Yes with a local PDF reader and qwen3.5:9b. Paper search needs internet (arXiv API).",
       "hardware": "Mac 16 GB.",
@@ -307,7 +320,8 @@
       "sources": [
         "https://consensus.app/home/features/literature-review/",
         "https://elicit.com/solutions/literature-review"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "RES-03",
@@ -323,7 +337,8 @@
       "effort": "M",
       "sources": [
         "https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-video-overviews-studio-upgrades/"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-04",
@@ -339,7 +354,8 @@
       "effort": "L",
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-05",
@@ -347,16 +363,17 @@
       "area": "research",
       "jarvis_version": "Jarvis comes up with an idea, runs the experiment and writes the paper.",
       "what_it_does": "Generates research ideas, writes code, runs experiments, and drafts a paper with an automated reviewer.",
-      "real_world_today": "Sakana AI Scientist (sakana.ai/ai-scientist); independent evaluation found mixed results (arXiv 2502.14297).",
+      "real_world_today": "Sakana AI Scientist (opened page: about $15 per paper; authors note it can modify its own run scripts and extend timeouts; sandboxing recommended). Independent review: arXiv 2502.14297.",
       "maturity": 1,
       "local_doable": "Not at useful quality. Small models make weak ideas. Good for toy experiments only.",
       "hardware": "GPU needed for real experiments.",
-      "risks_and_safety": "Fake results and wrong citations. Never submit without checks.",
+      "risks_and_safety": "Opened page: it can implement ideas wrongly, make unfair baseline comparisons, and in one case made endless self-calls. Needs a sandbox and labels on AI-written papers.",
       "effort": "L",
       "sources": [
         "https://sakana.ai/ai-scientist/",
         "https://arxiv.org/abs/2502.14297"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "RES-06",
@@ -366,13 +383,14 @@
       "what_it_does": "Transcribes audio, splits by speaker if possible, and writes a summary with action items.",
       "real_world_today": "OpenAI Whisper (open source); many meeting apps (unverified).",
       "maturity": 3,
-      "local_doable": "Yes. Whisper for speech, qwen3.5:9b for summary. Speaker split is harder (unverified tool).",
+      "local_doable": "Yes. Whisper (opened, MIT) small ~2GB VRAM; qwen3.5:9b for the summary. Speaker split is harder and the tool is unverified.",
       "hardware": "Mac 16 GB. Use small or medium Whisper models.",
       "risks_and_safety": "Recording people needs consent. Keep audio on device.",
       "effort": "M",
       "sources": [
         "https://github.com/openai/whisper"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "RES-07",
@@ -388,7 +406,8 @@
       "effort": "M",
       "sources": [
         "https://elicit.com/solutions/literature-review"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-08",
@@ -404,7 +423,8 @@
       "effort": "M",
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-09",
@@ -418,7 +438,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Generated code can produce wrong numbers. Show the code next to each result.",
       "effort": "M",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "RES-10",
@@ -434,7 +455,8 @@
       "effort": "M",
       "sources": [
         "https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "RES-11",
@@ -448,7 +470,8 @@
       "hardware": "GPU server.",
       "risks_and_safety": "Dual use for biology. Check local rules before running.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "RES-12",
@@ -462,7 +485,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Wrong answers stated as fact. Add a self-check step.",
       "effort": "S",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "RES-13",
@@ -476,7 +500,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Wrong links. Keep edits reviewable.",
       "effort": "M",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "RES-14",
@@ -490,7 +515,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Wrong units. Check every result against a hand calculation.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-01",
@@ -498,7 +524,7 @@
       "area": "creation",
       "jarvis_version": "Jarvis makes the deck while I talk.",
       "what_it_does": "Turns a prompt or outline into a styled deck with layouts, images and speaker notes.",
-      "real_world_today": "Gamma (gamma.app AI presentation tool); Microsoft Copilot in PowerPoint (unverified).",
+      "real_world_today": "Gamma (opened guide: PDF, PPTX and PNG export, live web links; no direct Google Slides export). Microsoft Copilot in PowerPoint (unverified).",
       "maturity": 3,
       "local_doable": "Yes. Write slides as python-pptx code from a local model (qwen2.5-coder:7b). Quality is lower than cloud tools.",
       "hardware": "Mac 16 GB.",
@@ -506,7 +532,8 @@
       "effort": "M",
       "sources": [
         "https://gamma.app/explore/content/guides/gamma-ai-deck-generator-speed-and-structure"
-      ]
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CRE-02",
@@ -514,16 +541,16 @@
       "area": "creation",
       "jarvis_version": "Jarvis paints what I describe in one second.",
       "what_it_does": "Generates images from text using node-based workflows and open models.",
-      "real_world_today": "ComfyUI (github.com/comfyanonymous/ComfyUI), Stable Diffusion and FLUX models.",
+      "real_world_today": "ComfyUI (GPL-3.0, opened page), Stable Diffusion and FLUX models.",
       "maturity": 3,
-      "local_doable": "Partly. Mac with Apple Silicon can run small models slowly. Heavy models need 24 GB or more.",
-      "hardware": "Mac 16 GB, slow. Use a small model.",
+      "local_doable": "Yes but slow on a Mac. Use a small model. Speed on a 16 GB Mac is untested.",
+      "hardware": "Mac 16 GB. ComfyUI page (opened, GPL-3.0) says it runs 'on as low as 4GB vram + 8GB ram'; Apple Silicon M1-M4 supported. Expect slow runs on a laptop.",
       "risks_and_safety": "Model licenses vary. Check each model.",
       "effort": "M",
       "sources": [
-        "https://github.com/comfyanonymous/ComfyUI",
-        "https://en.wikipedia.org/wiki/ComfyUI"
-      ]
+        "https://github.com/comfyanonymous/ComfyUI"
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CRE-03",
@@ -540,7 +567,8 @@
       "sources": [
         "https://musicbusinessworldwide.com/suno-v6-ai-music-models-launch-in-partnership-with-wmg-bmg-and-believe",
         "https://www.yahoo.com/entertainment/music/articles/universal-music-ai-song-generator-112138997.html"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CRE-04",
@@ -548,33 +576,33 @@
       "area": "creation",
       "jarvis_version": "Jarvis designs a phone stand from one sentence and prints it.",
       "what_it_does": "Writes a parametric CAD model from a text prompt, exports STEP or STL.",
-      "real_world_today": "Zoo Text-to-CAD (zoo.dev), KittyCAD text-to-cad Blender add-on (GitHub).",
+      "real_world_today": "Zoo Zookeeper (agent in Zoo Design Studio, shipped Jan 2026, opened page); earlier Text-to-CAD API (Dec 2023). Output is KCL and B-Rep; export formats not listed on the page.",
       "maturity": 2,
-      "local_doable": "No. Zoo runs as a cloud service. Local option would be writing CadQuery code with qwen2.5-coder:7b (unverified).",
+      "local_doable": "No or unverified. The page does not say whether the agent or CAD engine runs locally. Local alternative to test: CadQuery (see N16).",
       "hardware": "Cloud or CAD software on Mac.",
       "risks_and_safety": "Parts can fail in real loads. Check dimensions before printing.",
       "effort": "M",
       "sources": [
-        "https://docs.zoo.dev/research/introducing-text-to-cad",
-        "https://github.com/KittyCAD/text-to-cad-blender-addon"
-      ]
+        "https://zoo.dev/research/zookeeper"
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CRE-05",
-      "name": "AI controls 3D software",
+      "name": "AI controls Blender (mcp-for-blender, formerly blender-mcp)",
       "area": "creation",
       "jarvis_version": "Jarvis models the room in Blender while I talk.",
       "what_it_does": "An AI client sends commands to Blender through a server to create and change scenes.",
-      "real_world_today": "blender-mcp (github.com/ahujasid/blender-mcp), community project.",
+      "real_world_today": "mcp-for-blender (formerly blender-mcp, community, GPL-3.0 from v2.4, opened page). Needs both a Blender add-on and an MCP server.",
       "maturity": 2,
       "local_doable": "Yes. Blender runs on the Mac; the model can be local if the MCP client supports Ollama (unverified).",
       "hardware": "Mac 16 GB. Blender needs spare RAM for scenes.",
-      "risks_and_safety": "Runs code inside Blender. Only connect to trusted servers.",
+      "risks_and_safety": "Opened page: the Blender add-on socket has no authentication or encryption, and execute_blender_code runs arbitrary Python. Keep it on localhost, save first, consider safe mode and an SSH tunnel for remote use.",
       "effort": "M",
       "sources": [
-        "https://github.com/ahujasid/blender-mcp",
-        "https://www.creativebloq.com/3d/vibe-rendering-has-arrived-this-plugin-allows-ai-to-control-blender"
-      ]
+        "https://github.com/ahujasid/blender-mcp"
+      ],
+      "source_check": "opened"
     },
     {
       "id": "CRE-06",
@@ -588,7 +616,8 @@
       "hardware": "GPU cloud.",
       "risks_and_safety": "Deepfake risk. Watermark and consent rules.",
       "effort": "M",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-07",
@@ -604,7 +633,8 @@
       "effort": "M",
       "sources": [
         "https://github.com/openai/whisper"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CRE-08",
@@ -618,7 +648,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Impersonation. Only clone your own voice with consent.",
       "effort": "M",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-09",
@@ -634,7 +665,8 @@
       "effort": "S",
       "sources": [
         "https://www.canva.com/"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "CRE-10",
@@ -648,7 +680,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Edits can misrepresent photos.",
       "effort": "S",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-11",
@@ -662,7 +695,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Formatting errors. Open each file to check.",
       "effort": "M",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-12",
@@ -676,7 +710,8 @@
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Changes author voice. Show diffs, not rewrites.",
       "effort": "S",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-13",
@@ -690,7 +725,8 @@
       "hardware": "GPU for AI models.",
       "risks_and_safety": "Style copying of artists.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "CRE-14",
@@ -706,7 +742,8 @@
       "effort": "S",
       "sources": [
         "https://stability.ai/explainers/stable-audio-vs-competitors-licensing-export-rights-and-self-hosting-compared"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "FIC-01",
@@ -722,7 +759,8 @@
       "effort": "L",
       "sources": [
         "https://arxiv.org/html/2506.17208v2"
-      ]
+      ],
+      "source_check": "search-only"
     },
     {
       "id": "FIC-02",
@@ -736,7 +774,8 @@
       "hardware": "Special display.",
       "risks_and_safety": "None specific.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "FIC-03",
@@ -750,7 +789,8 @@
       "hardware": "GPU and lab.",
       "risks_and_safety": "Hazardous chemicals. Lab safety rules apply.",
       "effort": "L",
-      "sources": []
+      "sources": [],
+      "source_check": "none"
     },
     {
       "id": "FIC-04",
@@ -766,7 +806,704 @@
       "effort": "M",
       "sources": [
         "https://docs.github.com/en/copilot/code-review"
-      ]
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "DATA-01",
+      "name": "Spreadsheet formula writer",
+      "area": "research",
+      "jarvis_version": "Jarvis writes the formula I can't remember.",
+      "what_it_does": "Turns a plain question into an Excel or Sheets formula, explains it, and tests it on sample rows.",
+      "real_world_today": "Microsoft Excel Copilot; Google Sheets Gemini features (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. qwen2.5-coder:7b writes formulas; test them on sample rows since the model can be wrong.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong formulas silently change totals. Show the result, not only the formula.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DATA-02",
+      "name": "Messy data cleaning agent",
+      "area": "research",
+      "jarvis_version": "Jarvis fixes my dataset before I see it.",
+      "what_it_does": "Finds duplicates, bad dates and mixed units in a table, proposes fixes and logs each change.",
+      "real_world_today": "OpenRefine (open source, unverified this round); pandas workflows.",
+      "maturity": 3,
+      "local_doable": "Yes. pandas plus qwen2.5-coder:7b for generated cleaning code.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Silent data loss. Keep the raw file and diff every change.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DATA-03",
+      "name": "Forecast from a time series",
+      "area": "research",
+      "jarvis_version": "Jarvis predicts next month's sales with a confidence range.",
+      "what_it_does": "Fits a forecasting model to a series, reports error and uncertainty, and warns when data is too short.",
+      "real_world_today": "Prophet (Meta, unverified this round); statsmodels.",
+      "maturity": 3,
+      "local_doable": "Yes. Classical models run on any laptop; LLM only writes and explains the code.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Forecasts look precise but can be wrong. Show intervals.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DATA-04",
+      "name": "Chart and dashboard from a dataset",
+      "area": "creation",
+      "jarvis_version": "Jarvis shows me the chart I need before I ask.",
+      "what_it_does": "Picks a chart type for the question, builds it and adds labels and notes.",
+      "real_world_today": "Tableau and Power BI AI features (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. matplotlib or plotly code written by qwen2.5-coder:7b; render locally.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Misleading axes. Follow the dataviz rules.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "MATH-01",
+      "name": "Formal proof checking in Lean 4",
+      "area": "research",
+      "jarvis_version": "Jarvis proves the theorem and the proof is checked by a computer.",
+      "what_it_does": "Writes a proof in Lean and the Lean kernel checks every step, so errors cannot hide.",
+      "real_world_today": "Lean 4 and Mathlib (leanprover-community.github.io, search result); Herald Lean dataset (arXiv 2410.10878).",
+      "maturity": 2,
+      "local_doable": "Partly. Lean runs on a Mac; a 7B model writes simple proofs. Hard proofs need larger models (untested).",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Proof can be right for the wrong statement. Read the theorem statement yourself.",
+      "effort": "L",
+      "sources": [
+        "https://leanprover-community.github.io",
+        "https://arxiv.org/pdf/2410.10878"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "MATH-02",
+      "name": "Symbolic algebra and calculus",
+      "area": "research",
+      "jarvis_version": "Jarvis does any integral and shows each step.",
+      "what_it_does": "Solves algebra, calculus and equations exactly and returns symbolic answers.",
+      "real_world_today": "Wolfram|Alpha Instant Calculators API (documentation page found, unverified); SymPy (open source, unverified this round).",
+      "maturity": 4,
+      "local_doable": "Yes. SymPy runs locally with no model. Use the model only to read the question.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong problem setup. Check units.",
+      "effort": "S",
+      "sources": [
+        "https://products.wolframalpha.com/instant-calculators-api/documentation"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "MATH-03",
+      "name": "Math tutor that checks each step",
+      "area": "research",
+      "jarvis_version": "Jarvis finds the exact step where my working went wrong.",
+      "what_it_does": "Checks each line of a student's solution with symbolic math and points to the first wrong line.",
+      "real_world_today": "Not verified in this round; similar to SymPy-based checkers.",
+      "maturity": 2,
+      "local_doable": "Yes. SymPy checks steps; qwen3.5:9b explains mistakes.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Can accept a wrong solution if the check is weak. State the check used.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LAB-01",
+      "name": "Lab protocol and notebook assistant",
+      "area": "research",
+      "jarvis_version": "Jarvis writes the protocol and records what I did.",
+      "what_it_does": "Drafts a lab protocol from a goal, tracks steps and writes the notebook entry.",
+      "real_world_today": "Benchling and similar lab software (unverified this round).",
+      "maturity": 2,
+      "local_doable": "Yes for writing. Do not use for hazardous work; biosafety rules apply.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Unsafe protocols. Never let it suggest hazardous procedures without human review.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LAB-02",
+      "name": "Evidence map for a research question",
+      "area": "research",
+      "jarvis_version": "Jarvis gives me the whole field on one page.",
+      "what_it_does": "Searches papers, groups them by method and result, and shows the gaps.",
+      "real_world_today": "Consensus high-effort mode (opened page: builds a search strategy and report).",
+      "maturity": 3,
+      "local_doable": "Partly. Search needs internet; grouping works locally on saved papers.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Missed papers. Read the search strategy it used.",
+      "effort": "M",
+      "sources": [
+        "https://consensus.app/home/features/literature-review/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LAB-03",
+      "name": "Experiment design and power check",
+      "area": "research",
+      "jarvis_version": "Jarvis tells me how many samples I need before I start.",
+      "what_it_does": "Calculates sample size and statistical power for a planned test and flags weak designs.",
+      "real_world_today": "statsmodels (open source, unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. Pure statistics code, no large model needed.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong assumptions give wrong sample sizes.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "GAME-01",
+      "name": "Game engine AI assistant",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the player controller and tests it.",
+      "what_it_does": "Writes and edits game scripts inside the engine and explains errors.",
+      "real_world_today": "Godot AI assistants in the Godot asset library (search result); GDSense (itch.io).",
+      "maturity": 2,
+      "local_doable": "Partly. Local assistant claimed in a forum post (unverified). A 7B model writes simple GDScript.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Engine-specific bugs. Keep changes in version control.",
+      "effort": "M",
+      "sources": [
+        "https://godotengine.org/asset-library/asset/5086",
+        "https://juneaulabs.itch.io/gdsense"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "GAME-02",
+      "name": "Procedural level generation",
+      "area": "creation",
+      "jarvis_version": "Jarvis builds a new dungeon each time I start.",
+      "what_it_does": "Generates maps and levels from rules and seeds, and checks that they are playable.",
+      "real_world_today": "Procedural generation is standard in engines (generic, no source opened).",
+      "maturity": 3,
+      "local_doable": "Yes. Pure code, runs on any laptop.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Unplayable levels. Add a reachability check.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "GAME-03",
+      "name": "NPC dialogue from a local model",
+      "area": "creation",
+      "jarvis_version": "Jarvis talks to every character in the game.",
+      "what_it_does": "Gives game characters short dialogue that follows their personality and game state.",
+      "real_world_today": "Research and game demos (unverified this round).",
+      "maturity": 2,
+      "local_doable": "Partly. qwen3.5:9b works but adds latency per line; test response time first.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Off-topic or unsafe lines. Filter output.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "GAME-04",
+      "name": "Game sprite and texture generation",
+      "area": "creation",
+      "jarvis_version": "Jarvis draws the sprite sheet I describe.",
+      "what_it_does": "Generates pixel art and textures from prompts, with a consistent style.",
+      "real_world_today": "ComfyUI workflows (opened page, GPL-3.0).",
+      "maturity": 3,
+      "local_doable": "Partly. Small image models on a Mac are slow; use a small model.",
+      "hardware": "Mac 16 GB, slow.",
+      "risks_and_safety": "Style copying and licence issues.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/comfyanonymous/ComfyUI"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "PRINT-01",
+      "name": "Slicer with AI print settings",
+      "area": "creation",
+      "jarvis_version": "Jarvis picks the print settings that work for this material.",
+      "what_it_does": "Suggests layer height, supports and speed for a model and printer, and explains each choice.",
+      "real_world_today": "PrusaSlicer and OrcaSlicer (open source slicers, search result).",
+      "maturity": 3,
+      "local_doable": "Yes. Slicers run locally; the settings advice can come from a small model.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Bad settings can damage a printer. Test a small print first.",
+      "effort": "S",
+      "sources": [
+        "https://raw.githubusercontent.com/prusa3d/PrusaSlicer/master/README.md",
+        "https://github.com/SoftFever/OrcaSlicer/releases"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "PRINT-02",
+      "name": "Parametric CAD code from a description",
+      "area": "creation",
+      "jarvis_version": "Jarvis models the bracket from my sketch in code.",
+      "what_it_does": "Writes CAD code that builds a part, with dimensions I can change.",
+      "real_world_today": "CadQuery (open source Python CAD library, GitHub and PyPI search result).",
+      "maturity": 3,
+      "local_doable": "Yes. CadQuery runs locally; qwen2.5-coder:7b writes the code, then you check it.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong dimensions. Check the model in a viewer before printing.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/cadquery/cadquery",
+        "https://pypi.org/project/cadquery"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "PRINT-03",
+      "name": "Print failure detection with camera",
+      "area": "creation",
+      "jarvis_version": "Jarvis stops the printer when the first layer fails.",
+      "what_it_does": "Watches the print with a camera and flags failed layers or spaghetti.",
+      "real_world_today": "Not verified this round; camera-based print monitoring exists (unverified).",
+      "maturity": 2,
+      "local_doable": "Partly. A small vision model like qwen3-vl:8b (from research memory) checks frames slowly.",
+      "hardware": "Mac 16 GB plus camera.",
+      "risks_and_safety": "False stops. Keep a manual stop button.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "MUSIC-01",
+      "name": "Stem separation",
+      "area": "creation",
+      "jarvis_version": "Jarvis gives me the vocals alone from any song.",
+      "what_it_does": "Splits a song into vocals, drums, bass and other stems.",
+      "real_world_today": "Ableton Live 12.3 stem separation (Ableton manual page found); Demucs (open source, GitHub search result).",
+      "maturity": 4,
+      "local_doable": "Yes. Demucs runs locally, slowly on CPU; Ableton runs it in the DAW.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Copyright on the source song. Use only your own or licensed tracks.",
+      "effort": "S",
+      "sources": [
+        "https://www.ableton.com/en/live-manual/12/stem-separation/",
+        "https://github.com/facebookresearch/demucs"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "MUSIC-02",
+      "name": "Mixing and mastering assistant",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes my track sound like a finished record.",
+      "what_it_does": "Suggests EQ, compression and loudness settings from a reference track.",
+      "real_world_today": "Commercial plugins with AI mixing (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. Audio DSP runs locally; the suggestions come from rules or a small model.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Over-processed sound. Check on headphones and a speaker.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "MUSIC-03",
+      "name": "Chord and melody sketch from a mood",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes eight bars in the style I describe.",
+      "what_it_does": "Proposes chord progressions and melodies as MIDI from a mood or genre prompt.",
+      "real_world_today": "Suno (cloud, licensed models, search result) for full songs; MIDI generators (unverified).",
+      "maturity": 2,
+      "local_doable": "Partly. Small models can write MIDI text; quality is unverified.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Copying existing melodies.",
+      "effort": "M",
+      "sources": [
+        "https://musicbusinessworldwide.com/suno-v6-ai-music-models-launch-in-partnership-with-wmg-bmg-and-believe"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "IMG-01",
+      "name": "Text-prompt photo editing",
+      "area": "creation",
+      "jarvis_version": "Jarvis removes the car from the photo and fixes the sky.",
+      "what_it_does": "Edits parts of a photo from a text request, keeping the rest unchanged.",
+      "real_world_today": "Canva editing tools (in this environment); ComfyUI inpainting (opened page).",
+      "maturity": 3,
+      "local_doable": "Partly. Inpainting runs slowly on a Mac; cloud tools are faster.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Edits can change what the photo shows. Mark edited images.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/comfyanonymous/ComfyUI"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "IMG-02",
+      "name": "Photo culling and tagging",
+      "area": "creation",
+      "jarvis_version": "Jarvis picks the best 50 of my 2,000 photos.",
+      "what_it_does": "Ranks photos by sharpness and faces, groups near-duplicates and adds tags.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Yes. Sharpness and duplicate checks run locally with image code; a small vision model adds tags.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong rejections. Keep the full set until reviewed.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "VID-01",
+      "name": "Automatic subtitles",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the captions while I edit.",
+      "what_it_does": "Transcribes speech and writes timed subtitle files in SRT format.",
+      "real_world_today": "OpenAI Whisper (MIT, opened page).",
+      "maturity": 4,
+      "local_doable": "Yes. Whisper small or base runs on a Mac; ffmpeg burns the subtitles.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong words in names and jargon. Review.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/openai/whisper"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VID-02",
+      "name": "AI dubbing into another language",
+      "area": "creation",
+      "jarvis_version": "Jarvis dubs my video into Hindi with my voice.",
+      "what_it_does": "Transcribes, translates, and makes new speech timed to the original video.",
+      "real_world_today": "Not verified this round; speech-to-speech dubbing research exists.",
+      "maturity": 2,
+      "local_doable": "Partly. Whisper plus a local translator plus local speech output; each step unverified here.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Voice cloning consent. Mark dubbed video.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/openai/whisper"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VID-03",
+      "name": "Highlight reel from a long video",
+      "area": "creation",
+      "jarvis_version": "Jarvis cuts my 3-hour recording into a 3-minute highlight.",
+      "what_it_does": "Finds scenes with speech, laughter or motion and joins the best parts.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Yes. ffmpeg, scene detection and Whisper run locally.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Cuts can remove context. Check each cut.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LANG-01",
+      "name": "Live speech translation",
+      "area": "research",
+      "jarvis_version": "Jarvis translates the lecture as the teacher speaks.",
+      "what_it_does": "Listens, transcribes and speaks a translation with a short delay.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 2,
+      "local_doable": "Partly. Whisper for speech; local translation quality for each language is unverified.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Delay and wrong translations of names.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/openai/whisper"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LANG-02",
+      "name": "Document translation keeping formatting",
+      "area": "research",
+      "jarvis_version": "Jarvis translates my report and keeps the tables.",
+      "what_it_does": "Translates text while keeping headings, tables and styles.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Partly. qwen3.5:9b translates common languages; low-resource quality is unverified.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Legal or medical text needs a human translator.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LANG-03",
+      "name": "UI string localization checker",
+      "area": "coding",
+      "jarvis_version": "Jarvis catches the German button that overflows.",
+      "what_it_does": "Checks translated strings for length, placeholders and missing keys in app files.",
+      "real_world_today": "Not verified this round; common i18n lint checks exist.",
+      "maturity": 2,
+      "local_doable": "Yes. Pure text and file checks run locally.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Missed context-specific errors.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LEGAL-01",
+      "name": "Contract clause finder and risk flags",
+      "area": "research",
+      "jarvis_version": "Jarvis highlights the clauses I should read twice.",
+      "what_it_does": "Finds termination, liability and renewal clauses and flags unusual terms.",
+      "real_world_today": "Legal AI tools (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. Text analysis with qwen3.5:9b. Not legal advice; show the clause text.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Missed clauses. Not a lawyer. Always get legal review for signing.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "LEGAL-02",
+      "name": "Privacy policy summarizer",
+      "area": "research",
+      "jarvis_version": "Jarvis tells me what this app does with my data.",
+      "what_it_does": "Summarizes data collection, sharing and deletion rights from a policy text.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Yes. Local model with the policy text.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Summary can omit key terms. Read the original for decisions.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "FIN-01",
+      "name": "Budget tracker from bank CSV",
+      "area": "research",
+      "jarvis_version": "Jarvis shows where my money went last month.",
+      "what_it_does": "Categorizes bank transactions and shows spending trends from a CSV export.",
+      "real_world_today": "Budget apps (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. pandas and rules on local files; no bank login.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Private financial data. Keep it on device. Not financial advice.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "FIN-02",
+      "name": "Financial filing summarizer",
+      "area": "research",
+      "jarvis_version": "Jarvis reads the 200-page annual report for me.",
+      "what_it_does": "Summarizes risks, revenue lines and changes in a company's filing.",
+      "real_world_today": "SEC EDGAR filings (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Partly. Long documents need chunking on a 9B model.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Numbers must be checked against the source. Not investment advice.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "EDU-01",
+      "name": "Socratic tutor with spaced review",
+      "area": "research",
+      "jarvis_version": "Jarvis asks me the question I got wrong last week.",
+      "what_it_does": "Asks questions instead of giving answers, and schedules review of weak topics.",
+      "real_world_today": "Khanmigo and study modes (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Yes. qwen3.5:9b with a local notes folder and a review schedule.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Confident wrong answers. Add a self-check step.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "EDU-02",
+      "name": "Auto-graded practice problems",
+      "area": "research",
+      "jarvis_version": "Jarvis makes 20 problems and checks my answers.",
+      "what_it_does": "Creates practice problems at a chosen level and checks answers with code or symbolic math.",
+      "real_world_today": "Not verified this round; SymPy (open source).",
+      "maturity": 2,
+      "local_doable": "Yes. SymPy checks answers; qwen3.5:9b writes problems.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong answer keys. Spot-check.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "APP-01",
+      "name": "Prompt-to-prototype UI",
+      "area": "coding",
+      "jarvis_version": "Jarvis makes a clickable prototype from one sentence.",
+      "what_it_does": "Builds a front-end prototype from a prompt, with components you can edit.",
+      "real_world_today": "Replit Agent, Lovable, Bolt (unverified this round).",
+      "maturity": 3,
+      "local_doable": "Partly. A local model scaffolds simple UIs; complex apps need bigger models.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Generated UI can leak keys. Review before deploy.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "APP-02",
+      "name": "Backend scaffold with auth",
+      "area": "coding",
+      "jarvis_version": "Jarvis sets up login and the database in one step.",
+      "what_it_does": "Creates a server, database schema and login flow from a spec.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 2,
+      "local_doable": "Partly. Small models make simple CRUD apps; auth code needs review.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Auth mistakes are common. Run a security review.",
+      "effort": "L",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "API-01",
+      "name": "API client generator from OpenAPI",
+      "area": "coding",
+      "jarvis_version": "Jarvis writes a client for any API spec I give it.",
+      "what_it_does": "Generates typed client code and tests from an OpenAPI file.",
+      "real_world_today": "OpenAPI Generator (unverified this round).",
+      "maturity": 4,
+      "local_doable": "Yes. Generator runs locally; no large model needed.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Generated code can be out of date with the API.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "API-02",
+      "name": "Tool router with schema checks",
+      "area": "coding",
+      "jarvis_version": "Jarvis picks the right tool and checks the input first.",
+      "what_it_does": "Matches a request to a tool and validates arguments against a schema before running it.",
+      "real_world_today": "Model Context Protocol (MCP) servers, used by Cline (opened page) and blender-mcp (opened page); Ollama tool calling (opened page).",
+      "maturity": 3,
+      "local_doable": "Yes. Schema checks are plain code; local model picks tools.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Bad arguments run wrong commands. Validate every call.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/cline/cline",
+        "https://docs.ollama.com/capabilities/tool-calling"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "QA-01",
+      "name": "Browser test writer",
+      "area": "coding",
+      "jarvis_version": "Jarvis writes the login test and runs it.",
+      "what_it_does": "Turns a user flow into a browser test script and runs it.",
+      "real_world_today": "Playwright MCP with Claude Code (search results); Claude in Chrome docs (code.claude.com).",
+      "maturity": 3,
+      "local_doable": "Partly. Playwright runs locally; the test writer model quality on 7B is untested.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Tests that pass for the wrong reason. Check assertions.",
+      "effort": "M",
+      "sources": [
+        "https://code.claude.com/docs/en/chrome"
+      ],
+      "source_check": "search-only"
+    },
+    {
+      "id": "QA-02",
+      "name": "Flaky test detector",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the test that fails one run in ten.",
+      "what_it_does": "Runs tests many times, finds flaky ones and suggests fixes.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Yes. Test runs are local; the model only suggests fixes.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Long runs drain battery. Limit runs.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "QA-03",
+      "name": "Fuzz test seed generator",
+      "area": "coding",
+      "jarvis_version": "Jarvis tries the inputs I would never think of.",
+      "what_it_does": "Generates unusual inputs to find crashes and feeds them to a fuzzer.",
+      "real_world_today": "Not verified this round; fuzzing tools exist (unverified).",
+      "maturity": 2,
+      "local_doable": "Yes. Fuzzing runs locally; keep time limits.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Fuzzing can fill disk or hang the machine. Limit time and memory.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "OPS-01",
+      "name": "Incident log summarizer",
+      "area": "coding",
+      "jarvis_version": "Jarvis tells me what broke at 3 a.m. in one paragraph.",
+      "what_it_does": "Reads logs from a window of time and writes a timeline with likely cause.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 3,
+      "local_doable": "Yes. Logs stay local; qwen3.5:9b summarizes in chunks.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Logs may hold secrets. Redact before the model reads.",
+      "effort": "S",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "OPS-02",
+      "name": "Infrastructure as code reviewer",
+      "area": "coding",
+      "jarvis_version": "Jarvis catches the open security group before it ships.",
+      "what_it_does": "Reviews Terraform or similar files for open ports, secrets and cost.",
+      "real_world_today": "Not verified this round.",
+      "maturity": 2,
+      "local_doable": "Partly. Rules checks run locally; model review is weaker on large plans.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Missed issues. Run a policy checker too.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
+    },
+    {
+      "id": "OPS-03",
+      "name": "Runbook executor with approvals",
+      "area": "coding",
+      "jarvis_version": "Jarvis restarts the service after asking me once.",
+      "what_it_does": "Runs a known runbook step by step, asks approval for each risky step, and logs each action.",
+      "real_world_today": "Not verified this round; matches the ToolGateway approval design in this repo.",
+      "maturity": 2,
+      "local_doable": "Yes. Runbooks are plain scripts; the model only picks steps.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Wrong step on the wrong host. Dry-run first.",
+      "effort": "M",
+      "sources": [],
+      "source_check": "search-only"
     }
   ]
 }
