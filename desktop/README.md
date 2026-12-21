@@ -28,6 +28,8 @@ Stop all my tasks: a red button on every screen, and an item in the tray menu. I
 
 ## First run and errors
 
+The first sign-in opens a welcome dialog that lists what works now and what is not built yet. Closing it, by any means, marks it as seen.
+
 - A banner at the top says what is missing and shows the exact command, with a Copy button:
   - Mahiki server not running: `python -m mahiki serve`
   - Ollama not running: `ollama serve`
@@ -106,7 +108,8 @@ Things this slice does not do yet:
 - **Live approvals.** The end-to-end test (`tests/test_e2e.py`) runs against the real server and passes login, memory, chat plumbing, plan, rules and the dead-session check. It cannot produce a tier-3 approval: no chat path in the backend raises one yet (specialists return files, which Core writes as tier-1 sandbox writes). So the approval screen is only checked against an empty queue and the unknown-id refusal.
 - **Tray on a real desktop.** The Stop all my tasks item is checked offscreen, where no tray exists.
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
-- **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
+- **Login route.** `POST /api/v1/login` is confirmed in `docs/API.md`. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
+- **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
 - **Tray and notifications on real desktops.** Checked offscreen, where no tray exists. Not seen on Windows, macOS or Linux desktops.

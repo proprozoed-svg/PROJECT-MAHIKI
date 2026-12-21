@@ -14,6 +14,7 @@ from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
+from .views.welcome import WelcomeDialog
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .views.chat import ChatView
@@ -161,6 +162,7 @@ class MainWindow(QMainWindow):
     def _enter_app(self) -> None:
         self.root.setCurrentIndex(1)
         self.nav.setCurrentRow(0)
+        self._maybe_welcome()
         self.settings_view.user.setText(self.settings.user_name)
         self.timer.setInterval(self.backoff.base_ms)
         self.timer.start()
@@ -201,6 +203,14 @@ class MainWindow(QMainWindow):
         else:
             self.sign_in.show_error(f"Could not sign in: {message}")
         self.statusBar().showMessage("Sign-in failed", 5000)
+
+    def _maybe_welcome(self) -> None:
+        """The welcome opens once. Closing it in any way marks it as seen."""
+        if bool(self.qs.value("welcome/seen", False, type=bool)):
+            return
+        self._welcome = WelcomeDialog(self)
+        self._welcome.finished.connect(lambda _code=0: self.qs.setValue("welcome/seen", True))
+        self._welcome.open()
 
     def _sign_out(self, keep_draft: bool = False) -> None:
         old = self.api
