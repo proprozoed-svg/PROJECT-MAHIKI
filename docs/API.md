@@ -334,7 +334,7 @@ prompts, request bodies, paths or keys. Shape:
 
 `approvals` counts chat approvals from the journal and this user's own background-task approvals.
 `unanswered` is asked minus approved minus denied, so it is approximate if an approval was asked more than once.
-`plain` is not in the JSON; the owner command prints the same facts as sentences.
+The owner command prints the same facts as sentences.
 
 Owner command, on the server machine:
 
