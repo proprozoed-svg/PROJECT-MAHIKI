@@ -381,15 +381,15 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS hears the smoke alarm, the doorbell and glass breaking",
       "what_it_does": "Labels non-speech sounds such as alarms, dogs, doorbells or breaking glass.",
-      "real_world_today": "YAMNet audio event classifier (Google); smart speaker sound alerts.",
+      "real_world_today": "PANNs (arXiv 1912.10211): pretrained audio tagging on AudioSet; best system mAP 0.439 (paper). Class count and model size not on the abstract page.",
       "maturity": 3,
       "local_doable": "Yes. Small classifier on CPU. Not yet checked in detail for this research.",
       "hardware": "Mac with mic",
       "risks_and_safety": "False alarms; do not treat it as a safety device.",
       "effort": "S",
       "sources": [],
-      "verification": "unverified: YAMNet pages (TF repo robots-blocked, Kaggle and HF docs lacked class count, rate, license)",
-      "status": "lead"
+      "verification": "partial: PANNs arXiv abstract opened; class count not confirmed",
+      "status": "partial"
     },
     {
       "id": "SNS-022",
@@ -526,16 +526,18 @@
       "name": "Attention and head pose",
       "area": "gesture and gaze",
       "jarvis_version": "JARVIS knows you are busy and stays quiet",
-      "what_it_does": "Estimates whether the user is looking at the screen or away, and uses it to hold notifications.",
-      "real_world_today": "Attention-aware notifications on laptops; webcam head-pose models.",
+      "what_it_does": "Estimates head pose from MediaPipe Face Landmarker's optional 4x4 facial transformation matrix, to tell whether the user is facing the screen. No identity needed.",
+      "real_world_today": "MediaPipe Face Landmarker outputs 478 landmarks and an optional facial transformation matrix.",
       "maturity": 3,
-      "local_doable": "Yes. Face landmarks on CPU give head pose; no identity needed.",
+      "local_doable": "Yes on laptop webcam.",
       "hardware": "Laptop webcam",
       "risks_and_safety": "Camera always on is intrusive; keep it opt-in and dim the frame.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: the cited hand-tracking blog does not cover head pose",
-      "status": "lead"
+      "sources": [
+        "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Python"
+      ],
+      "verification": "opened: Google MediaPipe Face Landmarker (Python tab)",
+      "status": "verified"
     },
     {
       "id": "SNS-030",
@@ -634,15 +636,17 @@
       "area": "location and context",
       "jarvis_version": "JARVIS knows you are at the office and it is 9 pm",
       "what_it_does": "Uses location, time and calendar to set context such as work, commute or home.",
-      "real_world_today": "Phone geofencing and focus modes; calendar context in assistants.",
+      "real_world_today": "macOS Location Services can be set per app; a menu bar arrow shows when location is used (Apple Mac user guide).",
       "maturity": 4,
-      "local_doable": "Yes for time and calendar on Mac. Phone GPS needs the phone to share location; the Galaxy J6 is too weak to run models, but can send location.",
+      "local_doable": "Yes for time and calendar on Mac. Mac location is per-app and visible.",
       "hardware": "Mac, optional phone",
       "risks_and_safety": "Location is sensitive; store only the context label, not a trail.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge, no page opened",
-      "status": "lead"
+      "sources": [
+        "https://support.apple.com/bn-in/guide/mac-help/mh35873/27/mac/27"
+      ],
+      "verification": "opened: Apple Mac user guide (Location Services)",
+      "status": "verified"
     },
     {
       "id": "SNS-036",
@@ -1045,15 +1049,17 @@
       "area": "driving",
       "jarvis_version": "JARVIS reads the road signs",
       "what_it_does": "Finds lane lines and road signs in dashcam video.",
-      "real_world_today": "Driver assistance in many cars; open dashcam datasets.",
+      "real_world_today": "Ultra-Fast-Lane-Detection (MIT, CULane and TuSimple, Res-18): README reports 306 to 324 FPS on a GTX 1080 Ti (author's GPU benchmark).",
       "maturity": 4,
-      "local_doable": "Yes on a dashcam clip with a small detector; not for live driving.",
+      "local_doable": "Yes on a dashcam clip on Mac with a converted model (speed not measured here). Not for live driving.",
       "hardware": "Mac",
       "risks_and_safety": "Do not use for control of a vehicle.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://github.com/cfzd/Ultra-Fast-Lane-Detection"
+      ],
+      "verification": "opened: GitHub README",
+      "status": "verified"
     },
     {
       "id": "SNS-059",
@@ -1097,15 +1103,17 @@
       "area": "wearables",
       "jarvis_version": "JARVIS knows your heart rate after a run",
       "what_it_does": "Reads heart rate, steps and sleep from a watch or ring.",
-      "real_world_today": "Apple Watch and other fitness wearables.",
+      "real_world_today": "HealthKit: heart rate needs per-type permission (user can grant or deny each type). Apps cannot tell denied from no data (Apple developer docs).",
       "maturity": 4,
-      "local_doable": "No on Mac alone; needs a device feed.",
+      "local_doable": "No on Mac alone; reads only with the user's Health permission on an Apple device.",
       "hardware": "Watch or ring",
-      "risks_and_safety": "Health data; keep local.",
+      "risks_and_safety": "Health data; denied reads look empty. Keep local and minimal.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data.md"
+      ],
+      "verification": "opened: Apple HealthKit docs",
+      "status": "verified"
     },
     {
       "id": "SNS-062",
@@ -1113,15 +1121,17 @@
       "area": "food and kitchen",
       "jarvis_version": "JARVIS tells you what is on your plate",
       "what_it_does": "Estimates food type and rough portion from a photo.",
-      "real_world_today": "Food logging apps with photo recognition.",
+      "real_world_today": "Shonkoff et al. 2023 review: AI calorie estimates from food photos had relative errors from about 0.1% to 38%; errors lower for single simple foods.",
       "maturity": 2,
-      "local_doable": "Partly. A VLM gives rough labels; calorie numbers are weak.",
+      "local_doable": "Partly. A VLM gives labels; calorie numbers vary widely, so show ranges.",
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Calorie errors; not for diet medicine.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10836267/"
+      ],
+      "verification": "opened: PMC review (Annals of Medicine 2023 per the page)",
+      "status": "verified"
     },
     {
       "id": "SNS-064",
@@ -1297,19 +1307,21 @@
     },
     {
       "id": "SNS-074",
-      "name": "Local weather nowcast",
+      "name": "Weather forecast data (Open-Meteo)",
       "area": "satellite and maps",
       "jarvis_version": "JARVIS: rain in ten minutes",
       "what_it_does": "Predicts rain for the next hour from radar.",
-      "real_world_today": "Weather apps use radar nowcasts.",
+      "real_world_today": "Open-Meteo: free forecast API, CC BY 4.0 data, no key for non-commercial use, rate limits 600/min, 5,000/hour, 10,000/day.",
       "maturity": 4,
-      "local_doable": "Partly; needs a radar feed.",
+      "local_doable": "Yes via internet; radar nowcast not confirmed.",
       "hardware": "Mac",
       "risks_and_safety": "Forecast uncertainty.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://open-meteo.com/en/terms"
+      ],
+      "verification": "opened: Open-Meteo terms (radar nowcast not checked)",
+      "status": "verified"
     },
     {
       "id": "SNS-075",
@@ -1335,15 +1347,17 @@
       "area": "sensor fusion",
       "jarvis_version": "JARVIS follows the object smoothly through noise",
       "what_it_does": "Estimates position from noisy sensor readings over time.",
-      "real_world_today": "Standard in robotics and phone sensors.",
+      "real_world_today": "Welch and Bishop, 'An Introduction to the Kalman Filter' (UNC TR 95-041).",
       "maturity": 4,
-      "local_doable": "Yes; pure math, no model.",
+      "local_doable": "Yes; pure math.",
       "hardware": "Any",
       "risks_and_safety": "Wrong model gives bad estimates.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://www.cs.unc.edu/~welch/kalman/kalmanIntro.html"
+      ],
+      "verification": "partial: UNC page opened; equations not read, title and authors confirmed",
+      "status": "partial"
     },
     {
       "id": "SNS-077",
@@ -1351,15 +1365,17 @@
       "area": "robotics perception",
       "jarvis_version": "JARVIS knows how far away the cup is",
       "what_it_does": "Computes depth from two camera views.",
-      "real_world_today": "Robot stereo rigs and depth cameras.",
+      "real_world_today": "OpenCV StereoBM (disparity map) tutorial: depth Z = Bf / disparity (B baseline, f focal length).",
       "maturity": 4,
-      "local_doable": "Yes with two webcams; needs calibration.",
+      "local_doable": "Yes with two calibrated webcams (needs calibration, SNS-090).",
       "hardware": "Two cameras",
       "risks_and_safety": "Poor calibration gives wrong distance.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://docs.opencv.org/4.x/dd/d53/tutorial_py_depthmap.html"
+      ],
+      "verification": "opened: OpenCV depthmap tutorial",
+      "status": "verified"
     },
     {
       "id": "SNS-078",
@@ -2359,6 +2375,60 @@
         "https://developer.apple.com/documentation/vision/recognizing-text-in-images.md"
       ],
       "verification": "opened: Apple Vision docs (customWords)",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-136",
+      "name": "Health data privacy: denied looks empty",
+      "area": "health",
+      "jarvis_version": "JARVIS cannot tell you your heart rate if you said no",
+      "what_it_does": "HealthKit asks per data type. An app cannot tell a denied type from no data, so it must not infer health states from empty results.",
+      "real_world_today": "Apple HealthKit permission model (developer docs).",
+      "maturity": 4,
+      "local_doable": "Yes as a rule for Mahiki: ask per type, show what is granted.",
+      "hardware": "Apple device",
+      "risks_and_safety": "Health data is sensitive; keep it off the cloud.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data.md"
+      ],
+      "verification": "opened: Apple HealthKit docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-137",
+      "name": "Mac location indicator",
+      "area": "privacy",
+      "jarvis_version": "JARVIS shows when it is using your location",
+      "what_it_does": "macOS shows a menu bar arrow when any app uses location, and lets you turn location off per app.",
+      "real_world_today": "Apple Mac user guide (Location Services).",
+      "maturity": 4,
+      "local_doable": "Yes; match the same pattern in Mahiki.",
+      "hardware": "Mac",
+      "risks_and_safety": "Users miss the small arrow; add an in-app status too.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/bn-in/guide/mac-help/mh35873/27/mac/27"
+      ],
+      "verification": "opened: Apple Mac user guide",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-138",
+      "name": "Weather data with no key",
+      "area": "environment",
+      "jarvis_version": "JARVIS checks the weather without an account",
+      "what_it_does": "Free weather API with no key for non-commercial use and published rate limits.",
+      "real_world_today": "Open-Meteo (CC BY 4.0 data).",
+      "maturity": 4,
+      "local_doable": "Yes via internet; no local model needed.",
+      "hardware": "Mac",
+      "risks_and_safety": "Rate limits; commercial use needs a paid plan.",
+      "effort": "S",
+      "sources": [
+        "https://open-meteo.com/en/terms"
+      ],
+      "verification": "opened: Open-Meteo terms",
       "status": "verified"
     }
   ],
