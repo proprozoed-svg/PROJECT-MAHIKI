@@ -51,7 +51,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Mahiki")
         self.resize(1100, 720)
-        self.setMinimumSize(760, 520)  # fits a 13-inch laptop with room to spare
+        self.setMinimumSize(800, 600)  # the smallest window the screens are checked at (tests/test_small_screens.py)
         self.qs = qs
         self.mock = mock
         self.runner = runner or ThreadRunner()

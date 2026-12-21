@@ -8,11 +8,22 @@ SURFACE = "#171c25"
 SURFACE_2 = "#1f2632"
 BORDER = "#66748c"  # 3.6:1 on the surface: control edges meet WCAG 1.4.11 (3:1)
 TEXT = "#e6e9ef"
-MUTED = "#a3adbd"
+MUTED = "#a8b1c0"  # 7:1 or better on every surface, so small text stays readable
 ACCENT = "#6ea8fe"
 OK = "#4ade80"
 WARN = "#f0b429"
 DANGER = "#ff7b72"
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast ratio between two #rrggbb colours, 1.0 to 21.0."""
+    def lum(h: str) -> float:
+        h = h.lstrip("#")
+        parts = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        parts = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+    hi, lo = sorted([lum(a), lum(b)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
 
 QSS = f"""
 * {{ color: {TEXT}; }}
