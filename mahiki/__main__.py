@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     fund_p.add_argument("--amount", required=True)
     fund_p.add_argument("--idem", required=True, help="idempotency key: a retry with the same key never pays twice")
     fund_p.add_argument("--note", default="")
-    for name in ("balance", "history", "stuck", "report", "reconcile", "unfreeze", "verify"):
+    for name in ("balance", "history", "stuck", "report", "reconcile", "unfreeze", "verify", "adopt-head"):
         p = credit_sub.add_parser(name)
         p.add_argument("--user", required=True)
         if name == "history":
@@ -387,6 +387,9 @@ def _credit_command(service: Service, args: argparse.Namespace) -> int:
             else:
                 print("Not unfrozen: the money check still fails. Read `credit report` first.")
                 return 1
+        elif args.action == "adopt-head":
+            ledger.adopt_head()
+            print("Ledger head signed. Run `credit verify` next, then `credit unfreeze` if it was frozen.")
         elif args.action == "verify":
             audit = ledger.audit()
             print("Money check OK." if audit["ok"] else "Money check FAILED:\n  " + "\n  ".join(audit["problems"]))

@@ -56,6 +56,9 @@ needed, and each one must be verified with a real account:
   holds. Checked at start (when a user's workspace opens), in `report`, and in `doctor`. On a mismatch the
   server writes `credit_frozen.json`, refuses new spends and prints the problems. The owner clears it with
   `credit unfreeze`, which runs the check again first.
+- The ledger head is signed with a server key kept in the OS config folder (`MAHIKI_CREDIT_KEY` overrides).
+  Deleting the newest entry, or editing one and rebuilding the chain, does not match the signed head, so the
+  money check fails and spending freezes. Anyone with the database file but without the key cannot re-sign it.
 - **Alerts.** There is no notifier yet. A freeze shows in `balance`, `report`, `doctor` (exit code 1) and the audit summary.
 
 ## States
@@ -98,6 +101,7 @@ python -m mahiki credit refund-manual --user NAME --id ID         # cash on deli
 python -m mahiki credit report --user NAME
 python -m mahiki credit verify --user NAME
 python -m mahiki credit unfreeze --user NAME
+python -m mahiki credit adopt-head --user NAME                    # upgrade only: sign a ledger with no head yet (see docs/UPGRADE.md)
 python -m mahiki doctor                                           # every user, read only; exit 1 if any money check fails
 ```
 

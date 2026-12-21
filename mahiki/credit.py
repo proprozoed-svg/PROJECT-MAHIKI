@@ -261,8 +261,11 @@ class Credit:
         os.replace(tmp, self.folder / HEAD_FILE)
 
     def adopt_head(self) -> dict[str, Any]:
-        """Owner command, for a ledger created before heads existed. Signs the head only when the chain itself
-        verifies, so it cannot bless an edit."""
+        """Owner command, for a ledger created before heads existed (the upgrade). Refused when a head already
+        exists: a consistent chain after a deleted newest row would otherwise be re-signed as if it were genuine."""
+        if (self.folder / HEAD_FILE).exists():
+            raise CreditError("a signed head already exists; nothing signed (adopting would bless any deletion "
+                              "or edit already made)")
         ok, _ = self.verify()
         if not ok:
             raise CreditError("the ledger chain is broken; nothing signed")

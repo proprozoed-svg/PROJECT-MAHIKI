@@ -107,6 +107,30 @@ class LedgerTamperTests(unittest.TestCase):
         self.assertEqual(json.loads((self.folder / HEAD_FILE).read_text())["seq"], head["seq"] + 1)
 
 
+class AdoptHeadTests(unittest.TestCase):
+    def test_adopt_refused_when_a_head_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "carol"
+            credit = Credit(folder, gateway=FakeGateway(), clock=Clock(), synchronous="OFF")
+            credit.topup(500, "x")
+            con = sqlite3.connect(folder / "credit.db")
+            con.execute("DELETE FROM ledger WHERE seq = (SELECT MAX(seq) FROM ledger)")
+            con.commit()
+            con.close()
+            with self.assertRaises(CreditError):
+                Credit(folder, gateway=FakeGateway(), clock=Clock(), synchronous="OFF").adopt_head()
+
+    def test_adopt_signs_a_ledger_that_has_no_head_yet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "dan"
+            credit = Credit(folder, gateway=FakeGateway(), clock=Clock(), synchronous="OFF")
+            credit.topup(500, "x")
+            (folder / HEAD_FILE).unlink()  # a ledger from before heads existed
+            self.assertFalse(credit.audit()["ok"], "precondition: a missing head is refused")
+            credit.adopt_head()
+            self.assertTrue(Credit(folder, gateway=FakeGateway(), clock=Clock(), synchronous="OFF").audit()["ok"])
+
+
 class ConcurrentTopupTests(unittest.TestCase):
     def test_threads_topping_up_keep_every_entry_and_the_head(self):
         with tempfile.TemporaryDirectory() as tmp:
