@@ -1,12 +1,15 @@
 """Settings: the server address and the local model names. Saved on this computer only."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from .. import theme
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
 from ..api import Settings
+from ..urls import check_url
 
 
 class SettingsView(QWidget):
@@ -17,10 +20,10 @@ class SettingsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("settings")
-        head = QLabel("Settings")
+        head = plain_label("Settings")
         head.setProperty("role", "title")
         theme.style_title(head)
-        self.user = QLabel("")
+        self.user = plain_label("")
         self.server = QLineEdit()
         self.ollama = QLineEdit()
         self.ollama.setAccessibleName("Ollama address")
@@ -43,8 +46,12 @@ class SettingsView(QWidget):
         self.rules.setFixedHeight(120)
         self.rules_save = QPushButton("Save rules")
         self.rules_save.clicked.connect(lambda: self.rules_saved.emit(self.rules.toPlainText()))
-        self.error = QLabel("")
+        self.error = plain_label("")
         self.error.setProperty("role", "warn")
+        self.error.setWordWrap(True)
+        self.warning = plain_label("")
+        self.warning.setProperty("role", "warn")
+        self.warning.setWordWrap(True)
         save = QPushButton("Save")
         save.setProperty("role", "primary")
         save.clicked.connect(self._save)
@@ -60,7 +67,7 @@ class SettingsView(QWidget):
         col = QVBoxLayout(body)
         col.addWidget(head)
         col.addLayout(form)
-        rules_head = QLabel("Rules (read first in every answer, on the server)")
+        rules_head = plain_label("Rules (read first in every answer, on the server)")
         rules_head.setProperty("role", "muted")
         col.addWidget(rules_head)
         col.addWidget(self.rules)
@@ -68,6 +75,7 @@ class SettingsView(QWidget):
         rules_row.addStretch(1)
         rules_row.addWidget(self.rules_save)
         col.addLayout(rules_row)
+        col.addWidget(self.warning)
         col.addWidget(self.error)
         col.addStretch(1)
         col.addLayout(row)
@@ -101,13 +109,16 @@ class SettingsView(QWidget):
 
     def _save(self) -> None:
         url = self.server.text().strip()
-        if not url.startswith(("http://127.0.0.1", "http://localhost")) and not url.startswith("https://"):
-            self.error.setText("Use https://, or http:// for 127.0.0.1 or localhost.")
+        server_check = check_url(url)
+        if not server_check.ok:
+            self.error.setText(server_check.message)
             return
         ollama = self.ollama.text().strip()
-        if not ollama.startswith(("http://", "https://")):
-            self.error.setText("The Ollama address must start with http:// or https://, for example http://localhost:11434.")
+        ollama_check = check_url(ollama)
+        if not ollama_check.ok:
+            self.error.setText(f"Ollama address: {ollama_check.message}")
             return
+        self.warning.setText(server_check.message)  # empty for this computer; a clear warning for a remote host
         models = [self.chat_model.text().strip(), self.code_model.text().strip(), self.small_model.text().strip()]
         if not all(models):
             self.error.setText("Each model needs a name, for example qwen3.5:9b.")

@@ -1,6 +1,8 @@
 """Approvals screen: each tier-3 action shows its exact text. Nothing runs until the user presses Approve."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
@@ -11,10 +13,10 @@ class _Card(QFrame):
     def __init__(self, approval: Approval, on_decide) -> None:
         super().__init__()
         self.setProperty("role", "card")
-        head = QLabel(f"Needs your approval  ·  tier {approval.tier}  ·  tool {approval.tool}")
+        head = plain_label(f"Needs your approval  ·  tier {approval.tier}  ·  tool {approval.tool}")
         head.setProperty("role", "warn")
         head.setWordWrap(True)
-        exact = QLabel(approval.action)
+        exact = plain_label(approval.action)
         exact.setProperty("role", "mono")
         exact.setWordWrap(True)
         exact.setAccessibleName("Exact action")
@@ -42,7 +44,7 @@ class ApprovalsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("approvals")
-        self.status = QLabel("Nothing waiting for you.")
+        self.status = plain_label("Nothing waiting for you.")
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
         self._holder = QWidget()

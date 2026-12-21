@@ -4,6 +4,8 @@ Built as a grid of plain rows (not a table) so each row can hold its own Copy bu
 """
 from __future__ import annotations
 
+from ..text import plain_label
+
 from .. import theme
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout,
@@ -22,10 +24,10 @@ class ModelsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("models")
-        head = QLabel("Models")
+        head = plain_label("Models")
         head.setProperty("role", "title")
         theme.style_title(head)
-        self.summary = QLabel("Checking...")
+        self.summary = plain_label("Checking...")
         self.summary.setProperty("role", "muted")
         self.summary.setWordWrap(True)
         refresh = QPushButton("Check again")
@@ -57,15 +59,15 @@ class ModelsView(QWidget):
         self.summary.setText(f"Mahiki server: {word(server_ok)}.   Ollama: {word(ollama_running)}.")
         self._clear_grid()
         for col, title in enumerate(("Role", "Model", "Status", "Download")):
-            label = QLabel(title)
+            label = plain_label(title)
             label.setProperty("role", "muted")
             self._grid.addWidget(label, 0, col)
         for r, row in enumerate(rows, start=1):
-            self._grid.addWidget(QLabel(ROLE_LABELS.get(row.role, row.role)), r, 0)
-            name = QLabel(row.name)
+            self._grid.addWidget(plain_label(ROLE_LABELS.get(row.role, row.role)), r, 0)
+            name = plain_label(row.name)
             name.setProperty("role", "mono")
             self._grid.addWidget(name, r, 1)
-            status = QLabel(STATUS_TEXT.get(row.status, row.status))
+            status = plain_label(STATUS_TEXT.get(row.status, row.status))
             status.setProperty("role", STATUS_ROLE.get(row.status, "muted"))
             self._grid.addWidget(status, r, 2)
             self._grid.addWidget(self._download_cell(row), r, 3)
@@ -73,11 +75,11 @@ class ModelsView(QWidget):
     def _download_cell(self, row: ModelRow) -> QWidget:
         if not row.command:
             hint = "Start Ollama to check" if row.status == "unknown" else "Nothing to download"
-            return QLabel(hint)
+            return plain_label(hint)
         cell = QWidget()
         line = QHBoxLayout(cell)
         line.setContentsMargins(0, 0, 0, 0)
-        cmd = QLabel(row.command)
+        cmd = plain_label(row.command)
         cmd.setProperty("role", "mono")
         cmd.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         copy = QPushButton("Copy command")

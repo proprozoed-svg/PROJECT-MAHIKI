@@ -1,6 +1,8 @@
 """Plan screen: the tracked steps for the latest task. Status is shown with text and a symbol, not only color."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from PySide6.QtWidgets import QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from ..api import PlanStep
@@ -12,7 +14,7 @@ class PlanView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("plan")
-        self.heading = QLabel("No task yet. Send a message in Chat and its steps show here.")
+        self.heading = plain_label("No task yet. Send a message in Chat and its steps show here.")
         self.heading.setProperty("role", "muted")
         self.heading.setWordWrap(True)
         self.list = QListWidget()

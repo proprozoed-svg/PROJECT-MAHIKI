@@ -1,6 +1,8 @@
 """First screen: the user signs in by name. Every user gets their own name in Mahiki."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from .. import theme
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
@@ -14,10 +16,10 @@ class SignInView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("signIn")
-        title = QLabel("Sign in to Mahiki")
+        title = plain_label("Sign in to Mahiki")
         title.setProperty("role", "title")
         theme.style_title(title)
-        hint = QLabel("Type your name and the key your admin gave you when your account was made.")
+        hint = plain_label("Type your name and the key your admin gave you when your account was made.")
         hint.setProperty("role", "muted")
         hint.setWordWrap(True)
 
@@ -30,7 +32,7 @@ class SignInView(QWidget):
         self.key.setAccessibleName("Key")
         self.key.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
         self.key.setMaxLength(256)
-        self.error = QLabel("")
+        self.error = plain_label("")
         self.error.setProperty("role", "warn")
         self.error.setWordWrap(True)
 
@@ -47,8 +49,8 @@ class SignInView(QWidget):
         col.setSpacing(10)
         col.addWidget(title)
         col.addWidget(hint)
-        name_label = QLabel("Name")
-        key_label = QLabel("Key")
+        name_label = plain_label("Name")
+        key_label = plain_label("Key")
         name_label.setBuddy(self.name)
         key_label.setBuddy(self.key)
         col.addWidget(name_label)

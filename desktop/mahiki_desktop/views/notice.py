@@ -1,6 +1,8 @@
 """A plain message bar with an optional command and a Copy button. Used for the server and Ollama states."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -16,10 +18,10 @@ class NoticeBar(QFrame):
         super().__init__()
         self.setProperty("role", "card")
         self.setObjectName("notice")
-        self.message = QLabel("")
+        self.message = plain_label("")
         self.message.setProperty("role", "warn")
         self.message.setWordWrap(True)
-        self.command = QLabel("")
+        self.command = plain_label("")
         self.command.setProperty("role", "mono")
         self.command.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.copy = QPushButton("Copy command")

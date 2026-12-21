@@ -115,7 +115,7 @@ class MainWindowAccessibilityTests(unittest.TestCase):
         view = self.win.settings_view
         order = []
         w = view.rules_save
-        for _ in range(3):
+        for _ in range(12):  # labels in between are skipped by focus, but still in the chain
             w = w.nextInFocusChain()
             order.append(w)
         save_idx = next((i for i, x in enumerate(order) if x.text() == "Save"), None)

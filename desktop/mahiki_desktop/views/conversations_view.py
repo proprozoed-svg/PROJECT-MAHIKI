@@ -1,6 +1,8 @@
 """Conversations sidebar: list, open, start new, and delete with a confirm. Sits beside the chat."""
 from __future__ import annotations
 
+from ..text import plain_label
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget
 
@@ -17,7 +19,7 @@ class ConversationsPanel(QWidget):
         self.setObjectName("conversations")
         self.setMinimumWidth(200)
         self.setMaximumWidth(260)
-        head = QLabel("Chats")
+        head = plain_label("Chats")
         head.setProperty("role", "muted")
         self.new_button = QPushButton("New chat")
         self.new_button.setAccessibleName("Start a new chat")

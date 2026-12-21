@@ -2,8 +2,8 @@
 
 Two implementations:
 - MockApi: in memory, scripted. Used by tests and by `--mock` for UI work with no backend.
-- HttpApi: talks to the local Mahiki web server (mahiki/web.py) over HTTP. The same routes
-  matches docs/API.md (API v1, on claude/backend-users). Only this file talks HTTP.
+- HttpApi: talks to the Mahiki server over HTTP, using the routes in docs/API.md (API v1, on
+  claude/backend-users). Only this file talks HTTP.
 """
 from __future__ import annotations
 
