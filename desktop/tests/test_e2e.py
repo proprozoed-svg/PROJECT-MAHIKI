@@ -329,7 +329,24 @@ class LiveTasksTest(unittest.TestCase):
             ben.get_task(task.id)
         self.assertEqual(caught.exception.status, 404)
 
-    def test_kill_switch_stops_my_tasks_and_blocks_new_ones_until_released(self):
+    def test_stop_my_tasks_stops_only_mine(self):
+        asha = self._login("Asha")
+        ben = self._login("Ben")
+        mine = asha.create_task("delete under stop", [{"tool": "fs.delete", "args": {"path": "e2e_stop_a.txt"}}],
+                                ["fs.delete"], dry_run=False)
+        theirs = ben.create_task("delete for Ben", [{"tool": "fs.delete", "args": {"path": "e2e_stop_b.txt"}}],
+                                 ["fs.delete"], dry_run=False)
+        self._wait_state(asha, mine.id, ("needs_approval",))
+        self._wait_state(ben, theirs.id, ("needs_approval",))
+        try:
+            self.assertEqual(asha.stop_my_tasks(), 1)
+            self.assertEqual(self._wait_state(asha, mine.id, ("cancelled",), seconds=5).state, "cancelled")
+            self.assertEqual(ben.get_task(theirs.id).state, "needs_approval",
+                             "Asha's stop must not touch Ben's task")
+        finally:
+            ben.stop_my_tasks()
+
+    def test_global_switch_is_admin_only_and_released_from_the_command_line(self):
         asha = self._login("Asha")
         box = self._sandbox(asha)
         target = os.path.join(box, "e2e_kill_keep.txt")
@@ -340,9 +357,17 @@ class LiveTasksTest(unittest.TestCase):
                                    ["fs.delete"], dry_run=False)
         self._wait_state(asha, waiting.id, ("needs_approval",))
         try:
-            self.assertFalse(asha.kill_switch().engaged)
-            engaged = asha.engage_kill_switch()
-            self.assertTrue(engaged.engaged)
+            # A signed-in user cannot turn the global switch on, even over HTTP.
+            with self.assertRaises(ApiError) as refused:
+                asha._request("PUT", "/kill-switch", {"engaged": True})
+            self.assertEqual(refused.exception.status, 403)
+            self.assertFalse(asha.kill_switch().engaged, "a refused PUT must not change the switch")
+            self.assertEqual(self._wait_state(asha, waiting.id, ("needs_approval",), seconds=1).state,
+                             "needs_approval")
+
+            subprocess.run([sys.executable, "-m", "mahiki", "kill", "on"], cwd=BACKEND, env=self.env,
+                           capture_output=True, text=True, timeout=60, check=True)
+            self.assertTrue(asha.kill_switch().engaged, "the command line turns the global switch on")
             self.assertEqual(self._wait_state(asha, waiting.id, ("cancelled",), seconds=5).state, "cancelled")
             self.assertTrue(os.path.exists(target), "a stopped task must not delete the file")
             with self.assertRaises(ApiError) as caught:

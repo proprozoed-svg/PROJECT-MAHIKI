@@ -15,7 +15,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 
 Shortcuts: Ctrl+1 to Ctrl+7 switch sections.
 
-Stop all my tasks: a red button on every screen, and an item in the tray menu. It stops only your own tasks and blocks new ones until the kill switch is released. The status line says so while it is on.
+Stop all my tasks: a red button on every screen, and an item in the tray menu. It calls `POST /tasks/stop`, which stops only your own active tasks. The status line shows the server's global stop as read-only when it is on. This app never turns the global stop on or off.
 
 ## Tasks
 
@@ -23,9 +23,8 @@ Stop all my tasks: a red button on every screen, and an item in the tray menu. I
 - Dry run is on by default. A dry-run task logs what each step would do and calls no tool. Each dry-run task is labelled `[DRY RUN]` in the list and has a banner in its detail pane. A live task says `LIVE`.
 - The detail pane shows state, the exact action waiting for approval (Approve / Deny), Cancel task, and the activity log.
 - Grants cannot be changed after a task is created: the server has no route for it.
-- Routes (PR #14, `claude/backend-users-tasks`): `GET/POST /tasks`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`, `POST /tasks/{id}/decide`, `GET/PUT /kill-switch`.
-- The kill switch: `PUT /kill-switch` with `{"engaged": true}` stops active tasks and returns 409 for new ones. It can be released only from the command line on the server computer: `python -m mahiki kill off`.
-- Known gap: PR #14 currently cancels every user's active tasks when the switch is turned on. The coordinator says this will change to the signed-in user's own tasks only. Until that lands, "Stop all my tasks" is wider than its label says. The live test checks only the user's own task, so it passes either way.
+- Routes (PR #14, `claude/backend-users-tasks`, commit `204dc56f`): `GET/POST /tasks`, `GET /tasks/{id}`, `POST /tasks/{id}/cancel`, `POST /tasks/{id}/decide`, `POST /tasks/stop` (the caller's own tasks only), `GET /kill-switch` (read-only here).
+- The global switch: `PUT /kill-switch` needs the admin key (`X-Admin-Key`). A signed-in user gets 403, so this app never sends the key. While it is on, new tasks get 409. It is released from the command line on the server computer: `python -m mahiki kill off`.
 
 ## First run and errors
 
@@ -79,7 +78,7 @@ git worktree add --detach /tmp/backend origin/claude/backend-users
 MAHIKI_BACKEND_DIR=/tmp/backend QT_QPA_PLATFORM=offscreen python -m unittest tests.test_e2e -v
 ```
 
-Live task and kill-switch tests (`LiveTasksTest`) run on their own server, because the kill switch is server-wide. They need the PR #14 backend: `git worktree add --detach /tmp/backend origin/claude/backend-users-tasks`.
+Live task tests (`LiveTasksTest`) run on their own server, because the global switch is server-wide. They need the PR #14 backend at `204dc56f` or later: `git worktree add --detach /tmp/backend origin/claude/backend-users-tasks`.
 
 `QT_QPA_PLATFORM=offscreen` lets the UI tests run without a display (CI and headless Linux). On Linux the Qt libraries (libEGL, libxkbcommon, libdbus, libfontconfig) must be installed.
 

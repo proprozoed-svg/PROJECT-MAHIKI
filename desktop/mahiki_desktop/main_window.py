@@ -25,7 +25,7 @@ from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
 NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings")
-STOP_LABEL = "Stop all my tasks"  # halts only this user's tasks; a global stop is CLI and admin only
+STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
 
 
@@ -285,7 +285,7 @@ class MainWindow(QMainWindow):
         show = menu.addAction("Show Mahiki")
         show.triggered.connect(self._show_window)
         self.tray_kill = menu.addAction(STOP_LABEL)
-        self.tray_kill.triggered.connect(self.engage_kill)
+        self.tray_kill.triggered.connect(self.stop_my_tasks)
         quit_action = menu.addAction("Quit")
         quit_action.triggered.connect(QApplication.quit)
         tray.setContextMenu(menu)
@@ -303,8 +303,8 @@ class MainWindow(QMainWindow):
         self.kill_button.setMinimumHeight(64)
         self.kill_button.setMinimumWidth(240)
         self.kill_button.setAccessibleName(STOP_LABEL)
-        self.kill_button.clicked.connect(self.engage_kill)
-        self.kill_status = plain_label(f"Your tasks run normally. {STOP_LABEL} halts only your own tasks.")
+        self.kill_button.clicked.connect(self.stop_my_tasks)
+        self.kill_status = plain_label(f"Your tasks run normally. {STOP_LABEL} stops only your own tasks.")
         self.kill_status.setWordWrap(True)
         row = QHBoxLayout(bar)
         row.setContentsMargins(8, 6, 8, 6)
@@ -313,33 +313,26 @@ class MainWindow(QMainWindow):
         return bar
 
     def _show_kill(self, state) -> None:
+        """Shows the server's global switch read-only. Only the admin key changes it, never this app."""
         self.kill_on = state.engaged
         if state.engaged:
-            self.kill_status.setText("STOPPED: your tasks are halted and new ones cannot start while this is on. "
-                                     "The server releases it from the command line on that computer: "
-                                     "python -m mahiki kill off")
-            self.kill_button.setText("Stopped")
-            self.kill_button.setEnabled(False)
+            self.kill_status.setText("The server's global stop is ON: new tasks are refused for everyone. "
+                                     "Only the server admin can turn it off. Your own stop button still works.")
         else:
-            self.kill_status.setText(f"Your tasks run normally. {STOP_LABEL} halts only your own tasks.")
-            self.kill_button.setText(STOP_LABEL)
-            self.kill_button.setEnabled(True)
-        if self.tray is not None:
-            self.tray_kill.setText("Stopped: your tasks are halted" if state.engaged else STOP_LABEL)
-            self.tray_kill.setEnabled(not state.engaged)
+            self.kill_status.setText(f"Your tasks run normally. {STOP_LABEL} stops only your own tasks.")
         self.tasks_view.set_kill_on(state.engaged)
 
     def refresh_kill(self) -> None:
         self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
 
-    def engage_kill(self) -> None:
-        """Stops your own tasks now. No confirmation: stopping is the safe direction and must be quick."""
+    def stop_my_tasks(self) -> None:
+        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick."""
         self.statusBar().showMessage("Stopping your tasks...")
-        self.runner.submit(self.api.engage_kill_switch, self._kill_done, self._failed("Kill switch"))
+        self.runner.submit(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
 
-    def _kill_done(self, state) -> None:
-        self._show_kill(state)
-        self.statusBar().showMessage("Your tasks are stopped.", 8000)
+    def _stopped(self, count: int) -> None:
+        self.statusBar().showMessage(f"Stopped {count} of your tasks." if count else "You had no active tasks.", 8000)
+        self.refresh_kill()
         self.refresh_tasks()
 
     def refresh_tasks(self) -> None:

@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from mahiki_desktop import theme  # noqa: E402
-from mahiki_desktop.api import ApiError, HttpApi, MockApi  # noqa: E402
+from mahiki_desktop.api import ApiError, HttpApi, KillSwitch, MockApi  # noqa: E402
 from mahiki_desktop.main_window import NAV, MainWindow  # noqa: E402
 from mahiki_desktop.store import make_qsettings  # noqa: E402
 from mahiki_desktop.tasks import SyncRunner  # noqa: E402
@@ -58,15 +58,15 @@ class MockTaskRuleTests(unittest.TestCase):
         with self.assertRaises(ApiError):
             MockApi().create_task("x", [{"tool": "fs.write", "args": {}}], ["fs.read"], True)
 
-    def test_kill_switch_stops_tasks_and_blocks_new_ones(self):
+    def test_stop_my_tasks_stops_active_tasks_and_global_switch_blocks_new_ones(self):
         api = MockApi()
-        # a live delete waits for approval, so the task is still active when the kill switch comes on
+        # a live delete waits for approval, so the task is still active when the stop comes
         task = api.create_task("tidy up", [{"tool": "fs.delete", "args": {"path": "old.txt"}}],
                                ["fs.delete"], False)
         self.assertEqual(task.state, "needs_approval")
-        api.engage_kill_switch()
-        self.assertTrue(api.kill_switch().engaged)
+        self.assertEqual(api.stop_my_tasks(), 1)
         self.assertEqual(api.get_task(task.id).state, "cancelled")
+        api._kill = KillSwitch(True, "now", "admin")  # the server's global switch, set by the admin only
         with self.assertRaises(ApiError) as ctx:
             api.create_task("new", [{"tool": "fs.read", "args": {}}], ["fs.read"], True)
         self.assertEqual(ctx.exception.status, 409)
@@ -128,6 +128,13 @@ class _Stub(BaseHTTPRequestHandler):
                                 "grants": body["grants"]}
             return self._json({"id": tid, "goal": body["goal"], "state": "done", "dry_run": body["dry_run"],
                                "grants": body["grants"], "log": []}, 201)
+        if self.path == "/api/v1/tasks/stop":  # the caller's own active tasks only; one user in this stub
+            stopped = 0
+            for t in _Stub.tasks.values():
+                if t["state"] in ("queued", "running", "needs_approval"):
+                    t["state"] = "cancelled"
+                    stopped += 1
+            return self._json({"stopped": stopped})
         if self.path.endswith("/cancel"):
             tid = self.path.split("/")[-2]
             if tid not in _Stub.tasks or _Stub.tasks[tid]["state"] not in ("queued", "running", "needs_approval"):
@@ -141,12 +148,8 @@ class _Stub(BaseHTTPRequestHandler):
         _Stub.seen.append(("PUT", self.path, body))
         if not self._authed():
             return self._json({"error": "unauthorized"}, 401)
-        if self.path == "/api/v1/kill-switch" and body.get("engaged") is True:
-            _Stub.kill = True
-            for t in _Stub.tasks.values():
-                if t["state"] in ("queued", "running", "needs_approval"):
-                    t["state"] = "cancelled"
-            return self._json({"engaged": True, "changed": "t", "by": "you"})
+        if self.path == "/api/v1/kill-switch":  # the global switch needs the admin key; signed-in users get 403
+            return self._json({"error": "the global kill switch needs the admin key"}, 403)
         self._json({"error": "not allowed"}, 405)
 
 
@@ -180,13 +183,24 @@ class StubTaskTests(unittest.TestCase):
         sent = [s for s in _Stub.seen if s[0] == "POST" and s[1] == "/api/v1/tasks"][-1][2]
         self.assertIs(sent["dry_run"], False)
 
-    def test_kill_switch_blocks_new_tasks_with_409(self):
+    def test_global_switch_blocks_new_tasks_with_409(self):
         self.assertFalse(self.api.kill_switch().engaged)
-        state = self.api.engage_kill_switch()
-        self.assertTrue(state.engaged)
-        with self.assertRaises(ApiError) as ctx:
-            self.api.create_task("x", [{"tool": "fs.read", "args": {}}], ["fs.read"], True)
-        self.assertEqual(ctx.exception.status, 409)
+        _Stub.kill = True
+        try:
+            with self.assertRaises(ApiError) as ctx:
+                self.api.create_task("x", [{"tool": "fs.read", "args": {}}], ["fs.read"], True)
+            self.assertEqual(ctx.exception.status, 409)
+        finally:
+            _Stub.kill = False
+
+    def test_stop_my_tasks_posts_to_the_stop_route(self):
+        _Stub.tasks["t_stop"] = {"goal": "g", "state": "needs_approval", "dry_run": False, "grants": ["fs.delete"]}
+        try:
+            self.assertEqual(self.api.stop_my_tasks(), 1)
+            self.assertEqual(_Stub.seen[-1][:2], ("POST", "/api/v1/tasks/stop"))
+            self.assertEqual(_Stub.tasks["t_stop"]["state"], "cancelled")
+        finally:
+            _Stub.tasks.pop("t_stop", None)
 
     def test_gone_task_cancel_is_false_not_an_error(self):
         self.assertFalse(self.api.cancel_task("nope"))
@@ -229,12 +243,18 @@ class TasksWindowTests(unittest.TestCase):
         self.assertIn("Line 1", win.tasks_view.form_error.text())
         self.assertEqual(win.tasks_view.list.count(), 0)
 
-    def test_kill_switch_engages_and_says_how_to_release(self):
+    def test_stop_button_stops_my_tasks_and_global_switch_is_read_only(self):
         win = self.build()
+        win.api.create_task("delete a file", [{"tool": "fs.delete", "args": {"path": "old.txt"}}],
+                            ["fs.delete"], False)
         win.kill_button.click()
-        self.assertIn("STOPPED", win.kill_status.text())
-        self.assertIn("python -m mahiki kill off", win.kill_status.text())
-        self.assertFalse(win.kill_button.isEnabled())
+        self.assertIn("Stopped 1 of your tasks", win.statusBar().currentMessage())
+        self.assertTrue(win.kill_button.isEnabled(), "stopping my tasks never locks my own button")
+        win.api._kill = KillSwitch(True, "now", "admin")
+        win.refresh_kill()
+        self.assertIn("global stop is ON", win.kill_status.text())
+        self.assertNotIn("kill off", win.kill_status.text(), "the app must not offer to release it")
+        self.assertTrue(win.kill_button.isEnabled())
         self.assertFalse(win.tasks_view.create_button.isEnabled())
 
     def test_stop_button_is_always_on_the_main_page_and_named_for_my_tasks(self):
@@ -245,8 +265,8 @@ class TasksWindowTests(unittest.TestCase):
 
     def test_tray_entry_is_guarded_when_there_is_no_tray(self):
         win = self.build()
-        win.engage_kill()
-        self.assertTrue(win.kill_on)  # works the same with or without a tray
+        win.stop_my_tasks()
+        self.assertTrue(win.kill_button.isEnabled())  # works the same with or without a tray
 
     def test_cancel_and_decide_buttons_follow_the_state(self):
         win = self.build()

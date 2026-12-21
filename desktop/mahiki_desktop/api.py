@@ -122,7 +122,7 @@ class MahikiApi(Protocol):
     def cancel_task(self, task_id: str) -> bool: ...
     def decide_task(self, task_id: str, approve: bool) -> bool: ...
     def kill_switch(self) -> KillSwitch: ...
-    def engage_kill_switch(self) -> KillSwitch: ...
+    def stop_my_tasks(self) -> int: ...
     def chat(self, message: str, conversation_id: str = "") -> Reply: ...
     def list_conversations(self) -> list[Conversation]: ...
     def new_conversation(self) -> str: ...
@@ -244,14 +244,15 @@ class MockApi:
         self._ensure_tasks()
         return self._kill
 
-    def engage_kill_switch(self) -> KillSwitch:
+    def stop_my_tasks(self) -> int:
         self._ensure_tasks()
-        self._kill = KillSwitch(True, "now", "you")
+        stopped = 0
         for t in self._tasks.values():
             if t["state"] in ACTIVE_STATES:
                 t["state"] = "cancelled"
-                t["log"].append(TaskLogLine("now", "stopped", "kill switch on"))
-        return self._kill
+                t["log"].append(TaskLogLine("now", "stopped", "stopped by you"))
+                stopped += 1
+        return stopped
 
     @staticmethod
     def _as_task(t: dict) -> Task:
@@ -484,9 +485,9 @@ class HttpApi:
         d = self._request("GET", "/kill-switch")
         return KillSwitch(bool(d.get("engaged")), str(d.get("changed", "")), str(d.get("by", "")))
 
-    def engage_kill_switch(self) -> KillSwitch:
-        d = self._request("PUT", "/kill-switch", {"engaged": True})
-        return KillSwitch(bool(d.get("engaged", True)), str(d.get("changed", "")), str(d.get("by", "")))
+    def stop_my_tasks(self) -> int:
+        """Stops only the signed-in user's active tasks. The global switch needs the admin key, so the app never sends it."""
+        return int(self._request("POST", "/tasks/stop", {}).get("stopped", 0))
 
     def chat(self, message: str, conversation_id: str = "") -> Reply:
         body: dict[str, Any] = {"message": message}
