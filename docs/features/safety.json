@@ -2992,6 +2992,215 @@
       "mahiki_status": "partial: API returns generic errors (per docs/API.md)",
       "verification": "opened",
       "check": "verified"
+    },
+    {
+      "id": "S-162",
+      "name": "Read-only accounts for the assistant's tools where possible",
+      "area": "prompt injection",
+      "jarvis_version": "Jarvis can look at your files without being able to change them, unless you say so.",
+      "what_it_does": "Each tool gets the least access it needs; a read task uses an account that cannot write.",
+      "real_world_today": "OWASP LLM Prompt Injection Prevention (opened): least privilege, minimal permissions, read-only accounts where possible.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Read-only still leaks data; pair with egress limits (S-055).",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: tool grants per task (PR #14)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-163",
+      "name": "Hidden-text check on documents before the model reads them",
+      "area": "prompt injection",
+      "jarvis_version": "A file with white-on-white instructions is flagged before Jarvis reads it.",
+      "what_it_does": "Imported documents are checked for text that a reader cannot see, and the suspicious parts are removed or flagged.",
+      "real_world_today": "OWASP LLM Prompt Injection Prevention (opened): check documents for text hidden from readers; filter suspicious markup.",
+      "maturity": 3,
+      "local_doable": "Yes; parsing is local.",
+      "hardware": "Any",
+      "risks_and_safety": "Hidden-text rules miss new tricks; test them.",
+      "effort": "M",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-164",
+      "name": "Input screening is a layer, not a wall",
+      "area": "prompt injection",
+      "jarvis_version": "Jarvis does not rely on a keyword filter to stop attacks.",
+      "what_it_does": "Input screening is one layer among several and is measured for false positives; it is not a security boundary by itself.",
+      "real_world_today": "OWASP LLM Prompt Injection Prevention (opened): input screening is not a security boundary on its own; measure false positives.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Teams stop at the filter; keep the approval and grants behind it.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-165",
+      "name": "Model output is untrusted once it leaves the model",
+      "area": "prompt injection",
+      "jarvis_version": "Jarvis checks what its own answer would do before it acts on it.",
+      "what_it_does": "Model output is validated and monitored for signs of injection before any tool or downstream system uses it.",
+      "real_world_today": "OWASP LLM Prompt Injection Prevention (opened): output monitoring and validation; treat model output as untrusted downstream.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Validation can be fooled; keep hard rules.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: guardrails.py and evaluator.py exist",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-166",
+      "name": "Approve the exact action before it runs",
+      "area": "approval",
+      "jarvis_version": "You see the exact command or message before Jarvis does it.",
+      "what_it_does": "Consequential tool actions need approval, and the approval is checked against the exact action about to run.",
+      "real_world_today": "OWASP LLM Prompt Injection Prevention (opened): human approval for consequential tool actions, verifying the exact action before execution.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "A changed action after approval must fail; hash it.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "covered for tier-3 (approvals.py, per README)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-167",
+      "name": "No secrets in code, config or environment files",
+      "area": "secrets",
+      "jarvis_version": "Jarvis's keys never sit in a file that could be shared by mistake.",
+      "what_it_does": "Secrets live in a central store with access scoped to each workload; the cheat sheet advises against env vars where feasible.",
+      "real_world_today": "OWASP Secrets Management (opened): keep secrets out of code and config; centralize storage; avoid env vars where feasible.",
+      "maturity": 4,
+      "local_doable": "Yes; keychain or Secret Service (S-027).",
+      "hardware": "Any",
+      "risks_and_safety": "Env vars leak through logs and dumps; avoid them.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: keys hashed; check where tokens live",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-168",
+      "name": "Rotate a key at once on suspected compromise",
+      "area": "secrets",
+      "jarvis_version": "If a key may have leaked, Jarvis replaces it right away.",
+      "what_it_does": "Credentials rotate automatically by risk and immediately on suspected compromise, not on a fixed calendar alone.",
+      "real_world_today": "OWASP Secrets Management (opened): automate rotation based on privilege and exposure; rotate immediately on suspected compromise.",
+      "maturity": 3,
+      "local_doable": "Yes; a reset command exists (reset-key, README).",
+      "hardware": "Any",
+      "risks_and_safety": "Rotation without telling the owner breaks their logins; notify.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: reset-key exists; the PR #12 review found it did not end live sessions (project memory; recheck the code)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-169",
+      "name": "Separate admin key from user keys",
+      "area": "secrets",
+      "jarvis_version": "The key that can stop everything is not the key you use each day.",
+      "what_it_does": "Admin functions have their own credential, separate from the roles users act through.",
+      "real_world_today": "OWASP Secrets Management (opened): separate administrative roles from consumer roles; apply least privilege per workload.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "An admin key stored with the user key defeats the split.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "covered (MAHIKI_ADMIN_KEY, README/API.md)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-170",
+      "name": "Never log passwords, tokens or session IDs",
+      "area": "logging and privacy",
+      "jarvis_version": "Jarvis's log has no passwords or login tokens in it.",
+      "what_it_does": "Authentication passwords, session identifiers, access tokens and encryption keys are never written to logs; a hash of a session ID can still track its events.",
+      "real_world_today": "OWASP Logging Cheat Sheet (opened): never log passwords, session IDs, access tokens, encryption keys or card data.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Hashing a short ID can be reversed; use a keyed hash.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "covered in part (journal logs argument names only, per README)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-171",
+      "name": "Log every export and admin action",
+      "area": "logging and privacy",
+      "jarvis_version": "Every time someone exports your data or uses an admin power, it is written down.",
+      "what_it_does": "Authentication failures, authorization failures, admin activity and any export of sensitive data are logged.",
+      "real_world_today": "OWASP Logging Cheat Sheet (opened): log auth successes and failures, admin and privilege changes, and access to or export of sensitive data.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Logs grow; set a retention period (S-075).",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: journal exists; export not built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-172",
+      "name": "Collect only the data the purpose needs",
+      "area": "logging and privacy",
+      "jarvis_version": "Jarvis keeps only what it needs for the job you asked for.",
+      "what_it_does": "Personal data is adequate, relevant and limited to what is necessary for the purpose it serves.",
+      "real_world_today": "GDPR Article 5(1)(c) data minimisation (opened): limited to what is necessary for the purpose.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Minimisation can make a feature useless; document the purpose.",
+      "effort": "S",
+      "sources": [
+        "https://gdpr-info.eu/art-5-gdpr/"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
