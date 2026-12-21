@@ -1,0 +1,3 @@
+pyinstaller==6.22.3
+# Windows has no IANA time-zone database of its own; the policy code needs one.
+tzdata; sys_platform == "win32"
