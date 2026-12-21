@@ -1,7 +1,7 @@
 {
   "area": "senses and perception",
   "generated": "2026-12-21",
-  "verification_note": "Sources are the search-result pages seen in research (titles and URLs). Pages were not opened in full, so product details are unverified unless a card says otherwise. Cards with sources: [] are from general knowledge and are marked unverified.",
+  "verification_note": "Pages opened for about 8 sources (cards 001, 008, 017, 022, 025, 027, 039, 040 and a few partials) (see each card's verification field). Other cards are search-listing only or unverified general knowledge; check before relying on them.",
   "cards": [
     {
       "id": "SNS-001",
@@ -13,10 +13,13 @@
       "maturity": 3,
       "local_doable": "Yes. Capture with OS APIs, index with OCR (see SNS-014) and a local VLM (qwen3-vl:8b) on a 16 GB laptop. Store encrypted, on the Mac only.",
       "hardware": "Mac or 16 GB laptop, disk for screenshots (plan for storage limits)",
-      "risks_and_safety": "Captures passwords and private chats. Needs an exclusion list, a pause switch, retention limits and encryption.",
+      "risks_and_safety": "Recall is opt-in and off by default. Its default filters skip private browsing, passwords, ID and card numbers, and DRM content; snapshots are encrypted with TPM-protected keys. A Mahiki version needs the same: opt-in, exclusion list, pause switch, retention limit.",
       "effort": "M",
-      "sources": ["https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15", "https://learn.microsoft.com/en-us/training/modules/recall-preview/2-what-is-recall"],
-      "verification": "search listing"
+      "sources": [
+        "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15",
+        "https://learn.microsoft.com/en-us/training/modules/recall-preview/2-what-is-recall"
+      ],
+      "verification": "opened: Microsoft Recall support page"
     },
     {
       "id": "SNS-002",
@@ -30,7 +33,9 @@
       "hardware": "Mac or 16 GB laptop",
       "risks_and_safety": "Same as SNS-001; index must follow the same exclusions.",
       "effort": "S",
-      "sources": ["https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"],
+      "sources": [
+        "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
+      ],
       "verification": "search listing"
     },
     {
@@ -45,7 +50,10 @@
       "hardware": "Mac",
       "risks_and_safety": "Needs the user to grant Accessibility permission. Can read sensitive field values, so log only what is needed.",
       "effort": "M",
-      "sources": ["https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/", "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"],
+      "sources": [
+        "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/",
+        "https://developer.apple.com/library/mac/documentation/Accessibility/Conceptual/AccessibilityMacOSX/OSXAXmodel.html"
+      ],
       "verification": "search listing"
     },
     {
@@ -60,7 +68,9 @@
       "hardware": "Mac with 16 GB or more",
       "risks_and_safety": "Wrong labels can click the wrong button. Confirm irreversible actions.",
       "effort": "L",
-      "sources": ["https://arxiv.org/html/2507.16704v1"],
+      "sources": [
+        "https://arxiv.org/html/2507.16704v1"
+      ],
       "verification": "search listing"
     },
     {
@@ -75,7 +85,10 @@
       "hardware": "Mac or 16 GB laptop, about 8 GB free RAM for the model",
       "risks_and_safety": "The screenshot may contain private data; keep it local and do not upload.",
       "effort": "S",
-      "sources": ["https://registry.ollama.ai/library/qwen3-vl", "https://insiderllm.com/guides/vision-models-locally/"],
+      "sources": [
+        "https://registry.ollama.ai/library/qwen3-vl",
+        "https://insiderllm.com/guides/vision-models-locally/"
+      ],
       "verification": "search listing"
     },
     {
@@ -90,7 +103,9 @@
       "hardware": "Any desktop",
       "risks_and_safety": "Window titles can contain private names or document names. Keep in local memory only.",
       "effort": "S",
-      "sources": ["https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"],
+      "sources": [
+        "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
+      ],
       "verification": "search listing"
     },
     {
@@ -105,7 +120,10 @@
       "hardware": "Mac with webcam, 16 GB RAM",
       "risks_and_safety": "Records people who did not consent. Show a camera-on indicator; do not store frames by default.",
       "effort": "S",
-      "sources": ["https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/", "https://registry.ollama.ai/library/qwen3-vl"],
+      "sources": [
+        "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
+        "https://registry.ollama.ai/library/qwen3-vl"
+      ],
       "verification": "search listing"
     },
     {
@@ -116,12 +134,15 @@
       "what_it_does": "Finds and labels known object classes (person, car, package, cup) in each frame with boxes and confidence scores.",
       "real_world_today": "Frigate NVR realtime local object detection for IP cameras.",
       "maturity": 4,
-      "local_doable": "Yes. A small YOLO-class detector runs on CPU at a few frames per second. A VLM is too slow for every frame.",
+      "local_doable": "Yes, but slower. Frigate's README says a GPU or AI accelerator is highly recommended. Run the detector only on motion, not a VLM on every frame.",
       "hardware": "Any laptop; a webcam",
       "risks_and_safety": "Low. Detection on its own does not identify people.",
       "effort": "M",
-      "sources": ["https://github.com/blakeblackshear/frigate", "https://www.webpronews.com/frigate-open-source-nvr-with-local-ai-object-detection-for-ip-cameras"],
-      "verification": "search listing"
+      "sources": [
+        "https://github.com/blakeblackshear/frigate",
+        "https://www.webpronews.com/frigate-open-source-nvr-with-local-ai-object-detection-for-ip-cameras"
+      ],
+      "verification": "opened: Frigate GitHub README (MIT)"
     },
     {
       "id": "SNS-009",
@@ -135,7 +156,9 @@
       "hardware": "Laptop webcam or IP camera",
       "risks_and_safety": "Camera footage of others needs consent and local-only storage.",
       "effort": "S",
-      "sources": ["https://github.com/blakeblackshear/frigate"],
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
       "verification": "search listing"
     },
     {
@@ -150,8 +173,11 @@
       "hardware": "Mac or laptop with camera",
       "risks_and_safety": "Biometric data. Enrol only consenting people, store embeddings locally, and give an easy delete. EU rules restrict this (see SNS-040).",
       "effort": "M",
-      "sources": ["https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/", "https://community.home-assistant.io/t/faceid-trainable-face-recognition-for-frigate-with-a-proper-review-ui-home-assistant-app-standalone/1018333"],
-      "verification": "search listing"
+      "sources": [
+        "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/",
+        "https://community.home-assistant.io/t/faceid-trainable-face-recognition-for-frigate-with-a-proper-review-ui-home-assistant-app-standalone/1018333"
+      ],
+      "verification": "partial: Frigate README does not list face recognition; the 0.16 claim comes from one trade article"
     },
     {
       "id": "SNS-011",
@@ -165,8 +191,10 @@
       "hardware": "IP camera or webcam with good light",
       "risks_and_safety": "Tracks other people's vehicles. Restrict to the user's own property; do not use for surveillance of others.",
       "effort": "M",
-      "sources": ["https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/"],
-      "verification": "search listing"
+      "sources": [
+        "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/"
+      ],
+      "verification": "partial: license plate claim from one trade article, not in Frigate README"
     },
     {
       "id": "SNS-012",
@@ -180,7 +208,10 @@
       "hardware": "Mac 16 GB; longer videos need more time",
       "risks_and_safety": "Videos can contain private people; keep the file local.",
       "effort": "M",
-      "sources": ["https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1", "https://developers.googleblog.com/id/gemini-2-5-video-understanding"],
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1",
+        "https://developers.googleblog.com/id/gemini-2-5-video-understanding"
+      ],
       "verification": "search listing"
     },
     {
@@ -195,7 +226,9 @@
       "hardware": "Any laptop with disk space",
       "risks_and_safety": "Retention rules; delete old clips.",
       "effort": "S",
-      "sources": ["https://github.com/blakeblackshear/frigate"],
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
       "verification": "search listing"
     },
     {
@@ -210,7 +243,10 @@
       "hardware": "Any laptop",
       "risks_and_safety": "Errors on handwriting, skewed or low-quality scans. Check important numbers.",
       "effort": "S",
-      "sources": ["https://www.llamaindex.ai/blog/best-ocr-libraries-for-developers", "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"],
+      "sources": [
+        "https://www.llamaindex.ai/blog/best-ocr-libraries-for-developers",
+        "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"
+      ],
       "verification": "search listing"
     },
     {
@@ -225,7 +261,10 @@
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Layout models can be slow; test on the user's real scans first.",
       "effort": "M",
-      "sources": ["https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools", "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"],
+      "sources": [
+        "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools",
+        "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
+      ],
       "verification": "search listing"
     },
     {
@@ -240,7 +279,9 @@
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Wrong totals; never submit a form without the user's approval (form submit is a protected action).",
       "effort": "M",
-      "sources": ["https://seanpedrick-case.github.io/doc_redaction/src/redaction_with_vlm_and_llms.html"],
+      "sources": [
+        "https://seanpedrick-case.github.io/doc_redaction/src/redaction_with_vlm_and_llms.html"
+      ],
       "verification": "search listing"
     },
     {
@@ -248,15 +289,18 @@
       "name": "Speech to text",
       "area": "audio and speech",
       "jarvis_version": "JARVIS understands any voice command",
-      "what_it_does": "Turns spoken audio into text with punctuation and timestamps.",
+      "what_it_does": "Turns spoken audio into text with punctuation and timestamps. Model card: 809M parameters, MIT license, 99 languages; the turbo version cuts decoder layers from 32 to 4 for speed at a minor quality cost.",
       "real_world_today": "OpenAI Whisper large-v3-turbo, open weights on Hugging Face.",
       "maturity": 4,
-      "local_doable": "Yes. Whisper large-v3-turbo on Mac; a smaller variant on the Galaxy J6 is not possible at 4 GB RAM, so speech runs on the Mac.",
-      "hardware": "Mac with 16 GB; about 2 to 3 GB for the model",
+      "local_doable": "Yes. Runs on the Mac, not the Galaxy J6.",
+      "hardware": "Mac with 16 GB; weights about 1.6 GB at fp16 (809M x 2 bytes, my arithmetic)",
       "risks_and_safety": "Recorded speech of others needs notice; keep audio local.",
       "effort": "S",
-      "sources": ["https://huggingface.co/openai/whisper-large-v3-turbo", "https://medium.com/axinc-ai/whisper-large-v3-turbo-high-accuracy-and-fast-speech-recognition-model-be2f6af77bdc"],
-      "verification": "search listing"
+      "sources": [
+        "https://huggingface.co/openai/whisper-large-v3-turbo",
+        "https://medium.com/axinc-ai/whisper-large-v3-turbo-high-accuracy-and-fast-speech-recognition-model-be2f6af77bdc"
+      ],
+      "verification": "opened: Hugging Face model card"
     },
     {
       "id": "SNS-018",
@@ -270,7 +314,10 @@
       "hardware": "Any laptop with a mic",
       "risks_and_safety": "Can clip quiet speech; tune the threshold.",
       "effort": "S",
-      "sources": ["https://pypi.org/project/silero-vad/", "https://www.fon.hum.uva.nl/praat/manual/Silero_VAD_MIT_License.html"],
+      "sources": [
+        "https://pypi.org/project/silero-vad/",
+        "https://www.fon.hum.uva.nl/praat/manual/Silero_VAD_MIT_License.html"
+      ],
       "verification": "search listing"
     },
     {
@@ -285,7 +332,10 @@
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Model terms may block commercial use; confirm the license.",
       "effort": "M",
-      "sources": ["https://pypi.org/project/pyannote-audio/4.0.3/", "https://huggingface.co/pyannote/speaker-diarization-3.1"],
+      "sources": [
+        "https://pypi.org/project/pyannote-audio/4.0.3/",
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
       "verification": "search listing"
     },
     {
@@ -300,7 +350,9 @@
       "hardware": "Mac with mic",
       "risks_and_safety": "Voice can be copied; do not use voice alone to unlock anything or approve actions.",
       "effort": "M",
-      "sources": ["https://huggingface.co/42ailab/Speaker-Diarization-Models"],
+      "sources": [
+        "https://huggingface.co/42ailab/Speaker-Diarization-Models"
+      ],
       "verification": "search listing"
     },
     {
@@ -324,14 +376,17 @@
       "area": "translation",
       "jarvis_version": "JARVIS translates a conversation as you hear it",
       "what_it_does": "Listens to a speaker, transcribes, translates, and speaks or shows the result.",
-      "real_world_today": "Meta Ray-Ban glasses Live Translation (MacRumors reports, April 2025).",
+      "real_world_today": "Meta Ray-Ban Live Translation, announced 23 April 2025 for all Ray-Ban Meta users; languages English, French, Italian, Spanish.",
       "maturity": 3,
       "local_doable": "Partly. Whisper (SNS-017) plus a local translation LLM on Mac. Latency is higher than the cloud.",
       "hardware": "Mac 16 GB, mic and speaker",
       "risks_and_safety": "Mistranslation in medical or legal talk; show the original text too.",
       "effort": "M",
-      "sources": ["https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/", "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"],
-      "verification": "search listing"
+      "sources": [
+        "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/",
+        "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
+      ],
+      "verification": "opened: MacRumors 2025-04-23 article and Meta page"
     },
     {
       "id": "SNS-023",
@@ -345,7 +400,10 @@
       "hardware": "Glasses or phone camera; Mac as the brain",
       "risks_and_safety": "Recording bystanders; show a clear recording light.",
       "effort": "L",
-      "sources": ["https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/", "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"],
+      "sources": [
+        "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
+        "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
+      ],
       "verification": "search listing"
     },
     {
@@ -360,7 +418,9 @@
       "hardware": "Mac always on",
       "risks_and_safety": "Mic is always open; show an indicator and a hard mute switch.",
       "effort": "S",
-      "sources": ["https://pypi.org/project/silero-vad/"],
+      "sources": [
+        "https://pypi.org/project/silero-vad/"
+      ],
       "verification": "search listing"
     },
     {
@@ -369,14 +429,16 @@
       "area": "gesture and gaze",
       "jarvis_version": "JARVIS responds to a wave of the hand",
       "what_it_does": "Recognises named hand gestures (thumbs up, open palm, pointing) from a webcam feed to trigger commands.",
-      "real_world_today": "MediaPipe Gesture Recognizer (Google), with a task guide for web, iOS and desktop.",
+      "real_world_today": "MediaPipe Gesture Recognizer (Google). Built-in gestures: closed fist, open palm, pointing up, thumb down, thumb up, peace sign, ASL I love you. Platforms: Web, Android, iOS, macOS, Python, Flutter. On-device.",
       "maturity": 3,
-      "local_doable": "Yes. Runs on a laptop CPU in real time.",
+      "local_doable": "Likely yes. Google's benchmark is a Pixel 6 phone (about 17 ms CPU); a Mac is not measured here.",
       "hardware": "Laptop webcam",
       "risks_and_safety": "False triggers; require a hold or a confirm gesture for risky actions.",
       "effort": "S",
-      "sources": ["https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"],
-      "verification": "search listing"
+      "sources": [
+        "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
+      ],
+      "verification": "opened: Google MediaPipe docs"
     },
     {
       "id": "SNS-026",
@@ -390,7 +452,9 @@
       "hardware": "Laptop webcam",
       "risks_and_safety": "Jitter; use smoothing.",
       "effort": "S",
-      "sources": ["https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"],
+      "sources": [
+        "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
+      ],
       "verification": "search listing"
     },
     {
@@ -399,14 +463,17 @@
       "area": "gesture and gaze",
       "jarvis_version": "JARVIS knows where you are looking on screen",
       "what_it_does": "Estimates the screen point the user is looking at using the webcam. Accuracy is limited.",
-      "real_world_today": "WebGazer (Brown University) and Chiasm, which has a 2026 arXiv validation against WebGazer (arXiv 2611.04946).",
+      "real_world_today": "WebGazer (Brown University) and Chiasm (arXiv 2611.04946).",
       "maturity": 2,
-      "local_doable": "Yes, but accuracy is coarse. Reported accuracy numbers were not checked in this round.",
+      "local_doable": "Yes, but coarse. Chiasm paper (N=505, home webcams, Prolific): 2.39 cm mean error, about 2.3 degrees. WebGazer: 4.51 cm on a matched 101-person subsample.",
       "hardware": "Laptop webcam, good light",
       "risks_and_safety": "Gaze is sensitive data; store only aggregate results, never raw video.",
       "effort": "M",
-      "sources": ["https://webgazer.cs.brown.edu/data", "https://arxiv.org/pdf/2611.04946"],
-      "verification": "search listing; accuracy not verified"
+      "sources": [
+        "https://webgazer.cs.brown.edu/data",
+        "https://arxiv.org/pdf/2611.04946"
+      ],
+      "verification": "opened: arXiv 2611.04946"
     },
     {
       "id": "SNS-028",
@@ -420,7 +487,10 @@
       "hardware": "Vision Pro or eye tracker",
       "risks_and_safety": "Accessibility benefit is high; errors can click wrong things.",
       "effort": "L",
-      "sources": ["https://apple.com/gw/newsroom/2024/05/apple-announces-new-accessibility-features-including-eye-tracking", "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"],
+      "sources": [
+        "https://apple.com/gw/newsroom/2024/05/apple-announces-new-accessibility-features-including-eye-tracking",
+        "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
+      ],
       "verification": "search listing"
     },
     {
@@ -435,7 +505,9 @@
       "hardware": "Laptop webcam",
       "risks_and_safety": "Camera always on is intrusive; keep it opt-in and dim the frame.",
       "effort": "S",
-      "sources": ["https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"],
+      "sources": [
+        "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
+      ],
       "verification": "search listing"
     },
     {
@@ -450,7 +522,9 @@
       "hardware": "Apple Watch or phone sensors",
       "risks_and_safety": "Medical-adjacent; false alarms and missed falls. Not a medical device for Mahiki.",
       "effort": "L",
-      "sources": ["https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"],
+      "sources": [
+        "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
+      ],
       "verification": "search listing"
     },
     {
@@ -465,7 +539,9 @@
       "hardware": "Apple Watch",
       "risks_and_safety": "Medical claims; Mahiki should never diagnose. Link to a doctor, do not interpret.",
       "effort": "L",
-      "sources": ["https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"],
+      "sources": [
+        "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
+      ],
       "verification": "search listing"
     },
     {
@@ -480,7 +556,9 @@
       "hardware": "AirPods Pro",
       "risks_and_safety": "Not a medical diagnosis; advise a clinic for loss.",
       "effort": "L",
-      "sources": ["https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"],
+      "sources": [
+        "https://www.apple.com/in/newsroom/2026/05/groundbreaking-health-features-available-today-on-apple-watch-and-airpods-pro/"
+      ],
       "verification": "search listing"
     },
     {
@@ -495,7 +573,10 @@
       "hardware": "mmWave sensor, Matter hub",
       "risks_and_safety": "Less intrusive than a camera; still tracks presence at home.",
       "effort": "S",
-      "sources": ["https://www.macrumors.com/2025/11/12/aqara-fp-300-presence-sensor/", "https://9to5mac.com/2025/12/26/aqara-fp300/"],
+      "sources": [
+        "https://www.macrumors.com/2025/11/12/aqara-fp-300-presence-sensor/",
+        "https://9to5mac.com/2025/12/26/aqara-fp300/"
+      ],
       "verification": "search listing"
     },
     {
@@ -510,7 +591,9 @@
       "hardware": "Mac plus home hub",
       "risks_and_safety": "Wrong inference can lock or unlock; never automate locks without confirm.",
       "effort": "M",
-      "sources": ["https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"],
+      "sources": [
+        "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
+      ],
       "verification": "search listing"
     },
     {
@@ -555,7 +638,9 @@
       "hardware": "Mac webcam for 2D overlay; Vision Pro for 3D",
       "risks_and_safety": "Overlays can hide hazards; keep them small and off the centre of view.",
       "effort": "M",
-      "sources": ["https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"],
+      "sources": [
+        "https://www.macrumors.com/2023/06/07/apple-vision-pro-accessibility-features/"
+      ],
       "verification": "search listing"
     },
     {
@@ -570,7 +655,9 @@
       "hardware": "Mac 16 GB, webcam",
       "risks_and_safety": "Mistranslation on signs with safety meaning; show the original.",
       "effort": "S",
-      "sources": ["https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/"],
+      "sources": [
+        "https://www.macrumors.com/2025/04/23/meta-ray-ban-live-translation/"
+      ],
       "verification": "search listing"
     },
     {
@@ -579,14 +666,17 @@
       "area": "face and object recognition",
       "jarvis_version": "JARVIS knows how you feel",
       "what_it_does": "Guesses emotion from face or voice. Accuracy is low and varies by person and culture.",
-      "real_world_today": "Some call-centre and research tools; the EU AI Act bans emotion recognition in workplaces and schools (Article 5).",
+      "real_world_today": "Some call-centre and research tools. EU AI Act Article 5(1)(f) prohibits inferring emotions in workplaces and education, except for medical or safety reasons (secondary summary page).",
       "maturity": 1,
       "local_doable": "Not recommended. Low accuracy and legal limits. Skip in Mahiki.",
       "hardware": "Any",
       "risks_and_safety": "Banned in EU workplaces and schools. Easy to misuse for manipulation. Do not build.",
       "effort": "M",
-      "sources": ["https://artificialintelligenceact.eu/prohibited-ai-practices/", "https://www.bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html"],
-      "verification": "search listing"
+      "sources": [
+        "https://artificialintelligenceact.eu/prohibited-ai-practices/",
+        "https://www.bundesnetzagentur.de/EN/Areas/Digitalisation/AI/08_ProhibitedPractices/start.html"
+      ],
+      "verification": "opened: artificialintelligenceact.eu summary"
     },
     {
       "id": "SNS-040",
@@ -600,8 +690,11 @@
       "hardware": "Cameras and servers",
       "risks_and_safety": "Mass surveillance; prohibited or heavily restricted in many places. Refuse.",
       "effort": "L",
-      "sources": ["https://artificialintelligenceact.eu/prohibited-ai-practices/", "https://edri.org/our-work/how-to-fight-biometric-mass-surveillance-after-the-ai-act-a-legal-and-practical-guide/"],
-      "verification": "search listing"
+      "sources": [
+        "https://artificialintelligenceact.eu/prohibited-ai-practices/",
+        "https://edri.org/our-work/how-to-fight-biometric-mass-surveillance-after-the-ai-act-a-legal-and-practical-guide/"
+      ],
+      "verification": "opened: artificialintelligenceact.eu summary. Article 5(1)(h): strict limits on real-time remote biometric ID in public spaces for law enforcement, three narrow purposes only."
     },
     {
       "id": "SNS-041",
@@ -630,7 +723,9 @@
       "hardware": "Mac 16 GB or 32 GB",
       "risks_and_safety": "Can click the wrong thing. Irreversible actions (send, pay, delete) need explicit user confirm.",
       "effort": "L",
-      "sources": ["https://arxiv.org/html/2507.16704v1"],
+      "sources": [
+        "https://arxiv.org/html/2507.16704v1"
+      ],
       "verification": "search listing"
     },
     {
@@ -645,7 +740,9 @@
       "hardware": "n/a",
       "risks_and_safety": "Fiction only; the real version needs clear consent and limits.",
       "effort": "L",
-      "sources": ["https://en.wikipedia.com/wiki/J.A.R.V.I.S."],
+      "sources": [
+        "https://en.wikipedia.com/wiki/J.A.R.V.I.S."
+      ],
       "verification": "search listing"
     },
     {
@@ -660,8 +757,670 @@
       "hardware": "Galaxy J6 camera, Mac as the model host",
       "risks_and_safety": "Frames leave the phone to the Mac; keep them on the LAN only.",
       "effort": "M",
-      "sources": ["https://registry.ollama.ai/library/qwen3-vl"],
+      "sources": [
+        "https://registry.ollama.ai/library/qwen3-vl"
+      ],
       "verification": "search listing"
+    },
+    {
+      "id": "SNS-045",
+      "name": "Handwritten note OCR",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS reads your handwritten notes",
+      "what_it_does": "Reads handwritten lines and turns them into digital text.",
+      "real_world_today": "Microsoft TrOCR handwritten models (small, base, large) on Hugging Face.",
+      "maturity": 3,
+      "local_doable": "Yes for small and base models on CPU, line by line. Quality drops on messy writing.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Errors on unclear writing; show the image beside the text.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/microsoft/trocr-base-handwritten",
+        "https://huggingface.co/microsoft/trocr-small-handwritten"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-046",
+      "name": "Handwritten page to notes with a VLM",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS turns a photo of your notebook page into clean notes",
+      "what_it_does": "A vision model reads a full page photo, including crossings and diagrams, and returns structured notes.",
+      "real_world_today": "General VLMs; research on handwriting with LLMs.",
+      "maturity": 2,
+      "local_doable": "Partly. qwen3-vl:8b on Mac; slow on full pages, check equations by hand.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Hallucinated words in handwriting; never submit exam answers.",
+      "effort": "M",
+      "sources": [
+        "https://learnopencv.com/handwritten-text-recognition-using-ocr"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-047",
+      "name": "Table and chart data from PDF or photo",
+      "area": "OCR and documents",
+      "jarvis_version": "JARVIS reads the table on page 4",
+      "what_it_does": "Pulls table cells and chart values into a spreadsheet-like form.",
+      "real_world_today": "Layout-aware OCR products (see SNS-015); VLM table extraction.",
+      "maturity": 3,
+      "local_doable": "Yes for simple tables with PaddleOCR or docTR; charts are weaker.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Silent cell misreads; check totals.",
+      "effort": "M",
+      "sources": [
+        "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-048",
+      "name": "Medical imaging triage (cleared AI)",
+      "area": "medical imaging",
+      "jarvis_version": "JARVIS flags the scan that needs a doctor first",
+      "what_it_does": "Software flags likely findings on X-ray, CT or MRI to prioritise reading.",
+      "real_world_today": "FDA's AI-enabled device list is dominated by radiology (AuntMinnie reports on the list).",
+      "maturity": 4,
+      "local_doable": "No for Mahiki. Regulated medical device; needs clearance and clinical data.",
+      "hardware": "Hospital PACS and GPUs",
+      "risks_and_safety": "Medical device rules apply. Mahiki must not triage patients.",
+      "effort": "L",
+      "sources": [
+        "https://www.fda.gov/medical-devices/artificial-intelligence-enabled-medical-devices/list-artificial-intelligence-enabled-medical-devices",
+        "https://www.auntminnie.com/imaging-informatics/artificial-intelligence/article/15830219/radiology-dominates-fdas-ai-enabled-device-list"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-049",
+      "name": "Vision model reads medical scans (no clearance)",
+      "area": "medical imaging",
+      "jarvis_version": "JARVIS: what is this X-ray?",
+      "what_it_does": "A general VLM describes a medical image. Unsafe for diagnosis.",
+      "real_world_today": "Generative AI in radiology is an open regulatory question (STAT, Dec 2026).",
+      "maturity": 1,
+      "local_doable": "Do not build for diagnosis.",
+      "hardware": "Any",
+      "risks_and_safety": "Invents findings. Refuse diagnostic use.",
+      "effort": "S",
+      "sources": [
+        "https://statnews.com/2026/12/01/fda-radiology-generative-ai-regulation-open-question-rsna"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-050",
+      "name": "Skin or wound photo check",
+      "area": "medical imaging",
+      "jarvis_version": "JARVIS: is this mole dangerous?",
+      "what_it_does": "Classifies a skin photo for lesion risk.",
+      "real_world_today": "Dermatology AI apps exist and are regulated in some places.",
+      "maturity": 2,
+      "local_doable": "Not recommended. Diagnosis needs a regulated device.",
+      "hardware": "Any",
+      "risks_and_safety": "Missed cancers; refuse diagnosis, point to a doctor.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-051",
+      "name": "Live captions for deaf users",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS writes what people say on the screen",
+      "what_it_does": "Streams speech-to-text captions with low delay, shown on screen or glasses.",
+      "real_world_today": "Live Captions on phones and PCs; Whisper-based captioning tools.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac with Whisper streaming and VAD (SNS-017, SNS-018).",
+      "hardware": "Mac 16 GB, mic",
+      "risks_and_safety": "Errors on names; show a confidence cue.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/openai/whisper-large-v3-turbo"
+      ],
+      "verification": "partial: model card opened"
+    },
+    {
+      "id": "SNS-052",
+      "name": "Sign language recognition",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS understands sign language",
+      "what_it_does": "Reads hand shapes and motion to turn signs into text.",
+      "real_world_today": "MediaPipe gives hand landmarks and a few ASL-style gestures; full sign language is still research.",
+      "maturity": 2,
+      "local_doable": "Partly. Only a small fixed vocabulary is realistic.",
+      "hardware": "Laptop webcam",
+      "risks_and_safety": "Wrong meaning is serious; say when confidence is low.",
+      "effort": "L",
+      "sources": [
+        "https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer?tab=Web"
+      ],
+      "verification": "partial: MediaPipe docs opened"
+    },
+    {
+      "id": "SNS-053",
+      "name": "Scene narration for blind users",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS narrates the street for a blind user",
+      "what_it_does": "Describes what the camera sees and answers questions about it.",
+      "real_world_today": "Be My Eyes with Meta AI on Ray-Ban Meta glasses; Meta 2026 accessibility post.",
+      "maturity": 3,
+      "local_doable": "Yes on Mac with gemma3:12b or qwen3-vl:8b, but latency is high; glasses hardware is the real gap.",
+      "hardware": "Glasses or phone camera; Mac as brain",
+      "risks_and_safety": "Wrong descriptions can mislead; say uncertainty.",
+      "effort": "M",
+      "sources": [
+        "https://about.fb.com/news/2026/05/meta-ai-wearables-changing-the-game-for-disabled-people",
+        "https://www.bemyeyes.com/news/be-my-eyes-and-meta-launch-new-accessibility-functions/?lang=sl"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-054",
+      "name": "Read labels, money and packaging",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS reads the medicine label",
+      "what_it_does": "Reads product labels and banknotes from camera frames.",
+      "real_world_today": "Be My Eyes and Meta accessibility functions.",
+      "maturity": 3,
+      "local_doable": "Yes: OCR (SNS-014) plus a VLM check. Medicine labels need human checking.",
+      "hardware": "Mac webcam or phone camera",
+      "risks_and_safety": "Wrong dose or amount is dangerous; always confirm medicine.",
+      "effort": "S",
+      "sources": [
+        "https://www.meta.com/ai-glasses/blind-visually-impaired/"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-055",
+      "name": "Screen reader for any app",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS reads any window aloud",
+      "what_it_does": "Reads the UI tree (SNS-003) and falls back to vision (SNS-004) for unlabelled controls.",
+      "real_world_today": "VoiceOver on macOS uses the accessibility tree.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac for labelled apps; vision fallback is slow.",
+      "hardware": "Mac",
+      "risks_and_safety": "Reads sensitive text aloud; use a mute key.",
+      "effort": "M",
+      "sources": [
+        "https://developer.apple.com/library/archive/documentation/Accessibility/Conceptual/AccessibilityMacOSX/"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-056",
+      "name": "Driver drowsiness detection",
+      "area": "driving",
+      "jarvis_version": "JARVIS wakes you when your eyes close",
+      "what_it_does": "Tracks eye closure and head position from a camera to warn of drowsiness.",
+      "real_world_today": "In-cabin driver monitoring cameras (Tesla, reviewed by InsideEVs).",
+      "maturity": 3,
+      "local_doable": "Yes on webcam with face landmarks (MediaPipe face). Not a safety system for cars.",
+      "hardware": "Webcam or dash camera",
+      "risks_and_safety": "False alarms and false comfort; never control the car.",
+      "effort": "M",
+      "sources": [
+        "https://insideevs.com/news/529788/tesla-driver-monitoring-camera-test/about:blank"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-057",
+      "name": "Camera-only car perception",
+      "area": "driving",
+      "jarvis_version": "JARVIS sees traffic all around the car",
+      "what_it_does": "Cameras around the car feed a neural network that builds a scene of lanes, cars and people.",
+      "real_world_today": "Tesla camera-only driver assistance (Tesla guide lists camera locations).",
+      "maturity": 3,
+      "local_doable": "No. Needs a car and certified stack.",
+      "hardware": "Car cameras and onboard computer",
+      "risks_and_safety": "Safety-critical; Mahiki does not drive.",
+      "effort": "L",
+      "sources": [
+        "https://www.notateslaapp.com/news/1452/tesla-guide-number-of-cameras-their-locations-uses-and-how-to-view-them"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-058",
+      "name": "Lane and traffic sign detection",
+      "area": "driving",
+      "jarvis_version": "JARVIS reads the road signs",
+      "what_it_does": "Finds lane lines and road signs in dashcam video.",
+      "real_world_today": "Driver assistance in many cars; open dashcam datasets.",
+      "maturity": 4,
+      "local_doable": "Yes on a dashcam clip with a small detector; not for live driving.",
+      "hardware": "Mac",
+      "risks_and_safety": "Do not use for control of a vehicle.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-059",
+      "name": "Rep counting from video",
+      "area": "sports and fitness",
+      "jarvis_version": "JARVIS counts your push-ups",
+      "what_it_does": "Tracks body pose across frames and counts repetitions.",
+      "real_world_today": "MediaPipe Holistic pose tracking (Google Research).",
+      "maturity": 3,
+      "local_doable": "Yes on laptop webcam with pose model.",
+      "hardware": "Laptop webcam",
+      "risks_and_safety": "Camera on the body; keep local.",
+      "effort": "S",
+      "sources": [
+        "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-060",
+      "name": "Workout form feedback",
+      "area": "sports and fitness",
+      "jarvis_version": "JARVIS corrects your squat",
+      "what_it_does": "Compares joint angles to a target form and gives a cue.",
+      "real_world_today": "Fitness apps with pose cameras.",
+      "maturity": 2,
+      "local_doable": "Partly; angle rules are easy, form judgement is hard.",
+      "hardware": "Laptop webcam",
+      "risks_and_safety": "Injury if cues are wrong; say it is not a coach.",
+      "effort": "M",
+      "sources": [
+        "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-061",
+      "name": "Heart rate and activity from wearables",
+      "area": "wearables",
+      "jarvis_version": "JARVIS knows your heart rate after a run",
+      "what_it_does": "Reads heart rate, steps and sleep from a watch or ring.",
+      "real_world_today": "Apple Watch and other fitness wearables.",
+      "maturity": 4,
+      "local_doable": "No on Mac alone; needs a device feed.",
+      "hardware": "Watch or ring",
+      "risks_and_safety": "Health data; keep local.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-062",
+      "name": "Food photo calorie estimate",
+      "area": "food and kitchen",
+      "jarvis_version": "JARVIS tells you what is on your plate",
+      "what_it_does": "Estimates food type and rough portion from a photo.",
+      "real_world_today": "Food logging apps with photo recognition.",
+      "maturity": 2,
+      "local_doable": "Partly. A VLM gives rough labels; calorie numbers are weak.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Calorie errors; not for diet medicine.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-063",
+      "name": "Fridge inventory from camera",
+      "area": "food and kitchen",
+      "jarvis_version": "JARVIS knows you are out of milk",
+      "what_it_does": "Lists items seen in a fridge camera frame and tracks changes.",
+      "real_world_today": "Smart fridge camera prototypes; mostly research.",
+      "maturity": 1,
+      "local_doable": "Partly. Object detection plus a list; many items are hard to see.",
+      "hardware": "Camera in fridge",
+      "risks_and_safety": "Low; keep camera local.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-064",
+      "name": "Recipe help from what is in view",
+      "area": "food and kitchen",
+      "jarvis_version": "JARVIS: what can I cook with this?",
+      "what_it_does": "Reads ingredients from a photo and suggests a recipe.",
+      "real_world_today": "Photo-to-recipe features in cooking apps.",
+      "maturity": 3,
+      "local_doable": "Yes: VLM labels plus local LLM recipe text.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Food safety; confirm ingredients.",
+      "effort": "S",
+      "sources": [
+        "https://registry.ollama.ai/library/qwen3-vl"
+      ],
+      "verification": "partial: model tag opened in earlier research"
+    },
+    {
+      "id": "SNS-065",
+      "name": "Plant identification from photo",
+      "area": "pets and plants",
+      "jarvis_version": "JARVIS names the plant in your garden",
+      "what_it_does": "Identifies plant species from a leaf or flower photo.",
+      "real_world_today": "PlantNet and Google Lens (PlantNet not checked in this round).",
+      "maturity": 4,
+      "local_doable": "Yes with a small image model; accuracy is best with an online database.",
+      "hardware": "Mac",
+      "risks_and_safety": "Poisonous plant mistakes; say it is not a safety check.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: PlantNet page not opened"
+    },
+    {
+      "id": "SNS-066",
+      "name": "Bird sound identification",
+      "area": "pets and plants",
+      "jarvis_version": "JARVIS names the bird singing outside",
+      "what_it_does": "Identifies bird species from a short sound clip.",
+      "real_world_today": "Merlin Bird ID by Cornell Lab (App Store listing seen).",
+      "maturity": 4,
+      "local_doable": "Yes with a small audio classifier on Mac.",
+      "hardware": "Mac mic",
+      "risks_and_safety": "Low.",
+      "effort": "M",
+      "sources": [
+        "https://www.birds.cornell.edu/home/the-magic-of-merlin"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-067",
+      "name": "Pet sound alerts",
+      "area": "pets and plants",
+      "jarvis_version": "JARVIS tells you the dog is barking",
+      "what_it_does": "Detects barking or meowing and alerts the owner.",
+      "real_world_today": "Smart cameras with pet sound alerts.",
+      "maturity": 3,
+      "local_doable": "Yes with sound classifier (SNS-021).",
+      "hardware": "Mac mic",
+      "risks_and_safety": "Audio of neighbours; keep local.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-068",
+      "name": "On-device face and plate blur",
+      "area": "security cameras",
+      "jarvis_version": "JARVIS blurs faces before it saves a clip",
+      "what_it_does": "Blurs faces and plates before storage, so clips are safer to keep.",
+      "real_world_today": "Face blur features in camera software (Frigate lists detections; blur not checked).",
+      "maturity": 3,
+      "local_doable": "Yes with face detection on CPU.",
+      "hardware": "Mac",
+      "risks_and_safety": "Blur can fail on small faces; keep raw only with consent.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
+      "verification": "partial: Frigate README opened, blur not in it"
+    },
+    {
+      "id": "SNS-069",
+      "name": "Motion zones and privacy masks",
+      "area": "security cameras",
+      "jarvis_version": "JARVIS ignores the neighbour's window",
+      "what_it_does": "Only detects in drawn zones and masks private areas.",
+      "real_world_today": "Frigate zones; Home Assistant camera setup.",
+      "maturity": 4,
+      "local_doable": "Yes, configuration only.",
+      "hardware": "Any camera",
+      "risks_and_safety": "Mask errors can leak private areas.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
+      "verification": "opened: Frigate README (detection runs only where and when needed)"
+    },
+    {
+      "id": "SNS-070",
+      "name": "Head-up translation on glasses",
+      "area": "AR glasses",
+      "jarvis_version": "JARVIS subtitles the foreign speaker in your eye",
+      "what_it_does": "Shows translated subtitles on a glasses display.",
+      "real_world_today": "Meta Ray-Ban live translation (audio); display glasses are early.",
+      "maturity": 2,
+      "local_doable": "No display hardware yet; audio translation is doable (SNS-022).",
+      "hardware": "Display glasses",
+      "risks_and_safety": "Attention distraction; keep text short.",
+      "effort": "L",
+      "sources": [
+        "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-071",
+      "name": "Glasses notification cards",
+      "area": "AR glasses",
+      "jarvis_version": "JARVIS shows the next meeting in your glasses",
+      "what_it_does": "Shows short cards from the assistant on glasses.",
+      "real_world_today": "Meta Ray-Ban Display style glasses (early).",
+      "maturity": 2,
+      "local_doable": "No display hardware; text send from Mac is doable.",
+      "hardware": "Glasses",
+      "risks_and_safety": "Distraction while walking.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-072",
+      "name": "Satellite change detection (Sentinel-2)",
+      "area": "satellite and maps",
+      "jarvis_version": "JARVIS sees the forest that was cut last month",
+      "what_it_does": "Compares free satellite images over time to spot land change.",
+      "real_world_today": "Copernicus Data Space offers free Sentinel-2 data (listing seen).",
+      "maturity": 4,
+      "local_doable": "Yes on Mac: download tiles, compare indices.",
+      "hardware": "Mac disk for tiles",
+      "risks_and_safety": "Cloud cover; data licensing; check terms.",
+      "effort": "M",
+      "sources": [
+        "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-2"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-073",
+      "name": "Map and street lookup",
+      "area": "satellite and maps",
+      "jarvis_version": "JARVIS finds the cafe on the corner",
+      "what_it_does": "Answers where a place is using map data.",
+      "real_world_today": "Google Maps, OpenStreetMap.",
+      "maturity": 4,
+      "local_doable": "Partly; OSM data offline on Mac.",
+      "hardware": "Mac disk",
+      "risks_and_safety": "Location privacy.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-074",
+      "name": "Local weather nowcast",
+      "area": "satellite and maps",
+      "jarvis_version": "JARVIS: rain in ten minutes",
+      "what_it_does": "Predicts rain for the next hour from radar.",
+      "real_world_today": "Weather apps use radar nowcasts.",
+      "maturity": 4,
+      "local_doable": "Partly; needs a radar feed.",
+      "hardware": "Mac",
+      "risks_and_safety": "Forecast uncertainty.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-075",
+      "name": "Camera, mic and radar fusion for presence",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS is sure someone is home",
+      "what_it_does": "Combines camera, mic and mmWave readings to decide presence more reliably.",
+      "real_world_today": "Home Assistant presence rules with mmWave sensors (community discussion seen).",
+      "maturity": 3,
+      "local_doable": "Yes; rules on Mac.",
+      "hardware": "Mac, sensors",
+      "risks_and_safety": "Camera plus radar is more intrusive.",
+      "effort": "M",
+      "sources": [
+        "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
+      ],
+      "verification": "search listing"
+    },
+    {
+      "id": "SNS-076",
+      "name": "Kalman filter tracking",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS follows the object smoothly through noise",
+      "what_it_does": "Estimates position from noisy sensor readings over time.",
+      "real_world_today": "Standard in robotics and phone sensors.",
+      "maturity": 4,
+      "local_doable": "Yes; pure math, no model.",
+      "hardware": "Any",
+      "risks_and_safety": "Wrong model gives bad estimates.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-077",
+      "name": "Stereo depth from two cameras",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS knows how far away the cup is",
+      "what_it_does": "Computes depth from two camera views.",
+      "real_world_today": "Robot stereo rigs and depth cameras.",
+      "maturity": 4,
+      "local_doable": "Yes with two webcams; needs calibration.",
+      "hardware": "Two cameras",
+      "risks_and_safety": "Poor calibration gives wrong distance.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-078",
+      "name": "Room mapping (SLAM)",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS maps the house as a robot vacuum does",
+      "what_it_does": "Builds a map of a space while tracking the camera's position.",
+      "real_world_today": "Robot vacuums and AR SLAM.",
+      "maturity": 4,
+      "local_doable": "Yes with a camera on a moving device.",
+      "hardware": "Robot or camera",
+      "risks_and_safety": "Maps show private layout.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-079",
+      "name": "Vision-guided grasping",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS picks up the cup",
+      "what_it_does": "Finds an object's pose and plans a grip.",
+      "real_world_today": "Warehouse and lab robot arms.",
+      "maturity": 3,
+      "local_doable": "No without arm hardware.",
+      "hardware": "Robot arm",
+      "risks_and_safety": "Physical harm; needs safety stops.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-080",
+      "name": "LIDAR obstacle detection",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS sees walls in the dark",
+      "what_it_does": "Measures distances with laser pulses to find obstacles.",
+      "real_world_today": "Robot vacuums and self-driving research.",
+      "maturity": 4,
+      "local_doable": "No without a LIDAR sensor.",
+      "hardware": "LIDAR",
+      "risks_and_safety": "Eye safety for some lasers.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-081",
+      "name": "Thermal person detection",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS sees heat in the dark",
+      "what_it_does": "Detects people by heat in a thermal camera.",
+      "real_world_today": "Thermal cameras in security and firefighting.",
+      "maturity": 3,
+      "local_doable": "Only with a thermal camera.",
+      "hardware": "Thermal camera",
+      "risks_and_safety": "Surveillance concerns.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-082",
+      "name": "Typing-rhythm context",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS knows you are typing fast and tired",
+      "what_it_does": "Infers activity from keyboard timing.",
+      "real_world_today": "Research on keystroke dynamics.",
+      "maturity": 2,
+      "local_doable": "Yes, but keystroke logging is a major privacy risk.",
+      "hardware": "Mac",
+      "risks_and_safety": "Keylogging risk; do not build.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-083",
+      "name": "Tactile sensing for robot hands",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS feels the cup slipping",
+      "what_it_does": "Measures touch and slip from fingertip sensors.",
+      "real_world_today": "Research robot hands.",
+      "maturity": 2,
+      "local_doable": "No without sensors.",
+      "hardware": "Tactile sensors",
+      "risks_and_safety": "Low.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-084",
+      "name": "Doorbell and alarm sound alerts for deaf users",
+      "area": "accessibility",
+      "jarvis_version": "JARVIS flashes the screen when the doorbell rings",
+      "what_it_does": "Detects alarm and doorbell sounds and shows a visual alert.",
+      "real_world_today": "Phone sound alerts for deaf users.",
+      "maturity": 4,
+      "local_doable": "Yes with sound classifier (SNS-021).",
+      "hardware": "Mac mic",
+      "risks_and_safety": "Not a certified alarm; false negatives.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-085",
+      "name": "Stress estimate from heart rate variability",
+      "area": "wearables",
+      "jarvis_version": "JARVIS notices you are stressed",
+      "what_it_does": "Estimates stress from heart rate variability on a wearable.",
+      "real_world_today": "Wearable stress scores in fitness apps.",
+      "maturity": 2,
+      "local_doable": "Partly; needs wearable data.",
+      "hardware": "Watch or ring",
+      "risks_and_safety": "Not a medical measure; do not diagnose.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
     }
   ]
 }
