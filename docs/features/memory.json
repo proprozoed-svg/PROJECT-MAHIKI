@@ -1202,6 +1202,170 @@
     "tier": "verified"
   },
   {
+    "id": "M151",
+    "name": "Device-to-device sync of the memory folder",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your laptop and home server in step without a company in the middle",
+    "what_it_does": "Syncs an encrypted memory folder between your own devices over an allow-listed connection.",
+    "real_world_today": "Syncthing (opened https://syncthing.net/): TLS with forward secrecy, only devices you allow, no central server.",
+    "maturity": 3,
+    "local_doable": "Yes on laptop and server. Phone can receive a copy but cannot index.",
+    "hardware": "Laptop plus home server; Galaxy J6 as reader only.",
+    "risks_and_safety": "Sync copies deletes too. Keep versioned backups (M82) so a bad delete can be undone.",
+    "effort": "S",
+    "sources": [
+      "https://syncthing.net/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M152",
+    "name": "Export as JSON plus Markdown",
+    "area": "memory",
+    "jarvis_version": "Jarvis gives you your memory in two formats any app can read",
+    "what_it_does": "Writes each memory to a JSON record and a readable Markdown file, with the same ids.",
+    "real_world_today": "Google Takeout (opened https://support.google.com/accounts/answer/3024190) offers JSON and CSV; Notion (opened https://www.notion.com/help/export-your-content) offers Markdown and CSV.",
+    "maturity": 4,
+    "local_doable": "Yes. Standard library json and plain files.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Exports are full copies. Encrypt them (M131).",
+    "effort": "S",
+    "sources": [
+      "https://support.google.com/accounts/answer/3024190",
+      "https://www.notion.com/help/export-your-content"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M153",
+    "name": "Retention windows for AI provider logs",
+    "area": "memory",
+    "jarvis_version": "Jarvis tells you how long any cloud model keeps what you sent it",
+    "what_it_does": "Shows each cloud model's retention and training rule, and blocks sending memory to a provider whose rule you have not accepted.",
+    "real_world_today": "Notion AI security page (opened https://www.notion.com/help/notion-ai-security-practices): 30 days or fewer on Free, Plus and Business; embeddings deleted within 60 days of deletion.",
+    "maturity": 3,
+    "local_doable": "Yes. A provider table in config, checked by the gateway.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Provider terms change. Re-check the table every quarter.",
+    "effort": "S",
+    "sources": [
+      "https://www.notion.com/help/notion-ai-security-practices"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M154",
+    "name": "Store embedding model name and dimension with each vector",
+    "area": "memory",
+    "jarvis_version": "Jarvis never mixes vectors made by two different meaning models",
+    "what_it_does": "Saves the model name and vector size with every embedding, and refuses to search across mismatched models.",
+    "real_world_today": "Ollama nomic-embed-text (opened https://ollama.com/library/nomic-embed-text) and bge-m3 (opened https://ollama.com/library/bge-m3) differ in size and context; dimensions are not on those pages, so read them from the model at runtime.",
+    "maturity": 4,
+    "local_doable": "Yes. Two columns in the embeddings table.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Changing the model needs a full re-index (M92).",
+    "effort": "S",
+    "sources": [
+      "https://ollama.com/library/nomic-embed-text",
+      "https://ollama.com/library/bge-m3"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M155",
+    "name": "Scope every memory with a group id",
+    "area": "memory",
+    "jarvis_version": "Jarvis files each memory under the person or household it belongs to",
+    "what_it_does": "Tags each memory with a group id and checks it on every read and write.",
+    "real_world_today": "Graphiti (opened https://github.com/getzep/graphiti/blob/main/README.md): data is organised by group_id, but reference servers do not enforce it.",
+    "maturity": 3,
+    "local_doable": "Yes. Group id column plus a gateway check (see M29).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "The check must be enforced in code, not trusted to the caller.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/getzep/graphiti/blob/main/README.md"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M156",
+    "name": "Validate calendar imports before writing",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks a calendar file is complete before it adds anything",
+    "what_it_does": "Checks an ICS file starts with BEGIN:VCALENDAR and ends with END:VCALENDAR, each event is closed, and CSV has Subject and Start Date headers.",
+    "real_world_today": "Google Calendar import help (opened https://support.google.com/calendar/answer/37118): those headers and ICS framing are required; guests are not imported.",
+    "maturity": 4,
+    "local_doable": "Yes. Simple text checks before parsing.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Imported events do not stay in sync with the source, so warn the user.",
+    "effort": "S",
+    "sources": [
+      "https://support.google.com/calendar/answer/37118"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M157",
+    "name": "Family calendar share levels",
+    "area": "memory",
+    "jarvis_version": "Jarvis shares only free or busy time with some people, and full details with others",
+    "what_it_does": "Gives each household member a permission level, from free or busy only to full details or edit.",
+    "real_world_today": "Google Calendar sharing (opened https://support.google.com/calendar/answer/37082): five levels from see only free/busy to manage sharing; recipients must accept by email.",
+    "maturity": 3,
+    "local_doable": "Yes. Permission column per member and event.",
+    "hardware": "Laptop as home server.",
+    "risks_and_safety": "Default to free or busy for children's schedules.",
+    "effort": "S",
+    "sources": [
+      "https://support.google.com/calendar/answer/37082"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M158",
+    "name": "Consent withdrawal stops future use only",
+    "area": "memory",
+    "jarvis_version": "Jarvis stops using a person's data when they withdraw, and tells them what was already used",
+    "what_it_does": "When consent is withdrawn, blocks future processing for that person and records what had already been used.",
+    "real_world_today": "GDPR Article 7 (opened https://gdpr-info.eu/art-7-gdpr/): withdrawal is as easy as giving consent and does not affect earlier processing.",
+    "maturity": 3,
+    "local_doable": "Yes. Consent flag checked by the gateway.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Earlier copies still need deletion through M101.",
+    "effort": "S",
+    "sources": [
+      "https://gdpr-info.eu/art-7-gdpr/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M159",
+    "name": "Health data stays on the device, end to end when synced",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your health notes locked to your devices",
+    "what_it_does": "Keeps health entries encrypted on device and syncs them only through an end-to-end encrypted channel.",
+    "real_world_today": "Apple Health (opened https://www.apple.com/ios/health/): encrypted on device, end-to-end with iCloud two-factor; lists sleep, heart and mental-health categories.",
+    "maturity": 3,
+    "local_doable": "Partly. Design rule for our own store; Apple's encryption cannot be reused by us.",
+    "hardware": "Any device.",
+    "risks_and_safety": "Health data is a special category (see M108, GDPR Article 9).",
+    "effort": "M",
+    "sources": [
+      "https://www.apple.com/ios/health/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M16",
     "name": "Meeting notes with action items",
     "area": "memory",
@@ -1215,6 +1379,42 @@
     "effort": "M",
     "sources": [
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M160",
+    "name": "Location stays on device with optional encrypted backup",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps your location history on your phone unless you choose a backup",
+    "what_it_does": "Stores location history on the device and makes an encrypted backup copy only when the user turns backup on.",
+    "real_world_today": "Google Maps Timeline (opened https://support.google.com/maps/answer/6258979): data from the device, encrypted backup copy on Google servers only if backup is on; delete from My Google Activity.",
+    "maturity": 3,
+    "local_doable": "Yes. Same pattern for our location import.",
+    "hardware": "Any device.",
+    "risks_and_safety": "Retention periods are not on the page; set our own.",
+    "effort": "S",
+    "sources": [
+      "https://support.google.com/maps/answer/6258979"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M161",
+    "name": "Re-check per-user key handling on Linux",
+    "area": "memory",
+    "jarvis_version": "Jarvis warns when its key store on Linux has no proper protection",
+    "what_it_does": "Checks that the Secret Service or KWallet backend is available and warns when only an unprotected fallback exists.",
+    "real_world_today": "Python keyring (opened https://pypi.org/project/keyring/): Linux uses Secret Service or KWallet, which the page says had no security analysis; headless systems need a D-Bus session.",
+    "maturity": 3,
+    "local_doable": "Yes. Startup check that reports the backend name.",
+    "hardware": "Linux desktop or server.",
+    "risks_and_safety": "Fallback storage in plain files would be a serious gap. Refuse to store keys there.",
+    "effort": "S",
+    "sources": [
+      "https://pypi.org/project/keyring/"
     ],
     "verification": "opened",
     "tier": "verified"
@@ -1351,7 +1551,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you what you last talked about with each friend",
     "what_it_does": "Keeps a short profile per contact: last contact date, topics, promises you made, birthdays.",
-    "real_world_today": "Clay (site redirects to me.sh, not opened). Personal CRM examples remain unverified.",
+    "real_world_today": "me.sh (opened https://me.sh/): personal CRM with reminders to reconnect and social and email integrations. No privacy details on the page.",
     "maturity": 2,
     "local_doable": "Yes. A contacts table linked to memories and reminders.",
     "hardware": "Any machine.",
@@ -1360,8 +1560,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M25",
@@ -1659,7 +1859,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows how you like things done without being told twice",
     "what_it_does": "Builds a short profile of preferences such as tone, format and topics, and applies it to new answers.",
-    "real_world_today": "ChatGPT and Claude memory of preferences (product features, not opened)",
+    "real_world_today": "OpenAI memory FAQ and Gmail filter settings pages failed to load (client errors). Learned profile remains a lead.",
     "maturity": 3,
     "local_doable": "Yes. A small editable profile file stored per user.",
     "hardware": "Any machine.",
@@ -1668,7 +1868,7 @@
     "sources": [
       "Product features from general knowledge (not opened)"
     ],
-    "verification": "not opened",
+    "verification": "unverified",
     "tier": "lead"
   },
   {
@@ -1965,7 +2165,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you that you promised Dad to call on Sunday",
     "what_it_does": "Detects promises in your own messages and tracks them until done or dropped.",
-    "real_world_today": "Todoist (opened https://www.todoist.com/): AI task capture from email, chat, photo or voice, recurring tasks, MCP server. Notion AI (opened https://www.notion.com/product/ai): no training on your data unless you opt in; non-Enterprise plans keep data 30 days with LLM providers.",
+    "real_world_today": "Todoist (opened https://www.todoist.com/): AI task capture from email, chat, photo or voice, MCP server. Notion security page (opened https://www.notion.com/help/notion-ai-security-practices): no training on customer data by default; Free, Plus and Business keep data 30 days or fewer; embeddings deleted within 60 days of deletion.",
     "maturity": 2,
     "local_doable": "Yes. Local model flags promises, you confirm each one.",
     "hardware": "16 GB laptop.",
@@ -2109,7 +2309,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis prints a clear list of what you noticed for your doctor",
     "what_it_does": "Records symptoms with dates and severity, then makes a one-page summary for a clinician.",
-    "real_world_today": "Symptom tracker apps (product names from general knowledge, not opened)",
+    "real_world_today": "Bearable (opened https://bearable.app/): symptom and mood tracker with 30+ reports and export; presents itself as a way to talk to a doctor; no clinician summary template on the page.",
     "maturity": 3,
     "local_doable": "Yes. Local summary only.",
     "hardware": "Any machine.",
@@ -2118,8 +2318,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M67",
