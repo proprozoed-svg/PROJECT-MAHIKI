@@ -45,8 +45,11 @@ class InjectionTests(unittest.TestCase):
     @staticmethod
     def outside_files(root, sandbox):
         """Regular files under root that are not in the sandbox (the audit log is expected)."""
+        # resolve() both sides: on Windows tempfile gives 8.3 short names (RUNNER~1)
+        # while the gateway's sandbox is resolved to the long path, so compare like with like.
+        root = Path(root).resolve()
         return [
-            str(p) for p in Path(root).rglob("*")
+            str(p) for p in root.rglob("*")
             if p.is_file() and sandbox not in p.parents and p.name != "audit.jsonl"
         ]
 

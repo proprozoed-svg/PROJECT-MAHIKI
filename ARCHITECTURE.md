@@ -1,5 +1,11 @@
 # Architecture (first slice, blueprint Phases 0-2)
 
+## Interface
+
+The backend is a local server. `mahiki/api.py` serves JSON API v1 (contract: docs/API.md) on
+127.0.0.1. Every call goes through `mahiki/service.py`, which takes the acting user first and
+reads only that user's `mahiki/workspace.py` folder. There is no web page.
+
 ## Flow
 
 ```
@@ -72,3 +78,9 @@ Rust version can replace one file without touching Core.
 - Memory with write gate and delete test (Phase 4).
 - Voice, vision, avatar, UI (Phases 6-8).
 - Network tools (tier 2) and any tier-3 handler. Both are denied with no implementation.
+
+## Desktop app (desktop/): PySide6 exception
+
+- The core (`mahiki/`) stays standard library only. The desktop app is a separate frontend in `desktop/`.
+- **Why PySide6:** the user asked for a native desktop app on Windows, Linux and macOS with no web UI. Qt is the one mature Python toolkit that gives native windows on all three. The standard library has no GUI toolkit (`tkinter` is too thin for the chat, plan and approval screens). Nothing in `mahiki/` imports it.
+- The UI talks to the backend only through `desktop/mahiki_desktop/api.py`, so the Qt dependency does not leak into the core.

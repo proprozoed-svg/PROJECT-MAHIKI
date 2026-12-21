@@ -1,0 +1,236 @@
+"""JSON API v1 over HTTP. Standard library only. See docs/API.md for the contract.
+
+Safety:
+- Binds to 127.0.0.1 by default. Another address needs allow_remote=True.
+- The Host header must be a loopback name or the configured bind host (blocks DNS rebinding).
+- Every state-changing request needs the header X-Requested-With: mahiki.
+  A cross-site form cannot send it, and this server never grants a preflight.
+- Every route except health, create-user and login needs a bearer token from login.
+- No CORS headers are sent, so a browser page from another site cannot read responses.
+- Bodies are capped at 16 KB. Logs never record request bodies.
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+from urllib.parse import urlsplit
+
+from .service import ApiError, Service
+
+API = "/api/v1"
+MAX_BODY = 16 * 1024
+LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
+HEX32 = r"([0-9a-f]{32})"
+INT = r"(\d{1,12})"
+
+# (method, path pattern, handler name, needs a token)
+ROUTES: list[tuple[str, str, str, bool]] = [
+    ("GET", "/", "index", False),
+    ("GET", API + "/health", "health", False),
+    ("POST", API + "/users", "create_user", False),
+    ("POST", API + "/login", "login", False),
+    ("GET", API + "/me", "me", True),
+    ("POST", API + "/chat", "chat", True),
+    ("GET", API + "/tasks/" + HEX32 + "/plan", "plan", True),
+    ("GET", API + "/memory", "memory", True),
+    ("DELETE", API + "/memory/" + INT, "forget", True),
+    ("GET", API + "/approvals", "approvals", True),
+    ("POST", API + "/approvals/" + INT, "decide", True),
+    ("GET", API + "/settings", "get_settings", True),
+    ("PUT", API + "/settings", "put_settings", True),
+]
+COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
+
+
+def is_loopback(host: str) -> bool:
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _hostname(header: str) -> str:
+    try:
+        return (urlsplit("//" + header).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Mahiki"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format: str, *args: Any) -> None:  # quiet: no request content in logs
+        return
+
+    @property
+    def service(self) -> Service:
+        return self.server.service  # type: ignore[attr-defined]
+
+    # --- responses ------------------------------------------------------
+
+    def _send_json(self, status: int, obj: Any) -> None:
+        body = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_error(self, status: int, message: str) -> None:
+        self.close_connection = True
+        self._send_json(status, {"error": message})
+
+    # --- request parsing ------------------------------------------------
+
+    def _host_ok(self) -> bool:
+        allowed = self.server.allowed_hosts  # type: ignore[attr-defined]
+        return _hostname(self.headers.get("Host") or "") in allowed
+
+    def _body(self) -> dict[str, Any]:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ApiError(400, "bad Content-Length") from None
+        if length > MAX_BODY:
+            raise ApiError(413, "body too large")
+        raw = self.rfile.read(length) if length > 0 else b""
+        if not raw:
+            return {}
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            raise ApiError(400, "bad json") from None
+        if not isinstance(body, dict):
+            raise ApiError(400, "expected an object")
+        return body
+
+    def _bearer(self) -> str | None:
+        value = self.headers.get("Authorization") or ""
+        return value[7:].strip() if value.startswith("Bearer ") else None
+
+    # --- dispatch -------------------------------------------------------
+
+    def _dispatch(self, method: str) -> None:
+        try:
+            if not self._host_ok():
+                return self._send_error(403, "bad host")
+            path = urlsplit(self.path).path
+            if len(path) > 1:
+                path = path.rstrip("/")
+            match = None
+            path_exists = False
+            for m, rx, name, auth in COMPILED:
+                found = rx.match(path)
+                if found:
+                    path_exists = True
+                    if m == method:
+                        match = (name, auth, found)
+                        break
+            if match is None:
+                return self._send_error(405 if path_exists else 404, "not found")
+            name, needs_token, found = match
+            if method != "GET" and self.headers.get("X-Requested-With") != "mahiki":
+                return self._send_error(403, "missing header")
+            body = self._body() if method in ("POST", "PUT") else {}
+            user = None
+            if needs_token:
+                user = self.service.user_for_token(self._bearer())
+                if user is None:
+                    return self._send_error(401, "log in first")
+            status, payload = getattr(self, "_h_" + name)(user, body, found)
+            self._send_json(status, payload)
+        except ApiError as exc:
+            self._send_error(exc.status, exc.message)
+        except Exception:  # never leak internals; the message says only what kind of failure it was
+            self._send_error(500, "internal error")
+
+    def do_GET(self) -> None:
+        self._dispatch("GET")
+
+    def do_POST(self) -> None:
+        self._dispatch("POST")
+
+    def do_PUT(self) -> None:
+        self._dispatch("PUT")
+
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
+
+    def do_PATCH(self) -> None:  # no route uses PATCH; _dispatch answers 405 for known paths
+        self._dispatch("PATCH")
+
+    # --- handlers: each returns (status, payload) -----------------------
+
+    def _h_index(self, user, body, found):
+        return 200, {"server": "mahiki", "api": "v1", "docs": "docs/API.md"}
+
+    def _h_health(self, user, body, found):
+        return 200, {"ok": True, "api": "v1", "server": "mahiki"}
+
+    def _h_create_user(self, user, body, found):
+        return 201, self.service.create_user(body.get("name"))
+
+    def _h_login(self, user, body, found):
+        return 200, self.service.login(body.get("name"), body.get("key"))
+
+    def _h_me(self, user, body, found):
+        return 200, {"user": {"id": user.id, "name": user.name}}
+
+    def _h_chat(self, user, body, found):
+        return 200, self.service.chat(user, body.get("message"))
+
+    def _h_plan(self, user, body, found):
+        plan = self.service.plan(user, found.group(1))
+        if plan is None:
+            raise ApiError(404, "no such task")
+        return 200, {"plan": plan}
+
+    def _h_memory(self, user, body, found):
+        return 200, {"facts": self.service.facts(user)}
+
+    def _h_forget(self, user, body, found):
+        if not self.service.forget(user, int(found.group(1))):
+            raise ApiError(404, "no such fact")
+        return 200, {"ok": True}
+
+    def _h_approvals(self, user, body, found):
+        return 200, {"pending": self.service.approvals(user)}
+
+    def _h_decide(self, user, body, found):
+        decision = body.get("decision")
+        if decision not in ("approve", "deny"):
+            raise ApiError(400, "decision must be approve or deny")
+        if not self.service.decide(user, int(found.group(1)), decision == "approve"):
+            raise ApiError(404, "no such pending request")
+        return 200, {"ok": True}
+
+    def _h_get_settings(self, user, body, found):
+        return 200, self.service.get_settings(user)
+
+    def _h_put_settings(self, user, body, found):
+        return 200, self.service.put_settings(user, body)
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+
+def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
+                allow_remote: bool = False) -> ThreadingHTTPServer:
+    if not is_loopback(host) and not allow_remote:
+        raise ValueError("binding to a non-loopback address needs allow_remote=True")
+    server = _Server((host, port), Handler)
+    server.service = service  # type: ignore[attr-defined]
+    allowed = set(LOOPBACK_NAMES)
+    if not is_loopback(host):
+        allowed.add(host.lower())
+    server.allowed_hosts = allowed  # type: ignore[attr-defined]
+    return server
