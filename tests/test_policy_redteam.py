@@ -67,6 +67,7 @@ class FileAttacks(unittest.TestCase):
         self.assertIsNone(policy)
         self.assertIsNotNone(error)
 
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "named pipes exist only on POSIX systems")
     def test_named_pipe_is_invalid_and_never_blocks(self):
         os.mkfifo(self.folder / POLICY_FILE)
         result = {}

@@ -149,7 +149,7 @@ class ConfigEditedMidRun(unittest.TestCase):
                                     "apps": {"Calc": ["/usr/bin/gnome-calculator"]}})
         self.path.write_text(self.original, encoding="utf-8")
         self.runner = FakeRunner("0x01 0 h Notes\n")
-        self.backend, _, _ = build_desktop(self.path, runner=self.runner, which=tools,
+        self.backend, _, _ = build_desktop(self.path, platform="linux", runner=self.runner, which=tools,
                                            environ={"DISPLAY": ":0"})
 
     def tearDown(self) -> None:
