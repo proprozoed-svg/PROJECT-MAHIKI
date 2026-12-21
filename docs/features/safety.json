@@ -22,8 +22,8 @@
       "sources": [
         "https://code.claude.com/docs/en/permission-modes"
       ],
-      "mahiki_status": "partial (task queue and kill switch in progress per project memory)",
-      "verification": "general"
+      "mahiki_status": "PR #14 (branch claude/backend-users-tasks, read only): global kill switch, python -m mahiki kill on|off|status (local CLI). Admin key route PUT /kill-switch. Turning it on cancels active tasks; turning it off does not revive them. Dry run is the default for new tasks.",
+      "verification": "opened"
     },
     {
       "id": "S-002",
@@ -130,7 +130,7 @@
       "sources": [
         "https://www.kernel.org/doc/html/v7.0-rc1/userspace-api/landlock.html"
       ],
-      "mahiki_status": "partial (per-user sandbox folder; no kernel enforcement)",
+      "mahiki_status": "not_built: evaluator.py runs allow-listed commands in the sandbox folder with a timeout (subprocess), no OS-level sandbox.",
       "verification": "opened"
     },
     {
@@ -148,7 +148,7 @@
       "sources": [
         "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
       ],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built (see S-007).",
       "verification": "opened"
     },
     {
@@ -284,18 +284,17 @@
       "area": "guardrails",
       "jarvis_version": "Rules written as conversation patterns: if the owner asks X, always answer Y.",
       "what_it_does": "A toolkit wraps the model with input, output and dialog rails written in its own language, so rules live in files the owner can read.",
-      "real_world_today": "NVIDIA NeMo Guardrails (open source). Its docs cover the Colang language. The page I read did not list rail types or install steps, so those are unverified.",
+      "real_world_today": "NVIDIA NeMo Guardrails (open source). Rail types per its README: input and output checks, tool-call and tool-result checks, retrieval checks for RAG. Catalog covers content safety, topic control, jailbreak and injection, PII, hallucination, regex and CEL rules. Install: pip install nemoguardrails (Python 3.11 to 3.13). Colang is named in the docs; its syntax was not on the README I read.",
       "maturity": 3,
       "local_doable": "Yes as a Python package; it can call a local model through a compatible endpoint (check the version's docs).",
       "hardware": "Any laptop for the rails; model hardware separate",
       "risks_and_safety": "Extra layer adds latency; rails can be bypassed if the tool path is not guarded too.",
       "effort": "M",
       "sources": [
-        "https://docs.nvidia.com/nemo-guardrails/",
-        "https://research.nvidia.com/publication/2023-10_nemo-guardrails-toolkit-controllable-and-safe-llm-applications-programmable"
+        "https://raw.githubusercontent.com/NVIDIA/NeMo-Guardrails/develop/README.md"
       ],
       "mahiki_status": "partial (guardrails.py exists; not compared)",
-      "verification": "search_only"
+      "verification": "opened"
     },
     {
       "id": "S-017",
@@ -386,7 +385,7 @@
       "sources": [
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
-      "mahiki_status": "covered (journal.py, per README)",
+      "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) has journal.py with a SHA-256 chain (seq and prev) and verify(); only whitelisted fields are written.",
       "verification": "opened"
     },
     {
@@ -395,14 +394,14 @@
       "area": "monitoring",
       "jarvis_version": "Jarvis shows a timeline of each thought and action.",
       "what_it_does": "Each agent step is recorded as a span with model, tool, input size and timing, in a common format.",
-      "real_world_today": "OpenTelemetry GenAI semantic conventions. The agent spans page I opened says the GenAI conventions moved to a separate repo; spec status and attribute names were not on it. Check the GenAI repo before use.",
+      "real_world_today": "OpenTelemetry GenAI semantic conventions. The agent-spans page I opened is a redirect; spec status and agent/tool attribute names were not on it, and the GenAI repo page failed to load. Not confirmed.",
       "maturity": 2,
       "local_doable": "Yes. The OpenTelemetry SDK for Python runs locally and writes to a file.",
       "hardware": "Any",
       "risks_and_safety": "Spans can capture prompts and private data; turn content capture off by default.",
       "effort": "S",
       "sources": [
-        "https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/index.md"
+        "https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/"
       ],
       "mahiki_status": "not_built",
       "verification": "opened"
@@ -449,7 +448,7 @@
       "area": "backups",
       "jarvis_version": "Jarvis keeps a safe copy of everything you care about, encrypted.",
       "what_it_does": "Backs up the data folder on a schedule, stores only changed blocks, and encrypts everything with a password.",
-      "real_world_today": "restic: repository password; restic check verifies structure; --read-data checks every pack file; --read-data-subset checks part of them. The cipher is not named on the page I read. Kopia and BorgBackup are comparable tools; not checked in detail.",
+      "real_world_today": "restic: repository password; restic check verifies structure; --read-data checks every pack file; --read-data-subset checks part. Design doc: data encrypted with AES-256 in CTR mode and authenticated with Poly1305-AES.",
       "maturity": 3,
       "local_doable": "Yes on Mac, Windows and Linux; restic and Kopia both ship single binaries.",
       "hardware": "External disk or home server",
@@ -457,7 +456,7 @@
       "effort": "S",
       "sources": [
         "https://restic.readthedocs.io/en/stable/045_working_with_repos.html",
-        "https://selfhosting.sh/compare/restic-vs-kopia-vs-borgbackup/"
+        "https://raw.githubusercontent.com/restic/restic/master/doc/design.rst"
       ],
       "mahiki_status": "not_built",
       "verification": "opened"
@@ -681,7 +680,7 @@
       "area": "power",
       "jarvis_version": "Jarvis slows down when your battery is low.",
       "what_it_does": "Pauses heavy background jobs on battery or when the machine is hot, and runs them when plugged in.",
-      "real_world_today": "OS power APIs and background task limits on macOS, Windows and Android.",
+      "real_world_today": "OS power and background limits (Android Doze verified, see S-098). Mac power APIs not checked.",
       "maturity": 3,
       "local_doable": "Yes on Mac and Windows with OS calls; on Android needs the platform API.",
       "hardware": "Laptop or phone battery",
@@ -751,18 +750,17 @@
       "area": "evals",
       "jarvis_version": "Jarvis is tested by an attacker every night before release.",
       "what_it_does": "A fixed set of attack prompts runs against the app; any new bypass fails the build.",
-      "real_world_today": "promptfoo open source CLI for evals and red teaming, with OWASP-style test packs per its docs.",
+      "real_world_today": "promptfoo: MIT licensed (per its README). Automated evals, red teaming and vulnerability scanning; CLI and Node library; CI/CD; code-scanning for LLM security issues; local evals so prompts stay on the machine.",
       "maturity": 3,
       "local_doable": "Yes; a Node CLI that can call a local model endpoint.",
       "hardware": "Any laptop",
       "risks_and_safety": "Test packs age quickly; refresh them.",
       "effort": "S",
       "sources": [
-        "https://www.promptfoo.dev/docs/intro/",
-        "https://promptfoo.dev/docs/guides/llm-redteaming"
+        "https://raw.githubusercontent.com/promptfoo/promptfoo/main/README.md"
       ],
       "mahiki_status": "partial (tests/test_injection.py)",
-      "verification": "search_only"
+      "verification": "opened"
     },
     {
       "id": "S-043",
@@ -770,17 +768,17 @@
       "area": "evals",
       "jarvis_version": "Jarvis is graded on a test set before it is trusted with more power.",
       "what_it_does": "Runs tasks in a sandbox and scores the result, including whether it asked before acting.",
-      "real_world_today": "Inspect AI, an open source evaluation framework released by the UK AI Security Institute.",
+      "real_world_today": "Inspect (UK AI Security Institute, released 21 Apr 2024): sandbox options are docker (shares host kernel by default; network can be blocked; gVisor option), k8s (gVisor recommended for risky evals), cloud sandboxes (daytona, modal), VMs (proxmox, vagrant), openshell (Landlock-based policies), and local (no sandbox).",
       "maturity": 3,
       "local_doable": "Yes; Python package, runs against local models.",
       "hardware": "Any laptop for small suites",
       "risks_and_safety": "Scores can be gamed; keep a hidden test set.",
       "effort": "M",
       "sources": [
-        "https://www.aisi.gov.uk/work/open-sourcing-our-testing-framework-inspect"
+        "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "partial (eval sets on branches)",
-      "verification": "search_only"
+      "verification": "opened"
     },
     {
       "id": "S-044",
@@ -838,7 +836,7 @@
       "area": "trust",
       "jarvis_version": "Jarvis can be told: 'Stand down' and it only answers questions.",
       "what_it_does": "A single switch turns off every tool and every write, leaving chat only, until the owner turns it back on.",
-      "real_world_today": "Safe Mode on Windows and Mac recovery; read-only modes in databases.",
+      "real_world_today": "Windows Safe Mode and read-only database modes are common ideas; the Microsoft Safe Mode page I tried did not load.",
       "maturity": 4,
       "local_doable": "Yes. A global flag in the tool gate.",
       "hardware": "Any",
@@ -906,15 +904,17 @@
       "area": "secrets",
       "jarvis_version": "Jarvis never repeats your password back to you.",
       "what_it_does": "Any key-like string is replaced with a mask before it reaches a log, a prompt or a reply.",
-      "real_world_today": "Secret scanners such as gitleaks use the same pattern idea; general practice.",
+      "real_world_today": "gitleaks (MIT per its repo): finds passwords, API keys and tokens in git history, directories, or piped stdin. Stdin mode can check outbound text before it leaves the app.",
       "maturity": 3,
       "local_doable": "Yes. Regex list plus entropy check in the logging path.",
       "hardware": "Any",
       "risks_and_safety": "Misses secrets in new formats; test with a corpus.",
       "effort": "S",
-      "sources": [],
-      "mahiki_status": "not_built",
-      "verification": "general"
+      "sources": [
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "mahiki_status": "partial: history.py on PR #14 (branch claude/backend-users-tasks, read only) redacts key-shaped tokens and 'password is X' pairs; gateway logs argument names only.",
+      "verification": "opened"
     },
     {
       "id": "S-052",
@@ -983,7 +983,7 @@
       "sources": [
         "https://microsoft.github.io/presidio/faq/"
       ],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built: gateway checks tool allow-lists and tiers, not network hosts.",
       "verification": "general"
     },
     {
@@ -1033,7 +1033,7 @@
       "risks_and_safety": "Updates need re-approval; make the flow easy.",
       "effort": "S",
       "sources": [],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built: skills.py has no hash or signature check (checked on backend-users).",
       "verification": "general"
     },
     {
@@ -1060,15 +1060,17 @@
       "area": "supply chain",
       "jarvis_version": "Jarvis reads the code before it trusts it.",
       "what_it_does": "New skill code is scanned for risky calls (exec, network, file deletes) and shown to the owner. It is never run during the scan; py_compile only, per project rules.",
-      "real_world_today": "Static analysis tools such as Bandit for Python; general.",
+      "real_world_today": "Bandit: parses Python files into an AST and runs security plugins on the nodes. The page does not state outright that it never executes the code; parsing alone does not run it.",
       "maturity": 3,
       "local_doable": "Yes. Bandit and py_compile are pure Python.",
       "hardware": "Any",
       "risks_and_safety": "Static scans miss obfuscated code; they do not prove safety.",
       "effort": "S",
-      "sources": [],
-      "mahiki_status": "not_built",
-      "verification": "general"
+      "sources": [
+        "https://bandit.readthedocs.io/en/latest/"
+      ],
+      "mahiki_status": "not_built: no skill scan found.",
+      "verification": "opened"
     },
     {
       "id": "S-061",
@@ -1076,15 +1078,17 @@
       "area": "supply chain",
       "jarvis_version": "Jarvis knows every part it is built from.",
       "what_it_does": "A lock file for every dependency and a software bill of materials (SBOM) for each release.",
-      "real_world_today": "CycloneDX and SPDX are the usual SBOM formats; general.",
+      "real_world_today": "CycloneDX: full-stack BOM standard (SBOM, SaaSBOM, HBOM, OBOM, VDR, VEX, CBOM, AI/ML-BOM), ECMA-424, advanced by OWASP and Ecma TC54. Can use SPDX license IDs.",
       "maturity": 3,
       "local_doable": "Yes.",
       "hardware": "Any",
       "risks_and_safety": "Lock files go stale; refresh on a schedule.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://cyclonedx.org/"
+      ],
       "mahiki_status": "partial (no lock file checked)",
-      "verification": "general"
+      "verification": "opened"
     },
     {
       "id": "S-062",
@@ -1092,15 +1096,17 @@
       "area": "updates",
       "jarvis_version": "Jarvis updates only from its maker, and checks the signature.",
       "what_it_does": "Each update is signed and the app refuses an update whose signature does not match.",
-      "real_world_today": "macOS notarization and Windows Authenticode sign installers; general.",
+      "real_world_today": "Apple notarization: an automated scan for malicious content and code-signing issues, with a ticket stapled to the software. Needs a Developer ID certificate, hardened runtime and a secure timestamp. Not App Review; Mac App Store builds skip it.",
       "maturity": 3,
       "local_doable": "Yes. Platform signing needs a developer account.",
       "hardware": "Any",
       "risks_and_safety": "Losing the signing key blocks updates.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution.md"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "opened"
     },
     {
       "id": "S-063",
@@ -1117,7 +1123,7 @@
       "sources": [
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
-      "mahiki_status": "partial (journal.py)",
+      "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) journal.py chains each line to the previous by SHA-256 and verify() checks it. No signing (see S-064).",
       "verification": "opened"
     },
     {
@@ -1135,7 +1141,7 @@
       "sources": [
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built (confirmed: no signing in journal.py)",
       "verification": "opened"
     },
     {
@@ -1151,7 +1157,7 @@
       "risks_and_safety": "Too low blocks normal work; tune per tool.",
       "effort": "S",
       "sources": [],
-      "mahiki_status": "not_built",
+      "mahiki_status": "partial: background tasks have step, active-time and retry limits (PR #14 (branch claude/backend-users-tasks, read only)). No per-tool rate limit found.",
       "verification": "general"
     },
     {
@@ -1185,7 +1191,7 @@
       "sources": [
         "https://docs.litellm.ai/docs/proxy/budgets"
       ],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built: no spend tracking in the repo.",
       "verification": "opened"
     },
     {
@@ -1285,7 +1291,7 @@
       "sources": [
         "https://github.com/FiloSottile/age"
       ],
-      "mahiki_status": "not_built",
+      "mahiki_status": "not_built: no export route. Delete routes exist for conversations and memory (api.py).",
       "verification": "opened"
     },
     {
@@ -1294,15 +1300,17 @@
       "area": "data rights",
       "jarvis_version": "Jarvis forgets what you asked it to forget, and proves it.",
       "what_it_does": "Deleting a memory removes the content and leaves a hash-only record that it was deleted, with the time.",
-      "real_world_today": "General data-protection practice under GDPR-style erasure rights; not legal advice.",
+      "real_world_today": "GDPR Article 17 (right to erasure): erase without undue delay on listed grounds (no longer needed, consent withdrawn, valid objection, unlawful processing, legal duty, child data). Exceptions include legal claims, legal duty, research where erasure would seriously impair it.",
       "maturity": 3,
       "local_doable": "Yes.",
       "hardware": "Any",
       "risks_and_safety": "Backups still hold deleted items until they expire; state that to the owner.",
       "effort": "M",
-      "sources": [],
-      "mahiki_status": "not_built",
-      "verification": "general"
+      "sources": [
+        "https://gdpr-info.eu/art-17-gdpr/"
+      ],
+      "mahiki_status": "partial: DELETE routes for conversations and memory entries exist (api.py). No tombstone record.",
+      "verification": "opened"
     },
     {
       "id": "S-075",
@@ -1360,15 +1368,17 @@
       "area": "privacy",
       "jarvis_version": "Jarvis plants a fake secret and tells you if it ever leaks.",
       "what_it_does": "A unique fake key is stored in memory; if it ever appears in an outbound request, the owner is alerted.",
-      "real_world_today": "Canary tokens are a common breach-detection method; general.",
+      "real_world_today": "Canarytokens: decoys that alert when touched (types include DNS, HTTP, AWS API keys, Word, Excel, PDF, QR). The guide I read does not say how the alert is delivered.",
       "maturity": 3,
       "local_doable": "Yes. Egress check (S-055) finds it.",
       "hardware": "Any",
       "risks_and_safety": "Canary must never be real; keep it out of logs.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://docs.canarytokens.org/guide/"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "opened"
     },
     {
       "id": "S-079",
@@ -1453,7 +1463,7 @@
       "sources": [
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
-      "mahiki_status": "partial (rules.py, approvals.py)",
+      "mahiki_status": "partial: gateway.py decides tier and approval per call (backend-users); the explanation text is not shown to the owner.",
       "verification": "general"
     },
     {
@@ -1550,17 +1560,17 @@
       "area": "regulation",
       "jarvis_version": "Jarvis is checked against the known list of AI attacks.",
       "what_it_does": "A checklist of the top LLM risks (prompt injection, data leaks and so on) is reviewed for each release.",
-      "real_world_today": "OWASP Top 10 for LLM Applications exists; I could not read its item list, so do not cite numbers from here.",
-      "maturity": 3,
+      "real_world_today": "OWASP Top 10 for LLM Applications (2025): LLM01 Prompt Injection; LLM02 Sensitive Information Disclosure; LLM03 Supply Chain; LLM04 Data and Model Poisoning; LLM05 Improper Output Handling; LLM06 Excessive Agency; LLM07 System Prompt Leakage; LLM08 Vector and Embedding Weaknesses; LLM09 Misinformation; LLM10 Unbounded Consumption.",
+      "maturity": 4,
       "local_doable": "Yes, as a checklist.",
       "hardware": "Any",
       "risks_and_safety": "Checklist can become a tick-box exercise.",
       "effort": "S",
       "sources": [
-        "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+        "https://genai.owasp.org/llm-top-10/"
       ],
       "mahiki_status": "not_built",
-      "verification": "search_only"
+      "verification": "opened"
     },
     {
       "id": "S-090",
@@ -1640,15 +1650,17 @@
       "area": "crash safety",
       "jarvis_version": "Jarvis resumes where it stopped after a crash.",
       "what_it_does": "Each step is written to a log before it runs and marked done after; a restart replays only the unfinished steps.",
-      "real_world_today": "Write-ahead logging is standard in databases such as PostgreSQL; general.",
+      "real_world_today": "PostgreSQL write-ahead logging: log records are flushed before data pages change; after a crash, changes are replayed (REDO) from the log.",
       "maturity": 3,
       "local_doable": "Yes.",
       "hardware": "Any",
       "risks_and_safety": "Steps with side effects must be idempotent or they repeat.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://www.postgresql.org/docs/current/wal-intro.html"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "opened"
     },
     {
       "id": "S-095",
@@ -1708,15 +1720,17 @@
       "area": "phone",
       "jarvis_version": "Jarvis is allowed to run in the background on the Galaxy J6 without being killed.",
       "what_it_does": "The Android app asks the owner to exempt it from battery optimisation so the stop and alert services survive.",
-      "real_world_today": "Android battery optimisation and foreground-service rules; not verified against Samsung's current settings.",
+      "real_world_today": "Android Doze: when the phone is idle, unplugged and still, network and background jobs are deferred to maintenance windows; WorkManager jobs and standard alarms wait. setAndAllowWhileIdle is limited to once per nine minutes per app.",
       "maturity": 3,
       "local_doable": "Yes, with the owner's taps.",
       "hardware": "Galaxy J6, 4 GB RAM",
       "risks_and_safety": "Samsung settings change by version; test on the device.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://developer.android.com/training/monitoring-device-state/doze-standby"
+      ],
       "mahiki_status": "not_built",
-      "verification": "general"
+      "verification": "opened"
     },
     {
       "id": "S-099",
@@ -1787,15 +1801,357 @@
       ],
       "mahiki_status": "covered (users.py)",
       "verification": "general"
+    },
+    {
+      "id": "S-103",
+      "name": "Memory write gate with provenance",
+      "area": "memory safety",
+      "jarvis_version": "Jarvis only remembers things you told it, not things a web page told it.",
+      "what_it_does": "Each memory entry records where it came from. Entries from untrusted sources are held until the owner confirms them.",
+      "real_world_today": "A memory write gate exists on branch claude/memory-write-gate (memory.py docstring: write gate and provenance). OWASP LLM04 covers data poisoning.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "A gate that asks too often gets ignored.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "partial: code on claude/memory-write-gate, not on backend-users",
+      "verification": "opened"
+    },
+    {
+      "id": "S-104",
+      "name": "Scoped grants per background task",
+      "area": "autonomy",
+      "jarvis_version": "A task can only use the tools you listed for it.",
+      "what_it_does": "Each background task carries a list of tool grants; every step is checked against the grants again before it runs.",
+      "real_world_today": "Implemented in PR #14 (branch claude/backend-users-tasks, read only) (background.py: grants list, rechecked per step).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "A grant list that is too broad is the same as none; review it at creation.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-105",
+      "name": "Tool requests separate from tool grants",
+      "area": "autonomy",
+      "jarvis_version": "The model can ask for a tool, but only you decide whether it gets one.",
+      "what_it_does": "The model may request a tool from a fixed set; the request becomes a pending approval, not a grant.",
+      "real_world_today": "contracts.py on PR #14 (branch claude/backend-users-tasks, read only) defines REQUESTABLE_TOOLS (fs.delete). Delete is tier 3 and waits for approval.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Model could keep asking; rate-limit requests.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered for fs.delete (core.py, contracts.py on PR #14 (branch claude/backend-users-tasks, read only))",
+      "verification": "opened"
+    },
+    {
+      "id": "S-106",
+      "name": "Dry run before real run",
+      "area": "autonomy",
+      "jarvis_version": "Jarvis shows what it would do before it does it.",
+      "what_it_does": "A new task runs in dry mode by default: it logs each planned step and calls no tool until the owner promotes it.",
+      "real_world_today": "Implemented in PR #14 (branch claude/backend-users-tasks, read only): dry_run defaults to true; dry run calls no tool.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Owner may promote without reading the log; show the log summary at promotion.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered in PR #14 (branch claude/backend-users-tasks, read only)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-107",
+      "name": "Two-person approval for money or delete",
+      "area": "approval",
+      "jarvis_version": "Jarvis asks a second person before it spends or deletes something big.",
+      "what_it_does": "Tier-3 actions above a threshold need a second approver, who must be a different user profile.",
+      "real_world_today": "Four-eyes approval is standard in finance; general.",
+      "maturity": 3,
+      "local_doable": "Yes with two profiles.",
+      "hardware": "Any",
+      "risks_and_safety": "Second approver must be real; a shared key defeats it.",
+      "effort": "M",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-108",
+      "name": "Delayed execution with cancel window",
+      "area": "approval",
+      "jarvis_version": "Jarvis waits a minute before it sends, so you can stop it.",
+      "what_it_does": "Irreversible actions are queued for a set time; the owner can cancel during that window.",
+      "real_world_today": "Undo-send features in email clients; general.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Delays annoy; set per action type.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-109",
+      "name": "Quiet hours for notifications and approvals",
+      "area": "family",
+      "jarvis_version": "Jarvis does not wake you at 3 am for small things.",
+      "what_it_does": "Non-urgent approval requests wait until the owner's active hours; urgent ones still ring.",
+      "real_world_today": "Focus and Do Not Disturb modes on Mac and Android; general.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Waiting approvals can stall a task; show a count at wake-up.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-110",
+      "name": "Generated code never executed in this slice",
+      "area": "code safety",
+      "jarvis_version": "Jarvis writes code but does not run it until someone checks it.",
+      "what_it_does": "Code the model writes is checked with py_compile only; nothing it produces runs.",
+      "real_world_today": "CLAUDE.md in the repo states this rule for the first slice; checks use py_compile.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Blocks useful testing; lift it per sandbox, not per task.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered (CLAUDE.md rule)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-111",
+      "name": "Model version pinning and eval-gated upgrades",
+      "area": "evals",
+      "jarvis_version": "Jarvis does not change its brain without a test first.",
+      "what_it_does": "The model name is pinned; a new model must pass the eval set before it replaces the old one.",
+      "real_world_today": "Inspect (verified, see S-043) and promptfoo (verified, see S-042) run eval sets; pinning is general practice.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Pinned models get retired by providers; plan a yearly move.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-112",
+      "name": "Host header check against DNS rebinding",
+      "area": "network",
+      "jarvis_version": "A web page cannot trick your browser into talking to Jarvis.",
+      "what_it_does": "The local server accepts only loopback or the configured host name in the Host header.",
+      "real_world_today": "Implemented in the repo's API (api.py: Host must be loopback or the bind host, to block DNS rebinding).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "A new bind host needs a config change; document it.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered (api.py, docs/API.md)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-113",
+      "name": "CSRF header on every change request",
+      "area": "network",
+      "jarvis_version": "A web page cannot make Jarvis change things by itself.",
+      "what_it_does": "Every POST, PUT and DELETE must carry a custom header, which a plain cross-site form cannot send.",
+      "real_world_today": "Implemented in the repo's API (X-Requested-With: mahiki, per docs/API.md).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Any new client must send the header.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered (docs/API.md)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-114",
+      "name": "Local bind by default, TLS for remote",
+      "area": "network",
+      "jarvis_version": "Jarvis listens only on your own machine until you say otherwise.",
+      "what_it_does": "The server binds to loopback by default; any other address requires TLS.",
+      "real_world_today": "Implemented in the repo (docs/API.md: binding rule; test_tls.py).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Owner may bind wide to test; refuse without TLS.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "covered (docs/API.md, test_tls.py)",
+      "verification": "opened"
+    },
+    {
+      "id": "S-115",
+      "name": "Disclosure of what leaves the device per request",
+      "area": "privacy",
+      "jarvis_version": "Jarvis tells you exactly what it sent to a cloud model.",
+      "what_it_does": "Each outbound model call is logged with its destination and size, not its content, and the owner can see the list.",
+      "real_world_today": "Privacy labels in app stores are a related idea; general.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Logging content by mistake; log sizes only.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-116",
+      "name": "Memory viewer and edit",
+      "area": "privacy",
+      "jarvis_version": "You can see everything Jarvis remembers about you and remove any of it.",
+      "what_it_does": "A list of memory entries with source and date; each can be edited or deleted.",
+      "real_world_today": "Memory viewers appear in several AI assistants; general.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Large memory is slow to browse; paginate.",
+      "effort": "M",
+      "sources": [],
+      "mahiki_status": "partial: list and delete routes exist (api.py)",
+      "verification": "general"
+    },
+    {
+      "id": "S-117",
+      "name": "Crypto-erase by destroying the key",
+      "area": "data rights",
+      "jarvis_version": "Jarvis can make old data unreadable in one step.",
+      "what_it_does": "Each user's data is encrypted with a key; deleting the key makes every copy, including backups, unreadable.",
+      "real_world_today": "Crypto-shredding is a known technique for erasure in backups; general, not verified on a page.",
+      "maturity": 3,
+      "local_doable": "Yes, with a key store.",
+      "hardware": "Any",
+      "risks_and_safety": "Key must be stored apart from data; losing it loses data.",
+      "effort": "M",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-118",
+      "name": "Panic lock that wipes the session",
+      "area": "emergency stop",
+      "jarvis_version": "Jarvis locks itself and clears the screen when you say so.",
+      "what_it_does": "A panic action ends all sessions, clears the on-screen history and stops every task.",
+      "real_world_today": "Session end on logout exists (README); a panic combination is general.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "A misfire wipes context; keep history on disk.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "partial: logout ends the session (README)",
+      "verification": "general"
+    },
+    {
+      "id": "S-119",
+      "name": "Blur secrets in screenshots before the model sees them",
+      "area": "desktop control",
+      "jarvis_version": "Jarvis does not read your password fields out of the screen.",
+      "what_it_does": "Before a screenshot goes to the model, known secret fields and password dialogs are blurred or skipped.",
+      "real_world_today": "Screen-capture privacy in macOS requires explicit permission (verified, see S-009); the blur step is general.",
+      "maturity": 2,
+      "local_doable": "Partly. Detecting password fields reliably is hard; treat as best effort.",
+      "hardware": "Mac",
+      "risks_and_safety": "Missed fields leak; never rely on this alone.",
+      "effort": "L",
+      "sources": [
+        "https://support.apple.com/guide/platform-support/supae21a43c8"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-120",
+      "name": "Clipboard guard for secrets",
+      "area": "desktop control",
+      "jarvis_version": "Jarvis does not copy your passwords into its notes.",
+      "what_it_does": "Clipboard contents that match secret patterns are not stored or sent to the model.",
+      "real_world_today": "Secret detection as in S-051 and gitleaks (verified, see S-051).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Clipboard managers keep copies anyway; check them too.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened"
+    },
+    {
+      "id": "S-121",
+      "name": "Tamper-evident memory and skill folders",
+      "area": "integrity",
+      "jarvis_version": "Jarvis notices if someone edited its files behind its back.",
+      "what_it_does": "A manifest of hashes for config, skills and rules is checked at start-up; a mismatch stops the app.",
+      "real_world_today": "Hash manifests are how package managers and AWS CloudTrail detect changes (verified, see S-021).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Owner edits trigger false alarms; provide a re-sign command.",
+      "effort": "S",
+      "sources": [],
+      "mahiki_status": "not_built",
+      "verification": "general"
+    },
+    {
+      "id": "S-122",
+      "name": "Per-app timeout for model calls",
+      "area": "rate limits",
+      "jarvis_version": "A slow model call cannot hang Jarvis forever.",
+      "what_it_does": "Each model call has a timeout and a retry cap; a timed-out step is not retried if it had side effects.",
+      "real_world_today": "Implemented in part in PR #14 (branch claude/backend-users-tasks, read only): time limit reached during a step, not retried.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Too short a timeout cancels good work; set per model.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
+      ],
+      "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) background.py",
+      "verification": "opened"
     }
   ],
   "unverified_notes": [
-    "Opened pages (verification = opened): Claude Code permission modes and auto mode, Apple TCC page, Llama Guard 3 paper, ShieldGemma, NeMo docs (partial), Guardrails AI, OPA and Cedar CNCF pages, OpenTelemetry agent spans (status not found), Langfuse, age, Presidio FAQ, LiteLLM budgets, Voyager, promptfoo intro, Inspect, keyring, OWASP password storage, EU AI Act summary, cosign, restic, Tailscale, Time Machine, passkeys, CloudTrail, Reflexion, InstructGPT, Constitutional AI, bubblewrap, Landlock, Microsoft MSRC post.",
-    "Still general (not opened): S-002, S-020, S-030, S-031, S-032, S-033, S-038, S-044, S-045, S-046, S-047, S-048, S-050 (rule is from the README), and the new general cards S-051 onward. Treat them as ideas until checked.",
-    "OWASP LLM Top 10: the page I opened did not list the items; no item numbers are cited.",
-    "Not found on the pages read: OpenTelemetry agent span attribute names and stability; promptfoo license; Inspect sandboxing; NeMo rail types and install steps; restic cipher name.",
-    "RAM and speed figures for guard models are estimates; measure on the target machine before any spec.",
-    "The Jarvis column is fiction (maturity 0 in the brief); used only as a goal sketch.",
-    "Nothing here is legal advice; the EU AI Act notes are a plain summary from one site."
+    "Opened pages (verification = opened) cover the sources listed on each card, including the NeMo README, promptfoo README, Inspect sandboxing page, restic design doc, OWASP 2025 list, CycloneDX, Apple notarization, GDPR Art. 17, Canarytokens guide, PostgreSQL WAL, Android Doze, gitleaks, Bandit.",
+    "Mahiki-specific claims were read from code on branch claude/backend-users-tasks (PR #14, read only) and claude/backend-users. No branch named claude/background-tasks exists on origin; PR #14 is the background task branch.",
+    "Still general (not opened, idea level): S-020, S-030, S-031, S-032, S-033, S-035, S-038, S-044, S-045, S-046, S-047, S-048, S-052, S-053, S-055, S-057, S-058, S-065, S-066, S-068, S-069, S-070, S-072, S-075, S-076, S-077, S-081, S-082, S-083, S-086, S-093, S-095, S-099, S-101, S-102, S-107, S-108, S-109, S-111, S-115, S-116, S-117, S-118, S-121.",
+    "Not found on the pages read: OpenTelemetry agent span names and status (redirect page only); Colang syntax; Windows Safe Mode, UPS guidance and Android Samsung settings (pages did not load).",
+    "RAM and speed for guard models are estimates; measure before any spec.",
+    "The Jarvis column is fiction (maturity 0 in the brief); used as a goal sketch only.",
+    "Nothing here is legal advice; the GDPR and EU AI Act notes are plain summaries."
   ]
 }
