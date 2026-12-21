@@ -4,3 +4,10 @@ __pycache__/
 audit.jsonl
 sandbox/
 .venv/
+
+# build outputs (app bundles)
+dist/
+build/
+.build-venv/
+.build-venv-app/
+.build-venv-desktop/
