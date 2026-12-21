@@ -1,3 +1,0 @@
-{"count": 837, "event": "perms_fixed", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": 1797854450.393, "who": "server"}
-{"event": "user_created", "prev": "0c484e8d7872a44cd58601582633486c140e098881a0326aa821a07f939cecfb", "seq": 2, "ts": 1797854450.394, "who": "a1edb9c1a3405416d0f9b229a5abe005"}
-{"event": "user_created", "prev": "45fa4fbe1f2db8d9259a3f0e9a229edc58f6afd70d4678859a5b0c8203923f7c", "seq": 3, "ts": 1797854450.498, "who": "09b3499f3df6b4b3b3f2f5efd5d5ea58"}

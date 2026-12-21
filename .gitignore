@@ -8,3 +8,8 @@ sandbox/
 build/
 dist/
 *.spec
+
+# runtime logs written by the server and tests
+auth.jsonl*
+journal.jsonl*
+*.torn
