@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 import time
 from collections.abc import Callable
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 EventHook = Callable[[str, dict[str, Any]], None]
+DEFAULT_NO_ANSWER_S = 300  # a waiting approval with no answer in this time is denied (five minutes)
 MAX_PENDING = 50  # waiting requests per user; past this, new requests are refused (denied) at once
 MAX_KEPT = 1000  # finished requests kept for the record; the oldest are dropped past this
 _OPEN = ("pending", "approved", "reserved")
@@ -33,6 +35,31 @@ class Request:
     created: float
 
 
+def no_answer_seconds(env=None) -> int:
+    """The no-answer window: MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes. Between 1 and 86400 seconds."""
+    env = os.environ if env is None else env
+    raw = env.get("MAHIKI_APPROVAL_NO_ANSWER_S")
+    if not raw:
+        return DEFAULT_NO_ANSWER_S
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError("MAHIKI_APPROVAL_NO_ANSWER_S must be a whole number of seconds") from None
+    if not 1 <= value <= 86400:
+        raise ValueError("MAHIKI_APPROVAL_NO_ANSWER_S must be between 1 and 86400 seconds")
+    return value
+
+
+def action_hash(action: str) -> str:
+    """SHA-256 of the exact action text the server shows (UTF-8). An approval sent with this hash
+    is refused, and approves nothing, when the action has changed since it was shown."""
+    return hashlib.sha256(action.encode("utf-8")).hexdigest()
+
+
+class ActionChanged(Exception):
+    """The action waiting for an answer is not the one the person was shown."""
+
+
 def fingerprint(tool: str, args: dict[str, Any], task_id: str = "") -> str:
     """One action. A background task passes its id, so an approval given to one task never covers
     the same action in another task. Chat approvals pass no id: a chat retry is a new task."""
@@ -41,8 +68,10 @@ def fingerprint(tool: str, args: dict[str, Any], task_id: str = "") -> str:
 
 
 class ApprovalQueue:
-    def __init__(self, tiers: dict[str, int] | None = None, clock=time.time, on_event: EventHook | None = None) -> None:
+    def __init__(self, tiers: dict[str, int] | None = None, clock=time.time, on_event: EventHook | None = None,
+                 ttl: int = DEFAULT_NO_ANSWER_S) -> None:
         self._lock = threading.Lock()
+        self.ttl = ttl
         self._requests: dict[int, Request] = {}
         self._next = 1
         self._tiers = tiers or {}
@@ -104,15 +133,32 @@ class ApprovalQueue:
         self._emit("approval_requested", approval_id=req.id, tool=tool, task_id=task_id)
         return req
 
+    def _expire_old(self) -> None:
+        """Deny every request with no answer in time. Called under the lock."""
+        now = self.clock()
+        for req in self._requests.values():
+            if req.status == "pending" and now - req.created > self.ttl:
+                req.status = "denied"
+                self._emit("approval_expired", approval_id=req.id, tool=req.tool, task_id=req.task_id)
+
+    def expires_in(self, req: Request) -> int:
+        return max(0, int(req.created + self.ttl - self.clock()))
+
     def pending(self) -> list[Request]:
         with self._lock:
+            self._expire_old()
             return [r for r in self._requests.values() if r.status == "pending"]
 
-    def decide(self, request_id: int, approve: bool) -> bool:
+    def decide(self, request_id: int, approve: bool, expect_hash: str | None = None) -> bool:
+        """Answer a waiting request. With expect_hash, an approval is refused (ActionChanged) unless the
+        action still hashes to it, so nothing is approved that was not shown."""
         with self._lock:
+            self._expire_old()
             req = self._requests.get(request_id)
             if req is None or req.status != "pending":
                 return False
+            if approve and expect_hash is not None and action_hash(req.action) != expect_hash:
+                raise ActionChanged("the action changed since it was shown; nothing was approved")
             req.status = "approved" if approve else "denied"
             self._emit("approval_decided", approval_id=req.id, decision="approve" if approve else "deny", tool=req.tool)
             return True

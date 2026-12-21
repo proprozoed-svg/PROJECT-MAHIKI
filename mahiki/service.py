@@ -21,7 +21,11 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .approvals import ActionChanged, no_answer_seconds
+from .audit_summary import summarize
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
+from . import policy as policy_module
+from .policy import explain as explain_policy
 from .context import ChatSession
 from .desktop import DesktopTools
 from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
@@ -70,13 +74,14 @@ class Service:
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
-        self.workspaces = Workspaces(root / "users", models)
+        approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
+        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl)
         self.admin_keys = AdminKeys(root)
         self.devices = DeviceStore(self.users.db)  # device keys, in the users database
         self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.monotonic)  # live: who is active now
         self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
         self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
-        self.background = BackgroundStore(root / "background.db")
+        self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
         # Fix anything another account could read or write, and remember what was fixed for the log.
@@ -418,13 +423,38 @@ class Service:
     # --- approvals ------------------------------------------------------
 
     def approvals(self, user: User) -> list[dict[str, Any]]:
+        queue = self.workspaces.approvals_for(user.id)
         return [
-            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action}
-            for r in self.workspaces.approvals_for(user.id).pending()
+            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action,
+             "expires_in": queue.expires_in(r)}
+            for r in queue.pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool) -> bool:
-        return self.workspaces.approvals_for(user.id).decide(request_id, approve)
+    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None) -> bool:
+        try:
+            return self.workspaces.approvals_for(user.id).decide(request_id, approve, action_hash)
+        except ActionChanged as exc:
+            raise ApiError(409, str(exc)) from None
+
+    # --- policy and audit summary (read-only, this user's own files) ----
+
+    def policy_view(self, user: User) -> dict[str, Any]:
+        """This user's own policy in plain words. An invalid file is reported with its reason and
+        no rules, so nothing is shown as allowed by mistake."""
+        with self.workspaces.locked(user.id) as ws:
+            policy, error = policy_module.load(ws.folder)
+            present = (ws.folder / policy_module.POLICY_FILE).exists()
+        if error is not None:
+            return {"state": "invalid", "rules": [], "problem": error}
+        if policy is None or not present:
+            return {"state": "none", "rules": explain_policy(policy_module.Policy()), "problem": None}
+        return {"state": "ok", "rules": explain_policy(policy), "problem": None}
+
+    def audit_summary(self, user: User) -> dict[str, Any]:
+        with self.workspaces.locked(user.id) as ws:
+            folder = ws.folder
+            background = self.background.approval_events(user.id)
+        return summarize(folder, background)
 
     # --- settings -------------------------------------------------------
 
@@ -464,10 +494,12 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
+    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
         try:
-            return self.background.decide(user.id, task_id, approve)
+            return self.background.decide(user.id, task_id, approve, action_hash)
         except ApprovalExpired as exc:
+            raise ApiError(409, str(exc)) from None
+        except ActionChanged as exc:
             raise ApiError(409, str(exc)) from None
 
     def stop_my_tasks(self, user: User) -> int:

@@ -29,7 +29,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .approvals import fingerprint
+from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, action_hash, fingerprint
 from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .guardrails import default_hooks
@@ -44,8 +44,6 @@ MAX_SECONDS_CAP = 3_600
 MAX_RETRIES_CAP = 5
 MAX_LOG_TEXT = 80
 MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
-APPROVAL_TTL_S = 10 * 60  # a waiting approval not answered in this time is denied and its task cancelled
-APPROVAL_TTL_S = 10 * 60  # a waiting approval that is not answered in this time is denied
 MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
@@ -182,8 +180,9 @@ class BackgroundStore:
     """All reads and writes go through one lock. Every method that reads a task takes the owner,
     and a task of another owner looks exactly like a task that does not exist."""
 
-    def __init__(self, path: str | Path, clock=time.time) -> None:
+    def __init__(self, path: str | Path, clock=time.time, approval_ttl: int = DEFAULT_NO_ANSWER_S) -> None:
         self.clock = clock
+        self.approval_ttl = approval_ttl  # a waiting approval unanswered this long is denied
         self._lock = threading.RLock()
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
@@ -249,7 +248,9 @@ class BackgroundStore:
         }
         if row["state"] == "needs_approval" and row["pending"]:
             pending = json.loads(row["pending"])
-            view["pending_approval"] = {"tool": pending["tool"], "action": pending["action"]}
+            asked = float(pending.get("asked", self.clock()))
+            view["pending_approval"] = {"tool": pending["tool"], "action": pending["action"],
+                                        "expires_in": max(0, int(asked + self.approval_ttl - self.clock()))}
         if with_log:
             logs = self.db.execute(
                 "SELECT ts, event, detail FROM bg_log WHERE task_id = ? ORDER BY seq", (row["id"],)
@@ -324,8 +325,9 @@ class BackgroundStore:
             self.db.commit()
             return True
 
-    def decide(self, owner: str, task_id: str, approve: bool) -> bool:
-        """Answer a pending approval. Approving allows the one exact action, once."""
+    def decide(self, owner: str, task_id: str, approve: bool, expect_hash: str | None = None) -> bool:
+        """Answer a pending approval. Approving allows the one exact action, once. With expect_hash,
+        approving is refused (ActionChanged) unless the waiting action still hashes to it."""
         with self._lock:
             row = self._row(task_id)
             if row is None or row["owner"] != owner or row["state"] != "needs_approval":
@@ -334,6 +336,8 @@ class BackgroundStore:
                 self._expire(task_id)
                 self.db.commit()
                 raise ApprovalExpired("the approval expired; the action did not run")
+            if approve and expect_hash is not None and action_hash(json.loads(row["pending"])["action"]) != expect_hash:
+                raise ActionChanged("the action changed since it was shown; nothing was approved")
             if approve:
                 self._update_if(task_id, ("needs_approval",), state="queued", approval_state="approved",
                                 approved_fp=json.loads(row["pending"])["fp"], detail="approved once")
@@ -350,12 +354,21 @@ class BackgroundStore:
             asked = json.loads(row["pending"] or "{}").get("asked")
         except ValueError:
             asked = None
-        return asked is None or self.clock() - float(asked) > APPROVAL_TTL_S
+        return asked is None or self.clock() - float(asked) > self.approval_ttl
 
     def _expire(self, task_id: str) -> None:
         if self._update_if(task_id, ("needs_approval",), state="cancelled", pending=None, in_flight=0,
                            detail="approval expired; the action did not run"):
             self._log(task_id, "approval_expired", "denied: not answered in time")
+
+    def approval_events(self, owner: str) -> dict[str, int]:
+        """Counts of approval events on this owner's tasks only. Another owner's tasks never show here."""
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT l.event, COUNT(*) FROM bg_log l JOIN bg_tasks t ON t.id = l.task_id "
+                "WHERE t.owner = ? AND l.event LIKE 'approval_%' GROUP BY l.event", (owner,)
+            ).fetchall()
+        return {event: int(n) for event, n in rows}
 
     def expire_approvals(self) -> int:
         """Deny every approval that has waited too long. Run by the worker on each pass."""

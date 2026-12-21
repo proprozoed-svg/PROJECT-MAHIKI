@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from .approvals import ApprovalQueue
+from .approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue
 from .context import ChatSession
 from .core import Core
 from .gateway import RISK_TIER, ToolGateway
@@ -130,9 +130,10 @@ class Workspaces:
     the caller's per-user lock, and no shared lock is held then.
     """
 
-    def __init__(self, root: Path, models) -> None:
+    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S) -> None:
         self.root = Path(root)
         self.models = models
+        self.approval_ttl = approval_ttl
         self._lock = threading.Lock()  # guards the dicts below, briefly
         self._user_locks: dict[str, threading.Lock] = {}
         self._file_locks: dict[str, threading.Lock] = {}
@@ -153,6 +154,7 @@ class Workspaces:
             approvals = ApprovalQueue(
                 tiers=dict(RISK_TIER),
                 on_event=lambda event, fields: journal.append(user_id, event, **fields),
+                ttl=self.approval_ttl,
             )
             self._state[user_id] = (journal, approvals)
         return self._state[user_id]

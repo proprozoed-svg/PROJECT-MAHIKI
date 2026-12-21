@@ -26,6 +26,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .admin_key import digest
+from .audit_summary import route_contract
 from .service import ApiError, Service
 from .workspace import UserGone
 
@@ -66,6 +67,8 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/memory", "memory", True),
     ("DELETE", API + "/memory/" + INT, "forget", True),
     ("GET", API + "/approvals", "approvals", True),
+    ("GET", API + "/policy", "policy", True),
+    ("GET", API + "/audit/summary", "audit_summary", True),
     ("POST", API + "/approvals/" + INT, "decide", True),
     ("GET", API + "/settings", "get_settings", True),
     ("PUT", API + "/settings", "put_settings", True),
@@ -345,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "decision must be approve or deny")
         if decision == "approve":  # approving needs the key again, not just the session
             self.service.step_up(user, body.get("key"), self._source())
-        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+        if not self.service.decide_task(user, found.group(1), decision == "approve", _action_hash(body)):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 
@@ -433,9 +436,15 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "decision must be approve or deny")
         if decision == "approve":
             self.service.step_up(user, body.get("key"), self._source())
-        if not self.service.decide(user, int(found.group(1)), decision == "approve"):
+        if not self.service.decide(user, int(found.group(1)), decision == "approve", _action_hash(body)):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
+
+    def _h_policy(self, user, body, found):
+        return 200, self.service.policy_view(user)
+
+    def _h_audit_summary(self, user, body, found):
+        return 200, route_contract(self.service.audit_summary(user))
 
     def _h_get_settings(self, user, body, found):
         return 200, self.service.get_settings(user)
@@ -443,6 +452,19 @@ class Handler(BaseHTTPRequestHandler):
     def _h_put_settings(self, user, body, found):
         return 200, self.service.put_settings(user, body)
 
+
+
+HASH_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def _action_hash(body: dict[str, Any]) -> str | None:
+    """The action_hash an approval was sent with, or None. Checked against the waiting action."""
+    value = body.get("action_hash")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not HASH_RE.fullmatch(value):
+        raise ApiError(400, "action_hash must be the 64-character hex SHA-256 of the action")
+    return value
 
 
 PUBLIC_ROUTES = frozenset({"index", "health"})  # no device key needed: a plain liveness check

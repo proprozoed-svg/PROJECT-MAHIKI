@@ -259,12 +259,19 @@ Response 200:
 
 ### `POST /approvals/{id}`
 
-Request: `{"decision": "approve", "key": "k_..."}` or `{"decision": "deny"}`
+Request: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or `{"decision": "deny"}`
 
 Approving needs the user's key again, in `key`, even with a valid session: a stolen session token
 cannot approve on its own. Denying needs no key. A wrong key gets `403` and counts toward the
 same lock as logins. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
-A request waiting longer than 10 minutes is denied (see the task route).
+
+`action_hash` (optional) is the hex SHA-256 (UTF-8) of the exact `action` text the server showed.
+If the action waiting now does not hash to it, the answer is `409` and nothing is approved. The
+desktop app sends it. A malformed hash gets `400`.
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in the
+window is denied (journal event `approval_expired`). The window is five minutes by default, or
+`MAHIKI_APPROVAL_NO_ANSWER_S` (1 to 86400 seconds). An expired request can no longer be approved.
 
 ## Settings
 
@@ -318,12 +325,38 @@ One task with its activity log (`log`: time, event, short detail). 404 for anoth
 Cancels an active task. A step already running finishes first. 404 when not active or not yours.
 
 ### `POST /tasks/{task_id}/decide`
-Body: `{"decision": "approve", "key": "k_..."}` or `{"decision": "deny"}`. Only for `needs_approval`.
-Approve allows that one exact action once; the task then runs it. Approving needs the user's key
-again (`403` without a right key, the same rule as `/approvals/{id}`). Deny cancels the task.
-An approval not answered within 10 minutes is denied: the task is cancelled and the action never
-runs. Answering late gets `409`. The approval is bound to its task, so one approval never covers
-the same action in another task.
+Body: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or `{"decision": "deny"}`.
+Only for `needs_approval`. Approve allows that one exact action once; the task then runs it. Approving
+needs the user's key again (`403` without a right key, the same rule as `/approvals/{id}`), and
+`action_hash` works the same way (`409` if the action changed). Deny cancels the task.
+An approval not answered in the window is denied: the task is cancelled and the action never runs.
+Answering late gets `409`. The approval is bound to its task, so one approval never covers the same
+action in another task. A waiting task's `pending_approval` has `expires_in` too.
+
+### `GET /policy`
+
+Signed-in user only, read-only. This user's own policy in plain words:
+
+```json
+{"state": "none", "rules": ["..."], "problem": null}
+```
+
+`state` is `ok` (a valid `policy.json` is present), `none` (no file, so the default rules are
+shown) or `invalid` (`problem` says why, and `rules` is empty, so nothing is shown as allowed).
+`PUT` and `POST` get 405. Policy files are written by the owner on the server, not over the API.
+
+### `GET /audit/summary`
+
+Signed-in user only, read-only. Counts from this user's own journal and audit file. No message text,
+prompts, paths or keys:
+
+```json
+{"tools": [{"name": "fs.write", "count": 2}], "approvals": {"asked": 2, "approved": 1, "denied": 0},
+ "denials": 1, "egress_hosts": [], "limit_refusals": 0, "chain_ok": true, "safe_mode": false}
+```
+
+`chain_ok` is `false` when the journal's hash chain is broken (a record was edited, removed or
+reordered). `safe_mode` is always `false` on this build: safe mode is not built yet.
 
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 
