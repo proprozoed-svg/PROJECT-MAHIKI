@@ -4006,6 +4006,91 @@
         "https://github.com/Stirling-Tools/Stirling-PDF"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "DATA-05",
+      "name": "Visual SQLite editor (DB Browser for SQLite)",
+      "area": "research",
+      "jarvis_version": "Jarvis lets me browse my app's database without writing SQL.",
+      "what_it_does": "Visual open-source tool to create, search and edit SQLite and SQLCipher files.",
+      "real_world_today": "DB Browser for SQLite (sqlitebrowser.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Editing live data can corrupt it. Back up first.",
+      "effort": "S",
+      "sources": [
+        "https://www.sqlitebrowser.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DATA-06",
+      "name": "Free database client (DBeaver Community)",
+      "area": "research",
+      "jarvis_version": "Jarvis connects to my Postgres and runs queries in one window.",
+      "what_it_does": "Database management tool for SQL databases with a free Community edition.",
+      "real_world_today": "DBeaver (dbeaver.io, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Connection passwords stored locally. Protect the machine.",
+      "effort": "S",
+      "sources": [
+        "https://www.dbeaver.io"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DL-01",
+      "name": "Open-source BitTorrent client (qBittorrent)",
+      "area": "creation",
+      "jarvis_version": "Jarvis downloads the open-licence ISO for me.",
+      "what_it_does": "Cross-platform BitTorrent client built on Qt, presented as open source.",
+      "real_world_today": "qBittorrent (qbittorrent.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Only download content you have rights to.",
+      "effort": "S",
+      "sources": [
+        "https://www.qbittorrent.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "OS-01",
+      "name": "Open-source desktop environment (KDE)",
+      "area": "coding",
+      "jarvis_version": "Jarvis gives me a desktop with apps I can change.",
+      "what_it_does": "Community that develops free and open-source desktop software.",
+      "real_world_today": "KDE (kde.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Linux.",
+      "hardware": "Linux PC.",
+      "risks_and_safety": "Customize carefully. Keep a backup profile.",
+      "effort": "S",
+      "sources": [
+        "https://www.kde.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CRE-15",
+      "name": "Free 3D suite with no price (Blender licence)",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes a full animation and sells it, with no fee.",
+      "what_it_does": "Blender is GPL software usable for commercial work at no cost, per its about page.",
+      "real_world_today": "Blender about page (blender.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Add-on licences may differ. Check each add-on.",
+      "effort": "M",
+      "sources": [
+        "https://www.blender.org/about/"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
