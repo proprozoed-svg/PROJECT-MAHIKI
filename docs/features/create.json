@@ -3700,6 +3700,108 @@
         "https://www.nvaccess.org"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "MAP-05",
+      "name": "Commercial maps and navigation API (Mapbox)",
+      "area": "research",
+      "jarvis_version": "Jarvis draws my store locator on a map in one hour.",
+      "what_it_does": "Location platform with APIs and SDKs for maps, navigation and search.",
+      "real_world_today": "Mapbox (mapbox.com, opened; commercial service).",
+      "maturity": 4,
+      "local_doable": "No. Cloud service.",
+      "hardware": "Any device.",
+      "risks_and_safety": "Billing and usage limits. Keep the key private.",
+      "effort": "M",
+      "sources": [
+        "https://www.mapbox.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MAP-06",
+      "name": "Open-source map rendering libraries (MapLibre)",
+      "area": "coding",
+      "jarvis_version": "Jarvis renders the city map in my app with open tools.",
+      "what_it_does": "Umbrella for open-source mapping libraries.",
+      "real_world_today": "MapLibre (maplibre.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Client-side; tiles from your own or open source.",
+      "hardware": "Any device with a browser.",
+      "risks_and_safety": "Tile licences vary by provider.",
+      "effort": "M",
+      "sources": [
+        "https://maplibre.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "HOME-01",
+      "name": "Open-source smart home hub (Home Assistant)",
+      "area": "coding",
+      "jarvis_version": "Jarvis turns the lights off when I leave the room.",
+      "what_it_does": "Open-source home automation platform.",
+      "real_world_today": "Home Assistant (home-assistant.io, opened; open source status from redirect page not confirmed).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a home server.",
+      "hardware": "Raspberry Pi or home server.",
+      "risks_and_safety": "Secure remote access. Keep it updated.",
+      "effort": "M",
+      "sources": [
+        "https://www.home-assistant.io/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "OFF-01",
+      "name": "Offline encyclopedia (Kiwix)",
+      "area": "research",
+      "jarvis_version": "Jarvis gives me Wikipedia with no internet.",
+      "what_it_does": "Nonprofit building open-source tools for offline access to free educational content.",
+      "real_world_today": "Kiwix (kiwix.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs offline from downloaded archives.",
+      "hardware": "Any laptop or phone.",
+      "risks_and_safety": "Archive size. Check storage.",
+      "effort": "S",
+      "sources": [
+        "https://www.kiwix.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GEN-01",
+      "name": "Genealogy database (Gramps)",
+      "area": "research",
+      "jarvis_version": "Jarvis builds my family tree and checks the dates.",
+      "what_it_does": "Open-source genealogy program; GPL-2.0.",
+      "real_world_today": "Gramps (GitHub gramps-project, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Private family data. Keep it local.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/gramps-project/gramps"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "EDU-04",
+      "name": "Free courses for K-12 (Khan Academy)",
+      "area": "research",
+      "jarvis_version": "Jarvis gives me the Khan course on fractions for free.",
+      "what_it_does": "Free learning tools and 840+ courses for K-12 and early college.",
+      "real_world_today": "Khan Academy (khanacademy.org/about, opened; free per page).",
+      "maturity": 4,
+      "local_doable": "Web. Some offline use not checked.",
+      "hardware": "Any browser.",
+      "risks_and_safety": "Screen time. Set limits.",
+      "effort": "S",
+      "sources": [
+        "https://www.khanacademy.org/about"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
