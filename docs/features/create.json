@@ -5,258 +5,7 @@
     "scale": "jarvis_version: how the fictional Jarvis does it. maturity: 0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved.",
     "verification": "Sources are URLs returned by WebSearch on 2026-12-21 (search results, not all pages opened). Items marked unverified have no checked source and must be checked before use.",
     "local_note": "Target: Mac or 16 GB laptop with local models via Ollama. Galaxy J6 (4 GB RAM) cannot run any LLM; it is a client only.",
-    "dropped_unverified": [
-      {
-        "id": "DATA-01",
-        "name": "Spreadsheet formula writer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "DATA-04",
-        "name": "Chart and dashboard from a dataset",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "MATH-03",
-        "name": "Math tutor that checks each step",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LAB-01",
-        "name": "Lab protocol and notebook assistant",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "GAME-02",
-        "name": "Procedural level generation",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "GAME-03",
-        "name": "NPC dialogue from a local model",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PRINT-03",
-        "name": "Print failure detection with camera",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "MUSIC-02",
-        "name": "Mixing and mastering assistant",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "IMG-02",
-        "name": "Photo culling and tagging",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "VID-03",
-        "name": "Highlight reel from a long video",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LANG-02",
-        "name": "Document translation keeping formatting",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LANG-03",
-        "name": "UI string localization checker",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LEGAL-01",
-        "name": "Contract clause finder and risk flags",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LEGAL-02",
-        "name": "Privacy policy summarizer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "FIN-01",
-        "name": "Budget tracker from bank CSV",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "FIN-02",
-        "name": "Financial filing summarizer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "QA-02",
-        "name": "Flaky test detector",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "QA-03",
-        "name": "Fuzz test seed generator",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "MIG-01",
-        "name": "Code migration between language versions",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "SEC-03",
-        "name": "Dependency vulnerability triage",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PERF-01",
-        "name": "Profiling hotspot explainer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PERF-02",
-        "name": "Database query plan reviewer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "OPS-01",
-        "name": "Incident log summarizer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "OPS-02",
-        "name": "Infrastructure as code reviewer",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "OPS-03",
-        "name": "Runbook executor with approvals",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PRIV-01",
-        "name": "Local analytics without uploads",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PRIV-03",
-        "name": "Encrypted local memory store",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "PRIV-04",
-        "name": "Local face and plate blur",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "DOC-01",
-        "name": "Form filling from a template",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "DOC-02",
-        "name": "Invoice extraction to spreadsheet",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "DOC-03",
-        "name": "Recurring report automation",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "DOC-04",
-        "name": "Meeting notes to action items",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "READ-01",
-        "name": "E-book chapter summaries",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "READ-02",
-        "name": "Reading comprehension quiz",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "READ-03",
-        "name": "Word-in-context helper",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "LANG-05",
-        "name": "Grammar drills with feedback",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "CW-01",
-        "name": "Creative writing partner with attribution log",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "ROBO-01",
-        "name": "Robot task planner with hard limits",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "ROBO-02",
-        "name": "Drone geofence with model advice",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "ROBO-03",
-        "name": "Simulated robot test before a real run",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "HW-01",
-        "name": "Circuit schematic review",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "HW-03",
-        "name": "Microcontroller code from pinout",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "APP-02",
-        "name": "Backend scaffold with auth",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "CODE-05",
-        "name": "Inline code completion",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "CRE-10",
-        "name": "Remove background and upscale images",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "CRE-11",
-        "name": "Office documents from a prompt",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "CRE-13",
-        "name": "Storyboard to animation",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "FIC-03",
-        "name": "Invent a new material from a prompt",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "RES-14",
-        "name": "Scientific simulation assistant",
-        "reason": "no product or source confirmed this round"
-      },
-      {
-        "id": "RES-10",
-        "name": "Fact-checking claims",
-        "reason": "no product or source confirmed this round"
-      }
-    ]
+    "tiers": "cards = checked (source_check opened, search-only, fiction). leads = unverified, do not build on them until status changes."
   },
   "cards": [
     {
@@ -408,7 +157,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis tries the code in a safe room first.",
       "what_it_does": "Runs model-written code in a container with no access to the real files or the internet.",
-      "real_world_today": "OpenHands runtime (Docker sandbox); Claude Code sandboxing (unverified details).",
+      "real_world_today": "OpenHands (MIT per its GitHub page; sandboxed runtime per arXiv 2407.16741 abstract, Docker detail not re-checked).",
       "maturity": 3,
       "local_doable": "Yes. Docker Desktop or a Python venv with limits. Mac needs Docker or a VM.",
       "hardware": "Mac 16 GB. Docker uses RAM too.",
@@ -418,7 +167,7 @@
         "https://github.com/All-Hands-AI/OpenHands",
         "https://arxiv.org/abs/2407.16741"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CODE-11",
@@ -489,7 +238,7 @@
         "https://aider.chat/docs/repomap.html",
         "https://code.claude.com/docs/en/overview.md"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CODE-15",
@@ -497,7 +246,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis rewrites its own code to get better.",
       "what_it_does": "The agent edits its own tools and tests them on benchmarks, keeping changes that score higher.",
-      "real_world_today": "Darwin Godel Machine (arXiv 2505.22954, CC BY 4.0, ICLR 2026 poster; found in search, not opened).",
+      "real_world_today": "Darwin Godel Machine (arXiv 2505.22954, opened: rewrites its own code and tests each change on coding benchmarks, keeps an archive of agents).",
       "maturity": 1,
       "local_doable": "No for useful speed. Research only on a 16 GB laptop.",
       "hardware": "GPU server recommended.",
@@ -506,7 +255,7 @@
       "sources": [
         "https://arxiv.org/abs/2505.22954"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CODE-16",
@@ -514,7 +263,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis builds the app while I describe it.",
       "what_it_does": "From a short prompt, builds a working web app with a database, login and hosting.",
-      "real_world_today": "Replit Agent, Lovable, Bolt (comparison guide found in search, not opened).",
+      "real_world_today": "Bolt (browser-based agent for visual prototypes), Replit (AI Agent plus full IDE), Lovable (full-stack with sign-in, database, payments); opened comparison guide.",
       "maturity": 3,
       "local_doable": "Partly. A local model can scaffold a small app with qwen2.5-coder:7b; full-stack apps are too big for 7B models.",
       "hardware": "Mac 16 GB.",
@@ -523,7 +272,7 @@
       "sources": [
         "https://lovable.dev/guides/bolt-vs-replit-vs-lovable"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "RES-01",
@@ -653,7 +402,7 @@
       "area": "research",
       "jarvis_version": "Jarvis has read every file I own.",
       "what_it_does": "Indexes local documents and answers questions with page citations.",
-      "real_world_today": "NotebookLM source chat (Google); local RAG apps (unverified names).",
+      "real_world_today": "NotebookLM (Google). The opened article covers Video Overviews; source chat itself is not confirmed.",
       "maturity": 3,
       "local_doable": "Yes. Local embeddings plus qwen3.5:9b. Embedding model unverified here.",
       "hardware": "Mac 16 GB, index stored on disk.",
@@ -662,7 +411,7 @@
       "sources": [
         "https://blog.google/technology/google-labs/notebooklm-video-overviews-studio-upgrades/"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
     },
     {
       "id": "RES-09",
@@ -670,16 +419,16 @@
       "area": "research",
       "jarvis_version": "Jarvis asks my data a question and gets a chart.",
       "what_it_does": "Loads a CSV, writes Python to clean and analyze it, runs the code and shows results and charts.",
-      "real_world_today": "Julius AI (AI data analysis tool; reference page found in search, not opened).",
+      "real_world_today": "Julius AI (hosted, opened page: plain-language questions, cloud code execution).",
       "maturity": 3,
-      "local_doable": "Yes. pandas plus qwen2.5-coder:7b writes the code, run in a local sandbox.",
+      "local_doable": "Not local. Julius AI runs Python or R in the cloud (opened page). Local alternative: pandas plus qwen2.5-coder:7b.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Generated code can produce wrong numbers. Show the code next to each result.",
       "effort": "M",
       "sources": [
         "https://realpython.com/ref/ai-coding-tools/julius-ai/"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
     },
     {
       "id": "RES-11",
@@ -687,9 +436,9 @@
       "area": "research",
       "jarvis_version": "Jarvis designs a new drug molecule.",
       "what_it_does": "Predicts 3D protein structure from sequence, used in drug and enzyme research.",
-      "real_world_today": "AlphaFold 3 (Google DeepMind; repo and AlphaFold Server found in search, not opened). ESMFold (Meta blog found in search).",
+      "real_world_today": "AlphaFold 3 (code Apache 2.0, weights under separate terms; opened GitHub page). ESMFold (opened Meta blog: predicts structure from sequence, Meta claims up to 60x faster than prior methods).",
       "maturity": 4,
-      "local_doable": "Not on 16 GB. Large models need GPU. Some small models run slowly on CPU.",
+      "local_doable": "No on 16 GB. AlphaFold 3 weights are under separate terms and only usable if received directly from Google (opened repo). ESMFold is Meta's faster model built on ESM-2.",
       "hardware": "GPU server.",
       "risks_and_safety": "Dual use for biology. Check local rules before running.",
       "effort": "L",
@@ -697,7 +446,7 @@
         "https://github.com/google-deepmind/alphafold3",
         "https://ai.meta.com/blog/protein-folding-esmfold-metagenomics/"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "RES-12",
@@ -705,7 +454,7 @@
       "area": "research",
       "jarvis_version": "Jarvis tutors me like a patient teacher and finds my gaps.",
       "what_it_does": "Asks questions first, gives hints, tracks weak topics and makes quizzes from notes.",
-      "real_world_today": "Khanmigo (Khan Academy AI tutor; khanmigo.ai found in search, not opened).",
+      "real_world_today": "Khanmigo (opened page: guides learners rather than giving answers; teachers get it free; families and learners pay monthly or yearly).",
       "maturity": 3,
       "local_doable": "Yes. qwen3.5:9b with a short system prompt and a local notes folder.",
       "hardware": "Mac 16 GB.",
@@ -714,7 +463,7 @@
       "sources": [
         "https://www.khanmigo.ai/"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "RES-13",
@@ -722,7 +471,7 @@
       "area": "research",
       "jarvis_version": "Jarvis shows how every idea I wrote connects.",
       "what_it_does": "Extracts entities and links from notes and draws a graph you can explore.",
-      "real_world_today": "Obsidian graph view (built-in graph of linked notes; help page found in search, not opened).",
+      "real_world_today": "Obsidian graph view (opened help page: core plugin that visualizes links between notes).",
       "maturity": 2,
       "local_doable": "Yes. qwen3.5:9b extracts links; store in a local database.",
       "hardware": "Mac 16 GB.",
@@ -731,7 +480,7 @@
       "sources": [
         "https://obsidian.md/help/plugins/graph"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CRE-01",
@@ -825,16 +574,16 @@
       "area": "creation",
       "jarvis_version": "Jarvis makes a movie scene from my description.",
       "what_it_does": "Creates short video clips from text or an image.",
-      "real_world_today": "Runway (AI video generator product page found in search, not opened). Google Veo and OpenAI Sora not checked.",
+      "real_world_today": "Runway (opened product page: generate, edit, animate and extend video from text, image or footage). Google Veo and OpenAI Sora not checked.",
       "maturity": 3,
       "local_doable": "No on 16 GB. Open video models need GPU.",
       "hardware": "GPU cloud.",
       "risks_and_safety": "Deepfake risk. Watermark and consent rules.",
       "effort": "M",
       "sources": [
-        "https://runwayml.com/product/ai-video-generator"
+        "https://runway.com/product/ai-video-generator"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CRE-07",
@@ -842,7 +591,7 @@
       "area": "creation",
       "jarvis_version": "Jarvis cuts the video where I say so.",
       "what_it_does": "Edits video by editing its transcript, and removes filler words.",
-      "real_world_today": "Descript (AI video editor with transcript editing; page found in search, not opened).",
+      "real_world_today": "Descript (opened page: edit video by editing its transcript text).",
       "maturity": 3,
       "local_doable": "Yes for transcript and cuts with Whisper plus ffmpeg. Fine on a Mac.",
       "hardware": "Mac 16 GB.",
@@ -851,7 +600,7 @@
       "sources": [
         "https://www.descript.com/video"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CRE-08",
@@ -859,17 +608,16 @@
       "area": "creation",
       "jarvis_version": "Jarvis narrates my video in my own voice.",
       "what_it_does": "Generates speech in a chosen voice from text, or clones a voice from samples.",
-      "real_world_today": "ElevenLabs (voice cloning and sound effects pages found in search, not opened).",
+      "real_world_today": "ElevenLabs voice cloning (opened page: Instant cloning from a short recording; Professional cloning needs 30+ minutes of clean audio). Sound effects page was only an FAQ hub, so its claim is removed.",
       "maturity": 3,
-      "local_doable": "Partly. Some small open TTS models run on a Mac. Voice cloning needs consent.",
+      "local_doable": "Partly. Cloud service; no local option verified here.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Impersonation. Only clone your own voice with consent.",
       "effort": "M",
       "sources": [
-        "https://elevenlabs.io/voice-cloning",
-        "https://elevenlabs.io/docs/help-center/product/core-capabilities/sound-effects"
+        "https://elevenlabs.io/voice-cloning"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
     },
     {
       "id": "CRE-09",
@@ -877,7 +625,7 @@
       "area": "creation",
       "jarvis_version": "Jarvis makes the poster in my brand colours.",
       "what_it_does": "Creates design layouts, images and edits from a prompt or template, and exports PNG or PDF.",
-      "real_world_today": "Canva (opened canva.com: AI features include Magic Layers and Magic Write; background removal and upscaling are not listed on the page). Canva MCP tools exist in this environment (unverified for these features).",
+      "real_world_today": "Canva (opened canva.com: Magic Layers, Magic Write). Background removal and upscaling not listed on the page.",
       "maturity": 3,
       "local_doable": "No. Cloud service.",
       "hardware": "Cloud.",
@@ -886,7 +634,7 @@
       "sources": [
         "https://www.canva.com/"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CRE-12",
@@ -894,7 +642,7 @@
       "area": "creation",
       "jarvis_version": "Jarvis edits my essay and tells me why.",
       "what_it_does": "Improves grammar, tone and structure, and explains each change.",
-      "real_world_today": "Grammarly (AI writing assistant; features page found in search, not opened).",
+      "real_world_today": "Grammarly (opened features page: full-paragraph rewrites, proofreading, clarity and tone suggestions, team style guides).",
       "maturity": 4,
       "local_doable": "Yes. qwen3.5:9b or gemma3:12b for editing. Run locally on Mac.",
       "hardware": "Mac 16 GB.",
@@ -903,7 +651,7 @@
       "sources": [
         "https://www.grammarly.com/features"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "CRE-14",
@@ -928,7 +676,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis ships a new product while I sleep, with tests and docs.",
       "what_it_does": "Plans, builds, tests and documents a product end to end with no human checks.",
-      "real_world_today": "Partial: agents complete small tasks (SWE-bench style), not full products.",
+      "real_world_today": "Partial: SWE-bench leaderboard analysis (opened: mostly small-company submissions, proprietary LLMs like Claude dominate top results). Full product builds not shown.",
       "maturity": 1,
       "local_doable": "No.",
       "hardware": "Cloud GPU.",
@@ -937,7 +685,7 @@
       "sources": [
         "https://arxiv.org/html/2506.17208v2"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "FIC-02",
@@ -960,7 +708,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis sees my screen and fixes my code as I type.",
       "what_it_does": "Watches the editor live and suggests whole fixes before you save.",
-      "real_world_today": "Partial: inline suggestions and background linters.",
+      "real_world_today": "Partial: Copilot code review (opened docs). Live editor fixes are not confirmed on that page.",
       "maturity": 2,
       "local_doable": "Partly. Lint and type check run locally; full-model suggestions are slow on 16 GB.",
       "hardware": "Mac 16 GB.",
@@ -969,7 +717,7 @@
       "sources": [
         "https://docs.github.com/en/copilot/code-review"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "DATA-02",
@@ -977,7 +725,7 @@
       "area": "research",
       "jarvis_version": "Jarvis fixes my dataset before I see it.",
       "what_it_does": "Finds duplicates, bad dates and mixed units in a table, proposes fixes and logs each change.",
-      "real_world_today": "OpenRefine (openrefine.org, found in search; page not opened).",
+      "real_world_today": "OpenRefine (opened page: free, open-source tool for cleaning messy data).",
       "maturity": 3,
       "local_doable": "Yes. pandas plus qwen2.5-coder:7b for generated cleaning code.",
       "hardware": "Mac 16 GB.",
@@ -986,7 +734,7 @@
       "sources": [
         "https://www.openrefine.org"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "DATA-03",
@@ -994,7 +742,7 @@
       "area": "research",
       "jarvis_version": "Jarvis predicts next month's sales with a confidence range.",
       "what_it_does": "Fits a forecasting model to a series, reports error and uncertainty, and warns when data is too short.",
-      "real_world_today": "Prophet (Meta, open source; README found in search, not opened).",
+      "real_world_today": "Prophet (opened README: additive trend, seasonal and holiday forecasting; in maintenance mode as of v1.4.0).",
       "maturity": 3,
       "local_doable": "Yes. Classical models run on any laptop; LLM only writes and explains the code.",
       "hardware": "Mac 16 GB.",
@@ -1003,7 +751,7 @@
       "sources": [
         "https://raw.githubusercontent.com/meta/prophet/main/README.md"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
     },
     {
       "id": "MATH-01",
@@ -1063,16 +811,16 @@
       "area": "research",
       "jarvis_version": "Jarvis tells me how many samples I need before I start.",
       "what_it_does": "Calculates sample size and statistical power for a planned test and flags weak designs.",
-      "real_world_today": "statsmodels (Python statistics library; docs found in search, not opened).",
+      "real_world_today": "statsmodels (opened docs: estimation of many statistical models and tests). Power analysis not confirmed on that page.",
       "maturity": 3,
-      "local_doable": "Yes. Pure statistics code, no large model needed.",
+      "local_doable": "Yes for statistics code. Power-analysis support is unverified.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Wrong assumptions give wrong sample sizes.",
       "effort": "S",
       "sources": [
         "https://www.statsmodels.org/dev/index.html"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
     },
     {
       "id": "GAME-01",
@@ -1253,7 +1001,7 @@
       "area": "research",
       "jarvis_version": "Jarvis asks me the question I got wrong last week.",
       "what_it_does": "Asks questions instead of giving answers, and schedules review of weak topics.",
-      "real_world_today": "Khanmigo (Khan Academy AI tutor; khanmigo.ai found in search, not opened). Study modes in general chatbots (unverified).",
+      "real_world_today": "Khanmigo (opened page: Socratic tutor for students, free for teachers, paid for families and learners).",
       "maturity": 3,
       "local_doable": "Yes. qwen3.5:9b with a local notes folder and a review schedule.",
       "hardware": "Mac 16 GB.",
@@ -1262,7 +1010,7 @@
       "sources": [
         "https://www.khanmigo.ai/"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "EDU-02",
@@ -1270,7 +1018,7 @@
       "area": "research",
       "jarvis_version": "Jarvis makes 20 problems and checks my answers.",
       "what_it_does": "Creates practice problems at a chosen level and checks answers with code or symbolic math.",
-      "real_world_today": "SymPy (open source symbolic maths in Python; PyPI page found in search, not opened).",
+      "real_world_today": "SymPy (opened PyPI page: symbolic maths in Python, New BSD licence).",
       "maturity": 2,
       "local_doable": "Yes. SymPy checks answers; qwen3.5:9b writes problems.",
       "hardware": "Mac 16 GB.",
@@ -1279,7 +1027,7 @@
       "sources": [
         "https://pypi.org/project/sympy/"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "APP-01",
@@ -1287,7 +1035,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis makes a clickable prototype from one sentence.",
       "what_it_does": "Builds a front-end prototype from a prompt, with components you can edit.",
-      "real_world_today": "Replit Agent, Lovable, Bolt (comparison guide found in search, not opened).",
+      "real_world_today": "Bolt, Replit Agent, Lovable (opened comparison guide).",
       "maturity": 3,
       "local_doable": "Partly. A local model scaffolds simple UIs; complex apps need bigger models.",
       "hardware": "Mac 16 GB.",
@@ -1296,7 +1044,7 @@
       "sources": [
         "https://lovable.dev/guides/bolt-vs-replit-vs-lovable"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "API-01",
@@ -1304,7 +1052,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis writes a client for any API spec I give it.",
       "what_it_does": "Generates typed client code and tests from an OpenAPI file.",
-      "real_world_today": "OpenAPI Generator (open source; README found in search, not opened).",
+      "real_world_today": "OpenAPI Generator (opened README: generates client libraries, server stubs and docs from an OpenAPI spec; Apache 2.0 badge).",
       "maturity": 4,
       "local_doable": "Yes. Generator runs locally; no large model needed.",
       "hardware": "Mac 16 GB.",
@@ -1313,7 +1061,7 @@
       "sources": [
         "https://raw.githubusercontent.com/OpenAPITools/openapi-generator/refs/heads/master/README.md"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "API-02",
@@ -1339,16 +1087,17 @@
       "area": "coding",
       "jarvis_version": "Jarvis writes the login test and runs it.",
       "what_it_does": "Turns a user flow into a browser test script and runs it.",
-      "real_world_today": "Playwright MCP with Claude Code (search results); Claude in Chrome docs (code.claude.com).",
+      "real_world_today": "Claude Code with Chrome (opened docs: test web apps, read console, verify flows) and Playwright (opened: one API for Chromium, Firefox, WebKit).",
       "maturity": 3,
       "local_doable": "Partly. Playwright runs locally; the test writer model quality on 7B is untested.",
       "hardware": "Mac 16 GB.",
       "risks_and_safety": "Tests that pass for the wrong reason. Check assertions.",
       "effort": "M",
       "sources": [
-        "https://code.claude.com/docs/en/chrome"
+        "https://code.claude.com/docs/en/chrome",
+        "https://playwright.dev"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "PRIV-02",
@@ -1356,7 +1105,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis strips my phone number before any model sees the text.",
       "what_it_does": "Finds names, phone numbers and IDs in text and masks them before sending it to any model.",
-      "real_world_today": "Microsoft Presidio (PII detection and anonymization SDK; GitHub FAQ found in search, not opened).",
+      "real_world_today": "Microsoft Presidio (opened FAQ: open-source library to detect and anonymize PII in text and images).",
       "maturity": 3,
       "local_doable": "Yes. Rules and small NER models run locally.",
       "hardware": "Mac 16 GB.",
@@ -1365,7 +1114,7 @@
       "sources": [
         "https://www.github.com/microsoft/presidio/blob/main/docs/faq.md"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "LANG-04",
@@ -1441,7 +1190,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis upgrades libraries and tells me what broke.",
       "what_it_does": "Upgrades a dependency, runs the test suite, and summarizes failures.",
-      "real_world_today": "Dependabot version updates (GitHub docs found in search, not opened).",
+      "real_world_today": "Dependabot version updates (opened docs: automated pull requests that keep dependencies current).",
       "maturity": 3,
       "local_doable": "Yes. Test runs local; the model only explains failures.",
       "hardware": "Mac 16 GB.",
@@ -1450,7 +1199,7 @@
       "sources": [
         "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "SEC-01",
@@ -1475,7 +1224,7 @@
       "area": "coding",
       "jarvis_version": "Jarvis stops me before I push my API key.",
       "what_it_does": "Scans staged files and history for keys and tokens before commit.",
-      "real_world_today": "Gitleaks (open source secret scanner; repo found in search, not opened).",
+      "real_world_today": "Gitleaks (opened repo: CLI that scans git repos and files for leaked passwords, API keys and tokens; MIT).",
       "maturity": 4,
       "local_doable": "Yes. Pattern scanners run offline.",
       "hardware": "Mac 16 GB.",
@@ -1484,7 +1233,7 @@
       "sources": [
         "https://github.com/gitleaks/gitleaks"
       ],
-      "source_check": "search-only"
+      "source_check": "opened"
     },
     {
       "id": "HW-02",
@@ -1492,7 +1241,7 @@
       "area": "creation",
       "jarvis_version": "Jarvis checks the board before I send it to the fab.",
       "what_it_does": "Runs design-rule checks on a board file and explains each violation.",
-      "real_world_today": "KiCad (open source EDA suite; kicad.org found in search, not opened).",
+      "real_world_today": "KiCad (opened kicad.org: open-source PCB and schematic software for Windows, macOS, Linux). Site text is CC BY 3.0 or GPL v3; the source licence is not stated on that page.",
       "maturity": 2,
       "local_doable": "Yes. KiCad runs on a Mac; rule checks are local.",
       "hardware": "Mac 16 GB.",
@@ -1501,7 +1250,883 @@
       "sources": [
         "https://kicad.org/"
       ],
-      "source_check": "search-only"
+      "source_check": "corrected"
+    },
+    {
+      "id": "LOCAL-01",
+      "name": "Local model runner (Ollama)",
+      "area": "coding",
+      "jarvis_version": "Jarvis runs any open model on my laptop with one command.",
+      "what_it_does": "Runs open models on your own machine; Ollama says models can also run in its cloud.",
+      "real_world_today": "Ollama (ollama.com, opened).",
+      "maturity": 3,
+      "local_doable": "Yes. This is the planned Mahiki runtime on a Mac.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Cloud plans send prompts off-device; keep local-only mode on.",
+      "effort": "S",
+      "sources": [
+        "https://ollama.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LOCAL-02",
+      "name": "C/C++ inference engine (llama.cpp)",
+      "area": "coding",
+      "jarvis_version": "Jarvis runs a model with no extra software at all.",
+      "what_it_does": "Runs LLM inference in plain C/C++ on a laptop.",
+      "real_world_today": "llama.cpp (ggml-org GitHub, opened; MIT).",
+      "maturity": 3,
+      "local_doable": "Yes. Useful when Ollama is too heavy.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Model file trust: check model source and hash.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ggml-org/llama.cpp"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LOCAL-03",
+      "name": "Desktop app to run local LLMs (LM Studio)",
+      "area": "coding",
+      "jarvis_version": "Jarvis lets me pick and chat with a model in one window.",
+      "what_it_does": "Downloads and runs local LLMs in a desktop app; the page also advertises agentic tasks.",
+      "real_world_today": "LM Studio (lmstudio.ai, opened).",
+      "maturity": 3,
+      "local_doable": "Yes. Runs models locally.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Agent features may call outside services; check settings.",
+      "effort": "S",
+      "sources": [
+        "https://lmstudio.ai"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-17",
+      "name": "Open-source coding agent (Continue)",
+      "area": "coding",
+      "jarvis_version": "Jarvis works in my editor with the model I pick.",
+      "what_it_does": "Open-source coding agent for the editor; now acquired by Cursor (opened page).",
+      "real_world_today": "Continue (continue.dev, opened).",
+      "maturity": 3,
+      "local_doable": "Unverified. The page does not say whether local models are supported.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Acquisition may change the licence or product. Check.",
+      "effort": "S",
+      "sources": [
+        "https://www.continue.dev"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SEC-04",
+      "name": "AI-assisted static security scan (Semgrep)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds the SQL injection before it ships.",
+      "what_it_does": "Scans code for security issues with static analysis, dependency checks and secrets detection.",
+      "real_world_today": "Semgrep (semgrep.dev, opened; Community Edition and 30-day trial).",
+      "maturity": 3,
+      "local_doable": "Partly. Check whether the free scanner runs fully offline; page does not say.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Cloud rules may upload code. Check the data setting.",
+      "effort": "M",
+      "sources": [
+        "https://semgrep.dev"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "SEC-05",
+      "name": "Web app scanner (OWASP ZAP)",
+      "area": "coding",
+      "jarvis_version": "Jarvis tests my website for holes every night.",
+      "what_it_does": "Free, open-source web app scanner.",
+      "real_world_today": "ZAP (zaproxy.org, opened: free and open source).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a laptop; test only sites you own.",
+      "hardware": "Mac 16 GB, Java needed.",
+      "risks_and_safety": "Scanning sites you do not own is illegal. Use only your test server.",
+      "effort": "M",
+      "sources": [
+        "https://www.zaproxy.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-05",
+      "name": "OCR engine (Tesseract)",
+      "area": "research",
+      "jarvis_version": "Jarvis reads the scanned page into text.",
+      "what_it_does": "Open OCR engine with a command-line program; Apache-2.0 per its repo.",
+      "real_world_today": "Tesseract (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs fully offline on a Mac.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Misreads poor scans. Check important numbers.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/tesseract-ocr/tesseract"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "VOICE-01",
+      "name": "Local neural text-to-speech (Piper)",
+      "area": "creation",
+      "jarvis_version": "Jarvis reads my notes aloud with no cloud.",
+      "what_it_does": "Fast local neural text to speech.",
+      "real_world_today": "Piper (GitHub, opened: repo is archived, development moved).",
+      "maturity": 3,
+      "local_doable": "Claimed local; CPU speed not stated on the page.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Archived repo: check the successor project before adopting.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/rhasspy/piper"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "IMG-03",
+      "name": "Background removal (rembg)",
+      "area": "creation",
+      "jarvis_version": "Jarvis cuts the product out of the photo.",
+      "what_it_does": "Removes image backgrounds from the command line or as a Python library.",
+      "real_world_today": "rembg (GitHub, opened; MIT).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Edge errors on hair and glass. Check.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/danielgatis/rembg"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "IMG-04",
+      "name": "Image and video upscaling (Real-ESRGAN)",
+      "area": "creation",
+      "jarvis_version": "Jarvis makes my old photo four times sharper.",
+      "what_it_does": "Enlarges images and video 4x by default with pretrained models.",
+      "real_world_today": "Real-ESRGAN (GitHub, opened; BSD-3-Clause).",
+      "maturity": 4,
+      "local_doable": "Partly. Runs locally; speed on a Mac is untested.",
+      "hardware": "Mac 16 GB, slow.",
+      "risks_and_safety": "Invented detail in faces. Do not use as evidence.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/xinntao/Real-ESRGAN"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RES-15",
+      "name": "Paper and citation data API (Semantic Scholar)",
+      "area": "research",
+      "jarvis_version": "Jarvis pulls every paper citing my source.",
+      "what_it_does": "Scholarly data on papers, authors, citations and venues.",
+      "real_world_today": "Semantic Scholar API (opened; most endpoints need no key).",
+      "maturity": 4,
+      "local_doable": "No model needed. Needs internet.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Rate limits. Cache results.",
+      "effort": "S",
+      "sources": [
+        "https://www.semanticscholar.org/product/api"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "RES-16",
+      "name": "Reference manager (Zotero)",
+      "area": "research",
+      "jarvis_version": "Jarvis files every paper and cites it for me.",
+      "what_it_does": "Free tool to collect, organize, annotate and cite research.",
+      "real_world_today": "Zotero (zotero.org, opened: free).",
+      "maturity": 4,
+      "local_doable": "Yes. Local app.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Keep backups of the library.",
+      "effort": "S",
+      "sources": [
+        "https://www.zotero.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "EDU-03",
+      "name": "Spaced repetition flashcards (Anki)",
+      "area": "research",
+      "jarvis_version": "Jarvis asks me the card right before I forget it.",
+      "what_it_does": "Flashcards where you rate recall and the app schedules the next review.",
+      "real_world_today": "Anki (apps.ankiweb.net, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Local app, no model needed.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Bad cards teach bad facts. Review cards.",
+      "effort": "S",
+      "sources": [
+        "https://apps.ankiweb.net"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LANG-06",
+      "name": "Offline translation library (Argos Translate)",
+      "area": "research",
+      "jarvis_version": "Jarvis translates my notes with no internet.",
+      "what_it_does": "Free open-source Python library for translation that runs locally.",
+      "real_world_today": "Argos Translate (GitHub, opened).",
+      "maturity": 3,
+      "local_doable": "Yes. Runs offline per the page.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Quality varies by language pair. Check.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/argosopentech/argos-translate"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CAD-02",
+      "name": "Code-based 3D solid modelling (OpenSCAD)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the box with a lid in code.",
+      "what_it_does": "Free software for making solid 3D objects from a script.",
+      "real_world_today": "OpenSCAD (openscad.org, opened; licence not named on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a Mac.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "A model writing wrong geometry. Check the preview.",
+      "effort": "S",
+      "sources": [
+        "https://openscad.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "GAME-05",
+      "name": "Open-source 2D and 3D game engine (Godot)",
+      "area": "creation",
+      "jarvis_version": "Jarvis sets up my game project in one step.",
+      "what_it_does": "Free, open-source 2D and 3D game engine; the licence link is on the page.",
+      "real_world_today": "Godot (godotengine.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on a Mac.",
+      "hardware": "Mac 16 GB.",
+      "risks_and_safety": "Engine updates can break AI add-ons. Pin versions.",
+      "effort": "M",
+      "sources": [
+        "https://godotengine.org"
+      ],
+      "source_check": "opened"
+    }
+  ],
+  "leads": [
+    {
+      "id": "DATA-01",
+      "name": "Spreadsheet formula writer",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Turns a plain question into an Excel or Sheets formula, explains it, and tests it on sample rows.",
+      "unverified_reason": "No product or source confirmed in round 4 (Microsoft Excel Copilot; Google Sheets Gemini features (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Yes. qwen2.5-coder:7b writes formulas; test them on sample rows since the model can be wrong.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DATA-04",
+      "name": "Chart and dashboard from a dataset",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Picks a chart type for the question, builds it and adds labels and notes.",
+      "unverified_reason": "No product or source confirmed in round 4 (Tableau and Power BI AI features (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Yes. matplotlib or plotly code written by qwen2.5-coder:7b; render locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "MATH-03",
+      "name": "Math tutor that checks each step",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Checks each line of a student's solution with symbolic math and points to the first wrong line.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified in this round; similar to SymPy-based checkers.)",
+      "maturity": 2,
+      "local_doable": "Yes. SymPy checks steps; qwen3.5:9b explains mistakes.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LAB-01",
+      "name": "Lab protocol and notebook assistant",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Drafts a lab protocol from a goal, tracks steps and writes the notebook entry.",
+      "unverified_reason": "No product or source confirmed in round 4 (Benchling and similar lab software (unverified this round).)",
+      "maturity": 2,
+      "local_doable": "Yes for writing. Do not use for hazardous work; biosafety rules apply.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "GAME-02",
+      "name": "Procedural level generation",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Generates maps and levels from rules and seeds, and checks that they are playable.",
+      "unverified_reason": "No product or source confirmed in round 4 (Procedural generation is standard in engines (generic, no source opened).)",
+      "maturity": 3,
+      "local_doable": "Yes. Pure code, runs on any laptop.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "GAME-03",
+      "name": "NPC dialogue from a local model",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Gives game characters short dialogue that follows their personality and game state.",
+      "unverified_reason": "No product or source confirmed in round 4 (Research and game demos (unverified this round).)",
+      "maturity": 2,
+      "local_doable": "Partly. qwen3.5:9b works but adds latency per line; test response time first.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PRINT-03",
+      "name": "Print failure detection with camera",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Watches the print with a camera and flags failed layers or spaghetti.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; camera-based print monitoring exists (unverified).)",
+      "maturity": 2,
+      "local_doable": "Partly. A small vision model like qwen3-vl:8b (from research memory) checks frames slowly.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "MUSIC-02",
+      "name": "Mixing and mastering assistant",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Suggests EQ, compression and loudness settings from a reference track.",
+      "unverified_reason": "No product or source confirmed in round 4 (Commercial plugins with AI mixing (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Yes. Audio DSP runs locally; the suggestions come from rules or a small model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "IMG-02",
+      "name": "Photo culling and tagging",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Ranks photos by sharpness and faces, groups near-duplicates and adds tags.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Sharpness and duplicate checks run locally with image code; a small vision model adds tags.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "VID-03",
+      "name": "Highlight reel from a long video",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Finds scenes with speech, laughter or motion and joins the best parts.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. ffmpeg, scene detection and Whisper run locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LANG-02",
+      "name": "Document translation keeping formatting",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Translates text while keeping headings, tables and styles.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Partly. qwen3.5:9b translates common languages; low-resource quality is unverified.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LANG-03",
+      "name": "UI string localization checker",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Checks translated strings for length, placeholders and missing keys in app files.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; common i18n lint checks exist.)",
+      "maturity": 2,
+      "local_doable": "Yes. Pure text and file checks run locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LEGAL-01",
+      "name": "Contract clause finder and risk flags",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Finds termination, liability and renewal clauses and flags unusual terms.",
+      "unverified_reason": "No product or source confirmed in round 4 (Legal AI tools (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Yes. Text analysis with qwen3.5:9b. Not legal advice; show the clause text.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LEGAL-02",
+      "name": "Privacy policy summarizer",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Summarizes data collection, sharing and deletion rights from a policy text.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Local model with the policy text.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "FIN-01",
+      "name": "Budget tracker from bank CSV",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Categorizes bank transactions and shows spending trends from a CSV export.",
+      "unverified_reason": "No product or source confirmed in round 4 (Budget apps (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Yes. pandas and rules on local files; no bank login.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "FIN-02",
+      "name": "Financial filing summarizer",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Summarizes risks, revenue lines and changes in a company's filing.",
+      "unverified_reason": "No product or source confirmed in round 4 (SEC EDGAR filings (unverified this round).)",
+      "maturity": 3,
+      "local_doable": "Partly. Long documents need chunking on a 9B model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "QA-02",
+      "name": "Flaky test detector",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Runs tests many times, finds flaky ones and suggests fixes.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Test runs are local; the model only suggests fixes.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "QA-03",
+      "name": "Fuzz test seed generator",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Generates unusual inputs to find crashes and feeds them to a fuzzer.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; fuzzing tools exist (unverified).)",
+      "maturity": 2,
+      "local_doable": "Yes. Fuzzing runs locally; keep time limits.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "MIG-01",
+      "name": "Code migration between language versions",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Rewrites code to a new language version or library API and runs the tests.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Partly. Small files work; large migrations need a bigger model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "SEC-03",
+      "name": "Dependency vulnerability triage",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Matches known vulnerabilities to the code paths that use them.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Partly. Database lookup needs internet; triage is local.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PERF-01",
+      "name": "Profiling hotspot explainer",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Reads a profiler output and names the slowest functions with a suggested fix.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Yes. Profiler output is text; qwen2.5-coder:7b reads it.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PERF-02",
+      "name": "Database query plan reviewer",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Reads a query plan and suggests indexes or rewrites.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Yes. Query plan text plus local model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "OPS-01",
+      "name": "Incident log summarizer",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Reads logs from a window of time and writes a timeline with likely cause.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Logs stay local; qwen3.5:9b summarizes in chunks.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "OPS-02",
+      "name": "Infrastructure as code reviewer",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Reviews Terraform or similar files for open ports, secrets and cost.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Partly. Rules checks run locally; model review is weaker on large plans.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "OPS-03",
+      "name": "Runbook executor with approvals",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Runs a known runbook step by step, asks approval for each risky step, and logs each action.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; matches the ToolGateway approval design in this repo.)",
+      "maturity": 2,
+      "local_doable": "Yes. Runbooks are plain scripts; the model only picks steps.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PRIV-01",
+      "name": "Local analytics without uploads",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Computes usage and trend stats from local logs with no upload.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Pandas and local charts; no model needed.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PRIV-03",
+      "name": "Encrypted local memory store",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Stores notes and embeddings in an encrypted local database with a user key.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Yes. Local encryption libraries; key management is the hard part.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "PRIV-04",
+      "name": "Local face and plate blur",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Detects faces or plates in photos and video frames and blurs them.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Small detection models on a Mac; slow on long video.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DOC-01",
+      "name": "Form filling from a template",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Fills fields in a PDF or DOCX form from a profile, and marks any missing field.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; PDF form tools exist (pdf skill in this environment).)",
+      "maturity": 3,
+      "local_doable": "Yes. Local PDF libraries plus a small model for matching fields.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DOC-02",
+      "name": "Invoice extraction to spreadsheet",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Reads invoice PDFs or images and writes amount, date and vendor into a table.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Partly. OCR runs locally; field extraction with qwen3.5:9b is untested on real invoices.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DOC-03",
+      "name": "Recurring report automation",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Runs a script on a schedule that pulls data, builds the report and saves it.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; cron and scheduled tasks exist.)",
+      "maturity": 3,
+      "local_doable": "Yes. Scripts run locally on a schedule.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "DOC-04",
+      "name": "Meeting notes to action items",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Pulls decisions and owners from meeting notes and writes a task list.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. qwen3.5:9b reads the notes locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "READ-01",
+      "name": "E-book chapter summaries",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Summarizes each chapter of a local e-book with key terms.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. qwen3.5:9b with chunking.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "READ-02",
+      "name": "Reading comprehension quiz",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Makes questions from a passage and marks answers against the text.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Local model with the passage.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "READ-03",
+      "name": "Word-in-context helper",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Explains a word in its sentence, with synonyms and usage notes.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Local model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "LANG-05",
+      "name": "Grammar drills with feedback",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Creates grammar drills, checks answers and explains the rule.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. Local model.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "CW-01",
+      "name": "Creative writing partner with attribution log",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Helps draft prose and logs which passages came from the model, for honest attribution.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 3,
+      "local_doable": "Yes. gemma3:12b or qwen3.5:9b locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "ROBO-01",
+      "name": "Robot task planner with hard limits",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Plans robot moves from a goal, but limits like speed and workspace are checked by plain code outside the model.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; robotics research (unverified).)",
+      "maturity": 1,
+      "local_doable": "Partly. Planning with a local model is slow; the safety layer is plain code.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "ROBO-02",
+      "name": "Drone geofence with model advice",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Suggests routes; a fixed geofence in code always overrides the suggestion.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 1,
+      "local_doable": "Partly. Only the advice runs in the model; the fence is code.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "ROBO-03",
+      "name": "Simulated robot test before a real run",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Runs robot code in a simulator and reports collisions before anything moves.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round; robot simulators exist (unverified).)",
+      "maturity": 2,
+      "local_doable": "Yes. Simulators run on a laptop.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "HW-01",
+      "name": "Circuit schematic review",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Reads a schematic netlist and flags common wiring mistakes.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Partly. Netlist rules run locally; model checks are weak.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "HW-03",
+      "name": "Microcontroller code from pinout",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Writes firmware from a pin map and a sensor datasheet, then flags unit mismatches.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Yes. qwen2.5-coder:7b writes code; compile locally.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "APP-02",
+      "name": "Backend scaffold with auth",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Creates a server, database schema and login flow from a spec.",
+      "unverified_reason": "No product or source confirmed in round 4 (Not verified this round.)",
+      "maturity": 2,
+      "local_doable": "Partly. Small models make simple CRUD apps; auth code needs review.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "CODE-05",
+      "name": "Inline code completion",
+      "area": "coding",
+      "status": "lead",
+      "short_description": "Suggests the next lines of code while you type, in the editor.",
+      "unverified_reason": "No product or source confirmed in round 4 (GitHub Copilot inline suggestions (unverified this round). Cursor tab completion (unverified).)",
+      "maturity": 4,
+      "local_doable": "Yes, small models. phi4-mini or qwen2.5-coder:7b with Continue (Continue as a local backend is unverified here). Latency on a laptop is the main limit.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "CRE-10",
+      "name": "Remove background and upscale images",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Removes the background from a photo and enlarges low resolution images.",
+      "unverified_reason": "No product or source confirmed in round 4 (Background removal and upscaling: not confirmed on the Canva page. Canva MCP tools in this environment are listed as remove-background and upscale-image (environment tool names, not verified on a product page).)",
+      "maturity": 4,
+      "local_doable": "Yes. Small segmentation models run on a laptop. Upscaler models need more RAM (unverified).",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "CRE-11",
+      "name": "Office documents from a prompt",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Creates Word, PowerPoint, Excel and PDF files with tables, styles and charts.",
+      "unverified_reason": "No product or source confirmed in round 4 (Claude skills for docx, pptx, xlsx and pdf (installed in this environment).)",
+      "maturity": 3,
+      "local_doable": "Yes. Python libraries (python-docx, python-pptx, openpyxl) run offline; a local model writes the code.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "CRE-13",
+      "name": "Storyboard to animation",
+      "area": "creation",
+      "status": "lead",
+      "short_description": "Turns sketches into moving shots with camera moves.",
+      "unverified_reason": "No product or source confirmed in round 4 (Animation tools with AI in-betweening (unverified in this round).)",
+      "maturity": 2,
+      "local_doable": "No on 16 GB for quality. Simple 2D animation with scripts is possible.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "FIC-03",
+      "name": "Invent a new material from a prompt",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Proposes molecules or alloys with target properties and checks them in simulation.",
+      "unverified_reason": "No product or source confirmed in round 4 (AI materials discovery research (unverified in this round).)",
+      "maturity": 1,
+      "local_doable": "No for real chemistry.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "RES-14",
+      "name": "Scientific simulation assistant",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Writes input files for a simulation tool, runs it and explains the output.",
+      "unverified_reason": "No product or source confirmed in round 4 (Research tools for simulation setup (unverified in this round).)",
+      "maturity": 2,
+      "local_doable": "Yes for small simulations with Python tools. Large ones need a server.",
+      "sources": [],
+      "source_check": "none"
+    },
+    {
+      "id": "RES-10",
+      "name": "Fact-checking claims",
+      "area": "research",
+      "status": "lead",
+      "short_description": "Splits text into claims, finds sources, and labels each as supported, weak or unsupported.",
+      "unverified_reason": "No product or source confirmed in round 4 (Deep research tools with citations (Gemini Deep Research); fact-check tools (unverified).)",
+      "maturity": 2,
+      "local_doable": "Partly. Claim splitting is local; source search needs internet.",
+      "sources": [
+        "https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/"
+      ],
+      "source_check": "none"
     }
   ]
 }
