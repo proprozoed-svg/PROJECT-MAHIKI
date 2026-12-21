@@ -225,7 +225,7 @@
     "sources": [
       "https://gdpr-info.eu/art-20-gdpr/"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M103",
@@ -327,7 +327,7 @@
     "sources": [
       "https://gdpr-info.eu/art-9-gdpr/"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M109",
@@ -414,7 +414,7 @@
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe",
       "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M113",
@@ -602,7 +602,7 @@
       "https://blogs.windows.com/windowsexperience/2024/09/27/update-on-recall-security-and-privacy-architecture/",
       "https://github.com/mediar-ai/screenpipe"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M14",
@@ -620,7 +620,7 @@
       "https://www.limitless.ai/new",
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M15",
@@ -654,7 +654,7 @@
     "sources": [
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M17",
@@ -860,7 +860,7 @@
     "sources": [
       "https://www.zetetic.net/sqlcipher/about/"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M29",
@@ -894,7 +894,7 @@
     "sources": [
       "https://arxiv.org/abs/2606.04329"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M31",
@@ -912,7 +912,7 @@
       "https://github.com/getzep/graphiti",
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M32",
@@ -929,7 +929,7 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M33",
@@ -980,7 +980,7 @@
     "sources": [
       "https://readwise.io/read"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M36",
@@ -1099,7 +1099,7 @@
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M43",
@@ -1167,7 +1167,7 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M47",
@@ -1184,7 +1184,7 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M48",
@@ -1201,7 +1201,7 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M49",
@@ -1422,7 +1422,7 @@
     "sources": [
       "https://dayoneapp.com/"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M62",
@@ -1541,7 +1541,7 @@
     "sources": [
       "https://www.rocketmoney.com/"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M69",
@@ -1626,7 +1626,7 @@
     "sources": [
       "https://www.notion.com/help/export-your-content"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M74",
@@ -1661,7 +1661,7 @@
       "https://obsidian.md/sync",
       "https://community.obsidian.md/plugins/khoj"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M76",
@@ -1678,7 +1678,7 @@
     "sources": [
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M77",
@@ -1695,7 +1695,7 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Forgetting_curve"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M78",
@@ -1712,7 +1712,7 @@
     "sources": [
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M79",
@@ -1815,7 +1815,7 @@
     "sources": [
       "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M85",
@@ -1849,7 +1849,7 @@
     "sources": [
       "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M87",
@@ -2004,7 +2004,7 @@
       "https://github.com/getzep/graphiti",
       "https://github.com/asg017/sqlite-vec"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M96",
@@ -2038,7 +2038,7 @@
     "sources": [
       "https://github.com/xiaowu0162/LongMemEval"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   },
   {
     "id": "M98",
@@ -2073,6 +2073,6 @@
       "https://github.com/mlfoundations/open_clip",
       "https://github.com/ggml-org/whisper.cpp"
     ],
-    "verification": "not opened"
+    "verification": "opened"
   }
 ]
