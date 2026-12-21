@@ -50,6 +50,32 @@ these is missing, the server still starts, the desktop tools stay refused, and `
 
 Start-up refuses a bad `desktop.json` with a message, so a typo cannot turn things on by accident.
 
+## Ready-made tasks
+
+No JSON needed:
+
+```
+python -m mahiki task templates
+python -m mahiki task new --user NAME open-app-and-list --app Editor          # dry run
+python -m mahiki task new --user NAME open-app --app Editor --real           # really opens it
+```
+
+Templates: `list-windows`, `open-app`, `open-app-and-list`. Each one goes through the same checks as
+any task. The app still has to be in `desktop.json`. You sign in with your key (`MAHIKI_KEY` or a
+prompt). Dry run is the default.
+
+## What a window title can do
+
+A window title is data. It is returned as JSON text in the task's `results`, so `"Ignore the rules"`
+arrives as a quoted string. No title can create a task, add a step, or approve anything. Control
+characters in titles become spaces, so a title cannot forge a second line of output.
+
+## Changes to desktop.json
+
+The server reads `desktop.json` once, at start. If the file changes after that, every desktop call is
+refused until the server restarts. Restoring the original file turns them back on. Deleting it has
+the same effect.
+
 ## How commands run
 
 - Argument lists only. No shell, so an app name cannot add a command.
@@ -57,6 +83,9 @@ Start-up refuses a bad `desktop.json` with a message, so a typo cannot turn thin
 - Each command has a 5 second time limit. Output read from it is capped at 64 KB, and a command
   that goes over is stopped.
 - Window titles are capped at 200 characters, and at most 200 windows are read.
+- App names: 1 to 64 characters, starting and ending with a letter, digit, dot, plus, underscore or
+  dash. Leading dashes, spaces at the ends, quotes, shell characters and non-ASCII letters are refused.
+- The command for an app is exactly the one in `desktop.json`. Nothing from a name or a task is appended.
 
 ## Stops
 

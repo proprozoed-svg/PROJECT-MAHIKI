@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 354 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 368 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -81,6 +81,10 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 - **Journal:** a dropped last line or a rewritten line is detected. `tests/test_review_round3.py`
 - **Desktop tools:** deny by default, grant and app scope, dry run by default, no backend refuses,
   kill switch and stop block an open, each open journaled. Fake backend only. `tests/test_desktop.py`
+- **Red team of the desktop tools:** injection through app names (options, shell characters, long and
+  non-ASCII names) and window titles (control characters, instructions); a step changed to an app
+  outside scope; an open after the kill switch; desktop.json edited mid-run. Each one is refused or
+  treated as data. Also the task templates and the `task new` command. `tests/test_red_team_desktop.py`
 - **X11 backend:** argument lists only, safe app names, output and time caps, a fixed app map,
   off by default, bad config refuses to start. Fake runner, plus a real-subprocess cap and time-limit
   test, plus a real `wmctrl` smoke test that skips where the tool is missing. `tests/test_desktop_x11.py`

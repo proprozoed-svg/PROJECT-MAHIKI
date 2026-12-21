@@ -141,6 +141,14 @@ class Users:
         self._fails.pop(name.casefold(), None)
         return User(row["id"], row["name"]), key
 
+    def find_by_name(self, raw_name: object) -> User | None:
+        try:
+            name = normalize_name(raw_name)
+        except UserError:
+            return None
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
