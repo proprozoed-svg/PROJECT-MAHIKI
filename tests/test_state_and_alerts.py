@@ -85,6 +85,32 @@ class ApprovalLock(unittest.TestCase):
         alerts = [x for x in lines if x.get("event") == "approval_locked"]
         self.assertEqual(len(alerts), 1)
 
+    def test_the_alert_hook_is_off_by_default(self):
+        self.assertIsNone(self.svc.on_urgent)
+        for _ in range(5):
+            with self.assertRaises(ApiError):
+                self.svc.step_up(self.ann, "wrong-key")  # no hook set: nothing to call, no error
+
+    def test_a_wired_hook_gets_one_urgent_approval_locked_event_per_lock(self):
+        calls = []
+        self.svc.on_urgent = lambda owner, kind, key: calls.append((owner, kind, key))
+        for _ in range(9):
+            with self.assertRaises(ApiError):
+                self.svc.step_up(self.ann, "wrong-key")
+        self.assertEqual(len(calls), 1)
+        owner, kind, key = calls[0]
+        self.assertEqual((owner, kind), (self.ann.id, "approval_locked"))
+        self.assertTrue(key.isdigit())  # the key is the lock's end time, so one lock = one alert
+
+    def test_a_failing_hook_never_breaks_the_request(self):
+        def boom(owner, kind, key):
+            raise RuntimeError("notifier down")
+        self.svc.on_urgent = boom
+        for _ in range(5):
+            with self.assertRaises(ApiError) as ctx:
+                self.svc.step_up(self.ann, "wrong-key")
+            self.assertEqual(ctx.exception.status, 403)
+
     def test_doctor_shows_the_alert(self):
         for _ in range(5):
             with self.assertRaises(ApiError):

@@ -78,12 +78,16 @@ class Service:
         self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root)
         self.admin_keys = AdminKeys(root)
         self._home = root
+        # The urgent-alert hook, same shape as the notifier's: on_urgent(owner_id, kind, key). Off (None)
+        # until something sets it. A hook error never reaches a request.
+        self.on_urgent = None
         self.devices = DeviceStore(self.users.db)  # device keys, in the users database
         # Live slots. Wall-clock time, so the saved last-seen times stay comparable across restarts.
         self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.time)
         self.slots.restore(self.devices.recently_seen(time.time() - IDLE_TTL_S))  # survive a restart
         self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
         self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
+        self._alerted_locks: dict[str, str] = {}  # user id -> lock key already alerted
         self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
@@ -110,6 +114,16 @@ class Service:
         """Used by the local command line only. Login still needs the key."""
         with self._users_lock:
             return self.users.find_by_name(name)
+
+    def _urgent(self, owner: str, kind: str, key: str) -> None:
+        """Send an urgent event to the hook, if one is set. Never raises."""
+        hook = self.on_urgent
+        if hook is None:
+            return
+        try:
+            hook(owner, kind, key)
+        except Exception:
+            self.auth_journal.append("server", "urgent_hook_failed", reason=kind)
 
     def _auth_fail(self, who: str, event: str, reason: str) -> None:
         """Write a failed-login line, at most AUTH_LINES_PER_MINUTE a minute. A flood of wrong
@@ -229,10 +243,15 @@ class Service:
         if not ok:
             self._auth_fail(user.id, "approval_key_wrong", "approval needs the key again")
             with self._users_lock:
-                tripped = self.users.approvals_locked(user.id)
-                if tripped:  # the alert: written once, when the lock starts
+                lock = self.users.approval_lock_key(user.id)
+            if lock is not None:  # the alert: written once per lock, when it starts
+                with self._users_lock:
+                    already = self._alerted_locks.get(user.id) == lock
+                    self._alerted_locks[user.id] = lock
+                if not already:
                     self.auth_journal.append(user.id, "approval_locked",
                                              reason="5 wrong approval keys; approvals locked 15 minutes")
+                    self._urgent(user.id, "approval_locked", lock)
             raise ApiError(403, "approving an action needs your key again")
 
     def logout(self, token: str | None) -> None:

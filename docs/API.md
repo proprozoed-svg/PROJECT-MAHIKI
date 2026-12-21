@@ -264,7 +264,7 @@ Request: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or
 Approving needs the user's key again, in `key`, even with a valid session: a stolen session token
 cannot approve on its own. Denying needs no key. A wrong key gets `403`. Five wrong approval keys
 in a row lock approvals for that user for 15 minutes (`429`); logins still work, and the owner is
-alerted (an `approval_locked` line in `auth.jsonl`, and a WARN from `mahiki doctor`). Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+alerted (an `approval_locked` line in `auth.jsonl`, and a WARN from `mahiki doctor`). The server also has an urgent-alert hook, `Service.on_urgent(owner, kind, key)`, with the same shape as the notifier's. It is off (`None`) by default. When set, it is called once per lock with kind `approval_locked` and key = the lock's end time, so one lock sends one alert. A failing hook is journaled and never breaks the request. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
 
 `action_hash` is the hex SHA-256 (UTF-8) of the exact `action` text the server showed. It is
 **required for tier 2 and tier 3** (`400` without it, and nothing is approved). If the action waiting

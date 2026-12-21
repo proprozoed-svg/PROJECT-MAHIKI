@@ -261,6 +261,14 @@ class Users:
         self._bump(self._appr_fails, lock_key, APPROVAL_MAX_FAILS)
         return False
 
+    def approval_lock_key(self, user_id: str) -> str | None:
+        """Identifies one approval lock (its end time), so an alert for it is sent once. None if not locked."""
+        row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
+        rec = self._appr_fails.get(row["name_key"]) if row is not None else None
+        if rec is None or rec[2] <= self.clock():
+            return None
+        return str(int(rec[2]))
+
     def approvals_locked(self, user_id: str) -> bool:
         row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
         return row is not None and _locked(self._appr_fails, row["name_key"], self.clock())
