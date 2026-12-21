@@ -93,7 +93,6 @@ jobs:
 
   app-bundles:
     name: app bundle (${{ matrix.os }})
-    needs: unit
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
