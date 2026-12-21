@@ -3428,6 +3428,74 @@
         "https://github.com/jgraph/drawio-desktop"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "CODE-38",
+      "name": "Fast file finder (fd)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds every PDF in my folders in a blink.",
+      "what_it_does": "Simple, fast command-line file finder that replaces find.",
+      "real_world_today": "fd (GitHub sharkdp, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Hidden files need a flag.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/sharkdp/fd"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-39",
+      "name": "Fast text search (ripgrep)",
+      "area": "coding",
+      "jarvis_version": "Jarvis finds every mention of an error in my repo.",
+      "what_it_does": "Line-oriented regex search that skips gitignored, hidden and binary files by default.",
+      "real_world_today": "ripgrep (GitHub BurntSushi, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Regex mistakes. Test a small pattern first.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/BurntSushi/ripgrep"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "CODE-40",
+      "name": "JSON filter and transform (jq)",
+      "area": "coding",
+      "jarvis_version": "Jarvis pulls the fields I need out of a 10 MB JSON file.",
+      "what_it_does": "Lightweight command-line JSON processor that slices, filters and maps data.",
+      "real_world_today": "jq (GitHub jqlang, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Large files need streaming options.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/jqlang/jq"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "LANG-08",
+      "name": "Free language practice app (Duolingo)",
+      "area": "research",
+      "jarvis_version": "Jarvis runs my daily lesson and keeps my streak.",
+      "what_it_does": "Language-learning service that the page describes as free.",
+      "real_world_today": "Duolingo (duolingo.com, opened; free per page).",
+      "maturity": 4,
+      "local_doable": "Cloud app. No local option.",
+      "hardware": "Phone or browser.",
+      "risks_and_safety": "Gamified habit loops. Set goals.",
+      "effort": "S",
+      "sources": [
+        "https://www.duolingo.com"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
