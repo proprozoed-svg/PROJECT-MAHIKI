@@ -1,6 +1,7 @@
 """Run MAHIKI.
 
     python -m mahiki adduser NAME            create a named user; prints the key once
+    python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki serve                   API server at http://127.0.0.1:8765
     python -m mahiki serve --host ADDR --allow-remote
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
@@ -28,6 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd")
     add = sub.add_parser("adduser", help="create a named user")
     add.add_argument("name")
+    reset = sub.add_parser("reset-key", help="admin: new key for a user; ends their sessions")
+    reset.add_argument("name")
     serve = sub.add_parser("serve", help="run the local API server")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
@@ -44,28 +47,40 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     service = Service(default_home(), build_models())
     try:
-        if args.cmd == "adduser":
-            created = service.create_user(args.name)
-            print(f"Created user {created['user']['name']}.")
-            print(f"Key (shown once, keep it safe): {created['key']}")
-            return 0
-        if args.cmd == "serve":
-            from .api import make_server
-
-            server = make_server(service, args.host, args.port, allow_remote=args.allow_remote)
-            print(f"MAHIKI API: http://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
-            if args.allow_remote:
-                print("WARNING: remote access has no TLS yet. Only use it on a network you trust.")
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass
-            finally:
-                server.server_close()
-            return 0
-        return _chat(service, args.user)
+        return _run(service, args)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
     finally:
         service.close()
+
+
+def _run(service: Service, args: argparse.Namespace) -> int:
+    if args.cmd == "adduser":
+        created = service.create_user(args.name)
+        print(f"Created user {created['user']['name']}.")
+        print(f"Key (shown once, keep it safe): {created['key']}")
+        return 0
+    if args.cmd == "reset-key":
+        done = service.reset_key(args.name)
+        print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
+        print(done["key"])
+        return 0
+    if args.cmd == "serve":
+        from .api import make_server
+
+        server = make_server(service, args.host, args.port, allow_remote=args.allow_remote)
+        print(f"MAHIKI API: http://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
+        if args.allow_remote:
+            print("WARNING: remote access has no TLS yet. Only use it on a network you trust.")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+    return _chat(service, args.user)
 
 
 def _chat(service: Service, name: str) -> int:

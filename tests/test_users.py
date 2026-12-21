@@ -6,7 +6,7 @@ from pathlib import Path
 
 from mahiki.adapters import ScriptedModel
 from mahiki.service import ApiError, Service
-from mahiki.users import TOKEN_TTL_S, LoginFailed, NameTaken, Users, UserError, normalize_name
+from mahiki.users import IDLE_TTL_S, TOKEN_TTL_S, LoginFailed, NameTaken, Users, UserError, normalize_name
 from tests.support import good_responder
 
 
@@ -88,7 +88,7 @@ class ServiceAccounts(unittest.TestCase):
         login = self.svc.login("Asha", made["key"])
         user = self.svc.user_for_token(login["token"])
         self.assertEqual(user.id, made["user"]["id"])
-        self.assertEqual(login["expires_in"], TOKEN_TTL_S)
+        self.assertEqual(login["expires_in"], IDLE_TTL_S)
 
     def test_error_codes_for_name_and_login(self):
         self.svc.create_user("Asha")

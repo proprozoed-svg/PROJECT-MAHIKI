@@ -1,0 +1,87 @@
+"""Append-only journal: who, what, why, and which approval, one JSON line per event.
+
+- Append only. This module has no way to edit or remove a line.
+- Each line stores the SHA-256 of the line before it. verify() finds any edit, reorder, or
+  deleted line. A person who rewrites the whole file can still hide an edit, so this is
+  tamper evidence, not a signature (see README, NOT_BUILT).
+- Redaction by construction: only the whitelisted FIELDS are written, and text is cut to 80
+  characters. Message text, keys, tokens, rules and file contents have no field, so they
+  cannot reach the journal.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+GENESIS = "0" * 64
+FIELDS = frozenset({
+    "task_id", "approval_id", "decision", "tool", "state",
+    "specialist", "reason", "count", "item",
+})
+MAX_TEXT = 80
+
+
+def _digest(line: str) -> str:
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, bool) or isinstance(value, int):
+        return value
+    return str(value)[:MAX_TEXT]
+
+
+class Journal:
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._prev, self._seq = self._tail()
+
+    def _tail(self) -> tuple[str, int]:
+        if not self.path.is_file():
+            return GENESIS, 0
+        last = None
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            if line:
+                last = line
+        if last is None:
+            return GENESIS, 0
+        return _digest(last), json.loads(last)["seq"]
+
+    def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
+        clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
+        self._seq += 1
+        record = {
+            "seq": self._seq,
+            "ts": round(time.time(), 3),
+            "who": str(who)[:64],
+            "event": str(event)[:40],
+            **clean,
+            "prev": self._prev,
+        }
+        line = json.dumps(record, sort_keys=True)
+        with self.path.open("a", encoding="utf-8") as fh:  # append only
+            fh.write(line + "\n")
+        self._prev = _digest(line)
+        return record
+
+
+def verify(path: str | Path) -> tuple[bool, int]:
+    """(True, records) when the chain is intact. (False, last good seq) at the first bad line."""
+    p = Path(path)
+    if not p.is_file():
+        return True, 0
+    prev, seq = GENESIS, 0
+    for line in p.read_text(encoding="utf-8").splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            return False, seq
+        if record.get("seq") != seq + 1 or record.get("prev") != prev:
+            return False, seq
+        seq += 1
+        prev = _digest(line)
+    return True, seq

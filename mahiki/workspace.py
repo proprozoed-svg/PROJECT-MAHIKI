@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import ApprovalQueue
+from .journal import Journal
 from .context import ChatSession
 from .core import Core
 from .gateway import RISK_TIER, ToolGateway
@@ -73,11 +74,15 @@ class Settings:
 
 
 class Workspace:
-    def __init__(self, folder: Path, models) -> None:
+    def __init__(self, folder: Path, models, user_id: str = "") -> None:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
+        self.journal = Journal(folder / "journal.jsonl")  # append-only: who, what, why, approval id
         self.settings = Settings(folder / "settings.json")
-        self.approvals = ApprovalQueue(tiers=dict(RISK_TIER))
+        self.approvals = ApprovalQueue(
+            tiers=dict(RISK_TIER),
+            on_event=lambda event, fields: self.journal.append(user_id, event, **fields),
+        )
         self.gateway = ToolGateway(
             folder / "sandbox", audit_path=folder / "audit.jsonl", approver=self.approvals.approver
         )
@@ -111,7 +116,7 @@ class Workspaces:
             raise ValueError("bad user id")  # ids come from the user table, never from a request
         ws = self._items.get(user_id)
         if ws is None:
-            ws = Workspace(self.root / user_id, self.models)
+            ws = Workspace(self.root / user_id, self.models, user_id)
             self._items[user_id] = ws
         return ws
 

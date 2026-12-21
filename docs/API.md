@@ -11,7 +11,7 @@ Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server 
 - All bodies are JSON (`Content-Type: application/json`). Bodies are capped at 16 KB.
 - Every state-changing request (POST, PUT, DELETE) must send the header
   `X-Requested-With: mahiki`. A plain cross-site form cannot send it.
-- Every route except `GET /health` and `POST /users` and `POST /login` needs
+- Every route except `GET /health`, `POST /users` and `POST /login` needs
   `Authorization: Bearer <token>`. The token comes from `POST /login`.
 - The `Host` header must be `127.0.0.1`, `localhost`, or the configured bind host.
 - Errors use one shape: `{"error": "<short text>"}` with an HTTP status.
@@ -28,6 +28,10 @@ identify a user. Anyone who can reach the local port could otherwise log in as a
 | 201 | created |
 | 400 | bad input (name rules below) |
 | 409 | name already taken |
+
+Key reset is admin only: `python -m mahiki reset-key NAME` on the server's machine. It is not
+an API route. It prints a new key once, ends that user's sessions, and clears their pending
+approvals.
 
 Name rules: 1 to 40 characters, letters, digits, space, `.`, `'`, `-`, `_`. Names are unique
 ignoring case and extra spaces.
@@ -47,9 +51,16 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
+Response 429 when the name is locked: 5 wrong logins within 10 minutes lock it for 15 minutes.
+The lock also applies to names that do not exist, and it blocks the right key too.
 
-The token lasts 12 hours (`expires_in` is in seconds). Tokens live in server memory. A
-server restart ends them, so log in again.
+Sessions end after 30 minutes without a request (`expires_in` is 1800 seconds, and each request
+resets it). They also end 12 hours after login, whatever the activity. Tokens live in server
+memory. A restart ends them, so log in again.
+
+### `POST /logout`
+
+Ends the current token at once. Response 200: `{"ok": true}`.
 
 ### `GET /me`
 
@@ -164,6 +175,7 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
+| 429 | this name is locked after too many wrong logins; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With` |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken |
@@ -175,6 +187,19 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 - `python -m mahiki serve --host <addr>` sets another address. Anything other than a loopback
   address also needs `--allow-remote`, and the server prints a warning. Remote access has no
   TLS yet (see README, NOT_BUILT).
+
+## Journal
+
+Each user has an append-only journal (`users/<id>/journal.jsonl`). Login and key events are in
+`auth.jsonl`. One JSON line per event: `seq`, `ts`, `who` (user id, or a hash for a failed login
+name), `event`, and a few fixed fields: `task_id`, `state`, `specialist`, `tool`, `approval_id`,
+`decision`, `reason`, `count`, `item`. Text is cut to 80 characters. Message text, keys, tokens,
+rules and file contents are never written. Each line holds the hash of the line before it, so
+an edit or a removed line is detected by `mahiki.journal.verify`.
+
+Events: `chat`, `approval_requested`, `approval_decided`, `approval_used`, `memory_forgotten`,
+`settings_changed` in the user journal. `user_created`, `login_ok`, `login_failed`,
+`login_locked`, `logout`, `key_reset` in `auth.jsonl`.
 
 ## Start the server
 

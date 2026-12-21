@@ -2,8 +2,11 @@
 
 - The name alone never identifies a user. Login needs the name AND the key.
 - Keys are random. Only a SHA-256 hash of each key is stored.
-- Tokens are random, live in server memory, and expire after 12 hours.
-- Wrong name and wrong key give the same answer, so names cannot be probed.
+- Sessions end after 30 minutes idle, or 12 hours after login, whichever comes first.
+  Logout and a key reset end them at once.
+- Five wrong logins within 10 minutes lock that name for 15 minutes. The lock applies to any
+  name, so it does not reveal whether a name exists. Wrong name and wrong key get the same answer.
+- Tokens live in server memory. A restart ends every session.
 """
 from __future__ import annotations
 
@@ -18,7 +21,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
-TOKEN_TTL_S = 12 * 3600
+TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
+IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
+MAX_FAILS = 5
+FAIL_WINDOW_S = 10 * 60
+LOCK_S = 15 * 60
 
 
 class UserError(ValueError):
@@ -29,8 +36,16 @@ class NameTaken(UserError):
     pass
 
 
+class NoSuchUser(UserError):
+    pass
+
+
 class LoginFailed(PermissionError):
     pass
+
+
+class LockedOut(PermissionError):
+    """Too many wrong logins for this name. Try again after the lock time."""
 
 
 @dataclass(frozen=True)
@@ -53,7 +68,7 @@ def _hash(value: str) -> str:
 
 
 class Users:
-    """User accounts and tokens. Callers serialize access (the Service holds one lock)."""
+    """User accounts, sessions and login limits. Callers serialize access (the Service holds one lock)."""
 
     def __init__(self, path: str | Path, clock=time.time) -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
@@ -70,10 +85,13 @@ class Users:
             """
         )
         self.clock = clock
-        self._tokens: dict[str, tuple[str, float]] = {}  # hash(token) -> (user id, expires)
+        self._tokens: dict[str, tuple[str, float, float]] = {}  # hash(token) -> (user id, absolute end, idle end)
+        self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
 
     def close(self) -> None:
         self.db.close()
+
+    # --- accounts -----------------------------------------------------------
 
     def create(self, raw_name: object) -> tuple[User, str]:
         name = normalize_name(raw_name)
@@ -89,37 +107,82 @@ class Users:
         self.db.commit()
         return User(user_id, name), key
 
+    def reset_key(self, raw_name: object) -> tuple[User, str]:
+        """New key for an existing user. Every session of that user ends now."""
+        name = normalize_name(raw_name)
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        if row is None:
+            raise NoSuchUser("no such user")
+        key = "k_" + secrets.token_urlsafe(24)
+        self.db.execute("UPDATE users SET key_hash = ? WHERE id = ?", (_hash(key), row["id"]))
+        self.db.commit()
+        self.revoke_user(row["id"])
+        self._fails.pop(name.casefold(), None)
+        return User(row["id"], row["name"]), key
+
+    def get(self, user_id: str) -> User | None:
+        row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
+    # --- login and lockout --------------------------------------------------
+
+    def _check_lock(self, key: str) -> None:
+        rec = self._fails.get(key)
+        if rec is not None and rec[2] > self.clock():
+            raise LockedOut("too many attempts")
+
+    def _record_fail(self, key: str) -> None:
+        now = self.clock()
+        rec = self._fails.get(key)
+        if rec is None or now - rec[1] > FAIL_WINDOW_S:
+            rec = [0, now, 0.0]
+        rec[0] += 1
+        if rec[0] >= MAX_FAILS:
+            rec = [0, now, now + LOCK_S]
+        self._fails[key] = rec
+
     def login(self, raw_name: object, key: object) -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)
         except UserError:
             raise LoginFailed("wrong name or key") from None
-        row = self.db.execute(
-            "SELECT id, name, key_hash FROM users WHERE name_key = ?", (name.casefold(),)
-        ).fetchone()
+        lock_key = name.casefold()
+        self._check_lock(lock_key)
+        row = self.db.execute("SELECT id, name, key_hash FROM users WHERE name_key = ?", (lock_key,)).fetchone()
         given = _hash(key if isinstance(key, str) else "")
         stored = row["key_hash"] if row is not None else _hash("")  # same work either way
         if row is None or not isinstance(key, str) or not hmac.compare_digest(stored, given):
+            self._record_fail(lock_key)
             raise LoginFailed("wrong name or key")
+        self._fails.pop(lock_key, None)
         user = User(row["id"], row["name"])
         return self._issue(user), user
 
+    # --- sessions -----------------------------------------------------------
+
     def _issue(self, user: User) -> str:
         token = "t_" + secrets.token_urlsafe(32)
-        self._tokens[_hash(token)] = (user.id, self.clock() + TOKEN_TTL_S)
+        now = self.clock()
+        self._tokens[_hash(token)] = (user.id, now + TOKEN_TTL_S, now + IDLE_TTL_S)
         return token
 
     def verify(self, token: str) -> User | None:
+        """The user for a live session, or None. Each good call resets the idle timer."""
         h = _hash(token)
         entry = self._tokens.get(h)
         if entry is None:
             return None
-        user_id, expires = entry
-        if self.clock() > expires:
+        user_id, absolute_end, idle_end = entry
+        now = self.clock()
+        if now > absolute_end or now > idle_end:
             del self._tokens[h]
             return None
+        self._tokens[h] = (user_id, absolute_end, now + IDLE_TTL_S)
         return self.get(user_id)
 
-    def get(self, user_id: str) -> User | None:
-        row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
-        return User(row["id"], row["name"]) if row else None
+    def logout(self, token: str) -> None:
+        self._tokens.pop(_hash(token), None)
+
+    def revoke_user(self, user_id: str) -> None:
+        for h in [h for h, (uid, _, _) in self._tokens.items() if uid == user_id]:
+            del self._tokens[h]

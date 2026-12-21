@@ -1,15 +1,20 @@
 """The service: every API call goes through here. Each method takes the acting user first,
 and only touches that user's workspace. Ids of another user's data look like ids that do not exist.
+
+Auth events (logins, lockouts, key resets, logouts) go to auth.jsonl. Each user's actions go to
+that user's own journal.jsonl. Neither holds message text, keys, tokens or rules.
 """
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .users import TOKEN_TTL_S, LoginFailed, NameTaken, User, Users, UserError
+from .journal import Journal
+from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
 
 MAX_MESSAGE = 4000
@@ -22,18 +27,24 @@ class ApiError(Exception):
         self.message = message
 
 
+def _anon(raw: object) -> str:
+    """A stand-in for a name that failed login: enough to group attempts, never the name itself."""
+    return "anon:" + hashlib.sha256(repr(raw).encode("utf-8")).hexdigest()[:12]
+
+
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()  # one lock: Core and SQLite are used one call at a time
         self.users = Users(root / "users.db", clock=clock)
+        self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
 
     def _ws(self, user: User):
         return self.workspaces.for_user(user.id)
 
-    # --- users -----------------------------------------------------------
+    # --- users and sessions ----------------------------------------------
 
     def create_user(self, name: object) -> dict[str, Any]:
         with self.lock:
@@ -43,15 +54,42 @@ class Service:
                 raise ApiError(409, str(exc)) from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
     def login(self, name: object, key: object) -> dict[str, Any]:
         with self.lock:
             try:
                 token, user = self.users.login(name, key)
+            except LockedOut:
+                self.auth_journal.append(_anon(name), "login_locked", reason="too many attempts")
+                raise ApiError(429, "too many attempts; wait and try again") from None
             except LoginFailed:
+                self.auth_journal.append(_anon(name), "login_failed", reason="wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
-            return {"token": token, "expires_in": TOKEN_TTL_S, "user": asdict(user)}
+            self.auth_journal.append(user.id, "login_ok")
+            return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
+
+    def logout(self, token: str | None) -> None:
+        with self.lock:
+            user = self.users.verify(token) if token else None
+            if user is None:
+                raise ApiError(401, "log in first")
+            self.users.logout(token)
+            self.auth_journal.append(user.id, "logout")
+
+    def reset_key(self, name: object) -> dict[str, Any]:
+        """Admin only: called from the local command line, never from the API."""
+        with self.lock:
+            try:
+                user, key = self.users.reset_key(name)
+            except NoSuchUser:
+                raise ApiError(404, "no such user") from None
+            except UserError as exc:
+                raise ApiError(400, str(exc)) from None
+            self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
+            self._ws(user).approvals.revoke_all()
+            return {"user": asdict(user), "key": key}
 
     def user_for_token(self, token: str | None) -> User | None:
         if not token:
@@ -65,7 +103,10 @@ class Service:
         if not isinstance(message, str) or len(message) > MAX_MESSAGE:
             raise ApiError(400, f"message must be text up to {MAX_MESSAGE} characters")
         with self.lock:
-            return asdict(self._ws(user).core.handle(message))
+            ws = self._ws(user)
+            reply = ws.core.handle(message)
+            ws.journal.append(user.id, "chat", task_id=reply.task_id, state=reply.state, specialist=reply.specialist)
+            return asdict(reply)
 
     def plan(self, user: User, task_id: str) -> list[dict[str, Any]] | None:
         with self.lock:
@@ -85,7 +126,11 @@ class Service:
 
     def forget(self, user: User, entry_id: int) -> bool:
         with self.lock:
-            return self._ws(user).memory.forget(entry_id)
+            ws = self._ws(user)
+            gone = ws.memory.forget(entry_id)
+            if gone:
+                ws.journal.append(user.id, "memory_forgotten", item=entry_id)
+            return gone
 
     # --- approvals ------------------------------------------------------
 
@@ -114,6 +159,7 @@ class Service:
             except SettingsError as exc:
                 raise ApiError(400, str(exc)) from None
             ws.core.rules = saved["rules"]  # takes effect on the next message
+            ws.journal.append(user.id, "settings_changed", reason="settings updated")
             return saved
 
     def close(self) -> None:

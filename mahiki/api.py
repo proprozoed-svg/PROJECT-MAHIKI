@@ -32,6 +32,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/health", "health", False),
     ("POST", API + "/users", "create_user", False),
     ("POST", API + "/login", "login", False),
+    ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("POST", API + "/chat", "chat", True),
     ("GET", API + "/tasks/" + HEX32 + "/plan", "plan", True),
@@ -180,6 +181,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"))
+
+    def _h_logout(self, user, body, found):
+        self.service.logout(self._bearer())
+        return 200, {"ok": True}
 
     def _h_me(self, user, body, found):
         return 200, {"user": {"id": user.id, "name": user.name}}

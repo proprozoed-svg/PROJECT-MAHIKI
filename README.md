@@ -21,8 +21,11 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 - Login needs the name and the key. The name alone does not identify a user.
 - Keys are random. Only a SHA-256 hash is stored on disk.
-- Tokens last 12 hours and live in server memory, so a restart means logging in again.
+- Sessions end after 30 minutes idle, or 12 hours after login. Logout ends one at once.
+- 5 wrong logins in 10 minutes lock a name for 15 minutes (HTTP 429).
+- Lost key: `python -m mahiki reset-key NAME` on the server machine. New key, shown once.
 - Wrong name and wrong key get the same answer.
+- Every user action is written to an append-only journal (see docs/API.md, Journal).
 
 ## Layout
 
@@ -43,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 154 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 195 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -56,10 +59,15 @@ Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key ru
 Things this round does not do, and what would be needed.
 
 - **Desktop app.** Built by another thread against docs/API.md.
-- **Remote access on a server PC.** `--allow-remote` exists, but there is no TLS, no login
-  rate limit, and tokens only live in memory. Needs TLS (or a tunnel) and rate limiting first.
-- **Lost key recovery.** A lost key cannot be reset yet. Needs an admin reset command.
-- **Token persistence.** Tokens end on restart. Needs hashed tokens in SQLite if wanted.
+- **Remote access on a server PC.** `--allow-remote` exists, but there is no TLS. Needs TLS (or a
+  tunnel) before anyone uses it over a network.
+- **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
+  Needs a per-address limit at the server.
+- **Journal signing.** The journal chain shows edits and deletions, but someone who rewrites the
+  whole file can hide them. Needs a signature or an off-machine copy of the last hash.
+- **Token persistence.** Sessions end on restart. Needs hashed tokens in SQLite if wanted.
+- **Key reset over the network.** Only on the server machine, by design. A remote admin path needs
+  its own login and its own limits.
 - **Migration.** The old single-user data at the top of `MAHIKI_HOME` (`memory.db`, `tasks.db`,
   `RULES.md`, `sandbox/`) is not moved into a user folder. Re-add facts after `adduser`.
 - **Real local model.** Not run here: no Ollama in this container. Run `python3 scripts/check_models.py`
