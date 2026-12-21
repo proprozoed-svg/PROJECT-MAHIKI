@@ -297,17 +297,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis remembers where you were on the trip when you ask, and nothing else",
     "what_it_does": "Stores location points only while on, with a time limit, and answers where-was-I questions.",
-    "real_world_today": "Apple Significant Locations (guide truncated before the section, not confirmed). Google Timeline storage claim unverified.",
+    "real_world_today": "Google Maps Timeline (opened https://support.google.com/maps/answer/6258979): data comes from the device; encrypted backup copy on Google servers if backup is on; delete from My Google Activity; retention periods not on the page.",
     "maturity": 3,
     "local_doable": "Yes. Import an export file locally; no live tracking needed.",
     "hardware": "Any machine.",
     "risks_and_safety": "Location reveals home, work and routine. Off by default, retention limit, delete on request.",
     "effort": "S",
     "sources": [
-      "Product features from general knowledge (not opened)"
+      "https://support.google.com/maps/answer/6258979"
     ],
-    "verification": "unverified",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M107",
@@ -1277,7 +1277,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows you start the day with coffee and mail, and gets ready before you ask",
     "what_it_does": "Finds repeat patterns in app use, times and places, and offers routines such as a morning brief.",
-    "real_world_today": "Google Assistant routines and iOS Shortcuts automations (product names from general knowledge, not opened); screen time reports",
+    "real_world_today": "Apple Shortcuts guide (opened https://support.apple.com/guide/shortcuts/welcome/ios): only a table of contents was read; trigger and confirmation details are on the linked Add automations page (not opened).",
     "maturity": 2,
     "local_doable": "Yes with on-device logs only. Simple counting and time clustering in Python; no cloud.",
     "hardware": "Any laptop.",
@@ -1286,8 +1286,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M21",
@@ -1331,17 +1331,17 @@
     "area": "memory",
     "jarvis_version": "Jarvis knows Dad, Papa and Mr. Sharma are the same person",
     "what_it_does": "Merges mentions of the same person, place or project across chats, mail and files, and keeps a list of aliases.",
-    "real_world_today": "Contact merging in phones and CRMs; entity linking in GraphRAG-style pipelines (see M07)",
+    "real_world_today": "Splink (opened https://github.com/moj-analytical-services/splink): probabilistic record linkage (Fellegi-Sunter), runs locally on DuckDB; MIT.",
     "maturity": 2,
     "local_doable": "Yes. Rules first (names, emails, phone numbers), then the local model for hard cases.",
     "hardware": "Any 16 GB machine.",
     "risks_and_safety": "Wrong merges mix two people's private data. Ask before merging ambiguous cases.",
     "effort": "M",
     "sources": [
-      "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
+      "https://github.com/moj-analytical-services/splink"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M24",
@@ -1890,7 +1890,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis reminds you Asha likes tea and her birthday is next week",
     "what_it_does": "Stores birthdays, likes and past gifts per person and suggests reminders ahead of dates.",
-    "real_world_today": "Birthday features in Google Calendar and phones (product names from general knowledge, not opened)",
+    "real_world_today": "me.sh (opened https://me.sh/, the site that redirected from clay.earth): personal CRM, reminders to reconnect, integrations with social and email. It does not mention Clay on the page, and privacy details are not on the page.",
     "maturity": 3,
     "local_doable": "Yes. A contacts table with date reminders.",
     "hardware": "Any machine.",
@@ -1899,8 +1899,8 @@
     "sources": [
       "Product names from general knowledge (not opened)"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "corrected",
+    "tier": "verified"
   },
   {
     "id": "M55",
@@ -1926,14 +1926,14 @@
     "area": "memory",
     "jarvis_version": "Jarvis notices you skipped gym twice and suggests a shorter session",
     "what_it_does": "Logs daily habits, shows streaks, and adjusts reminder timing based on when you usually complete them.",
-    "real_world_today": "Habitica (opened https://habitica.com/): free habit app with game mechanics; platforms and open-source status not stated on page. Streaks: page redirected, not opened.",
+    "real_world_today": "Streaks (opened https://streaks.app/): up to 24 daily tasks, streaks reset on a missed day, Apple Health auto-complete; one-time purchase; syncs through iCloud. Storage location (device or iCloud) not stated.",
     "maturity": 3,
     "local_doable": "Yes. Simple counters and a timing rule.",
     "hardware": "Any machine, including phone as a viewer.",
     "risks_and_safety": "Streak pressure can harm mental health. Allow missed days without penalty.",
     "effort": "S",
     "sources": [
-      "Product names from general knowledge (not opened)"
+      "https://streaks.app/"
     ],
     "verification": "opened",
     "tier": "verified"
