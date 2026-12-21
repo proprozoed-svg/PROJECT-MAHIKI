@@ -1,7 +1,7 @@
 {
   "area": "senses and perception",
   "generated": "2026-12-21",
-  "verification_note": "Pages opened for about 8 sources (cards 001, 008, 017, 022, 025, 027, 039, 040 and a few partials) (see each card's verification field). Other cards are search-listing only or unverified general knowledge; check before relying on them.",
+  "verification_note": "About 25 sources opened in full. Cards marked partial, opened or unverified in each verification field. Unverified cards are general knowledge; check before relying on them.",
   "cards": [
     {
       "id": "SNS-001",
@@ -62,16 +62,16 @@
       "area": "screen understanding",
       "jarvis_version": "JARVIS can use any app, even ones with no labels",
       "what_it_does": "When an app exposes no accessibility tree, a vision model looks at the screenshot and builds a labelled element tree so an agent can act on it.",
-      "real_world_today": "Screen2AX research: vision-based macOS accessibility tree generation (arXiv 2507.16704).",
+      "real_world_today": "Screen2AX (arXiv 2507.16704): one screenshot to an accessibility tree, 77% F1 on macOS apps; pipeline is fine-tuned YOLOv11 for detection and grouping plus BLIP for icon captions.",
       "maturity": 1,
-      "local_doable": "Partly. Needs a vision model (qwen3-vl:8b, gemma3:12b) and is slow on 16 GB. Use only as a fallback.",
+      "local_doable": "Likely yes. The pipeline is small vision models, not a 9B VLM, so it may fit a 16 GB Mac (speed not measured).",
       "hardware": "Mac with 16 GB or more",
       "risks_and_safety": "Wrong labels can click the wrong button. Confirm irreversible actions.",
       "effort": "L",
       "sources": [
         "https://arxiv.org/html/2507.16704v1"
       ],
-      "verification": "search listing"
+      "verification": "opened: arXiv 2507.16704 (first 100k chars)"
     },
     {
       "id": "SNS-005",
@@ -81,7 +81,7 @@
       "what_it_does": "Takes one screenshot and gives a short plain-language description of what is shown and what the user can do next.",
       "real_world_today": "Vision chat in Ollama and cloud models; screenshot tools in computer-use agents.",
       "maturity": 3,
-      "local_doable": "Yes. qwen3-vl:8b (6.2 GB) or qwen3.5:9b (vision, 6.6 to 7.6 GB) through Ollama on 16 GB.",
+      "local_doable": "Yes. qwen3-vl:8b (6.1 GB) or qwen3.5:9b (vision, 6.6 to 7.6 GB) through Ollama on 16 GB.",
       "hardware": "Mac or 16 GB laptop, about 8 GB free RAM for the model",
       "risks_and_safety": "The screenshot may contain private data; keep it local and do not upload.",
       "effort": "S",
@@ -89,7 +89,7 @@
         "https://registry.ollama.ai/library/qwen3-vl",
         "https://insiderllm.com/guides/vision-models-locally/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Ollama registry qwen3-vl tags"
     },
     {
       "id": "SNS-006",
@@ -177,7 +177,7 @@
         "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/",
         "https://community.home-assistant.io/t/faceid-trainable-face-recognition-for-frigate-with-a-proper-review-ui-home-assistant-app-standalone/1018333"
       ],
-      "verification": "partial: Frigate README does not list face recognition; the 0.16 claim comes from one trade article"
+      "verification": "partial: IDTechWire opened (Frigate 0.16 adds face and plate recognition, no Frigate+ needed, still in development). Not in the Frigate README."
     },
     {
       "id": "SNS-011",
@@ -194,14 +194,14 @@
       "sources": [
         "https://idtechwire.com/frigate-0-16-adds-facial-and-license-plate-recognition-to-open-source-nvr/"
       ],
-      "verification": "partial: license plate claim from one trade article, not in Frigate README"
+      "verification": "partial: IDTechWire opened. LPR matches plates to a local database; not in the Frigate README."
     },
     {
       "id": "SNS-012",
       "name": "Video understanding and summary",
       "area": "video understanding",
       "jarvis_version": "JARVIS watches the clip and tells you what happened",
-      "what_it_does": "Samples frames and audio from a video and writes a summary, timeline or answer to a question about it.",
+      "what_it_does": "Gemini samples video at 1 frame per second by default and handles audio at 1 kbps, about 66 tokens per frame at low resolution. A local version can sample one frame per second or sparser and describe each frame with a VLM, then summarise.",
       "real_world_today": "Gemini video understanding (frames plus audio) through the Gemini API; Gemini 2.5 video understanding work from Google.",
       "maturity": 3,
       "local_doable": "Partly. Sample one frame every few seconds, describe each with qwen3-vl:8b, then summarize the text with a local LLM. Slow for long videos.",
@@ -212,7 +212,7 @@
         "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1",
         "https://developers.googleblog.com/id/gemini-2-5-video-understanding"
       ],
-      "verification": "search listing"
+      "verification": "opened: Gemini video understanding docs"
     },
     {
       "id": "SNS-013",
@@ -237,7 +237,7 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads any paper in front of it",
       "what_it_does": "Turns an image of printed text into plain text.",
-      "real_world_today": "Tesseract OCR, an open-source engine.",
+      "real_world_today": "Tesseract (Apache 2.0), reference OCR engine, strong on clean printed text in 100+ languages.",
       "maturity": 4,
       "local_doable": "Yes. Free, CPU only, runs in seconds per page on a laptop.",
       "hardware": "Any laptop",
@@ -247,7 +247,7 @@
         "https://www.llamaindex.ai/blog/best-ocr-libraries-for-developers",
         "https://unstract.com/blog/best-opensource-ocr-tools-in-2025/"
       ],
-      "verification": "search listing"
+      "verification": "opened: LlamaIndex list"
     },
     {
       "id": "SNS-015",
@@ -255,7 +255,7 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads tables and forms and keeps their structure",
       "what_it_does": "Finds text blocks, tables and reading order on a page, then reads them. Better than classic OCR on complex pages.",
-      "real_world_today": "PaddleOCR and docTR open-source document OCR; cloud document parsers.",
+      "real_world_today": "PaddleOCR (Apache 2.0, tables and formulas, CPU or GPU), docTR, Docling (MIT, PDF to Markdown, local), LiteParse (Apache 2.0, CPU-only), olmOCR (needs NVIDIA GPU).",
       "maturity": 3,
       "local_doable": "Yes. PaddleOCR or docTR on CPU for a few pages per minute; heavier models need a GPU.",
       "hardware": "Mac 16 GB",
@@ -265,7 +265,7 @@
         "https://www.llamaindex.ai/insights/7-best-open-source-ocr-tools",
         "https://pasqualepillitteri.it/en/news/25568/best-local-ocr-pc-server-2026"
       ],
-      "verification": "search listing"
+      "verification": "opened: LlamaIndex list of 7 open-source OCR tools"
     },
     {
       "id": "SNS-016",
@@ -394,7 +394,7 @@
       "area": "wearables",
       "jarvis_version": "JARVIS talks to you through glasses and sees what you see",
       "what_it_does": "Glasses stream camera frames and audio to an assistant that answers questions about the scene.",
-      "real_world_today": "Meta Ray-Ban and Meta AI glasses with Live AI (MacRumors reports, Dec 2024 and Sept 2025).",
+      "real_world_today": "Meta Ray-Ban Live AI (MacRumors, 16 Dec 2024): camera sees what you see, no wake word needed, early access programme with limited slots in the US and Canada.",
       "maturity": 3,
       "local_doable": "Partly. Needs glasses hardware and a phone or Mac link. Mahiki could receive frames from a phone camera instead.",
       "hardware": "Glasses or phone camera; Mac as the brain",
@@ -404,7 +404,7 @@
         "https://www.macrumors.com/2025/09/18/meta-launches-ai-glasses/",
         "https://www.macrumors.com/2024/12/16/meta-smart-glasses-live-ai"
       ],
-      "verification": "search listing"
+      "verification": "opened: MacRumors 2024-12-16"
     },
     {
       "id": "SNS-024",
@@ -448,14 +448,14 @@
       "what_it_does": "Tracks the positions of hand joints in each frame so the app can read pinch, point or drag.",
       "real_world_today": "MediaPipe hand tracking, on-device (Google Research blog).",
       "maturity": 4,
-      "local_doable": "Yes. Real-time on laptop CPU.",
+      "local_doable": "Yes. Page says it runs in real time on phones with TFLite GPU; it gives no FPS, so measure on the Mac.",
       "hardware": "Laptop webcam",
       "risks_and_safety": "Jitter; use smoothing.",
       "effort": "S",
       "sources": [
         "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
       ],
-      "verification": "search listing"
+      "verification": "opened: Google Research blog (21 landmarks; no latency numbers)"
     },
     {
       "id": "SNS-027",
@@ -505,10 +505,8 @@
       "hardware": "Laptop webcam",
       "risks_and_safety": "Camera always on is intrusive; keep it opt-in and dim the frame.",
       "effort": "S",
-      "sources": [
-        "https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/"
-      ],
-      "verification": "search listing"
+      "sources": [],
+      "verification": "unverified: the cited hand-tracking blog does not cover head pose"
     },
     {
       "id": "SNS-030",
@@ -567,7 +565,7 @@
       "area": "smart home sensors",
       "jarvis_version": "JARVIS knows who is in which room, even when still",
       "what_it_does": "Radar sensor detects still and moving people without a camera. Good for lights and room state.",
-      "real_world_today": "Aqara FP300 Matter-supported presence sensor (MacRumors, Dec 2025 coverage); Aqara FP1E HomeKit sensor.",
+      "real_world_today": "Aqara FP300: Matter over Thread, dual mmWave plus PIR, $50, launched 12 Nov 2025 (MacRumors).",
       "maturity": 4,
       "local_doable": "Yes, through Home Assistant or a Matter hub, reading events over the network. No model needed.",
       "hardware": "mmWave sensor, Matter hub",
@@ -577,7 +575,7 @@
         "https://www.macrumors.com/2025/11/12/aqara-fp-300-presence-sensor/",
         "https://9to5mac.com/2025/12/26/aqara-fp300/"
       ],
-      "verification": "search listing"
+      "verification": "opened: MacRumors 2025-11-12"
     },
     {
       "id": "SNS-034",
@@ -594,7 +592,7 @@
       "sources": [
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
-      "verification": "search listing"
+      "verification": "partial: HA community thread opened (mmWave vs Wi-Fi sensing tradeoffs)"
     },
     {
       "id": "SNS-035",
@@ -768,9 +766,9 @@
       "area": "OCR and documents",
       "jarvis_version": "JARVIS reads your handwritten notes",
       "what_it_does": "Reads handwritten lines and turns them into digital text.",
-      "real_world_today": "Microsoft TrOCR handwritten models (small, base, large) on Hugging Face.",
+      "real_world_today": "Microsoft TrOCR handwritten models (base about 0.3B parameters, MIT, text-line input; small also published).",
       "maturity": 3,
-      "local_doable": "Yes for small and base models on CPU, line by line. Quality drops on messy writing.",
+      "local_doable": "Likely yes for line images on CPU. Inference speed on CPU not measured.",
       "hardware": "Mac 16 GB",
       "risks_and_safety": "Errors on unclear writing; show the image beside the text.",
       "effort": "M",
@@ -778,7 +776,7 @@
         "https://huggingface.co/microsoft/trocr-base-handwritten",
         "https://huggingface.co/microsoft/trocr-small-handwritten"
       ],
-      "verification": "search listing"
+      "verification": "opened: trocr-base-handwritten model card"
     },
     {
       "id": "SNS-046",
@@ -795,7 +793,7 @@
       "sources": [
         "https://learnopencv.com/handwritten-text-recognition-using-ocr"
       ],
-      "verification": "search listing"
+      "verification": "partial: LearnOpenCV tutorial opened (TrOCR small handwritten, no CER number, CPU support unclear)"
     },
     {
       "id": "SNS-047",
@@ -870,7 +868,7 @@
       "area": "accessibility",
       "jarvis_version": "JARVIS writes what people say on the screen",
       "what_it_does": "Streams speech-to-text captions with low delay, shown on screen or glasses.",
-      "real_world_today": "Live Captions on phones and PCs; Whisper-based captioning tools.",
+      "real_world_today": "Meta Ray-Ban Display shows real-time captions during voice calls (Meta May 2026 post). Not deaf-specific.",
       "maturity": 4,
       "local_doable": "Yes on Mac with Whisper streaming and VAD (SNS-017, SNS-018).",
       "hardware": "Mac 16 GB, mic",
@@ -879,7 +877,7 @@
       "sources": [
         "https://huggingface.co/openai/whisper-large-v3-turbo"
       ],
-      "verification": "partial: model card opened"
+      "verification": "opened: Meta May 2026 accessibility post"
     },
     {
       "id": "SNS-052",
@@ -914,7 +912,7 @@
         "https://about.fb.com/news/2026/05/meta-ai-wearables-changing-the-game-for-disabled-people",
         "https://www.bemyeyes.com/news/be-my-eyes-and-meta-launch-new-accessibility-functions/?lang=sl"
       ],
-      "verification": "search listing"
+      "verification": "opened: Meta May 2026 accessibility post (Be My Eyes calls, action-button shortcut, OOrion and Aira via Device Access Toolkit)"
     },
     {
       "id": "SNS-054",
@@ -956,7 +954,7 @@
       "area": "driving",
       "jarvis_version": "JARVIS wakes you when your eyes close",
       "what_it_does": "Tracks eye closure and head position from a camera to warn of drowsiness.",
-      "real_world_today": "In-cabin driver monitoring cameras (Tesla, reviewed by InsideEVs).",
+      "real_world_today": "Tesla cabin camera above the mirror monitors driver attentiveness during Autopilot (notateslaapp guide).",
       "maturity": 3,
       "local_doable": "Yes on webcam with face landmarks (MediaPipe face). Not a safety system for cars.",
       "hardware": "Webcam or dash camera",
@@ -965,7 +963,7 @@
       "sources": [
         "https://insideevs.com/news/529788/tesla-driver-monitoring-camera-test/about:blank"
       ],
-      "verification": "search listing"
+      "verification": "partial: notateslaapp guide opened"
     },
     {
       "id": "SNS-057",
@@ -973,7 +971,7 @@
       "area": "driving",
       "jarvis_version": "JARVIS sees traffic all around the car",
       "what_it_does": "Cameras around the car feed a neural network that builds a scene of lanes, cars and people.",
-      "real_world_today": "Tesla camera-only driver assistance (Tesla guide lists camera locations).",
+      "real_world_today": "Tesla camera-only: nine cameras on newer models (eight on HW4), front, rear, fenders, B-pillar and cabin (notateslaapp guide).",
       "maturity": 3,
       "local_doable": "No. Needs a car and certified stack.",
       "hardware": "Car cameras and onboard computer",
@@ -982,7 +980,7 @@
       "sources": [
         "https://www.notateslaapp.com/news/1452/tesla-guide-number-of-cameras-their-locations-uses-and-how-to-view-them"
       ],
-      "verification": "search listing"
+      "verification": "opened: notateslaapp camera guide"
     },
     {
       "id": "SNS-058",
@@ -1116,7 +1114,7 @@
       "area": "pets and plants",
       "jarvis_version": "JARVIS names the bird singing outside",
       "what_it_does": "Identifies bird species from a short sound clip.",
-      "real_world_today": "Merlin Bird ID by Cornell Lab (App Store listing seen).",
+      "real_world_today": "Merlin Bird ID (Cornell): photo ID for about 11,000 species, claimed about 98% accuracy; sound ID uses spectrograms and needs 100+ clean recordings per species. Offline use not stated.",
       "maturity": 4,
       "local_doable": "Yes with a small audio classifier on Mac.",
       "hardware": "Mac mic",
@@ -1125,7 +1123,7 @@
       "sources": [
         "https://www.birds.cornell.edu/home/the-magic-of-merlin"
       ],
-      "verification": "search listing"
+      "verification": "opened: Cornell Merlin page (accuracy is their claim)"
     },
     {
       "id": "SNS-067",
@@ -1265,12 +1263,12 @@
       "maturity": 3,
       "local_doable": "Yes; rules on Mac.",
       "hardware": "Mac, sensors",
-      "risks_and_safety": "Camera plus radar is more intrusive.",
+      "risks_and_safety": "Camera plus radar is more intrusive. mmWave is strong for stationary presence within about 6 to 10 m but weak through thick walls; Wi-Fi sensing is room-level and needs two devices.",
       "effort": "M",
       "sources": [
         "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
       ],
-      "verification": "search listing"
+      "verification": "opened: HA community thread and MacRumors (Aqara)"
     },
     {
       "id": "SNS-076",
@@ -1421,6 +1419,470 @@
       "effort": "S",
       "sources": [],
       "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-086",
+      "name": "On-device vs cloud per sensor",
+      "area": "architecture",
+      "jarvis_version": "JARVIS decides what stays home",
+      "what_it_does": "Decide per sensor whether data is processed on the Mac or sent to a cloud model. Camera and mic should stay local by default; cloud is for hard questions only with consent.",
+      "real_world_today": "Common edge-AI practice; Gemini and cloud VLMs are the cloud examples (see SNS-012).",
+      "maturity": 4,
+      "local_doable": "Rule, not a model. Local for camera, mic, radar, location; cloud opt-in per request.",
+      "hardware": "Mac",
+      "risks_and_safety": "Cloud sends raw frames off the device; gate with a visible prompt.",
+      "effort": "S",
+      "sources": [
+        "https://ai.google.dev/gemini-api/docs/generate-content/video-understanding?authuser=1"
+      ],
+      "verification": "opened: Gemini docs for cloud token costs"
+    },
+    {
+      "id": "SNS-087",
+      "name": "Battery and power budget for sensing",
+      "area": "power",
+      "jarvis_version": "JARVIS does not drain your battery",
+      "what_it_does": "Continuous camera, mic and VAD cost power. Duty-cycle sensors (e.g. VAD always, VLM only on request) and pause on battery.",
+      "real_world_today": "Laptop power modes; phones throttle sensors in low-power mode.",
+      "maturity": 4,
+      "local_doable": "Yes. Scheduling rules on Mac; measure watts with OS tools.",
+      "hardware": "Mac laptop",
+      "risks_and_safety": "Thermal throttling slows the model; stop idle sensing on battery below a set level.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-088",
+      "name": "Latency budget for voice assistant",
+      "area": "performance",
+      "jarvis_version": "JARVIS answers before you finish the thought",
+      "what_it_does": "Target under about 1 second from end of speech to first word of answer. Split into VAD, ASR, model, TTS, each with a budget.",
+      "real_world_today": "Voice assistants set similar targets in product guidance.",
+      "maturity": 4,
+      "local_doable": "Partly. Whisper turbo plus a 7-9B LLM on Mac may exceed 1 s; measure.",
+      "hardware": "Mac 16 GB",
+      "risks_and_safety": "Slow answers feel broken; show a thinking indicator.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/openai/whisper-large-v3-turbo"
+      ],
+      "verification": "partial: model card opened; budget numbers are general practice"
+    },
+    {
+      "id": "SNS-089",
+      "name": "Multi-camera sync and merge",
+      "area": "multi-camera",
+      "jarvis_version": "JARVIS sees the room from three angles",
+      "what_it_does": "Aligns frames from several cameras in time and merges detections into one scene map.",
+      "real_world_today": "Frigate runs several cameras with one detector pool (README mentions multi-camera use).",
+      "maturity": 3,
+      "local_doable": "Yes with 2 to 3 webcams or IP cameras; detector load adds up.",
+      "hardware": "Mac or NVR box",
+      "risks_and_safety": "Privacy: more cameras more data; add zones.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
+      "verification": "partial: Frigate README opened; multi-camera scale not verified"
+    },
+    {
+      "id": "SNS-090",
+      "name": "Camera calibration",
+      "area": "calibration",
+      "jarvis_version": "JARVIS knows how far things are",
+      "what_it_does": "Estimate camera intrinsics and distortion with a checkerboard, needed for depth and AR.",
+      "real_world_today": "OpenCV calibration is standard.",
+      "maturity": 4,
+      "local_doable": "Yes; pure OpenCV on Mac.",
+      "hardware": "Any camera and printed checkerboard",
+      "risks_and_safety": "Wrong calibration gives wrong distances.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-091",
+      "name": "Microphone array beamforming",
+      "area": "audio",
+      "jarvis_version": "JARVIS hears you across the room",
+      "what_it_does": "Combines several mics to focus on one direction and cut noise.",
+      "real_world_today": "Smart speakers and conference mics use beamforming.",
+      "maturity": 4,
+      "local_doable": "Yes with a multi-mic device; Mac built-in mic is single.",
+      "hardware": "Multi-mic array",
+      "risks_and_safety": "Mic array records more; tell people.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-092",
+      "name": "Ambient light sensing",
+      "area": "environment",
+      "jarvis_version": "JARVIS dims the screen when the room is dark",
+      "what_it_does": "Reads light level and adjusts screen or lights.",
+      "real_world_today": "Phones and laptops adjust brightness from ambient light sensors.",
+      "maturity": 4,
+      "local_doable": "Yes via OS or Home Assistant sensor.",
+      "hardware": "Light sensor or built-in",
+      "risks_and_safety": "Low risk.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-093",
+      "name": "Temperature and humidity sensing",
+      "area": "environment",
+      "jarvis_version": "JARVIS keeps the room comfortable",
+      "what_it_does": "Reads temperature and humidity to trigger fans or heating.",
+      "real_world_today": "Matter and Zigbee sensors in home automation.",
+      "maturity": 4,
+      "local_doable": "Yes via Home Assistant.",
+      "hardware": "Smart sensor",
+      "risks_and_safety": "Low risk.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-094",
+      "name": "Air quality sensing",
+      "area": "environment",
+      "jarvis_version": "JARVIS warns you about bad air",
+      "what_it_does": "Reads PM2.5, CO2 and VOC levels and alerts.",
+      "real_world_today": "Indoor air quality monitors on the consumer market.",
+      "maturity": 4,
+      "local_doable": "Yes via device feed.",
+      "hardware": "CO2 or PM sensor",
+      "risks_and_safety": "Sensor accuracy varies; not a safety alarm.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-095",
+      "name": "GPS and location accuracy",
+      "area": "location",
+      "jarvis_version": "JARVIS knows which floor you are on",
+      "what_it_does": "Uses GPS plus Wi-Fi and cell positioning; indoor accuracy is worse.",
+      "real_world_today": "Phones use hybrid positioning.",
+      "maturity": 4,
+      "local_doable": "Yes for coarse location; indoor needs beacons.",
+      "hardware": "Phone or GPS dongle",
+      "risks_and_safety": "Location is sensitive; store only labels.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-096",
+      "name": "BLE beacon presence",
+      "area": "smart home",
+      "jarvis_version": "JARVIS knows who has a phone nearby",
+      "what_it_does": "Detects phones or watches by Bluetooth proximity to infer presence.",
+      "real_world_today": "Home Assistant BLE presence tracking.",
+      "maturity": 4,
+      "local_doable": "Yes with a Bluetooth adapter.",
+      "hardware": "Mac Bluetooth",
+      "risks_and_safety": "Tracks other people's devices; only with consent.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-097",
+      "name": "Bystander consent indicator",
+      "area": "privacy",
+      "jarvis_version": "JARVIS shows when it is watching",
+      "what_it_does": "Shows a visible light or on-screen sign when camera or mic is on, so people in view know.",
+      "real_world_today": "Laptop camera LEDs; phone mic indicators.",
+      "maturity": 4,
+      "local_doable": "Yes; a screen badge and a hardware-level light if available.",
+      "hardware": "Mac",
+      "risks_and_safety": "Software-only indicators can be bypassed; use OS privacy indicators.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-098",
+      "name": "Bystander face blur",
+      "area": "privacy",
+      "jarvis_version": "JARVIS does not keep faces of strangers",
+      "what_it_does": "Blurs faces of people not enrolled before storage.",
+      "real_world_today": "Face blur in camera apps.",
+      "maturity": 3,
+      "local_doable": "Yes with a face detector on CPU.",
+      "hardware": "Mac",
+      "risks_and_safety": "Blur may miss; keep raw only when needed.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-099",
+      "name": "Retention and deletion policy",
+      "area": "privacy",
+      "jarvis_version": "JARVIS forgets on schedule",
+      "what_it_does": "Sets how long each sensor stream is stored and deletes old data.",
+      "real_world_today": "Frigate retention settings; Recall snapshot limits (SNS-001).",
+      "maturity": 4,
+      "local_doable": "Yes; simple rules and a cron job.",
+      "hardware": "Mac",
+      "risks_and_safety": "Missed deletes leak data; test deletes.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
+      "verification": "opened: Frigate README (retention features listed)"
+    },
+    {
+      "id": "SNS-100",
+      "name": "Smell sensing (e-nose)",
+      "area": "other senses",
+      "jarvis_version": "JARVIS smells gas leaks",
+      "what_it_does": "Electronic nose sensors detect gas or smoke by smell chemistry.",
+      "real_world_today": "Gas leak sensors exist; general e-nose products are early.",
+      "maturity": 2,
+      "local_doable": "Only with a sensor; no model needed.",
+      "hardware": "Gas sensor",
+      "risks_and_safety": "Not a certified gas alarm.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-101",
+      "name": "Touch and haptic feedback",
+      "area": "other senses",
+      "jarvis_version": "JARVIS taps your wrist for a warning",
+      "what_it_does": "Sends vibration or taps to a wearable for alerts.",
+      "real_world_today": "Smartwatch haptics.",
+      "maturity": 4,
+      "local_doable": "Only via a wearable; Mac alone has no haptic output.",
+      "hardware": "Watch or haptic band",
+      "risks_and_safety": "Over-alerting causes fatigue.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-102",
+      "name": "Brain-computer interface (EEG) research",
+      "area": "other senses",
+      "jarvis_version": "JARVIS reads your thoughts",
+      "what_it_does": "Reads brain signals (EEG) to pick commands. Research only.",
+      "real_world_today": "Consumer EEG headbands and research BCIs exist; accuracy is low.",
+      "maturity": 1,
+      "local_doable": "Not recommended for Mahiki. Research only.",
+      "hardware": "EEG headset",
+      "risks_and_safety": "Privacy of brain data; medical claims.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-103",
+      "name": "Weather station sensors",
+      "area": "environment",
+      "jarvis_version": "JARVIS knows the wind is up",
+      "what_it_does": "Reads wind, rain and pressure from a home weather station.",
+      "real_world_today": "Personal weather stations are common.",
+      "maturity": 4,
+      "local_doable": "Yes via device feed.",
+      "hardware": "Weather station",
+      "risks_and_safety": "Low risk.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-104",
+      "name": "Drone camera perception",
+      "area": "vehicles",
+      "jarvis_version": "JARVIS flies a drone to look over the yard",
+      "what_it_does": "Uses camera and sensors on a drone to see obstacles and map an area.",
+      "real_world_today": "Consumer drones with obstacle sensing.",
+      "maturity": 3,
+      "local_doable": "No flight control from Mahiki; read video only.",
+      "hardware": "Drone",
+      "risks_and_safety": "Flight safety and privacy; no autonomous flight.",
+      "effort": "L",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-105",
+      "name": "Vehicle sensing limits",
+      "area": "vehicles",
+      "jarvis_version": "JARVIS drives the car",
+      "what_it_does": "Reading car data (OBD) for diagnostics is possible; controlling the car is not.",
+      "real_world_today": "OBD-II dongles and car apps.",
+      "maturity": 3,
+      "local_doable": "Read-only OBD data is doable; no control.",
+      "hardware": "OBD dongle",
+      "risks_and_safety": "Never write to vehicle control.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-106",
+      "name": "Latency budget for camera alerts",
+      "area": "performance",
+      "jarvis_version": "JARVIS warns before the door closes",
+      "what_it_does": "Event from camera to alert under about 2 s for safety alerts.",
+      "real_world_today": "Frigate event latency is a known tuning topic.",
+      "maturity": 4,
+      "local_doable": "Yes with a light detector.",
+      "hardware": "Mac",
+      "risks_and_safety": "Alert fatigue; tune.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/blakeblackshear/frigate"
+      ],
+      "verification": "partial: Frigate README opened"
+    },
+    {
+      "id": "SNS-107",
+      "name": "Sensor drift and recalibration",
+      "area": "calibration",
+      "jarvis_version": "JARVIS knows when a sensor lies",
+      "what_it_does": "Detects drift in a sensor by comparing it to a reference and schedules recalibration.",
+      "real_world_today": "Standard in instrument calibration.",
+      "maturity": 4,
+      "local_doable": "Yes; simple statistics.",
+      "hardware": "Any",
+      "risks_and_safety": "Silent drift misleads.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-108",
+      "name": "Time sync across devices",
+      "area": "calibration",
+      "jarvis_version": "JARVIS lines up the camera and mic",
+      "what_it_does": "Aligns timestamps from camera, mic and sensors to one clock.",
+      "real_world_today": "NTP and PTP are standard.",
+      "maturity": 4,
+      "local_doable": "Yes via NTP on Mac.",
+      "hardware": "Mac",
+      "risks_and_safety": "Unsynced clocks break fusion.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-109",
+      "name": "Depth camera (structured light or ToF)",
+      "area": "robotics perception",
+      "jarvis_version": "JARVIS sees depth like a 3D scanner",
+      "what_it_does": "Measures depth directly with an IR or time-of-flight camera.",
+      "real_world_today": "Depth sensors on phones and robots.",
+      "maturity": 4,
+      "local_doable": "Only with a depth sensor.",
+      "hardware": "Depth camera",
+      "risks_and_safety": "IR interference; eye safety for some lasers.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-110",
+      "name": "Pose estimation for people",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS knows if you are sitting or standing",
+      "what_it_does": "Finds body joints in a camera frame to track posture or activity.",
+      "real_world_today": "MediaPipe pose tracking.",
+      "maturity": 4,
+      "local_doable": "Yes on laptop webcam.",
+      "hardware": "Webcam",
+      "risks_and_safety": "Body data is sensitive; keep local.",
+      "effort": "S",
+      "sources": [
+        "https://research.google/blog/mediapipe-holistic-simultaneous-face-hand-and-pose-prediction-on-device/"
+      ],
+      "verification": "partial: Google blog opened in earlier round"
+    },
+    {
+      "id": "SNS-111",
+      "name": "Activity recognition from sensors",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS knows you are cooking",
+      "what_it_does": "Classifies activity (cooking, walking, sleeping) from camera, mic or watch data.",
+      "real_world_today": "Phone and watch activity recognition.",
+      "maturity": 3,
+      "local_doable": "Partly with fused features; accuracy varies.",
+      "hardware": "Mac with sensors",
+      "risks_and_safety": "Surveillance of household members; need consent.",
+      "effort": "M",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-112",
+      "name": "Night vision camera",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS sees in the dark",
+      "what_it_does": "Uses low-light or infrared cameras to detect people and objects at night.",
+      "real_world_today": "IR night cameras are common.",
+      "maturity": 4,
+      "local_doable": "Only with an IR camera.",
+      "hardware": "IR camera",
+      "risks_and_safety": "Privacy; IR can light up for others.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-113",
+      "name": "Event timing and clock drift",
+      "area": "calibration",
+      "jarvis_version": "JARVIS stamps every event right",
+      "what_it_does": "Logs events with monotonic time and corrects clock drift.",
+      "real_world_today": "OS time APIs.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac",
+      "risks_and_safety": "Wrong timestamps mislead searches.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-114",
+      "name": "Edge vs cloud decision table",
+      "area": "architecture",
+      "jarvis_version": "JARVIS picks the right brain for each job",
+      "what_it_does": "Table: privacy, latency, cost, quality for each task, with a rule to choose local or cloud.",
+      "real_world_today": "Common architecture practice.",
+      "maturity": 4,
+      "local_doable": "Yes; a rules file.",
+      "hardware": "Mac",
+      "risks_and_safety": "Rules must be reviewed.",
+      "effort": "S",
+      "sources": [],
+      "verification": "unverified: general knowledge"
+    },
+    {
+      "id": "SNS-115",
+      "name": "Multi-room camera and sensor mapping",
+      "area": "smart home",
+      "jarvis_version": "JARVIS knows which room the sensor is in",
+      "what_it_does": "Labels each sensor by room and builds a room map for queries.",
+      "real_world_today": "Home Assistant areas.",
+      "maturity": 4,
+      "local_doable": "Yes via Home Assistant.",
+      "hardware": "Home hub",
+      "risks_and_safety": "Mislabelled rooms give wrong answers.",
+      "effort": "S",
+      "sources": [
+        "https://community.home-assistant.io/t/mmwave-vs-wi-fi-sensing/1010785"
+      ],
+      "verification": "partial: HA thread opened"
     }
   ]
 }
