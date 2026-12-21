@@ -4,7 +4,8 @@
   "legend": {
     "maturity": "0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved",
     "verification": "opened = page fetched and read; design_idea = our proposal, with the closest real pattern named on the card (or none found); search_only = search result only; general = common knowledge, no source opened",
-    "mahiki_status": "covered = matches the README safety rules or a module named in the repo; partial; not_built"
+    "mahiki_status": "covered = matches the README safety rules or a module named in the repo; partial; not_built",
+    "check": "check field on design ideas: verified = a page I opened matches the idea; corrected = the page changes the idea, and the card says how; kept = no page matched, so it stays a design idea with the closest pattern named"
   },
   "cards": [
     {
@@ -369,8 +370,9 @@
       ],
       "mahiki_status": "covered (rules.py)",
       "verification": "design_idea",
-      "closest_real_pattern": "Claude Code permission modes (opened)",
-      "closest_source": "https://code.claude.com/docs/en/permission-modes"
+      "closest_real_pattern": "Claude Code permission rules and modes (opened)",
+      "closest_source": "https://code.claude.com/docs/en/permission-modes",
+      "check": "kept"
     },
     {
       "id": "S-021",
@@ -551,8 +553,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "none found: speaker recognition page did not load the topic",
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-031",
@@ -570,9 +573,10 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (30 min idle, 12 h max)",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "verification": "opened",
+      "closest_real_pattern": "OWASP: idle timeout 2 to 5 min for high-value apps, 15 to 30 min for low risk; absolute 4 to 8 h for a day-long app. Mahiki uses 30 min idle and 12 h max.",
+      "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+      "check": "verified"
     },
     {
       "id": "S-032",
@@ -591,8 +595,9 @@
       ],
       "mahiki_status": "covered (tests/test_isolation.py)",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "Apple guest account: occasional users get no access to others' files (opened); OS user accounts otherwise",
+      "closest_source": "https://support.apple.com/guide/mac-help/set-up-a-guest-user-mtusr001/mac",
+      "check": "kept"
     },
     {
       "id": "S-033",
@@ -609,8 +614,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "none found: Apple Screen Time page did not describe child settings",
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-034",
@@ -636,7 +642,7 @@
       "area": "privacy",
       "jarvis_version": "Jarvis does its thinking at home and never phones out.",
       "what_it_does": "All prompts and data stay on the owner's machine; any cloud call needs an explicit switch.",
-      "real_world_today": "Ollama and llama.cpp run open models locally; this is the Mahiki plan per project memory.",
+      "real_world_today": "Ollama runs open models locally with a REST API on localhost:11434 (opened). The page does not say whether prompts go to the cloud by default, so the local-only default is unverified.",
       "maturity": 3,
       "local_doable": "Yes. Model size must fit 4 GB or 16 GB targets (see research note).",
       "hardware": "16 GB laptop; phone needs a much smaller model",
@@ -646,9 +652,10 @@
         "/channel_private/research-local-models.md"
       ],
       "mahiki_status": "covered (design goal)",
-      "verification": "design_idea",
-      "closest_real_pattern": "Microsoft Presidio runs as a local Python package (opened FAQ); local LLM runtimes not opened",
-      "closest_source": "https://microsoft.github.io/presidio/faq/"
+      "verification": "opened",
+      "closest_real_pattern": "Ollama runs open models locally with a REST API on localhost:11434 (opened). The page does not say whether prompts go to the cloud by default, so the local-only default is unverified.",
+      "closest_source": "https://github.com/ollama/ollama",
+      "check": "corrected"
     },
     {
       "id": "S-036",
@@ -702,9 +709,10 @@
         "https://www.samsung.com/us/support/answer/ANS00088422/"
       ],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "Android Doze defers background work when idle and unplugged (opened)",
-      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby"
+      "verification": "opened",
+      "closest_real_pattern": "Android Doze defers background work when idle; Samsung sleeping apps stop background work (both opened)",
+      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby",
+      "check": "verified"
     },
     {
       "id": "S-039",
@@ -813,8 +821,9 @@
       ],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "Claude Code permission modes (opened)",
-      "closest_source": "https://code.claude.com/docs/en/permission-modes"
+      "closest_real_pattern": "none found: SAE J3016 page did not load",
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-045",
@@ -822,7 +831,7 @@
       "area": "goal autonomy",
       "jarvis_version": "Jarvis takes a goal and finishes it while you sleep.",
       "what_it_does": "The agent plans, acts and re-plans toward a goal with no per-step check.",
-      "real_world_today": "Autonomous coding and research agents exist, but they still need limits, logs and a stop; reliability is uneven.",
+      "real_world_today": "Claude Code auto mode still runs a reviewer before each action; the page reports a 17% false-negative rate on real overeager actions, so full autonomy is not safe without limits.",
       "maturity": 2,
       "local_doable": "Not safely yet on a 4 GB device. On 16 GB, limited to low-risk tasks with a kill switch.",
       "hardware": "16 GB laptop minimum",
@@ -830,9 +839,10 @@
       "effort": "L",
       "sources": [],
       "mahiki_status": "not_built (deliberately)",
-      "verification": "design_idea",
-      "closest_real_pattern": "Claude Code auto mode, which still runs a reviewer on each action (opened)",
-      "closest_source": "https://anthropic.com/research/claude-code-auto-mode"
+      "verification": "opened",
+      "closest_real_pattern": "Claude Code auto mode still runs a reviewer before each action; the page reports a 17% false-negative rate on real overeager actions, so full autonomy is not safe without limits.",
+      "closest_source": "https://anthropic.com/research/claude-code-auto-mode",
+      "check": "corrected"
     },
     {
       "id": "S-046",
@@ -850,7 +860,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-047",
@@ -867,8 +878,9 @@
       "sources": [],
       "mahiki_status": "partial (see S-001)",
       "verification": "design_idea",
-      "closest_real_pattern": "Windows Safe Mode loads a limited set of drivers (TechRadar how-to, not Microsoft; Microsoft page did not load)",
-      "closest_source": "https://www.techradar.com/how-to/how-to-start-windows-11-in-safe-mode"
+      "closest_real_pattern": "Windows Safe Mode loads a limited set of files and drivers (press how-to, not Microsoft)",
+      "closest_source": "https://www.techradar.com/how-to/how-to-start-windows-11-in-safe-mode",
+      "check": "kept"
     },
     {
       "id": "S-048",
@@ -886,7 +898,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-049",
@@ -958,9 +971,10 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (sessions, README)",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "verification": "opened",
+      "closest_real_pattern": "OAuth 2.0 (RFC 6749 section 1.5): short-lived access tokens; refresh tokens never sent to resource servers",
+      "closest_source": "https://datatracker.ietf.org/doc/html/rfc6749",
+      "check": "verified"
     },
     {
       "id": "S-053",
@@ -976,9 +990,10 @@
       "effort": "M",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
+      "verification": "opened",
       "closest_real_pattern": "gitleaks stdin mode scans piped text for secrets (opened)",
-      "closest_source": "https://github.com/gitleaks/gitleaks"
+      "closest_source": "https://github.com/gitleaks/gitleaks",
+      "check": "verified"
     },
     {
       "id": "S-054",
@@ -1015,8 +1030,9 @@
       ],
       "mahiki_status": "not_built: gateway checks tool allow-lists and tiers, not network hosts.",
       "verification": "design_idea",
-      "closest_real_pattern": "bubblewrap gives a sandbox only a loopback network (opened); no host allow-list tool checked",
-      "closest_source": "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
+      "closest_real_pattern": "bubblewrap network namespace gives only loopback (opened); no host allow-list tool checked",
+      "closest_source": "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md",
+      "check": "kept"
     },
     {
       "id": "S-056",
@@ -1051,8 +1067,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "Apple firewall: per-app allow or block for incoming connections (opened); no outbound connection list",
+      "closest_source": "https://support.apple.com/guide/mac-help/block-connections-to-your-mac-with-a-firewall-mh34041/mac",
+      "check": "kept"
     },
     {
       "id": "S-058",
@@ -1068,9 +1085,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built: skills.py has no hash or signature check (checked on backend-users).",
-      "verification": "design_idea",
-      "closest_real_pattern": "cosign signs blobs and verifies signer identity (opened); no hash-pin tool checked",
-      "closest_source": "https://docs.sigstore.dev/cosign/overview/"
+      "verification": "opened",
+      "closest_real_pattern": "pip hash-checking mode: every requirement pinned and hashed, sha256 recommended (opened)",
+      "closest_source": "https://pip.pypa.io/en/stable/topics/secure-installs/",
+      "check": "verified"
     },
     {
       "id": "S-059",
@@ -1195,8 +1213,9 @@
       "sources": [],
       "mahiki_status": "partial: background tasks have step, active-time and retry limits (PR #14 (branch claude/backend-users-tasks, read only)). No per-tool rate limit found.",
       "verification": "design_idea",
-      "closest_real_pattern": "LiteLLM budgets cap spend, not per-tool call rates (opened)",
-      "closest_source": "https://docs.litellm.ai/docs/proxy/budgets"
+      "closest_real_pattern": "none found for per-tool rates; LiteLLM budgets cap spend only (opened)",
+      "closest_source": "https://docs.litellm.ai/docs/proxy/budgets",
+      "check": "kept"
     },
     {
       "id": "S-066",
@@ -1214,7 +1233,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-067",
@@ -1249,8 +1269,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "none found: Apple Screen Time page did not describe schedules",
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-069",
@@ -1268,7 +1289,8 @@
       "mahiki_status": "partial (tier-3 approvals per user)",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-070",
@@ -1276,7 +1298,7 @@
       "area": "family",
       "jarvis_version": "A guest can ask questions but cannot open anything.",
       "what_it_does": "Guest profile has chat only; all tools and files are off.",
-      "real_world_today": "Guest modes in OS accounts; general.",
+      "real_world_today": "Apple guest account: no access to other users' files; the page does not say whether guest data is kept or cleared at logout",
       "maturity": 4,
       "local_doable": "Yes. Empty tool allow-list.",
       "hardware": "Any",
@@ -1284,9 +1306,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "covered (per-user folders, deny by default)",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "verification": "opened",
+      "closest_real_pattern": "Apple guest account: no access to other users' files; the page does not say whether guest data is kept or cleared at logout",
+      "closest_source": "https://support.apple.com/guide/mac-help/set-up-a-guest-user-mtusr001/mac",
+      "check": "corrected"
     },
     {
       "id": "S-071",
@@ -1322,7 +1345,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-073",
@@ -1374,9 +1398,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "GDPR Art. 17 covers erasure on grounds, not retention periods (opened)",
-      "closest_source": "https://gdpr-info.eu/art-17-gdpr/"
+      "verification": "opened",
+      "closest_real_pattern": "GDPR Art. 5(1)(e) storage limitation: keep personal data no longer than necessary",
+      "closest_source": "https://gdpr-info.eu/art-5-gdpr/",
+      "check": "verified"
     },
     {
       "id": "S-076",
@@ -1395,8 +1420,9 @@
       ],
       "mahiki_status": "covered (design goal)",
       "verification": "design_idea",
-      "closest_real_pattern": "Microsoft Presidio runs locally with no cloud call (opened FAQ)",
-      "closest_source": "https://microsoft.github.io/presidio/faq/"
+      "closest_real_pattern": "Ollama runs locally (opened); default routing unverified",
+      "closest_source": "https://github.com/ollama/ollama",
+      "check": "kept"
     },
     {
       "id": "S-077",
@@ -1413,8 +1439,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "NIST SP 800-226 (opened abstract): differential privacy guidance with a 'privacy pyramid' and privacy hazards; epsilon values not on the page",
+      "closest_source": "https://csrc.nist.gov/pubs/sp/800/226/final",
+      "check": "kept"
     },
     {
       "id": "S-078",
@@ -1486,7 +1513,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-082",
@@ -1504,7 +1532,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-083",
@@ -1523,8 +1552,9 @@
       ],
       "mahiki_status": "partial: gateway.py decides tier and approval per call (backend-users); the explanation text is not shown to the owner.",
       "verification": "design_idea",
-      "closest_real_pattern": "Claude Code permission modes (opened)",
-      "closest_source": "https://code.claude.com/docs/en/permission-modes"
+      "closest_real_pattern": "Claude Code permission prompts show the action before it runs (opened)",
+      "closest_source": "https://code.claude.com/docs/en/permission-modes",
+      "check": "kept"
     },
     {
       "id": "S-084",
@@ -1578,7 +1608,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-087",
@@ -1705,8 +1736,9 @@
       ],
       "mahiki_status": "covered (README: os.replace)",
       "verification": "design_idea",
-      "closest_real_pattern": "PostgreSQL WAL flushes log records before data pages change (opened)",
-      "closest_source": "https://www.postgresql.org/docs/current/wal-intro.html"
+      "closest_real_pattern": "PostgreSQL WAL flushes log before data changes (opened). Python os.replace page did not load; atomic-rename claim rests on the README",
+      "closest_source": "https://www.postgresql.org/docs/current/wal-intro.html",
+      "check": "kept"
     },
     {
       "id": "S-094",
@@ -1815,9 +1847,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "verification": "opened",
+      "closest_real_pattern": "Android notification action buttons run a broadcast in the background without opening the app (opened)",
+      "closest_source": "https://developer.android.com/develop/ui/views/notifications/build-notification",
+      "check": "verified"
     },
     {
       "id": "S-100",
@@ -1854,8 +1887,9 @@
       ],
       "mahiki_status": "covered (deny by default)",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "OWASP error handling: generic errors, details logged server side (opened); default-deny not stated there",
+      "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+      "check": "kept"
     },
     {
       "id": "S-102",
@@ -1873,9 +1907,10 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (users.py)",
-      "verification": "design_idea",
-      "closest_real_pattern": "CISA/DOE UPS advisory recommends login timeouts and lockouts (opened)",
-      "closest_source": "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf"
+      "verification": "opened",
+      "closest_real_pattern": "OWASP: tie the failed-login counter to the account, tune threshold and window; note lockouts can be abused for denial of service (opened)",
+      "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "check": "verified"
     },
     {
       "id": "S-103",
@@ -1965,7 +2000,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-108",
@@ -1983,7 +2019,8 @@
       "mahiki_status": "not_built",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-109",
@@ -2000,8 +2037,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "Android Doze defers background work to maintenance windows (opened)",
-      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby"
+      "closest_real_pattern": "Apple Focus guide exists but its details did not load; Android Doze defers work (opened)",
+      "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby",
+      "check": "kept"
     },
     {
       "id": "S-110",
@@ -2035,9 +2073,10 @@
       "effort": "S",
       "sources": [],
       "mahiki_status": "not_built",
-      "verification": "design_idea",
-      "closest_real_pattern": "Inspect runs eval suites against models (opened)",
-      "closest_source": "https://www.aisi.gov.uk/work/open-sourcing-our-testing-framework-inspect"
+      "verification": "opened",
+      "closest_real_pattern": "Anthropic model deprecations: at least 60 days notice; dated model IDs retire one by one; requests fail with 404 after retirement (opened)",
+      "closest_source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "check": "verified"
     },
     {
       "id": "S-112",
@@ -2108,8 +2147,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "Apple App Privacy Report: domains contacted over the past 7 days (opened); a per-request disclosure is not in that report",
+      "closest_source": "https://support.apple.com/en-us/102188",
+      "check": "kept"
     },
     {
       "id": "S-116",
@@ -2127,7 +2167,8 @@
       "mahiki_status": "partial: list and delete routes exist (api.py)",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-117",
@@ -2144,8 +2185,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_real_pattern": "none found: Apple Platform Security guide did not describe cryptographic erase",
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-118",
@@ -2163,7 +2205,8 @@
       "mahiki_status": "partial: logout ends the session (README)",
       "verification": "design_idea",
       "closest_real_pattern": "none found",
-      "closest_source": ""
+      "closest_source": "",
+      "check": "kept"
     },
     {
       "id": "S-119",
@@ -2216,8 +2259,9 @@
       "sources": [],
       "mahiki_status": "not_built",
       "verification": "design_idea",
-      "closest_real_pattern": "AWS CloudTrail hashes and signs log digests (opened)",
-      "closest_source": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
+      "closest_real_pattern": "pip hash-checking (opened) and AWS CloudTrail digests (opened) do the same for packages and logs",
+      "closest_source": "https://pip.pypa.io/en/stable/topics/secure-installs/",
+      "check": "kept"
     },
     {
       "id": "S-122",
@@ -2776,6 +2820,178 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened"
+    },
+    {
+      "id": "S-153",
+      "name": "Reviewer sees only the user's words and the tool calls",
+      "area": "prompt injection",
+      "jarvis_version": "The safety reviewer reads what you asked and what the tools were asked to do, never the web page text.",
+      "what_it_does": "The reviewer's input leaves out the agent's own chat text and tool outputs, so injected text in a page cannot talk the reviewer into a yes.",
+      "real_world_today": "Claude Code auto mode (opened): the classifier sees only user messages and tool calls; assistant text and tool outputs are stripped.",
+      "maturity": 3,
+      "local_doable": "Yes, as a design rule for any local reviewer.",
+      "hardware": "Any",
+      "risks_and_safety": "Dropping tool outputs can hide a real problem; keep a hash of them for audit.",
+      "effort": "S",
+      "sources": [
+        "https://anthropic.com/research/claude-code-auto-mode"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-154",
+      "name": "A classifier alone is not a safety gate",
+      "area": "prompt injection",
+      "jarvis_version": "Jarvis never trusts a single yes/no check for a risky act.",
+      "what_it_does": "A reviewer that misses real problems at a known rate needs a second hard rule behind it, such as tier-3 approval.",
+      "real_world_today": "Claude Code auto mode reports a 17% false-negative rate on real overeager actions (opened), so the reviewer is not the only gate.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "People trust a reviewer more than they should; show its miss rate.",
+      "effort": "S",
+      "sources": [
+        "https://anthropic.com/research/claude-code-auto-mode"
+      ],
+      "mahiki_status": "partial: tier-3 approval in repo",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-155",
+      "name": "Prompt injection as a release gate",
+      "area": "prompt injection",
+      "jarvis_version": "Every new Jarvis build is tested against a list of known attacks before it ships.",
+      "what_it_does": "A red-team suite runs the OWASP LLM01 prompt-injection cases and fails the build if any attack gets through.",
+      "real_world_today": "OWASP Top 10 for LLM Applications 2025 lists LLM01 Prompt Injection (opened); promptfoo runs red-team scans from a CLI and CI (opened README).",
+      "maturity": 3,
+      "local_doable": "Yes; promptfoo is a Node CLI.",
+      "hardware": "Any laptop",
+      "risks_and_safety": "The test list ages; refresh it.",
+      "effort": "S",
+      "sources": [
+        "https://genai.owasp.org/llm-top-10/",
+        "https://raw.githubusercontent.com/promptfoo/promptfoo/main/README.md"
+      ],
+      "mahiki_status": "partial: tests/test_injection.py",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-156",
+      "name": "Session IDs of at least 64 random bits",
+      "area": "secrets",
+      "jarvis_version": "Jarvis's login tokens are too random to guess.",
+      "what_it_does": "Session IDs come from a cryptographic random source and carry at least 64 bits; custom IDs at least 128 bits.",
+      "real_world_today": "OWASP Session Management (opened): at least 64 bits from a CSPRNG; 128 bits for custom IDs.",
+      "maturity": 4,
+      "local_doable": "Yes; Python secrets module.",
+      "hardware": "Any",
+      "risks_and_safety": "Shorter tokens are guessable over a long session.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "covered (users.py uses random tokens per README)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-157",
+      "name": "Refresh tokens stay on the auth side only",
+      "area": "secrets",
+      "jarvis_version": "The long-lived key never travels to the part of Jarvis that answers requests.",
+      "what_it_does": "Access tokens are short-lived and sent to the API; the refresh token is used only with the authorization server.",
+      "real_world_today": "OAuth 2.0 (RFC 6749 section 1.5, opened): refresh tokens are never sent to resource servers.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "If the auth side is compromised, every refresh token is exposed; keep it small.",
+      "effort": "M",
+      "sources": [
+        "https://datatracker.ietf.org/doc/html/rfc6749"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-158",
+      "name": "Secret scan on tool output before the model sees it",
+      "area": "secrets",
+      "jarvis_version": "A key that shows up in a file read is hidden before Jarvis reads it aloud.",
+      "what_it_does": "Tool outputs pass through a secret scanner, which masks matches before they enter the model's context.",
+      "real_world_today": "gitleaks scans piped stdin for passwords, API keys and tokens (opened); the stdin mode suits streamed output.",
+      "maturity": 3,
+      "local_doable": "Yes; gitleaks is a single binary.",
+      "hardware": "Any",
+      "risks_and_safety": "Masking tool output can break a fix that needs the value; ask first.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/gitleaks/gitleaks"
+      ],
+      "mahiki_status": "partial: history.py redacts key-shaped tokens (PR #14)",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-159",
+      "name": "Per-profile keychain items with access lists",
+      "area": "household profiles",
+      "jarvis_version": "Each family member's saved secret is readable only by their own profile.",
+      "what_it_does": "Keychain items carry access control lists that name which apps may read them, so profiles can keep their secrets apart.",
+      "real_world_today": "Apple Keychain Services (opened): secrets stored in an encrypted database; Access Control Lists control which apps can use each item.",
+      "maturity": 4,
+      "local_doable": "Yes on a Mac; one keychain per OS user.",
+      "hardware": "Mac",
+      "risks_and_safety": "Two profiles in one OS account share the keychain; use OS accounts.",
+      "effort": "S",
+      "sources": [
+        "https://developer.apple.com/documentation/security/keychain-services.md"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-160",
+      "name": "Privacy report of domains contacted, last 7 days",
+      "area": "logging and privacy",
+      "jarvis_version": "Jarvis can show you which servers it has talked to this week.",
+      "what_it_does": "The app keeps a short log of destination domains and the count of calls per domain, not the content, for the owner to read.",
+      "real_world_today": "Apple App Privacy Report (opened): domains contacted and sensor use over the past 7 days, browser private sessions excluded.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "Domain names can still reveal private topics; keep the window short.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/en-us/102188"
+      ],
+      "mahiki_status": "not_built",
+      "verification": "opened",
+      "check": "verified"
+    },
+    {
+      "id": "S-161",
+      "name": "Errors shown to the user are generic; details stay in the server log",
+      "area": "logging and privacy",
+      "jarvis_version": "A crash shows you a short sorry, and the full trace stays on the server.",
+      "what_it_does": "Unexpected errors return a generic response, while details are logged on the server for investigation and not returned to the user.",
+      "real_world_today": "OWASP Error Handling (opened): generic response for unexpected errors; details logged server side, not returned.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any",
+      "risks_and_safety": "The log itself holds private text; apply S-051 redaction before writing.",
+      "effort": "S",
+      "sources": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+      ],
+      "mahiki_status": "partial: API returns generic errors (per docs/API.md)",
+      "verification": "opened",
+      "check": "verified"
     }
   ],
   "unverified_notes": [
