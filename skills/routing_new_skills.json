@@ -1,0 +1,12 @@
+[
+ {"prompt": "I want to add a new tool that deletes old backups, how should it be gated", "expected": "mahiki-safe-tools"},
+ {"prompt": "can a model reply ask the gateway to run a shell command by itself", "expected": "mahiki-safe-tools"},
+ {"prompt": "what tier should a tool that sends email be", "expected": "mahiki-safe-tools"},
+ {"prompt": "which Ollama model fits on my 16 GB laptop for Mahiki", "expected": "mahiki-local-models"},
+ {"prompt": "how much memory will the 27 billion parameter model need in weights", "expected": "mahiki-local-models"},
+ {"prompt": "run the voice benchmark on my Mac and save the results", "expected": "mahiki-local-models"},
+ {"prompt": "should a memory from a web page be saved as active fact right away", "expected": "mahiki-memory-rules"},
+ {"prompt": "when a user deletes a memory, what is left behind in the database", "expected": "mahiki-memory-rules"},
+ {"prompt": "make sure one user cannot read another user's memories", "expected": "mahiki-memory-rules"},
+ {"prompt": "the Mahiki app should open the calculator, but only after I say yes, how is that gated", "expected": "mahiki-desktop-control"}
+]
