@@ -9,8 +9,9 @@ the whole transaction, so two server processes on one data folder cannot both pa
 - Remote calls (tier 2, for example net.fetch): REMOTE_PER_DAY per UTC day, for the whole user.
 - Cloud model tokens: TOKENS_PER_DAY per UTC day, for the whole user. Local models are not counted.
 
-A refused call gets a plain message saying which limit it hit and when it resets. Refused calls
-still count against the attempts that were made, so a loop cannot get around a limit by repeating.
+A refused call gets a plain message saying which limit it hit and when it resets. A refused call is
+not counted, and it does not extend the window, so repeating it cannot push the next allowed call later
+than the window allows.
 """
 from __future__ import annotations
 
