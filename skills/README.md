@@ -1,5 +1,21 @@
 # Skills (vendored, not yet reviewed for install)
 
+## Status (Dec 21, 2026)
+
+- Skills: 709 SKILL.md files in this branch, from 28 upstream repos plus three Mahiki skills (`mahiki-safe-tools`, `mahiki-local-models`, `mahiki-memory-rules`) and `mahiki-desktop-control`.
+- Dropped as duplicates: 23 (see "Overlap pass" below). Their history stays in git.
+- Not installed: career-ops (an app, not a skill), get-shit-done (installed by npx, no SKILL.md), and plugin hooks (`hooks.json` files were left out; only SKILL.md frontmatter hooks remain).
+- Checks, all run from the repo root:
+  - `tools/check_usable.py`: 0 errors. 19 name-vs-folder warnings, all upstream naming, left for your call. Writes `INDEX.md`.
+  - `tools/audit_skills.py`: 0 duplicate names, 15 overlap pairs (all verdict ok), 67 ignore-the-rules lines (all verdict ok, one fixed). Writes `CONFLICTS.md` and `RISKY.md`.
+  - `tools/check_routing.py`: main set 60 prompts, 15 MISS. Held-out set 40 prompts, 10 MISS, after a general-phrase pass. The held-out set is no longer clean. New-skill set 10 prompts, 4 MISS.
+  - Scrubber and instinct tests (`ecc/continuous-learning-v2/scripts`): 235 pass.
+- Open flags:
+  - `agent-reach/skill` reads browser data. When the OpenCLI extension is connected, it copies one site's cookies from the user's Chrome into a dedicated browser profile, once per site. It also runs shell commands. It is in `RISKY.md`, awaiting the owner's call before install.
+  - `mahiki-desktop-control` asks for approval before `app.open`, although the server design allows it without approval. The owner decides which rule stands.
+  - Desktop and API docs on the feature branches do not yet list tier 1. This skill set follows the gateway code.
+
+
 Copies of SKILL.md folders from the upstream repos listed below. Each folder keeps its upstream LICENSE where one exists.
 Only the skill folders were copied. Plugins, hooks.json files, MCP configs and app code were left out.
 
