@@ -121,14 +121,17 @@ Fixed in the second-factor round:
 - **#34** the journal line is written before the task row. A crash leaves a journal line for a task that does
   not exist, never a task without a line.
 
+- **#25** `app.open` runs the backend call in a forked child; the parent stops it at the step's deadline, so a
+  hung open is killed and its late side effects never reach the server. The app's process group and token are
+  returned to the parent, so the kill switch still finds it. Windows has no fork: the call runs in a thread the
+  parent stops waiting for, and that thread cannot be killed. Not run on Windows here.
+- **#47** a chat approval only matches inside the conversation that asked for it (action hash plus conversation
+  id). One-off chat messages (no conversation) get a fresh scope, so their approvals can never be used again.
+
 Still open (expectedFailure in the regression file):
-- **#25** a backend call that hangs by itself can still finish its action after the task failed. Killing a
-  hung in-process call needs the call in a subprocess. The real X11 open is instant, so the window is small.
 - **#24** a wall-clock jump can reclaim a step whose owner name has no process id (the attack's names). The
   worker always writes pid and boot, so this only matters for rows made by other code. A live pid is never reclaimed.
   The DB lease stamp is wall-clock because it must survive a restart; the in-process timers use the monotonic clock.
-- **#47** a chat approval for one task can be used by another task with the same action. Chat turns do not
-  share one task id, so binding it needs a change in the chat path.
 - No cgroup scope is used. The tree is found by token, so a process that clears its environment escapes.
 
 ## Tests and what they do not prove

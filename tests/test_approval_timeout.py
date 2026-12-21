@@ -1,6 +1,8 @@
 """A pending approval with no answer is denied by the server, and nothing runs (docs/API.md, Approvals)."""
 import os
 import unittest
+
+from mahiki.approvals import approval_scope
 from unittest import mock
 
 from mahiki.approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue, no_answer_seconds
@@ -42,11 +44,12 @@ class NoAnswerTests(unittest.TestCase):
                          "the same action is not allowed through by the expired request")
 
     def test_an_answer_in_time_still_works(self):
-        self.q.approver("t1", "fs.delete", {"path": "a.txt"})
-        [req] = self.q.pending()
-        self.clock.now += 59
-        self.assertTrue(self.q.decide(req.id, True))
-        self.assertTrue(self.q.approver("t1", "fs.delete", {"path": "a.txt"}))
+        with approval_scope("conv:c1"):  # approvals only match inside the conversation that asked (#47)
+            self.q.approver("t1", "fs.delete", {"path": "a.txt"})
+            [req] = self.q.pending()
+            self.clock.now += 59
+            self.assertTrue(self.q.decide(req.id, True))
+            self.assertTrue(self.q.approver("t1", "fs.delete", {"path": "a.txt"}))
 
     def test_the_env_setting_is_read_and_bad_values_fall_back(self):
         with mock.patch.dict(os.environ, {"MAHIKI_APPROVAL_NO_ANSWER_S": "2"}):

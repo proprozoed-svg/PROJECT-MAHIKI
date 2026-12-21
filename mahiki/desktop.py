@@ -9,9 +9,13 @@
 """
 from __future__ import annotations
 
+import multiprocessing
 import os
 import re
+import threading
+import time
 import unicodedata
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from .gateway import Denied
@@ -57,6 +61,94 @@ class DesktopUnavailable(RuntimeError):
     """No backend is set up on this server."""
 
 
+# --- #25: a backend call that hangs is stopped by its deadline --------------------------------------
+# The step's deadline is set per thread by the worker before each guarded handler runs. An open runs in a
+# forked child, so a hang is killed by the parent at the deadline and its late side effects never reach the
+# parent's state. Where fork is not available (Windows), the call runs in a thread the parent stops waiting
+# for: that thread cannot be killed, so it is reported as a known limit, not as a fix.
+_local = threading.local()
+DEFAULT_OPEN_S = 10.0
+
+
+def set_deadline(deadline: float | None) -> None:
+    """The time.monotonic() value by which the current step must finish, or None."""
+    _local.deadline = deadline
+
+
+def time_left(default: float = DEFAULT_OPEN_S) -> float:
+    deadline = getattr(_local, "deadline", None)
+    return default if deadline is None else max(0.05, deadline - time.monotonic())
+
+
+@dataclass(frozen=True)
+class SpawnRecord:
+    """What an opened app is, after the call that opened it has returned: its process group and its token."""
+    pid: int
+    token: str
+
+    @property
+    def mahiki_token(self) -> str:  # the name _terminate_tree reads from a process handle
+        return self.token
+
+    def poll(self) -> int | None:
+        try:
+            os.kill(self.pid, 0)
+        except ProcessLookupError:
+            return 0
+        except PermissionError:
+            return None
+        return None
+
+
+def run_bounded(fn: Callable[[], Any], timeout: float) -> Any:
+    """Run fn and return its value. If it has not finished in `timeout` seconds, stop it and raise."""
+    if not hasattr(os, "fork") or os.name == "nt":
+        box: dict[str, Any] = {}
+
+        def go() -> None:
+            try:
+                box["value"] = fn()
+            except BaseException as exc:  # reported to the caller below
+                box["error"] = exc
+
+        thread = threading.Thread(target=go, daemon=True)
+        thread.start()
+        thread.join(timeout)
+        if thread.is_alive():
+            raise DesktopUnavailable("the open took too long and was abandoned")
+        if "error" in box:
+            raise box["error"]
+        return box.get("value")
+    ctx = multiprocessing.get_context("fork")
+    reader, writer = ctx.Pipe(duplex=False)
+
+    def target() -> None:
+        try:
+            value = fn()
+            writer.send(("ok", value))
+        except BaseException as exc:
+            writer.send(("error", str(exc)[:200]))
+
+    child = ctx.Process(target=target, daemon=True)
+    child.start()
+    writer.close()
+    try:
+        if reader.poll(timeout):
+            try:
+                status, payload = reader.recv()
+            except EOFError:
+                raise DesktopUnavailable("the open ended without an answer") from None
+            child.join(5)
+            if status == "error":
+                raise DesktopUnavailable(payload or "could not open the app")
+            return payload
+        raise DesktopUnavailable("the open took too long and was stopped")
+    finally:
+        if child.is_alive():
+            child.kill()
+        child.join(5)
+
+
 class DesktopBackend:
     """The interface a real OS backend implements. Each method may raise DesktopUnavailable."""
 
@@ -76,6 +168,12 @@ class DesktopBackend:
 
     def stop_spawned(self) -> None:
         """Stop apps this backend opened. Called while the kill switch is on. Default: nothing to stop."""
+
+    def stop_record(self, record: SpawnRecord) -> None:
+        """Stop one app that was opened (possibly in a child process). Default: nothing to stop."""
+
+    def note_opened(self, name: str) -> None:
+        """Called in the server's process after an open that ran in a child process. Default: nothing to record."""
 
     def focused_window(self) -> dict[str, Any]:
         """{"app", "title", "pid"} of the foreground window. Not every backend can do this."""
@@ -110,7 +208,12 @@ class FakeBackend(DesktopBackend):
     def list_windows(self) -> list[str]:
         return list(self.windows)
 
-    def open_app(self, name: str) -> None:
+    def open_app(self, name: str) -> str:
+        self.opened.append(name)
+        return name
+
+    def note_opened(self, name: str) -> None:
+        # The bounded open runs in a child process, so its append is lost there: the parent records it here.
         self.opened.append(name)
 
     def argv_for(self, name: str) -> list[str] | None:
@@ -210,6 +313,7 @@ class DesktopTools:
                  blocklist: tuple[str, ...] | list[str] = ()) -> None:
         self.backend = backend or NoBackend()
         self.dry_run = dry_run  # app.open only logs until this is set to False
+        self._records: list[SpawnRecord] = []  # apps opened by this server, whichever process opened them
         # Built-in terms first, then the owner's additions. The owner can only add to the list.
         self._blocked = [_term_pattern(t) for t in (*NEVER_GRANT, *blocklist)]
 
@@ -235,6 +339,9 @@ class DesktopTools:
 
     def stop_spawned(self) -> None:
         self.backend.stop_spawned()
+        for record in self._records:  # every record, even when its parent exited: its children may still run
+            self.backend.stop_record(record)
+        self._records = []
 
     def handlers(self, user_id: str, journal, scope: frozenset[str]) -> dict[str, Callable[[dict[str, Any]], Any]]:
         """Handlers for one step. `journal` is the user's own journal; `scope` is the task's app scope."""
@@ -274,7 +381,11 @@ class DesktopTools:
             except Exception:
                 raise Denied("could not write the journal; nothing was opened") from None
             try:
-                self.backend.open_app(name)
+                record = run_bounded(lambda: self.backend.open_app(name), time_left())
+                if isinstance(record, SpawnRecord):
+                    self._records.append(record)
+                elif isinstance(record, str):
+                    self.backend.note_opened(record)
             except Exception as exc:  # refused, not retried: a failed open is a policy-level failure here
                 try:
                     journal.append(user_id, "desktop_open", tool="app.open", item=name, decision="failed")

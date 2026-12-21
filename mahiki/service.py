@@ -19,6 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from .approvals import approval_scope
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .desktop import DesktopTools
@@ -143,7 +144,11 @@ class Service:
                 if not ws.history.exists(conversation):
                     raise ApiError(404, "no such conversation")
                 session = self._session_for(ws, conversation)
-            reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
+            # #47: an approval asked in this chat is only usable again in this same conversation (one-offs get
+            # a fresh scope, so their approvals can never be reused).
+            scope = f"conv:{conversation}" if conversation is not None else f"oneoff:{uuid.uuid4().hex}"
+            with approval_scope(scope):
+                reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
             if conversation is not None:
                 ws.history.append(conversation, message, reply.text)
             ws.journal.append(

@@ -4,6 +4,7 @@ Pipeline tests with a fake clock and a scripted model. No real model, no network
 """
 import tempfile
 import unittest
+from tests.conv_helper import chat_in_conversation
 from pathlib import Path
 
 from mahiki.adapters import ScriptedModel
@@ -205,10 +206,10 @@ class Journaling(unittest.TestCase):
     def test_tier3_request_decision_and_use_carry_the_approval_id(self):
         ws = self.svc.workspaces.for_user(self.user.id)
         (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
-        self.svc.chat(self.user, "delete old.txt")
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         req = self.svc.approvals(self.user)[0]["id"]
         self.svc.decide(self.user, req, True)
-        self.svc.chat(self.user, "delete old.txt")
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         lines = self.journal().read_text(encoding="utf-8").splitlines()
         self.assertTrue(any('"event": "approval_requested"' in ln and f'"approval_id": {req}' in ln for ln in lines))
         self.assertTrue(any('"event": "approval_decided"' in ln and '"decision": "approve"' in ln for ln in lines))

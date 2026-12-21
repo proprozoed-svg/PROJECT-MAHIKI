@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import fingerprint
-from .desktop import APP_RE, DesktopTools
+from .desktop import APP_RE, DesktopTools, set_deadline
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .guardrails import default_hooks
 
@@ -837,7 +837,7 @@ class BackgroundWorker:
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
                     handlers=self._guard(self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
-                                         task_id),
+                                         task_id, time.monotonic() + remaining),
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
@@ -933,13 +933,14 @@ class BackgroundWorker:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""
         return None if self.store.is_running(task_id, self.owner_id) else "task was cancelled before this step ran"
 
-    def _guard(self, handlers: dict[str, Any], task_id: str) -> dict[str, Any]:
+    def _guard(self, handlers: dict[str, Any], task_id: str, deadline: float | None = None) -> dict[str, Any]:
         """Each desktop handler re-checks, right before it acts, that the task is still running under this
         worker. A kill, cancel or timeout that lands after the approval was taken stops the action here."""
         def wrap(handler):
             def guarded(args):
                 if not self.store.is_running(task_id, self.owner_id) or self.store.kill_engaged():
                     raise Denied("task was stopped before this action ran")
+                set_deadline(deadline)  # #25: a backend call inside this handler is stopped at the step's deadline
                 return handler(args)
             return guarded
         return {name: wrap(fn) for name, fn in handlers.items()}

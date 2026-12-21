@@ -24,7 +24,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from .desktop import APP_RE, REDACTED, SENSITIVE_ROLE, DesktopBackend, DesktopUnavailable, NoBackend
+from .desktop import APP_RE, REDACTED, SENSITIVE_ROLE, DesktopBackend, DesktopUnavailable, NoBackend, SpawnRecord
 from . import winjob
 from .desktop import CONTROL
 
@@ -356,7 +356,7 @@ class X11Backend(DesktopBackend):
                 titles.append(CONTROL_CHARS.sub(" ", parts[3])[:MAX_TITLE].strip())
         return titles
 
-    def open_app(self, name: str) -> None:
+    def open_app(self, name: str):
         self._check_config()
         self._need_tools()
         if not isinstance(name, str) or not APP_RE.fullmatch(name) or name not in self.apps:
@@ -365,8 +365,13 @@ class X11Backend(DesktopBackend):
         if name in self.app_digests and _digest_file(argv[0]) != self.app_digests[name]:
             raise DesktopUnavailable(f"the program for {name} changed since the server started; restart to apply it")
         proc = self.runner.spawn(argv)
-        if proc is not None:
-            self._spawned = [p for p in self._spawned if p.poll() is None] + [proc]
+        if proc is None:
+            return None
+        self._spawned = [p for p in self._spawned if p.poll() is None] + [proc]
+        return SpawnRecord(proc.pid, getattr(proc, "mahiki_token", ""))
+
+    def stop_record(self, record) -> None:
+        _terminate_tree(record)  # works from a record alone: the group and the token
 
     def argv_for(self, name: str) -> list[str] | None:
         return list(self.apps[name]) if name in self.apps else None
