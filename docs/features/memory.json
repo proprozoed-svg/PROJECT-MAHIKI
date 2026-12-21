@@ -1937,6 +1937,42 @@
     "tier": "verified"
   },
   {
+    "id": "M188",
+    "name": "Benchmark claims need the paper behind them (Zep)",
+    "area": "memory",
+    "jarvis_version": "Jarvis's memory score comes from a fair test, not a sales claim",
+    "what_it_does": "Before quoting any memory benchmark score, checks the paper's own numbers and the baselines it used.",
+    "real_world_today": "Zep arXiv 2501.13956 (opened abstract https://arxiv.org/abs/2501.13956): reports 94.8 percent vs 93.4 percent for MemGPT on Deep Memory Retrieval; claims up to 18.5 percent accuracy gain and 90 percent lower latency on LongMemEval, baselines not named in the abstract.",
+    "maturity": 2,
+    "local_doable": "Yes. Re-run any benchmark ourselves on our eval (M38, M97).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Vendor-reported gains are not independent. Do not quote them in the product.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2501.13956"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M189",
+    "name": "Permission-aware vector store partitions",
+    "area": "memory",
+    "jarvis_version": "Jarvis keeps each person's meaning index walled off from everyone else's",
+    "what_it_does": "Partitions the embedding index per user or group and checks the partition on every query.",
+    "real_world_today": "OWASP LLM08 Vector and Embedding Weaknesses (opened https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/): cross-context leakage in multi-tenant stores, embedding inversion, and mitigation by strict partitioning and immutable retrieval logs.",
+    "maturity": 3,
+    "local_doable": "Yes. One sqlite-vec table per user or a partition column with a mandatory filter.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Embeddings can be inverted to recover text, so treat vectors as private data (see M28, M130).",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M19",
     "name": "Study plan that adapts to what you forget",
     "area": "memory",
@@ -1954,6 +1990,42 @@
     "verification": "not opened",
     "tier": "lead",
     "lead_reason": "Lead: study planner needs product choices; FSRS (M17) is the verified base."
+  },
+  {
+    "id": "M190",
+    "name": "Provenance and vetting for every memory source",
+    "area": "memory",
+    "jarvis_version": "Jarvis knows where each memory came from and whether that source is trusted",
+    "what_it_does": "Records the origin and change history of each memory source and blocks unvetted sources from the write path.",
+    "real_world_today": "OWASP LLM04 Data and Model Poisoning (opened https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/): track provenance, vet vendors, sandbox unverified sources, monitor for poisoning signs.",
+    "maturity": 3,
+    "local_doable": "Yes. Source trust level column (see M04) plus a gate (see M89).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Pickle-based model files can run code when loaded; use safetensors or GGUF only and check hashes.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M191",
+    "name": "Scrub sensitive data before it reaches a model",
+    "area": "memory",
+    "jarvis_version": "Jarvis masks card numbers and IDs before a cloud model sees them",
+    "what_it_does": "Masks or removes sensitive fields in text before it is sent to any model, and blocks outputs that reveal another user's data.",
+    "real_world_today": "OWASP LLM02 Sensitive Information Disclosure (opened https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/): sanitise data, least privilege, opt-out, and a note that system-prompt restrictions alone can be bypassed.",
+    "maturity": 3,
+    "local_doable": "Yes. Regex and field masks in the gateway before any cloud call.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Masks miss unusual formats; keep the cloud route off for sensitive categories.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M20",
