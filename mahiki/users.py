@@ -153,6 +153,11 @@ class Users:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
 
+    def all(self) -> list[User]:
+        """Every user, by name. Used only for the owner's family settings view."""
+        rows = self.db.execute("SELECT id, name FROM users ORDER BY name_key").fetchall()
+        return [User(r["id"], r["name"]) for r in rows]
+
     # --- login and lockout --------------------------------------------------
 
     def _check_lock(self, key: str, source: str = "local") -> None:
