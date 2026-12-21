@@ -10,6 +10,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 - **Memory**: what Mahiki remembers, with Forget per fact.
 - **Approvals**: tier-3 actions show their exact text. Nothing runs until you press Approve.
 - **Voice**: push to talk, a mic level meter and a transcript. Speech goes through one interface (`mahiki_desktop/voice.py`). This build has no speech engine, so the button is off; mock mode uses a fake one for tests and screenshots.
+- **Audit**: the server's audit summary in plain words (tools used, approvals, denials, outside hosts, limit refusals, whether the audit log check passed). Read only. It calls `GET /api/v1/audit/summary`, which PR #16 has not documented yet: the field names are assumed, and the app shows "this server is too old" when the route is missing.
 - **Settings**: server address, local model route (this computer, or another Ollama address), chat / code / small model names, Test connection, sign out. Test connection checks the addresses as typed, shows a plain result, and saves nothing. Chat still goes through the Mahiki server.
 
 Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
