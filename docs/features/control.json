@@ -22,17 +22,17 @@
     "name": "Proactive assistant that acts unasked",
     "area": "agents",
     "jarvis_version": "Notices a problem or need and fixes it before the user asks.",
-    "what_it_does": "Watches context such as calendar, mail and files, proposes or takes small actions, and asks before anything consequential. Fiction has it act with no prompt.",
-    "real_world_today": "Partial: Gemini proactive suggestions on Android (Gemini Intelligence, per listing); Siri suggestions on Apple devices (listing only).",
+    "what_it_does": "Gemini Intelligence watches context across the day and offers help before you ask. It acts only on your command and stops when the task is complete.",
+    "real_world_today": "Gemini Intelligence (Google blog, opened): acts across apps on command, opt-in connections, rollout summer 2026 on latest Samsung Galaxy and Pixel phones.",
     "maturity": 1,
     "local_doable": "Yes for suggestions only (local LLM plus event triggers). Autonomous action should stay behind approvals.",
     "hardware": "16 GB laptop with 7-9B local model is enough for suggestions.",
     "risks_and_safety": "Unwanted actions and privacy creep. Keep proactive mode suggest-only by default.",
     "effort": "M",
     "sources": [
-      "https://blog.google/products-and-platforms/platforms/android/gemini-intelligence?hl=fi"
+      "https://blog.google/products-and-platforms/platforms/android/gemini-intelligence"
     ],
-    "verified": "listing"
+    "verified": "opened"
   },
   {
     "id": "CTRL-03",
@@ -116,7 +116,7 @@
     "area": "computer-use benchmarks",
     "jarvis_version": "Measures whether the assistant can finish real desktop tasks.",
     "what_it_does": "369 real computer tasks on Ubuntu, Windows and macOS with execution-based checks. Used to score agents against humans.",
-    "real_world_today": "OSWorld (original paper): humans over 72.36 percent; best model 12.24 percent at release. Newer OSWorld-Verified and OSWorld 2.0 leaderboards exist.",
+    "real_world_today": "OSWorld paper, arXiv 2404.07972 (opened): 369 tasks on Ubuntu, Windows and macOS; humans completed over 72.36 percent; the best model at release reached 12.24 percent.",
     "maturity": 2,
     "local_doable": "Yes to run the harness on a Linux VM; full suite is heavy and slow on 16 GB.",
     "hardware": "Host machine able to run several VMs; 16 GB laptop for a subset only.",
@@ -125,7 +125,7 @@
     "sources": [
       "https://osworld-v1.xlang.ai/"
     ],
-    "verified": "opened"
+    "verified": "opened (paper)"
   },
   {
     "id": "CTRL-08",
@@ -321,7 +321,7 @@
     "name": "Apple Shortcuts automations on Mac",
     "area": "shortcuts and macros",
     "jarvis_version": "Say one phrase and a full routine runs.",
-    "what_it_does": "Visual or code-free workflows that chain app actions, triggers and conditions on macOS, iOS and iPadOS.",
+    "what_it_does": "Shortcuts on a Mac can run automatically on a time, a file added to a folder, a Wi-Fi join or a Focus change. A Use Model action can send a prompt to Apple Intelligence and pass the reply to the next step.",
     "real_world_today": "Apple Shortcuts (macOS 26 and later, per Apple support page 125148).",
     "maturity": 4,
     "local_doable": "Yes. No LLM needed; works on any Mac.",
@@ -331,7 +331,7 @@
     "sources": [
       "https://support.apple.com/125148"
     ],
-    "verified": "listing"
+    "verified": "opened"
   },
   {
     "id": "CTRL-20",
@@ -484,15 +484,17 @@
     "name": "Scheduled background tasks",
     "area": "scheduling",
     "jarvis_version": "Runs jobs at set times while the user sleeps.",
-    "what_it_does": "Runs saved tasks on a timer or event, with results sent back to the user.",
-    "real_world_today": "cron, launchd, Task Scheduler; cloud agent schedules (Claude Code scheduled triggers exist in this environment).",
+    "what_it_does": "Cron runs saved commands on a fixed schedule using five time fields. Its checks run every minute, and it supports named schedules such as @daily and @reboot.",
+    "real_world_today": "cron (crontab man page, opened): five time fields, environment lines, and runs checked every minute.",
     "maturity": 4,
     "local_doable": "Yes. Solved technology; no model needed for the scheduler itself.",
     "hardware": "Any.",
     "risks_and_safety": "Unattended runs need the kill switch and a daily spend or action cap.",
     "effort": "S",
-    "sources": [],
-    "verified": "none"
+    "sources": [
+      "https://man7.org/linux/man-pages/man5/crontab.5.html"
+    ],
+    "verified": "opened"
   },
   {
     "id": "CTRL-29",
@@ -506,7 +508,10 @@
     "hardware": "16 GB laptop.",
     "risks_and_safety": "Sending is irreversible: always show draft first. Email content is untrusted input.",
     "effort": "M",
-    "sources": [],
+    "sources": [
+      "https://developers.google.com/workspace/gmail/api/guides/drafts",
+      "https://developers.google.com/gmail/api/guides/sending"
+    ],
     "verified": "opened"
   },
   {
@@ -515,29 +520,16 @@
     "area": "email and calendar",
     "jarvis_version": "Books meetings around your life without back and forth.",
     "what_it_does": "Reads free slots, proposes times, creates events after approval.",
-    "real_world_today": "Google Calendar API (opened): events.insert; start and end required; sendUpdates defaults to externalOnly, so invites may go out by default; needs calendar scope and write access.",
+    "real_world_today": "Google Calendar API (opened): events.insert needs start and end; sendUpdates defaults to externalOnly, so invites can go out by default.",
     "maturity": 3,
     "local_doable": "Yes for the logic; calendar API needs cloud auth.",
     "hardware": "Any.",
     "risks_and_safety": "Wrong time zone or invitees; sendUpdates default sends invites to external guests. Set sendUpdates to none until approved.",
     "effort": "S",
-    "sources": [],
+    "sources": [
+      "https://developers.google.com/workspace/calendar/api/guides/create-events"
+    ],
     "verified": "opened"
-  },
-  {
-    "id": "CTRL-31",
-    "name": "Folder watcher and auto-sort files",
-    "area": "file management",
-    "jarvis_version": "Your downloads sort themselves, every time.",
-    "what_it_does": "Watches folders and moves, renames or archives files by rule, with an optional model for naming.",
-    "real_world_today": "Folder Actions (macOS), Hazel-style apps and Windows scheduled scripts; not verified in this pass.",
-    "maturity": 4,
-    "local_doable": "Yes. Rule-based works without a model; model names files on 16 GB.",
-    "hardware": "Any.",
-    "risks_and_safety": "Moving files can break apps. Dry-run mode first and an undo log.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none (earlier source was unrelated)"
   },
   {
     "id": "CTRL-32",
@@ -595,7 +587,7 @@
     "name": "Screen context awareness (on-screen understanding)",
     "area": "computer control",
     "jarvis_version": "Knows what you are looking at without being told.",
-    "what_it_does": "Reads the active window (OCR or accessibility tree) to answer questions about it.",
+    "what_it_does": "Onscreen awareness links what is visible to app entities, so a request like 'Edit this message' resolves without naming the item. Apps tag list rows or set a user activity to make this work.",
     "real_world_today": "Apple Siri on-screen awareness (WWDC 2026 sessions, listing); Windows and macOS accessibility APIs.",
     "maturity": 3,
     "local_doable": "Yes. Accessibility tree and OCR run locally; vision model optional.",
@@ -605,7 +597,7 @@
     "sources": [
       "https://developer.apple.com/videos/play/wwdc2026/240/"
     ],
-    "verified": "listing"
+    "verified": "opened"
   },
   {
     "id": "CTRL-37",
@@ -622,7 +614,13 @@
     "sources": [
       "https://osworld-v1.xlang.ai/"
     ],
-    "verified": "opened"
+    "verified": "opened (OSWorld paper page)",
+    "local_test_plan": [
+      "1. Build 20 screens with buttons that share labels (e.g. two Save buttons) in a test app.",
+      "2. Run the agent with accessibility-tree targeting and then with screenshot coordinates only.",
+      "3. Count wrong-element clicks in each mode.",
+      "4. Pass bar: zero wrong clicks on destructive labels; accessibility mode used when the tree has elements."
+    ]
   },
   {
     "id": "CTRL-38",
@@ -677,21 +675,6 @@
     "verified": "opened (vendor claim)"
   },
   {
-    "id": "CTRL-41",
-    "name": "Personal memory across sessions",
-    "area": "agents",
-    "jarvis_version": "Remembers everything you ever told it, correctly.",
-    "what_it_does": "Stores facts and preferences with a write gate and retrieval, so later sessions start informed.",
-    "real_world_today": "Assistant memory features in chat products; Mahiki's own memory-core and memory-write-gate branches in this repo.",
-    "maturity": 2,
-    "local_doable": "Yes. Local store and embeddings (small embedding model).",
-    "hardware": "Any laptop.",
-    "risks_and_safety": "Memory poisoning from untrusted pages; gate writes from user only.",
-    "effort": "M",
-    "sources": [],
-    "verified": "repo branch names only"
-  },
-  {
     "id": "CTRL-43",
     "name": "Shell command agent",
     "area": "computer control",
@@ -744,21 +727,6 @@
     "verified": "opened"
   },
   {
-    "id": "CTRL-46",
-    "name": "Assistant action replay and undo",
-    "area": "safety",
-    "jarvis_version": "Undo anything the assistant did in the last hour.",
-    "what_it_does": "Records reversible actions (file moves, edits) and reverts them on request; irreversible ones are flagged in advance.",
-    "real_world_today": "Version control and trash in desktop OSes; agent undo is not standard in products (general pattern, unverified).",
-    "maturity": 2,
-    "local_doable": "Yes for files; app-level actions need per-app undo.",
-    "hardware": "Any.",
-    "risks_and_safety": "Undo does not reverse sent emails or payments.",
-    "effort": "M",
-    "sources": [],
-    "verified": "none"
-  },
-  {
     "id": "CTRL-47",
     "name": "Cloud virtual computer agent (ChatGPT agent style)",
     "area": "computer control",
@@ -808,7 +776,14 @@
     "sources": [
       "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals"
     ],
-    "verified": "opened"
+    "verified": "opened",
+    "local_test_plan": [
+      "1. Mark three tools as needing approval: send mail, delete file, run shell.",
+      "2. Run 15 tasks that call each tool; approve 10, reject 5 at random.",
+      "3. Confirm rejected calls never execute and the run resumes with a rejection result.",
+      "4. Confirm approval card shows exact arguments.",
+      "5. Pass bar: zero executions without approval in 30 calls."
+    ]
   },
   {
     "id": "CTRL-50",
@@ -879,24 +854,6 @@
     "verified": "opened"
   },
   {
-    "id": "CTRL-54",
-    "name": "MacroDroid and Tasker phone macros",
-    "area": "phone control",
-    "jarvis_version": "A pocket butler that runs phone routines by voice or location.",
-    "what_it_does": "Visual macro apps that trigger on time, location, app open or notification and run actions on the phone.",
-    "real_world_today": "Tasker (Wikipedia and Play listing) and MacroDroid (listing); MacroTap also listed on Play. Not opened in detail.",
-    "maturity": 4,
-    "local_doable": "Yes for fixed macros on Android. Light enough for a 4 GB phone.",
-    "hardware": "Galaxy J6 class (4 GB RAM) is enough for simple macros.",
-    "risks_and_safety": "Accessibility and notification access are broad; grant only to trusted apps.",
-    "effort": "S",
-    "sources": [
-      "https://www.wikiwand.com/en/articles/MacroDroid",
-      "https://play.google.com/store/apps/details?id=com.johnson.macro"
-    ],
-    "verified": "listing"
-  },
-  {
     "id": "CTRL-55",
     "name": "Wake word engine (Porcupine and openWakeWord)",
     "area": "voice",
@@ -936,81 +893,24 @@
     "name": "Resource governor for small devices",
     "area": "safety",
     "jarvis_version": "The assistant slows down when the device is hot, low on battery or low on memory.",
-    "what_it_does": "Checks RAM, battery and temperature before starting a model or task; queues work when limits are hit.",
+    "what_it_does": "A resource governor checks free memory, CPU load, battery and temperature before starting a task. It queues the task when a limit is hit, so a 4 GB phone or a laptop is not overloaded.",
     "real_world_today": "Mobile OS background limits (general pattern; not searched). Mahiki's 4 GB phone and 16 GB laptop targets make it necessary.",
     "maturity": 2,
     "local_doable": "Yes. psutil-style checks in Python; no model needed.",
     "hardware": "Galaxy J6 (4 GB RAM, 32 GB storage) and laptops.",
     "risks_and_safety": "Thresholds need tuning per device; too strict and tasks never run.",
     "effort": "S",
-    "sources": [],
-    "verified": "none"
-  },
-  {
-    "id": "CTRL-58",
-    "name": "Speech barge-in (interrupt the assistant)",
-    "area": "voice",
-    "jarvis_version": "Interrupt Jarvis mid-sentence and it stops at once.",
-    "what_it_does": "Detects the user speaking while the assistant talks, stops speech output and the current action.",
-    "real_world_today": "Voice assistant products generally support interruption; not verified for a specific product in this pass.",
-    "maturity": 2,
-    "local_doable": "Partly. Needs voice activity detection running alongside TTS; feasible on laptop, hard on J6.",
-    "hardware": "Laptop with mic and speaker; echo cancellation helps.",
-    "risks_and_safety": "Speaker echo can trigger false stops.",
-    "effort": "M",
-    "sources": [],
-    "verified": "none"
-  },
-  {
-    "id": "CTRL-59",
-    "name": "Auto-tag files by content",
-    "area": "file management",
-    "jarvis_version": "Every file gets a useful name and tags on its own.",
-    "real_world_today": "Local embeddings and a small LLM can label and rename files; no public product checked in this pass.",
-    "maturity": 2,
-    "local_doable": "Yes. Small embedding model and 7B model on 16 GB.",
-    "hardware": "Any laptop.",
-    "risks_and_safety": "Renaming can break links; dry-run and undo log first.",
-    "effort": "M",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Every file gets a useful name and tags on its own."
-  },
-  {
-    "id": "CTRL-60",
-    "name": "Duplicate file finder with review",
-    "area": "file management",
-    "jarvis_version": "Finds duplicate photos and files and proposes what to keep.",
-    "real_world_today": "Dedup tools exist on all platforms (general knowledge; not searched).",
-    "maturity": 4,
-    "local_doable": "Yes. Hash-based, no model.",
-    "hardware": "Any.",
-    "risks_and_safety": "Deleting the wrong copy; move to trash, never delete directly.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Finds duplicate photos and files and proposes what to keep."
-  },
-  {
-    "id": "CTRL-61",
-    "name": "Download folder triage rules",
-    "area": "file management",
-    "jarvis_version": "Sorts downloads by type and source on arrival.",
-    "real_world_today": "Folder Actions and watcher tools (see CTRL-31); not verified here.",
-    "maturity": 4,
-    "local_doable": "Yes. Rules only.",
-    "hardware": "Any.",
-    "risks_and_safety": "Moving a file mid-download; wait for stable size.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Sorts downloads by type and source on arrival."
+    "sources": [
+      "https://psutil.io/"
+    ],
+    "verified": "opened"
   },
   {
     "id": "CTRL-62",
     "name": "Inbox triage with approval queue",
     "area": "email and calendar",
     "jarvis_version": "Labels mail and drafts replies; nothing sends without a yes.",
+    "what_it_does": "The assistant sorts the inbox into labels, summarizes threads and writes draft replies. Drafts are unsent messages, so a reviewer approves each one before anything leaves the account.",
     "real_world_today": "Gmail API drafts (opened) and Zapier approval steps (opened).",
     "maturity": 3,
     "local_doable": "Partly. Summaries and drafts on a 7-9B model; mail access needs OAuth.",
@@ -1019,31 +919,33 @@
     "effort": "M",
     "sources": [
       "https://developers.google.com/workspace/gmail/api/guides/drafts",
-      "https://zapier.com/blog/human-in-the-loop.md"
+      "https://developers.google.com/gmail/api/guides/sending"
     ],
-    "verified": "opened",
-    "what_it_does": "Labels mail and drafts replies; nothing sends without a yes."
+    "verified": "opened"
   },
   {
     "id": "CTRL-63",
     "name": "Unsubscribe and mail cleanup agent",
     "area": "email and calendar",
     "jarvis_version": "Finds newsletters you never read and unsubscribes after a yes.",
+    "what_it_does": "A mail cleanup agent finds newsletters you have stopped reading and proposes unsubscribing. It uses the one-click unsubscribe method, and it posts only after you approve each sender.",
     "real_world_today": "Common mail-client feature; not verified here.",
     "maturity": 3,
     "local_doable": "Yes for detection; unsubscribe links need network.",
     "hardware": "Any.",
-    "risks_and_safety": "Unsubscribing from a real contact by mistake.",
+    "risks_and_safety": "Receiver must not post an unsubscribe without user consent; sender needs DKIM. Mail content is untrusted.",
     "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Finds newsletters you never read and unsubscribes after a yes."
+    "sources": [
+      "https://www.rfc-editor.org/rfc/rfc8058"
+    ],
+    "verified": "opened (RFC 8058)"
   },
   {
     "id": "CTRL-64",
     "name": "Form filling from a local profile",
     "area": "computer control",
     "jarvis_version": "Fills web forms from your stored details, with you checking each field.",
+    "what_it_does": "The app fills web forms from a locally stored profile and shows each field for a check before submitting. Card and ID numbers are kept out of model prompts.",
     "real_world_today": "Browser autofill and browser-use form tools (CTRL-11).",
     "maturity": 3,
     "local_doable": "Yes. Profile stored locally; a small model maps fields.",
@@ -1053,14 +955,14 @@
     "sources": [
       "https://github.com/Browser-Use/browser-use"
     ],
-    "verified": "opened",
-    "what_it_does": "Fills web forms from your stored details, with you checking each field."
+    "verified": "opened"
   },
   {
     "id": "CTRL-65",
     "name": "Shopping cart prep with price cap",
     "area": "booking and shopping",
     "jarvis_version": "Builds a cart and stops before checkout for approval.",
+    "what_it_does": "The agent builds a shopping cart from a list you give it and stops before checkout. It asks permission before any purchase, as the ChatGPT agent does.",
     "real_world_today": "ChatGPT agent asks permission before purchases (opened).",
     "maturity": 2,
     "local_doable": "No for hosted stores; local model can build cart from a list.",
@@ -1070,14 +972,14 @@
     "sources": [
       "https://openai.com/index/introducing-chatgpt-agent/"
     ],
-    "verified": "opened",
-    "what_it_does": "Builds a cart and stops before checkout for approval."
+    "verified": "opened"
   },
   {
     "id": "CTRL-66",
     "name": "Booking with spend limit",
     "area": "booking and shopping",
     "jarvis_version": "Books a table or ride within a set budget and time window.",
+    "what_it_does": "The assistant books a table or a ride inside a set budget and time window. Reviewers confirm the final step, and a rule in code blocks any charge over the cap.",
     "real_world_today": "Gemini Android tasks for rides, food and travel (opened), with confirm before final step.",
     "maturity": 3,
     "local_doable": "No. Cloud-run booking today.",
@@ -1087,44 +989,31 @@
     "sources": [
       "https://support.google.com/gemini/answer/16940971?hl=en"
     ],
-    "verified": "opened",
-    "what_it_does": "Books a table or ride within a set budget and time window."
+    "verified": "opened"
   },
   {
     "id": "CTRL-67",
     "name": "Phone control over USB (ADB)",
     "area": "phone control",
     "jarvis_version": "Laptop runs taps and app steps on a phone plugged in by cable.",
-    "real_world_today": "Android Debug Bridge is the standard developer route (general knowledge; not verified here).",
+    "what_it_does": "A laptop sends screenshots and shell commands to a phone plugged in over USB with debugging enabled. It reads the screen and launches apps, but the ADB page does not cover tap or text input, which needs a separate check.",
+    "real_world_today": "Android Debug Bridge (developer.android.com, opened): USB debugging, adb devices, screenshots via exec-out screencap, app launch via am start.",
     "maturity": 3,
     "local_doable": "Yes on laptop; the phone just needs USB debugging.",
     "hardware": "Laptop plus USB cable; Galaxy J6 works if USB debugging is enabled.",
     "risks_and_safety": "Debug access is powerful; use only your own phone.",
     "effort": "M",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Laptop runs taps and app steps on a phone plugged in by cable."
-  },
-  {
-    "id": "CTRL-68",
-    "name": "Phone notification triage",
-    "area": "phone control",
-    "jarvis_version": "Reads notifications and groups or mutes the noisy ones.",
-    "real_world_today": "Android notification listener features (general knowledge; not verified here).",
-    "maturity": 3,
-    "local_doable": "Partly. Rules work on J6; summaries need model off-device.",
-    "hardware": "Galaxy J6 with notification access.",
-    "risks_and_safety": "Notification text is private; process on device.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Reads notifications and groups or mutes the noisy ones."
+    "sources": [
+      "https://developer.android.com/tools/adb"
+    ],
+    "verified": "opened (ADB page; input commands not covered)"
   },
   {
     "id": "CTRL-69",
     "name": "Presence and schedule smart home routines",
     "area": "home and device control",
     "jarvis_version": "Lights and heat follow your calendar and whether you are home.",
+    "what_it_does": "Home Assistant automations switch lights, heat and plugs based on presence and time of day. The hub runs them locally, so they keep working without the internet.",
     "real_world_today": "Home Assistant automations with presence and schedule triggers (HA docs opened).",
     "maturity": 4,
     "local_doable": "Yes. Local hub.",
@@ -1134,29 +1023,14 @@
     "sources": [
       "https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/"
     ],
-    "verified": "opened (HA voice page)",
-    "what_it_does": "Lights and heat follow your calendar and whether you are home."
-  },
-  {
-    "id": "CTRL-70",
-    "name": "Clipboard history and snippets",
-    "area": "shortcuts and macros",
-    "jarvis_version": "Keeps recent copies and inserts saved snippets on hotkey.",
-    "real_world_today": "Built-in and third-party clipboard managers (general; not verified here).",
-    "maturity": 4,
-    "local_doable": "Yes. No model.",
-    "hardware": "Any.",
-    "risks_and_safety": "Clipboard holds passwords; exclude password manager apps.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Keeps recent copies and inserts saved snippets on hotkey."
+    "verified": "opened (HA voice page)"
   },
   {
     "id": "CTRL-71",
     "name": "Text snippet expansion",
     "area": "shortcuts and macros",
     "jarvis_version": "Types a short code and expands it to a full text.",
+    "what_it_does": "A short typed code expands into a saved text in chosen apps. It runs with no model, so it is instant and predictable.",
     "real_world_today": "Hammerspoon and text expanders (see CTRL-20).",
     "maturity": 4,
     "local_doable": "Yes. No model.",
@@ -1166,14 +1040,14 @@
     "sources": [
       "https://www.hammerspoon.org/go/"
     ],
-    "verified": "opened (Hammerspoon)",
-    "what_it_does": "Types a short code and expands it to a full text."
+    "verified": "opened (Hammerspoon)"
   },
   {
     "id": "CTRL-72",
     "name": "Window tiling and layout presets",
     "area": "computer control",
     "jarvis_version": "Puts windows in saved layouts with one shortcut.",
+    "what_it_does": "Saved window layouts are applied with one shortcut, using Hammerspoon's window and layout modules. It needs Accessibility permission on macOS.",
     "real_world_today": "Hammerspoon hs.layout and hs.window modules (opened).",
     "maturity": 4,
     "local_doable": "Yes. No model.",
@@ -1183,29 +1057,31 @@
     "sources": [
       "https://www.hammerspoon.org/go/"
     ],
-    "verified": "opened",
-    "what_it_does": "Puts windows in saved layouts with one shortcut."
+    "verified": "opened"
   },
   {
     "id": "CTRL-73",
     "name": "Screen OCR text extraction",
     "area": "computer control",
     "jarvis_version": "Reads text from any screen area or image.",
+    "what_it_does": "Tesseract reads text from PNG, JPEG and TIFF images and recognizes over 100 languages out of the box. It runs as a local library and command-line tool with no GUI, so screen text can stay on the device.",
     "real_world_today": "OCR engines such as Tesseract (general; not verified here).",
     "maturity": 4,
     "local_doable": "Yes. Local OCR, small CPU.",
     "hardware": "Any laptop.",
     "risks_and_safety": "Captures sensitive text on screen; limit regions.",
     "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Reads text from any screen area or image."
+    "sources": [
+      "https://github.com/tesseract-ocr/tesseract"
+    ],
+    "verified": "opened"
   },
   {
     "id": "CTRL-74",
     "name": "OCR-driven clicks",
     "area": "computer control",
     "jarvis_version": "Finds a word on screen and clicks it.",
+    "what_it_does": "The agent finds a visible word on screen and clicks it when no accessibility element exists. It works for simple labels but is weak on dense interfaces.",
     "real_world_today": "Screen-text grounding is the fallback when accessibility tree is empty (see CTRL-37).",
     "maturity": 3,
     "local_doable": "Yes for simple labels; weak on dense UI.",
@@ -1215,29 +1091,14 @@
     "sources": [
       "https://osworld-v1.xlang.ai/"
     ],
-    "verified": "opened (paper page)",
-    "what_it_does": "Finds a word on screen and clicks it."
-  },
-  {
-    "id": "CTRL-75",
-    "name": "Remote desktop helper",
-    "area": "remote control",
-    "jarvis_version": "Lets you connect to a home or office machine through an agent with your approval.",
-    "real_world_today": "Remote desktop protocols (general; not verified here).",
-    "maturity": 3,
-    "local_doable": "Partly. Network and security heavy.",
-    "hardware": "Two machines.",
-    "risks_and_safety": "Remote access is high risk; require 2-factor and session timeouts.",
-    "effort": "L",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Lets you connect to a home or office machine through an agent with your approval."
+    "verified": "opened (paper page)"
   },
   {
     "id": "CTRL-76",
     "name": "SSH helper with per-command approval",
     "area": "remote control",
     "jarvis_version": "Runs server commands you approve one by one.",
+    "what_it_does": "The model proposes shell commands on a server, and the app runs each one only after a yes. Commands are allowlisted and sudo is off by default.",
     "real_world_today": "Open Interpreter approvals and sandbox docs (opened) as pattern.",
     "maturity": 3,
     "local_doable": "Yes. Model proposes, app runs after yes.",
@@ -1247,14 +1108,14 @@
     "sources": [
       "https://github.com/OpenInterpreter/open-interpreter"
     ],
-    "verified": "opened",
-    "what_it_does": "Runs server commands you approve one by one."
+    "verified": "opened"
   },
   {
     "id": "CTRL-77",
     "name": "Calendar-event triggers",
     "area": "scheduling",
     "jarvis_version": "A meeting starting or ending triggers a set routine.",
+    "what_it_does": "A calendar event's start or end time triggers a saved routine. The app polls the calendar and runs the routine locally.",
     "real_world_today": "Google Calendar events API (opened) gives start and end times to watch.",
     "maturity": 3,
     "local_doable": "Yes. Event polling; logic local.",
@@ -1264,14 +1125,14 @@
     "sources": [
       "https://developers.google.com/workspace/calendar/api/guides/create-events"
     ],
-    "verified": "opened",
-    "what_it_does": "A meeting starting or ending triggers a set routine."
+    "verified": "opened"
   },
   {
     "id": "CTRL-78",
     "name": "File and mail arrival triggers",
     "area": "scheduling",
     "jarvis_version": "A new invoice or file arriving starts a task.",
+    "what_it_does": "A new file or mail starts a task, using a file watcher or a mail API poll. Triggers from senders outside an allowlist are ignored.",
     "real_world_today": "File watchers (macOS Hammerspoon pathwatcher, opened) and mail API polling.",
     "maturity": 4,
     "local_doable": "Yes. No model needed to trigger.",
@@ -1281,14 +1142,14 @@
     "sources": [
       "https://www.hammerspoon.org/go/"
     ],
-    "verified": "opened (pathwatcher module)",
-    "what_it_does": "A new invoice or file arriving starts a task."
+    "verified": "opened (pathwatcher module)"
   },
   {
     "id": "CTRL-79",
     "name": "Voice-driven workflow with confirmations",
     "area": "voice",
     "jarvis_version": "Speak a multi-step task; the app reads back the plan and waits for a yes.",
+    "what_it_does": "The user speaks a multi-step task, the app reads back the plan and waits for a spoken and on-screen yes. Speech is turned to text on the device with Whisper or Speech-to-Phrase.",
     "real_world_today": "Home Assistant Assist voice pipeline (opened) with confirm steps as pattern.",
     "maturity": 3,
     "local_doable": "Yes. Whisper or Speech-to-Phrase plus Piper on laptop.",
@@ -1298,74 +1159,48 @@
     "sources": [
       "https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/"
     ],
-    "verified": "opened",
-    "what_it_does": "Speak a multi-step task; the app reads back the plan and waits for a yes."
+    "verified": "opened"
   },
   {
     "id": "CTRL-80",
     "name": "Voice control for limited mobility",
     "area": "accessibility",
     "jarvis_version": "Operates the computer by voice for users who cannot use a mouse or keyboard.",
-    "real_world_today": "Platform voice control features (Apple Voice Control, Android Voice Access; not verified here).",
+    "what_it_does": "Voice Access lets a user open apps, navigate and edit text by speech, starting from a floating button or a phrase. It runs in seven languages and needs notification and microphone permission.",
+    "real_world_today": "Android Voice Access (Google accessibility help, opened): hands-free open, navigate, edit; seven languages; notification and mic permission.",
     "maturity": 4,
     "local_doable": "Yes. Local voice; accessibility tree for targets.",
     "hardware": "Laptop with mic; J6 with Voice Access.",
     "risks_and_safety": "Accessibility permissions are broad; user-controlled only.",
     "effort": "M",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Operates the computer by voice for users who cannot use a mouse or keyboard."
-  },
-  {
-    "id": "CTRL-81",
-    "name": "Head or eye pointer input",
-    "area": "accessibility",
-    "jarvis_version": "Moves the cursor with head or eye movement for users with limited hand use.",
-    "real_world_today": "Commercial eye trackers and head pointers (general; not verified here).",
-    "maturity": 3,
-    "local_doable": "Partly. Webcam head tracking can run on laptop.",
-    "hardware": "Webcam; optional eye tracker.",
-    "risks_and_safety": "Camera privacy; local processing only.",
-    "effort": "L",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Moves the cursor with head or eye movement for users with limited hand use."
-  },
-  {
-    "id": "CTRL-82",
-    "name": "Cross-device task handoff",
-    "area": "cross-device",
-    "jarvis_version": "Start a task on the phone and continue it on the laptop, with state moved.",
-    "real_world_today": "Apple Handoff and Continuity (general; not verified here); Mahiki task queue state (CTRL-50) is the base.",
-    "maturity": 2,
-    "local_doable": "Yes if both devices run Mahiki on the same server.",
-    "hardware": "Two devices on one network.",
-    "risks_and_safety": "Session tokens in transit; encrypt and expire.",
-    "effort": "L",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Start a task on the phone and continue it on the laptop, with state moved."
+    "sources": [
+      "https://support.google.com/accessibility/android/answer/6151848"
+    ],
+    "verified": "opened"
   },
   {
     "id": "CTRL-83",
     "name": "Robotic process automation bots",
     "area": "automation",
     "jarvis_version": "Bots copy data between legacy desktop apps with no API.",
-    "real_world_today": "UiPath and Automation Anywhere are the named RPA products (general knowledge; not verified here).",
+    "what_it_does": "Robotic process automation bots work the way a person does across screens and systems to copy data or finish back-office work. UiPath describes attended bots that work beside staff and unattended bots that run around the clock.",
+    "real_world_today": "UiPath robots (uipath.com, opened): attended and unattended bots, Studio and Autopilot; the page does not describe a recorder.",
     "maturity": 3,
     "local_doable": "Partly. Recorders work locally; AI parts need a model.",
     "hardware": "Windows PC.",
     "risks_and_safety": "Brittle on UI changes; monitor failures.",
     "effort": "L",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Bots copy data between legacy desktop apps with no API."
+    "sources": [
+      "https://www.uipath.com/product/robot"
+    ],
+    "verified": "opened (vendor page)"
   },
   {
     "id": "CTRL-84",
     "name": "Recorded macro to agent replay",
     "area": "automation",
     "jarvis_version": "Record a task once, replay it, and let the agent fix changed steps.",
+    "what_it_does": "The user records a task once, and the app replays the recorded steps. When a step fails, the agent checks the screen before trying a fix.",
     "real_world_today": "Macro recorders (Hammerspoon, Shortcuts) as base; agent repair is a research idea.",
     "maturity": 2,
     "local_doable": "Yes. Recording is local.",
@@ -1376,14 +1211,14 @@
       "https://www.hammerspoon.org/go/",
       "https://support.apple.com/125148"
     ],
-    "verified": "opened (Hammerspoon); listing (Shortcuts)",
-    "what_it_does": "Record a task once, replay it, and let the agent fix changed steps."
+    "verified": "opened (Hammerspoon); listing (Shortcuts)"
   },
   {
     "id": "CTRL-85",
     "name": "A2A agent-to-agent protocol",
     "area": "agent protocols",
     "jarvis_version": "Lets Mahiki talk to other agents across vendors without sharing internals.",
+    "what_it_does": "The A2A protocol lets Mahiki exchange tasks with agents from other vendors without sharing internal memory or tools. Each agent publishes an agent card that describes its skills.",
     "real_world_today": "A2A project page (opened): Linux Foundation governance, Apache 2.0, agent cards for discovery, SDKs implement A2A v1.0.",
     "maturity": 2,
     "local_doable": "Yes. Local agents can speak A2A over HTTP.",
@@ -1393,14 +1228,14 @@
     "sources": [
       "https://a2a-protocol.org/latest/"
     ],
-    "verified": "opened",
-    "what_it_does": "Lets Mahiki talk to other agents across vendors without sharing internals."
+    "verified": "opened"
   },
   {
     "id": "CTRL-86",
     "name": "MCP as the tool bus",
     "area": "agent protocols",
     "jarvis_version": "One standard way for Mahiki to call apps, files and browsers.",
+    "what_it_does": "MCP connects the assistant to apps, files and browsers through one JSON-RPC interface. Servers expose tools, resources and prompts, so new apps need no change to the agent code.",
     "real_world_today": "MCP spec 2025-06-18 (opened): JSON-RPC, tools, resources, prompts, sampling, roots, elicitation.",
     "maturity": 3,
     "local_doable": "Yes. Servers local; model must support tool calls.",
@@ -1410,14 +1245,14 @@
     "sources": [
       "https://modelcontextprotocol.io/specification/2025-06-18"
     ],
-    "verified": "opened",
-    "what_it_does": "One standard way for Mahiki to call apps, files and browsers."
+    "verified": "opened"
   },
   {
     "id": "CTRL-87",
     "name": "Consent rules for tool calls",
     "area": "safety",
     "jarvis_version": "Every tool needs an explicit user consent before the first use.",
+    "what_it_does": "Before the first use of any tool, the user must give explicit consent. Tool descriptions from unknown servers count as untrusted.",
     "real_world_today": "MCP spec tool-safety section (opened): hosts must get explicit consent before invoking a tool; annotations are untrusted unless from a trusted server.",
     "maturity": 3,
     "local_doable": "Yes. App logic.",
@@ -1427,15 +1262,15 @@
     "sources": [
       "https://modelcontextprotocol.io/specification/2025-06-18"
     ],
-    "verified": "opened",
-    "what_it_does": "Every tool needs an explicit user consent before the first use."
+    "verified": "opened"
   },
   {
     "id": "CTRL-88",
     "name": "OSWorld-Verified leaderboard",
     "area": "computer-use benchmarks",
     "jarvis_version": "Shows which agents pass real desktop tasks, verified.",
-    "real_world_today": "OSWorld-Verified leaderboard page exists (listing); fetch of osworld-v1 leaderboard failed in this pass.",
+    "what_it_does": "OSWorld-Verified is the leaderboard for agents that pass desktop tasks, with results checked by the benchmark. Each score shows the agent, the model and the run date.",
+    "real_world_today": "OSWorld-Verified leaderboard (listing; the osworld-v1 leaderboard fetch failed, so no current scores verified).",
     "maturity": 2,
     "local_doable": "Harness runs on Linux VM; full suite heavy on 16 GB.",
     "hardware": "Host with VMs.",
@@ -1444,14 +1279,14 @@
     "sources": [
       "https://osworld-v1.xlang.ai/"
     ],
-    "verified": "opened (benchmark page); leaderboard not verified",
-    "what_it_does": "Shows which agents pass real desktop tasks, verified."
+    "verified": "opened (benchmark page); leaderboard not verified"
   },
   {
     "id": "CTRL-89",
     "name": "AndroidWorld phone benchmark",
     "area": "computer-use benchmarks",
     "jarvis_version": "Tests agents on Android apps.",
+    "what_it_does": "AndroidWorld tests agents on Android apps in an emulator. The Agent S3 paper names it as a generalization test, but this pass did not check its scores.",
     "real_world_today": "Named in the Agent S3 paper (arXiv 2510.02250) as a generalization test; scores not checked.",
     "maturity": 2,
     "local_doable": "Partly. Emulator needs a laptop with enough RAM.",
@@ -1461,14 +1296,14 @@
     "sources": [
       "https://arxiv.org/abs/2510.02250"
     ],
-    "verified": "opened (paper page, no scores)",
-    "what_it_does": "Tests agents on Android apps."
+    "verified": "opened (paper page, no scores)"
   },
   {
     "id": "CTRL-90",
     "name": "Windows Agent Arena benchmark",
     "area": "computer-use benchmarks",
     "jarvis_version": "Tests agents on Windows desktop tasks.",
+    "what_it_does": "Windows Agent Arena tests agents on Windows desktop tasks. The Agent S3 paper names it as a generalization test, but this pass did not check its scores.",
     "real_world_today": "Named in the Agent S3 paper as a generalization test; scores not checked.",
     "maturity": 2,
     "local_doable": "Partly. Needs Windows VM.",
@@ -1478,29 +1313,14 @@
     "sources": [
       "https://arxiv.org/abs/2510.02250"
     ],
-    "verified": "opened (paper page, no scores)",
-    "what_it_does": "Tests agents on Windows desktop tasks."
-  },
-  {
-    "id": "CTRL-91",
-    "name": "Per-task spend cap",
-    "area": "safety",
-    "jarvis_version": "Stops an agent when it hits a money or API budget.",
-    "real_world_today": "Common in agent SDKs and cloud platforms (general; not verified here).",
-    "maturity": 3,
-    "local_doable": "Yes. Counter in app.",
-    "hardware": "Any.",
-    "risks_and_safety": "Cap must count tool costs, not only model calls.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "Stops an agent when it hits a money or API budget."
+    "verified": "opened (paper page, no scores)"
   },
   {
     "id": "CTRL-92",
     "name": "Confidence-based handoff to human",
     "area": "safety",
     "jarvis_version": "When the agent is unsure, it stops and asks instead of guessing.",
+    "what_it_does": "When the agent is unsure, it stops and asks instead of guessing. Pauses follow the approval pattern in the OpenAI Agents SDK and Zapier steps.",
     "real_world_today": "Human-review checkpoints in Zapier and OpenAI SDK approvals (opened pattern).",
     "maturity": 2,
     "local_doable": "Yes. Score from model output is weak; use rule checks.",
@@ -1510,14 +1330,14 @@
     "sources": [
       "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals"
     ],
-    "verified": "opened",
-    "what_it_does": "When the agent is unsure, it stops and asks instead of guessing."
+    "verified": "opened"
   },
   {
     "id": "CTRL-93",
     "name": "State check after each action",
     "area": "computer control",
     "jarvis_version": "Confirms the screen changed as expected before going on.",
+    "what_it_does": "After each action the agent checks that the screen changed as expected before it goes on. A cheap text check from the accessibility tree runs first, and a screenshot check runs only when needed.",
     "real_world_today": "Anthropic computer use returns screenshots after actions (opened); accessibility checks (CTRL-38).",
     "maturity": 3,
     "local_doable": "Yes. Cheap accessibility checks locally.",
@@ -1527,14 +1347,14 @@
     "sources": [
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool"
     ],
-    "verified": "opened",
-    "what_it_does": "Confirms the screen changed as expected before going on."
+    "verified": "opened"
   },
   {
     "id": "CTRL-94",
     "name": "Password manager access with approval",
     "area": "safety",
     "jarvis_version": "Fills logins only after you approve each one.",
+    "what_it_does": "The password manager fills a login only after the user approves that specific site. The model never sees the password, and the app fills the field directly.",
     "real_world_today": "Browser autofill and password managers (general; not verified here); Gemini take-control for passwords (opened).",
     "maturity": 3,
     "local_doable": "Yes. Local vault integration.",
@@ -1544,14 +1364,14 @@
     "sources": [
       "https://support.google.com/gemini/answer/16940971?hl=en"
     ],
-    "verified": "opened (Gemini pattern)",
-    "what_it_does": "Fills logins only after you approve each one."
+    "verified": "opened (Gemini pattern)"
   },
   {
     "id": "CTRL-95",
     "name": "Meeting notes and action items",
     "area": "voice",
     "jarvis_version": "Records a meeting, writes notes, and lists action items for approval.",
+    "what_it_does": "A recording of a meeting becomes notes and a list of action items, which the user approves before anything is sent. A recording indicator is shown during capture.",
     "real_world_today": "Whisper local transcription (HA docs note Whisper suits local setups) plus LLM summary; not verified here.",
     "maturity": 3,
     "local_doable": "Yes for transcription on laptop; summary with 7-9B model.",
@@ -1561,14 +1381,14 @@
     "sources": [
       "https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/"
     ],
-    "verified": "opened (Whisper note)",
-    "what_it_does": "Records a meeting, writes notes, and lists action items for approval."
+    "verified": "opened (Whisper note)"
   },
   {
     "id": "CTRL-96",
     "name": "Local Whisper transcription",
     "area": "voice",
     "jarvis_version": "Turns audio into text on the device.",
+    "what_it_does": "Whisper turns audio into text on the device. Its speed on small hardware is slow, so it runs best on a laptop.",
     "real_world_today": "Whisper, noted in the HA local voice docs (opened); Whisper is slow on Pi 4 (about 8 s) per the same page.",
     "maturity": 3,
     "local_doable": "Yes on laptop; Galaxy J6 too weak.",
@@ -1578,29 +1398,14 @@
     "sources": [
       "https://www.home-assistant.io/docs/assist/voice_remote_local_assistant/"
     ],
-    "verified": "opened",
-    "what_it_does": "Turns audio into text on the device."
-  },
-  {
-    "id": "CTRL-97",
-    "name": "Stream Deck style hardware macro pad",
-    "area": "shortcuts and macros",
-    "jarvis_version": "One button runs a saved routine.",
-    "real_world_today": "Hardware macro pads (general; not verified here).",
-    "maturity": 4,
-    "local_doable": "Yes. No model.",
-    "hardware": "USB macro pad.",
-    "risks_and_safety": "Keys can fire by accident; add a confirm on destructive keys.",
-    "effort": "S",
-    "sources": [],
-    "verified": "none",
-    "what_it_does": "One button runs a saved routine."
+    "verified": "opened"
   },
   {
     "id": "CTRL-98",
     "name": "Keyboard shortcut for agent stop",
     "area": "safety",
     "jarvis_version": "One key combo stops Mahiki everywhere.",
+    "what_it_does": "One global key combination stops the assistant from anywhere. It also cancels in-flight tool calls, not just the next step.",
     "real_world_today": "Global hotkeys in Hammerspoon (opened) and Windows hotkeys in AutoHotkey (dropped as unverified).",
     "maturity": 4,
     "local_doable": "Yes. No model.",
@@ -1610,7 +1415,347 @@
     "sources": [
       "https://www.hammerspoon.org/go/"
     ],
-    "verified": "opened",
-    "what_it_does": "One key combo stops Mahiki everywhere."
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-99",
+    "name": "Spreadsheet automation with openpyxl",
+    "area": "office automation",
+    "jarvis_version": "The assistant builds and updates spreadsheets from data without opening Excel.",
+    "what_it_does": "openpyxl reads and writes xlsx, xlsm, xltx and xltm files and saves them from Python. Cell values, rows and dates are handled; charts and formulas are only partly documented.",
+    "real_world_today": "See linked source: https://openpyxl.readthedocs.io/en/stable/",
+    "maturity": 3,
+    "local_doable": "Yes. Pure Python, no Office install needed.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Overwrites a file in place; write to a copy first. Parse untrusted files with defusedxml.",
+    "effort": "S",
+    "sources": [
+      "https://openpyxl.readthedocs.io/en/stable/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-100",
+    "name": "Office documents through LibreOffice headless and UNO",
+    "area": "office automation",
+    "jarvis_version": "The assistant converts, edits and reports on office documents with no clicks.",
+    "what_it_does": "LibreOffice ships a UNO API with Python bindings (pyuno) and a Basic scripting framework. The docs index lists these components; headless mode is not described on that page.",
+    "real_world_today": "See linked source: https://docs.libreoffice.org/",
+    "maturity": 3,
+    "local_doable": "Yes. LibreOffice runs locally on Mac, Linux and Windows.",
+    "hardware": "Any laptop with LibreOffice installed.",
+    "risks_and_safety": "Macros in documents can run code; disable macros on untrusted files.",
+    "effort": "M",
+    "sources": [
+      "https://docs.libreoffice.org/"
+    ],
+    "verified": "opened (docs index)"
+  },
+  {
+    "id": "CTRL-101",
+    "name": "Excel automation on Windows through COM",
+    "area": "office automation",
+    "jarvis_version": "The assistant edits open workbooks through Office itself, not a file copy.",
+    "what_it_does": "UFO2 prefers native APIs such as xlwings for Excel and win32com for Outlook, falling back to clicks. The UFO2 overview lists these as API actions.",
+    "real_world_today": "See linked source: https://microsoft.github.io/UFO/ufo2/overview",
+    "maturity": 3,
+    "local_doable": "Windows only; Excel must be installed.",
+    "hardware": "Windows PC with Office.",
+    "risks_and_safety": "COM writes change live workbooks; confirm before saving over a shared file.",
+    "effort": "M",
+    "sources": [
+      "https://microsoft.github.io/UFO/ufo2/overview"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-102",
+    "name": "Sandboxed code execution in containers",
+    "area": "sandboxing",
+    "jarvis_version": "Code the agent writes runs in a disposable container, not on the host.",
+    "what_it_does": "Docker isolates processes with kernel namespaces, limits CPU and memory with cgroups, and drops Linux capabilities. User namespaces and rootless mode exist but are not default.",
+    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "maturity": 3,
+    "local_doable": "Yes on Linux or in a Linux VM on Mac; RAM is tight on 16 GB.",
+    "hardware": "Mac or 16 GB laptop with Docker.",
+    "risks_and_safety": "Container escape is possible with kernel bugs; keep Docker updated and drop capabilities.",
+    "effort": "M",
+    "sources": [
+      "https://docs.docker.com/engine/security/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-103",
+    "name": "CPU and memory caps for agent code",
+    "area": "sandboxing",
+    "jarvis_version": "Stops runaway agent code from freezing the machine.",
+    "what_it_does": "Docker uses cgroups to cap memory, CPU and disk I/O per container. The page says cgroups limit resources but do not isolate data.",
+    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "maturity": 3,
+    "local_doable": "Yes. Same Docker setup as CTRL-102.",
+    "hardware": "Laptop with Docker.",
+    "risks_and_safety": "Caps too low make tasks fail; tune per task type.",
+    "effort": "S",
+    "sources": [
+      "https://docs.docker.com/engine/security/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-104",
+    "name": "Network-off by default for agent code",
+    "area": "sandboxing",
+    "jarvis_version": "Code runs with no internet unless a task needs it.",
+    "what_it_does": "Docker namespaces give each container its own network stack, so networking can be disabled per container. Open Interpreter also lists native sandboxing (CTRL-43).",
+    "real_world_today": "See linked source: https://docs.docker.com/engine/security/",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Laptop with Docker.",
+    "risks_and_safety": "Tasks that need a package install need an allowlisted network step.",
+    "effort": "S",
+    "sources": [
+      "https://docs.docker.com/engine/security/",
+      "https://github.com/OpenInterpreter/open-interpreter"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-105",
+    "name": "Multi-level approval chains",
+    "area": "enterprise approvals",
+    "jarvis_version": "A request passes a manager, then a finance check, before an action runs.",
+    "what_it_does": "Zapier's request approval step pauses a workflow until a reviewer signs off, and reviewers can edit output or reject it. Chains of steps like this are the pattern for enterprise approval.",
+    "real_world_today": "See linked source: https://zapier.com/blog/human-in-the-loop.md",
+    "maturity": 3,
+    "local_doable": "Yes. Approval state in a local queue.",
+    "hardware": "Any.",
+    "risks_and_safety": "Approvers can be bypassed if the queue lacks identity checks; sign approvals with the user's key.",
+    "effort": "M",
+    "sources": [
+      "https://zapier.com/blog/human-in-the-loop.md"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-106",
+    "name": "Role-based approval rules",
+    "area": "enterprise approvals",
+    "jarvis_version": "Different actions need approval from different people.",
+    "what_it_does": "Zapier's approval steps let a workflow choose the reviewer and branch on rejection. OpenAI's SDK marks individual tools as needing approval, so rules can attach to tools.",
+    "real_world_today": "See linked source: https://zapier.com/blog/human-in-the-loop.md",
+    "maturity": 2,
+    "local_doable": "Yes. Simple role table in the app.",
+    "hardware": "Any.",
+    "risks_and_safety": "Role mistakes give too much power; default to the strictest role.",
+    "effort": "M",
+    "sources": [
+      "https://zapier.com/blog/human-in-the-loop.md",
+      "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-107",
+    "name": "Tamper-evident approval record",
+    "area": "enterprise approvals",
+    "jarvis_version": "Every approval is recorded so it cannot be changed later.",
+    "what_it_does": "OpenAI's SDK stores an interrupted run's state and resumes it after a decision. A hash chain over those records would make edits visible; this is an idea, not a shipped feature.",
+    "real_world_today": "See linked source: https://developers.openai.com/api/docs/guides/agents/guardrails-approvals",
+    "maturity": 2,
+    "local_doable": "Yes. SQLite with hash chain.",
+    "hardware": "Any.",
+    "risks_and_safety": "Stored records can hold private data; encrypt them.",
+    "effort": "M",
+    "sources": [
+      "https://developers.openai.com/api/docs/guides/agents/guardrails-approvals"
+    ],
+    "verified": "opened (SDK); hash chain is a proposal"
+  },
+  {
+    "id": "CTRL-108",
+    "name": "Screen reader interop",
+    "area": "accessibility",
+    "jarvis_version": "The assistant works alongside a blind user's screen reader without fighting it.",
+    "what_it_does": "NVDA is a free, open screen reader for Windows 10 and 11 that supports browsers, email, office programs and braille displays. The assistant should keep focus and speech output predictable so NVDA can follow along.",
+    "real_world_today": "See linked source: https://www.nvaccess.org/about-nvda/",
+    "maturity": 4,
+    "local_doable": "Yes. Local app; no model needed for the interop itself.",
+    "hardware": "Windows PC with NVDA.",
+    "risks_and_safety": "Automated focus moves confuse screen readers; announce each action.",
+    "effort": "M",
+    "sources": [
+      "https://www.nvaccess.org/about-nvda/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-109",
+    "name": "Spoken confirmation before each action",
+    "area": "accessibility",
+    "jarvis_version": "The assistant says what it is about to do and waits for a yes.",
+    "what_it_does": "Voice Access (CTRL-80) runs on voice commands and lists its permissions, so a spoken yes fits the same loop. Screen readers such as NVDA read the same text, so the announcement reaches both.",
+    "real_world_today": "See linked source: https://support.google.com/accessibility/android/answer/6151848",
+    "maturity": 2,
+    "local_doable": "Yes. Text-to-speech local (Piper, CTRL-34).",
+    "hardware": "Laptop with speaker and mic.",
+    "risks_and_safety": "Spoken yes can be spoofed by nearby audio; keep an on-screen confirm too.",
+    "effort": "S",
+    "sources": [
+      "https://support.google.com/accessibility/android/answer/6151848",
+      "https://www.nvaccess.org/about-nvda/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-110",
+    "name": "Game bots: out of scope",
+    "area": "out of scope",
+    "jarvis_version": "Automated play in online games is not something Mahiki should do.",
+    "what_it_does": "Game terms of service ban automation in most online games, and anti-cheat systems detect it. This card is a policy record, not a product survey, and no source was opened for it.",
+    "real_world_today": "See linked source: none",
+    "maturity": 3,
+    "local_doable": "Not applicable.",
+    "hardware": "Not applicable.",
+    "risks_and_safety": "Account bans and unfair play; the assistant must refuse.",
+    "effort": "S",
+    "sources": [],
+    "verified": "none (policy reasoning, no source)"
+  },
+  {
+    "id": "CTRL-111",
+    "name": "Stream Deck style hardware controller",
+    "area": "hardware controllers",
+    "jarvis_version": "A button pad runs saved routines with one press.",
+    "what_it_does": "Hardware macro pads run hotkeys and multi-step macros. The Stream Deck guide could not be opened in this pass, so no product claims are made.",
+    "real_world_today": "See linked source: none",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "USB macro pad.",
+    "risks_and_safety": "Keys can fire by accident; add confirm on destructive keys.",
+    "effort": "S",
+    "sources": [],
+    "verified": "none (vendor page failed to open)"
+  },
+  {
+    "id": "CTRL-112",
+    "name": "Autonomous errands with spending caps",
+    "area": "autonomous errands",
+    "jarvis_version": "The assistant runs a small errand, like ordering groceries, within a fixed budget.",
+    "what_it_does": "Gemini acts on command across apps and stops when a task is complete, and ChatGPT agent asks before purchases. A hard budget counted in code is the missing piece.",
+    "real_world_today": "See linked source: https://blog.google/products-and-platforms/platforms/android/gemini-intelligence",
+    "maturity": 2,
+    "local_doable": "No for hosted stores; local model can build the list.",
+    "hardware": "Phone or laptop.",
+    "risks_and_safety": "Overspend; enforce the cap in code before the final step.",
+    "effort": "M",
+    "sources": [
+      "https://blog.google/products-and-platforms/platforms/android/gemini-intelligence",
+      "https://openai.com/index/introducing-chatgpt-agent/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-113",
+    "name": "Agent memory handoff between tools",
+    "area": "memory",
+    "jarvis_version": "A task started in one tool continues in another with the same memory.",
+    "what_it_does": "MCP defines resources and prompts that a server can expose to a client. The memory server page could not be opened, so the storage model is not confirmed.",
+    "real_world_today": "See linked source: https://modelcontextprotocol.io/specification/2025-06-18",
+    "maturity": 2,
+    "local_doable": "Yes. Local store with MCP server.",
+    "hardware": "Any.",
+    "risks_and_safety": "Memory carries private data between tools; scope it per task.",
+    "effort": "M",
+    "sources": [
+      "https://modelcontextprotocol.io/specification/2025-06-18"
+    ],
+    "verified": "opened (spec); memory server not opened"
+  },
+  {
+    "id": "CTRL-114",
+    "name": "Task handoff packet between agents",
+    "area": "agent protocols",
+    "jarvis_version": "One agent hands a half-done task to another with its state and the next step.",
+    "what_it_does": "A2A lets agents exchange tasks through agent cards, and the SDKs implement A2A v1.0. The handoff packet format is a design proposal, not a standard.",
+    "real_world_today": "See linked source: https://a2a-protocol.org/latest/",
+    "maturity": 2,
+    "local_doable": "Yes. JSON packet over local HTTP.",
+    "hardware": "Any.",
+    "risks_and_safety": "Handoff can carry secrets; strip them first.",
+    "effort": "M",
+    "sources": [
+      "https://a2a-protocol.org/latest/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-115",
+    "name": "Cross-app content transfer",
+    "area": "app integrations",
+    "jarvis_version": "Content from one app, like a message, moves into another app when asked.",
+    "what_it_does": "Apple's App Intents export entities with Transferable so another app can act on them, which the WWDC 2026 session describes. Other platforms need their own share APIs.",
+    "real_world_today": "See linked source: https://developer.apple.com/videos/play/wwdc2026/240/",
+    "maturity": 2,
+    "local_doable": "Partly. Apple only for the native path.",
+    "hardware": "Apple device.",
+    "risks_and_safety": "Shared content may be private; ask before transfer.",
+    "effort": "M",
+    "sources": [
+      "https://developer.apple.com/videos/play/wwdc2026/240/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-116",
+    "name": "Shortcuts with an AI step",
+    "area": "shortcuts and macros",
+    "jarvis_version": "A Mac shortcut sends its text to an AI model and uses the answer in the next step.",
+    "what_it_does": "Apple's Use Model action sends a prompt to Apple Intelligence or ChatGPT and passes the reply on. It requires Apple Intelligence and is in beta in several languages.",
+    "real_world_today": "See linked source: https://support.apple.com/125148",
+    "maturity": 3,
+    "local_doable": "Partly. Apple Intelligence runs on Apple silicon only.",
+    "hardware": "Apple silicon Mac.",
+    "risks_and_safety": "Sends text to an outside model if ChatGPT is chosen; check the route.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/125148"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-117",
+    "name": "Opt-in form autofill from connected apps",
+    "area": "app integrations",
+    "jarvis_version": "The assistant fills a complex form using data from apps you connect, only if you turn it on.",
+    "what_it_does": "Gemini's Autofill with Personal Intelligence fills forms from connected apps and is opt-in with a settings switch. Mahiki can copy the opt-in switch and the scope of each connection.",
+    "real_world_today": "See linked source: https://blog.google/products-and-platforms/platforms/android/gemini-intelligence",
+    "maturity": 2,
+    "local_doable": "Yes. Local profile with opt-in per source.",
+    "hardware": "Any.",
+    "risks_and_safety": "Each connected app adds risk; list the data it can read.",
+    "effort": "M",
+    "sources": [
+      "https://blog.google/products-and-platforms/platforms/android/gemini-intelligence"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-118",
+    "name": "Battery and disk aware scheduling",
+    "area": "scheduling",
+    "jarvis_version": "Heavy jobs wait until the laptop is plugged in and has disk space.",
+    "what_it_does": "psutil reports battery percent, plugged-in state, temperature, memory and CPU on Linux, Windows and macOS. Cron (CTRL-28) runs the schedule and psutil decides whether to start.",
+    "real_world_today": "See linked source: https://psutil.io/",
+    "maturity": 3,
+    "local_doable": "Yes. Python with psutil.",
+    "hardware": "Any laptop.",
+    "risks_and_safety": "Wrong battery reading on some hardware; fall back to a manual start.",
+    "effort": "S",
+    "sources": [
+      "https://psutil.io/",
+      "https://man7.org/linux/man-pages/man5/crontab.5.html"
+    ],
+    "verified": "opened"
   }
 ]
