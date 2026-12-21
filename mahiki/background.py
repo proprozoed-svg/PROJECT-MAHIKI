@@ -31,8 +31,10 @@ from typing import Any
 
 from .approvals import fingerprint
 from .egress import EgressPolicy
+from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .limits import RateLimits
+from .policy import PolicyEngine
 from .guardrails import default_hooks
 
 ACTIVE = ("queued", "running", "needs_approval")
@@ -44,9 +46,14 @@ MAX_STEPS_CAP = 50
 MAX_SECONDS_CAP = 3_600
 MAX_RETRIES_CAP = 5
 MAX_LOG_TEXT = 80
+MAX_ACTIVE_TASKS = 20  # per user: queued, running or waiting for approval
+MAX_STORED_TASKS = 500  # per user: finished tasks beyond this are dropped, oldest first
 TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
-TOP_KEYS = frozenset({"goal", "steps", "grants", "dry_run", "max_steps", "max_seconds", "max_retries"})
+TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
+MAX_APP_SCOPE = 20
+MAX_RESULT_CHARS = 4_000  # one step's result, stored as JSON text
+MAX_RESULTS_CHARS = 16_000  # all results of one task together
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bg_tasks (
@@ -55,6 +62,8 @@ CREATE TABLE IF NOT EXISTS bg_tasks (
     goal TEXT NOT NULL,
     steps TEXT NOT NULL,
     grants TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '[]',
+    results TEXT NOT NULL DEFAULT '[]',
     dry_run INTEGER NOT NULL,
     max_steps INTEGER NOT NULL,
     max_seconds INTEGER NOT NULL,
@@ -120,6 +129,11 @@ def validate_new_task(body: object) -> dict[str, Any]:
         if name not in RISK_TIER:
             raise TaskError(f"unknown tool: {name}")
     grants = sorted(set(grants))
+    app_scope = body.get("app_scope", [])
+    if not isinstance(app_scope, list) or len(app_scope) > MAX_APP_SCOPE or not all(
+            isinstance(a, str) and APP_RE.fullmatch(a) for a in app_scope):
+        raise TaskError(f"app_scope must be up to {MAX_APP_SCOPE} app names")
+    app_scope = sorted(set(app_scope))
     steps = body.get("steps")
     if not isinstance(steps, list) or not 1 <= len(steps) <= MAX_PLAN:
         raise TaskError(f"steps must be a list of 1 to {MAX_PLAN} steps")
@@ -134,6 +148,8 @@ def validate_new_task(body: object) -> dict[str, Any]:
             raise TaskError(f"a step uses {tool}, which is not in the grants")
         if not isinstance(args, dict):
             raise TaskError("step args must be an object")
+        if tool == "app.open" and args.get("name") not in app_scope:
+            raise TaskError(f"app.open uses {args.get('name')!r}, which is not in app_scope")
         clean.append({"tool": tool, "args": args})
     try:
         blob = json.dumps(clean)
@@ -151,6 +167,7 @@ def validate_new_task(body: object) -> dict[str, Any]:
         "goal": goal.strip(),
         "steps": clean,
         "grants": grants,
+        "app_scope": app_scope,
         "dry_run": dry_run,
         "max_steps": max_steps,
         "max_seconds": _int(body, "max_seconds", 300, 1, MAX_SECONDS_CAP),
@@ -188,7 +205,7 @@ class BackgroundStore:
 
     def _update_if(self, task_id: str, expected: tuple[str, ...], **fields: Any) -> bool:
         """Change a task only while it is still in one of the expected states."""
-        allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending",
+        allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending", "results",
                    "lease_owner", "lease_until",
                    "approval_state", "approved_fp", "detail"}
         if set(fields) - allowed:
@@ -215,6 +232,9 @@ class BackgroundStore:
             "detail": row["detail"],
             "dry_run": bool(row["dry_run"]),
             "grants": json.loads(row["grants"]),
+            "app_scope": json.loads(row["scope"]),
+            # Results are JSON text, so anything a window title or file says arrives as quoted data.
+            "results": json.loads(row["results"]),
             "steps_total": len(steps),
             "steps_done": row["pos"],
             "steps_run": row["steps_run"],
@@ -242,16 +262,37 @@ class BackgroundStore:
         with self._lock:
             if self.kill_engaged():
                 raise TaskError("kill switch is on; no new tasks")
+            active = self.db.execute(
+                f"SELECT COUNT(*) FROM bg_tasks WHERE owner = ? AND state IN ({','.join('?' * len(ACTIVE))})",
+                (owner, *ACTIVE)).fetchone()[0]
+            if active >= MAX_ACTIVE_TASKS:
+                raise TaskError(f"too many active tasks (max {MAX_ACTIVE_TASKS}); wait for some or stop them")
+            self._make_room(owner)
             self.db.execute(
-                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, dry_run, max_steps, max_seconds,"
-                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
+                "INSERT INTO bg_tasks (id, owner, goal, steps, grants, scope, dry_run, max_steps, max_seconds,"
+                " max_retries, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)",
                 (task_id, owner, fields["goal"], json.dumps(fields["steps"]), json.dumps(fields["grants"]),
-                 int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
+                 json.dumps(fields["app_scope"]), int(fields["dry_run"]), fields["max_steps"], fields["max_seconds"], fields["max_retries"],
                  now, now),
             )
             self._log(task_id, "task_created", f"{len(fields['steps'])} steps")
             self.db.commit()
         return task_id
+
+    def _make_room(self, owner: str) -> None:
+        """Keep at most MAX_STORED_TASKS per user: drop the oldest finished ones. Active tasks are never dropped."""
+        total = self.db.execute("SELECT COUNT(*) FROM bg_tasks WHERE owner = ?", (owner,)).fetchone()[0]
+        excess = total - MAX_STORED_TASKS + 1
+        if excess <= 0:
+            return
+        ids = [r[0] for r in self.db.execute(
+            f"SELECT id FROM bg_tasks WHERE owner = ? AND state NOT IN ({','.join('?' * len(ACTIVE))})"
+            " ORDER BY created LIMIT ?", (owner, *ACTIVE, excess))]
+        if len(ids) < excess:
+            raise TaskError(f"too many stored tasks (max {MAX_STORED_TASKS}); none are finished to drop")
+        for task_id in ids:
+            self.db.execute("DELETE FROM bg_log WHERE task_id = ?", (task_id,))
+            self.db.execute("DELETE FROM bg_tasks WHERE id = ?", (task_id,))
 
     def get(self, owner: str, task_id: str, with_log: bool = True) -> dict[str, Any] | None:
         with self._lock:
@@ -300,14 +341,14 @@ class BackgroundStore:
     # --- worker side ----------------------------------------------------
 
     def next_queued(self, exclude: frozenset[str] = frozenset()) -> dict[str, Any] | None:
-        """The oldest queued task whose owner is not in exclude (owners paused by policy)."""
+        """The oldest queued task, skipping users in `exclude` (their earlier step is still running)."""
         with self._lock:
-            skip = sorted(exclude)
-            marks = ",".join("?" * len(skip))
             sql = "SELECT * FROM bg_tasks WHERE state = 'queued'"
-            if skip:
-                sql += f" AND owner NOT IN ({marks})"
-            row = self.db.execute(sql + " ORDER BY created LIMIT 1", skip).fetchone()
+            args: list[str] = []
+            if exclude:
+                sql += f" AND owner NOT IN ({','.join('?' * len(exclude))})"
+                args = sorted(exclude)
+            row = self.db.execute(sql + " ORDER BY created LIMIT 1", args).fetchone()
             return dict(row) if row else None
 
     def queued_owners(self) -> frozenset[str]:
@@ -349,14 +390,21 @@ class BackgroundStore:
             self.db.commit()
             return len(ids)
 
-    def step_done(self, task_id: str, elapsed: float) -> None:
+    def step_done(self, task_id: str, elapsed: float, tool: str = "", value: object = None) -> None:
         with self._lock:
             row = self._row(task_id)
             if row is None:
                 return
+            results = json.loads(row["results"])
+            if value is not None:
+                text = json.dumps(value, default=str, ensure_ascii=False)[:MAX_RESULT_CHARS]
+                if sum(len(r["data"]) for r in results) + len(text) <= MAX_RESULTS_CHARS:
+                    results.append({"step": row["pos"] + 1, "tool": tool, "data": text})
+                else:
+                    results.append({"step": row["pos"] + 1, "tool": tool, "data": "", "truncated": True})
             ok = self._update_if(
                 task_id, ("running",), state="queued", pos=row["pos"] + 1, steps_run=row["steps_run"] + 1,
-                attempts=0,
+                attempts=0, results=json.dumps(results),
                 active_s=row["active_s"] + elapsed, in_flight=0, approval_state="none", approved_fp=None,
             )
             if not ok:
@@ -381,16 +429,19 @@ class BackgroundStore:
         if ok and row["pos"] + 1 >= len(json.loads(row["steps"])):
             self.finish(task_id, "done", "dry run finished; nothing was changed")
 
-    def step_error(self, task_id: str, reason: str, max_retries: int) -> None:
+    def step_error(self, task_id: str, reason: str, max_retries: int, elapsed: float = 0.0) -> None:
+        """A try failed. Its time still counts toward max_seconds, which covers all tries of a step together."""
         with self._lock:
             row = self._row(task_id)
             if row is None:
                 return
             attempts = row["attempts"] + 1
+            active = row["active_s"] + elapsed
             if attempts > max_retries:
+                self._update_if(task_id, ("running",), active_s=active)
                 self.finish(task_id, "failed", f"step failed after {attempts} tries")
                 return
-            self._update_if(task_id, ("running",), state="queued", attempts=attempts, in_flight=0)
+            self._update_if(task_id, ("running",), state="queued", attempts=attempts, in_flight=0, active_s=active)
             self._log(task_id, "step_retry", f"try {attempts + 1}: {reason}")
             self.db.commit()
 
@@ -499,11 +550,14 @@ class BackgroundWorker:
     """Runs queued tasks one step at a time. `workspaces` is the server's per-user workspace registry;
     each step runs under that user's own lock, so it never overlaps that user's chat."""
 
-    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic) -> None:
+    def __init__(self, store: BackgroundStore, workspaces, clock=time.monotonic, desktop: DesktopTools | None = None) -> None:
         self.store = store
         self.workspaces = workspaces
         self.clock = clock
+        self.desktop = desktop or DesktopTools()  # default: no backend, so desktop steps are refused
         self.owner_id = uuid.uuid4().hex  # this process's identity in the lease
+        self._locks: dict[str, threading.Lock] = {}  # one per user: that user's background steps run one at a time
+        self._locks_guard = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         # Recovery is not run here: a CLI command that builds a Service must not touch a live server's tasks.
@@ -517,7 +571,8 @@ class BackgroundWorker:
         if self.store.kill_engaged():
             return False
         paused = frozenset(o for o in self.store.queued_owners() if self._paused(o))
-        row = self.store.next_queued(exclude=paused)
+        busy = frozenset(owner for owner, lock in list(self._locks.items()) if lock.locked())
+        row = self.store.next_queued(paused | busy)
         if row is None:
             return False
         self._run_step(row)
@@ -574,41 +629,60 @@ class BackgroundWorker:
         if row["dry_run"]:
             self.store.dry_step(task_id, tool, RISK_TIER[tool], RISK_TIER[tool] == 3)
             return
+        user_lock = self._user_lock(owner)
+        if not user_lock.acquire(blocking=False):
+            return  # a timed-out step of this user still holds the lock; the next pass tries again
         if not self.store.mark_running(task_id, self.owner_id):
+            user_lock.release()
             return  # cancelled or changed since it was picked
         remaining = max(row["max_seconds"] - row["active_s"], 0.0)
+        scope = frozenset(json.loads(row["scope"]))
         result: dict[str, str] = {"outcome": "error", "reason": "step did not finish"}
+        # The step does not take the user's chat lock, so a slow or stuck step never makes chat wait.
+        # Its own per-user lock above is released when the step really ends, even after a timeout.
+        folder = self.workspaces.root / owner
 
         def attempt() -> None:
             try:
-                with self.workspaces.locked(owner) as ws:
-                    gateway = ToolGateway(
-                        ws.folder / "sandbox",
-                        audit_path=ws.folder / "audit.jsonl",
-                        approver=lambda tid, name, a: self._approve(tid, name, a),
-                        hooks=[*default_hooks(), self._still_running],
-                        on_commit=lambda tid, name, a: self.store.commit_approval(tid),
-                        on_release=lambda tid, name, a: self.store.release_approval(tid),
-                        egress=EgressPolicy(ws.folder),
-                        limits=RateLimits(ws.folder),
-                        policy=ws.policy,
-                    )
-                    try:
-                        gateway.call(task_id, tool, args, grants)
-                        result["outcome"] = "ok"
-                    except NeedsApproval:
-                        result["outcome"] = "needs"  # request_approval already moved the task
-                    except Denied as exc:
-                        result["outcome"], result["reason"] = "refused", str(exc)
+                folder.mkdir(parents=True, exist_ok=True)
+                gateway = ToolGateway(
+                    folder / "sandbox",
+                    audit_path=folder / "audit.jsonl",
+                    approver=lambda tid, name, a: self._approve(tid, name, a),
+                    handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                    hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
+                    on_commit=lambda tid, name, a: self.store.commit_approval(tid),
+                    on_release=lambda tid, name, a: self.store.release_approval(tid),
+                    egress=EgressPolicy(folder),
+                    limits=RateLimits(folder),
+                    policy=PolicyEngine(folder, self.workspaces.journal_for(owner), owner),
+                )
+                gateway.stop_check = lambda: not self.store.is_running(task_id)  # checked mid-action too
+                gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
+                # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
+                gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
+                try:
+                    result["value"] = gateway.call(task_id, tool, args, grants)
+                    result["outcome"] = "ok"
+                except NeedsApproval:
+                    result["outcome"] = "needs"  # request_approval already moved the task
+                except Denied as exc:
+                    result["outcome"], result["reason"] = "refused", str(exc)
             except Exception:
                 result["outcome"], result["reason"] = "error", "step raised an error"
+            finally:
+                user_lock.release()
 
         # The step runs in a helper thread so the time limit can stop waiting for it. A step cannot be
         # killed part-way, so a timed-out step is marked failed and is not retried.
         worker = threading.Thread(target=attempt, name="mahiki-step", daemon=True)
         started = self.clock()
         deadline = started + remaining
-        worker.start()
+        try:
+            worker.start()
+        except Exception:
+            user_lock.release()
+            raise
         while worker.is_alive():
             left = deadline - self.clock()
             if left <= 0:
@@ -622,11 +696,24 @@ class BackgroundWorker:
         elapsed = self.clock() - started
         outcome, reason = result["outcome"], result["reason"]
         if outcome == "ok":
-            self.store.step_done(task_id, elapsed)
+            self.store.step_done(task_id, elapsed, tool, result.get("value"))
         elif outcome == "refused":
             self.store.finish(task_id, "failed", f"refused: {reason}")
         elif outcome == "error":
-            self.store.step_error(task_id, reason, row["max_retries"])
+            self.store.step_error(task_id, reason, row["max_retries"], elapsed)
+
+    def _user_lock(self, owner: str) -> threading.Lock:
+        with self._locks_guard:
+            return self._locks.setdefault(owner, threading.Lock())
+
+    @staticmethod
+    def _scope_hook(scope: frozenset[str]):
+        """Refuses an app.open outside the task's scope before anyone is asked for an approval."""
+        def hook(task_id: str, tool: str, args: dict[str, Any]) -> str | None:
+            if tool == "app.open" and args.get("name") not in scope:
+                return "app is not in this task's scope"
+            return None
+        return hook
 
     def _still_running(self, task_id: str, tool: str, args: dict[str, Any]) -> str | None:
         """Cooperative cancel check: runs before each action. A cancel that arrived earlier stops the step here."""

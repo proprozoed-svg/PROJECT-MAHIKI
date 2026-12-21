@@ -41,8 +41,9 @@ ignoring case and extra spaces.
 
 Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
 the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
-or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
-minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
+or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
+lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right
+key is always accepted, even from a locked address. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -60,8 +61,10 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
-Response 429 when the name is locked: 5 wrong logins within 10 minutes lock it for 15 minutes.
-The lock also applies to names that do not exist, and it blocks the right key too.
+Locks, counted only on wrong keys: 5 wrong logins for one name within 10 minutes lock that name
+for 15 minutes, and 20 wrong logins from one source address within 10 minutes lock that address
+for 15 minutes, across all names. A locked name or address gets `429` for a wrong key.
+**A correct key always logs in**, even while locked, so nobody can lock the owner out by guessing.
 
 Sessions end after 30 minutes without a request (`expires_in` is 1800 seconds, and each request
 resets it). They also end 12 hours after login, whatever the activity. Tokens live in server
@@ -251,6 +254,7 @@ Fields when creating a task (`POST /tasks`):
 | `goal` | required | text, 1 to 200 characters |
 | `steps` | required | 1 to 50 steps, each `{"tool": "...", "args": {...}}`, at most 8 KB in all |
 | `grants` | `[]` | tools the task may use. Every step's tool must be in here. Known tools only. |
+| `app_scope` | `[]` | app names `app.open` may open in this task (up to 20). Each `app.open` step must name one of them. |
 | `dry_run` | `true` | when true, each step is logged as "would run" and no tool is called |
 | `max_steps` | 10 | 1 to 50, and at least the number of steps |
 | `max_seconds` | 300 | 1 to 3600 of active run time (waiting for approval does not count) |
@@ -279,6 +283,14 @@ Approve allows that one exact action once; the task then runs it. Deny cancels t
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 
 Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
+
+Desktop tools (tier 0 and 2, behind the gateway):
+
+- `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
+- `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
+  server's desktop tools are switched from dry run to real. Each open is one journal line:
+  `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
+  until one is added (see README).
 
 A running task holds a lease that its process renews while the step runs. Only the server
 recovers tasks, and only when a lease has run out (a crashed process). A CLI command never
@@ -454,10 +466,10 @@ exact hash, so the owner must review the text again after every edit.
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
-| 409 | name taken, or the kill switch is on (for new tasks) |
+| 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
 | 413 | body over 16 KB |
 
 ## Binding

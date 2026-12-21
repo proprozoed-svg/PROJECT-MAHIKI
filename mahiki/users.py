@@ -4,8 +4,12 @@
 - Keys are random. Only a SHA-256 hash of each key is stored.
 - Sessions end after 30 minutes idle, or 12 hours after login, whichever comes first.
   Logout and a key reset end them at once.
-- Five wrong logins within 10 minutes lock that name for 15 minutes. The lock applies to any
-  name, so it does not reveal whether a name exists. Wrong name and wrong key get the same answer.
+- Five wrong logins within 10 minutes lock that name for 15 minutes. Twenty wrong logins from one
+  source address within 10 minutes lock that address for 15 minutes, across all names.
+- A lock only refuses wrong keys. A correct key always logs in, so nobody can lock the owner out
+  by guessing. The lock still stops anyone from guessing quickly.
+- The lock applies to any name, so it does not reveal whether a name exists. Wrong name and wrong
+  key get the same answer.
 - Tokens live in server memory. A restart ends every session.
 """
 from __future__ import annotations
@@ -27,6 +31,8 @@ MAX_FAILS = 5
 FAIL_WINDOW_S = 10 * 60
 LOCK_S = 15 * 60
 MAX_TRACKED = 10_000  # login-failure records and live tokens kept in memory, at most
+MAX_SRC_FAILS = 20  # wrong logins from one source address, across all names, in one window
+SWEEP_AT = 1_000  # above this many records, stale ones are dropped when a new one is added
 
 
 class UserError(ValueError):
@@ -91,6 +97,7 @@ class Users:
         # hash(token) -> (user id, session generation, absolute end, idle end)
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
+        self._src_fails: dict[str, list[float]] = {}  # source address -> same record shape
 
     def close(self) -> None:
         self.db.close()
@@ -134,6 +141,14 @@ class Users:
         self._fails.pop(name.casefold(), None)
         return User(row["id"], row["name"]), key
 
+    def find_by_name(self, raw_name: object) -> User | None:
+        try:
+            name = normalize_name(raw_name)
+        except UserError:
+            return None
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
@@ -145,47 +160,59 @@ class Users:
 
     # --- login and lockout --------------------------------------------------
 
-    def _check_lock(self, key: str) -> None:
-        rec = self._fails.get(key)
-        if rec is not None and rec[2] > self.clock():
+    def _check_lock(self, key: str, source: str = "local") -> None:
+        now = self.clock()
+        if _locked(self._fails, key, now) or _locked(self._src_fails, "src:" + source, now):
             raise LockedOut("too many attempts")
 
-    def _record_fail(self, key: str) -> None:
+    def _record_fail(self, key: str, source: str = "local") -> None:
+        self._bump(self._fails, key, MAX_FAILS)
+        self._bump(self._src_fails, "src:" + source, MAX_SRC_FAILS)
+
+    def _bump(self, table: dict[str, list[float]], key: str, max_fails: int) -> None:
         now = self.clock()
-        rec = self._fails.get(key)
+        rec = table.get(key)
         if rec is None:
-            if len(self._fails) >= MAX_TRACKED:
-                self._evict_unlocked(now)
-            if len(self._fails) >= MAX_TRACKED:
-                # Every slot is a locked name. Locked records are never evicted, so a flood cannot
+            if len(table) >= SWEEP_AT:
+                self._sweep(table, now)
+            if len(table) >= MAX_TRACKED:
+                self._evict_unlocked(now, table)
+            if len(table) >= MAX_TRACKED:
+                # Every slot is a locked entry. Locked records are never evicted, so a flood cannot
                 # clear a lock. New names are refused for now instead (fail closed).
                 raise LockedOut("too many attempts right now; wait and try again")
             rec = [0, now, 0.0]
         elif now - rec[1] > FAIL_WINDOW_S:
             rec = [0, now, 0.0]
         rec[0] += 1
-        if rec[0] >= MAX_FAILS:
+        if rec[0] >= max_fails:
             rec = [0, now, now + LOCK_S]
-        self._fails[key] = rec
+        table[key] = rec
 
-    def login(self, raw_name: object, key: object) -> tuple[str, User]:
+    def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)
         except UserError:
             raise LoginFailed("wrong name or key") from None
         lock_key = name.casefold()
-        self._check_lock(lock_key)
         row = self.db.execute(
             "SELECT id, name, key_hash, session_gen FROM users WHERE name_key = ?", (lock_key,)
         ).fetchone()
         given = _hash(key if isinstance(key, str) else "")
         stored = row["key_hash"] if row is not None else _hash("")  # same work either way
-        if row is None or not isinstance(key, str) or not hmac.compare_digest(stored, given):
-            self._record_fail(lock_key)
-            raise LoginFailed("wrong name or key")
-        self._fails.pop(lock_key, None)
-        user = User(row["id"], row["name"])
-        return self._issue(user, row["session_gen"]), user
+        if row is not None and isinstance(key, str) and hmac.compare_digest(stored, given):
+            # A correct key always gets in, even while locked: a lock only refuses wrong keys.
+            self._fails.pop(lock_key, None)
+            user = User(row["id"], row["name"])
+            return self._issue(user, row["session_gen"]), user
+        self._check_lock(lock_key, source)
+        self._record_fail(lock_key, source)
+        raise LoginFailed("wrong name or key")
+
+    def _sweep(self, table: dict[str, list[float]], now: float) -> None:
+        """Drop records whose window has passed and that are not locked."""
+        for key in [k for k, rec in table.items() if now - rec[1] > FAIL_WINDOW_S and rec[2] <= now]:
+            del table[key]
 
     # --- sessions -----------------------------------------------------------
 
@@ -230,9 +257,15 @@ class Users:
             oldest = min(self._tokens, key=lambda h: self._tokens[h][3])
             del self._tokens[oldest]
 
-    def _evict_unlocked(self, now: float) -> None:
+    def _evict_unlocked(self, now: float, table: dict[str, list[float]] | None = None) -> None:
         """Drop the oldest records that are not locked. A locked record is never dropped."""
-        for _, key in sorted((rec[1], key) for key, rec in self._fails.items() if rec[2] <= now):
-            if len(self._fails) < MAX_TRACKED:
+        table = self._fails if table is None else table
+        for _, key in sorted((rec[1], key) for key, rec in table.items() if rec[2] <= now):
+            if len(table) < MAX_TRACKED:
                 break
-            del self._fails[key]
+            del table[key]
+
+
+def _locked(table: dict[str, list[float]], key: str, now: float) -> bool:
+    rec = table.get(key)
+    return rec is not None and rec[2] > now
