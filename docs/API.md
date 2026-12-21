@@ -40,7 +40,9 @@ ignoring case and extra spaces.
 ### `POST /users`
 
 Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
-the request carries `X-Admin-Key` with that same value. Without a valid admin key, the answer is
+the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
+or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
+minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -245,7 +247,7 @@ Response 200: the saved settings. Response 400 for an unknown key or too many li
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | this name is locked after too many wrong logins; wait 15 minutes |
+| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With` |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken |

@@ -127,7 +127,7 @@ class Fix3UserCreation(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.svc = Service(cls.tmp.name, ScriptedModel(good_responder))
         cls.svc.create_user("Asha")
-        cls.server = make_server(cls.svc, port=0, admin_key="adm_test_key_123")
+        cls.server = make_server(cls.svc, port=0, admin_key="adm_test_key_1234567890abcdef")
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -155,7 +155,7 @@ class Fix3UserCreation(unittest.TestCase):
         self.assertEqual(self.post("Zed", admin="wrong")[0], 403)
 
     def test_with_the_admin_key_a_new_user_is_created(self):
-        status, data = self.post("Mira", admin="adm_test_key_123")
+        status, data = self.post("Mira", admin="adm_test_key_1234567890abcdef")
         self.assertEqual(status, 201)
         self.assertTrue(json.loads(data)["key"].startswith("k_"))
 

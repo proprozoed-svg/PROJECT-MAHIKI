@@ -86,6 +86,7 @@ class Users:
             );
             """
         )
+        self._migrate()
         self.clock = clock
         # hash(token) -> (user id, session generation, absolute end, idle end)
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
@@ -93,6 +94,13 @@ class Users:
 
     def close(self) -> None:
         self.db.close()
+
+    def _migrate(self) -> None:
+        """Bring a database made by an older version up to the current schema. Existing rows are kept."""
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(users)")}
+        if "session_gen" not in columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN session_gen INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
 
     # --- accounts -----------------------------------------------------------
 
@@ -143,14 +151,20 @@ class Users:
     def _record_fail(self, key: str) -> None:
         now = self.clock()
         rec = self._fails.get(key)
-        if rec is None or now - rec[1] > FAIL_WINDOW_S:
+        if rec is None:
+            if len(self._fails) >= MAX_TRACKED:
+                self._evict_unlocked(now)
+            if len(self._fails) >= MAX_TRACKED:
+                # Every slot is a locked name. Locked records are never evicted, so a flood cannot
+                # clear a lock. New names are refused for now instead (fail closed).
+                raise LockedOut("too many attempts right now; wait and try again")
+            rec = [0, now, 0.0]
+        elif now - rec[1] > FAIL_WINDOW_S:
             rec = [0, now, 0.0]
         rec[0] += 1
         if rec[0] >= MAX_FAILS:
             rec = [0, now, now + LOCK_S]
         self._fails[key] = rec
-        if len(self._fails) > MAX_TRACKED:
-            self._prune_fails(now)
 
     def login(self, raw_name: object, key: object) -> tuple[str, User]:
         try:
@@ -214,9 +228,9 @@ class Users:
             oldest = min(self._tokens, key=lambda h: self._tokens[h][3])
             del self._tokens[oldest]
 
-    def _prune_fails(self, now: float) -> None:
-        for key in [k for k, r in self._fails.items() if r[2] <= now and now - r[1] > FAIL_WINDOW_S]:
+    def _evict_unlocked(self, now: float) -> None:
+        """Drop the oldest records that are not locked. A locked record is never dropped."""
+        for _, key in sorted((rec[1], key) for key, rec in self._fails.items() if rec[2] <= now):
+            if len(self._fails) < MAX_TRACKED:
+                break
             del self._fails[key]
-        while len(self._fails) > MAX_TRACKED:  # still full: forget the oldest windows first
-            oldest = min(self._fails, key=lambda k: self._fails[k][1])
-            del self._fails[oldest]

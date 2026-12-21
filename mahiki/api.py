@@ -19,6 +19,8 @@ import json
 import os
 import re
 import ssl
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -191,10 +193,15 @@ class Handler(BaseHTTPRequestHandler):
     def _h_create_user(self, user, body, found):
         # Off unless the server was started with an admin key. The same answer for every name,
         # so the route cannot be used to find out which names exist.
+        gate = self.server.admin_gate  # type: ignore[attr-defined]
+        if gate.locked():
+            raise ApiError(429, "too many admin attempts; wait and try again")
         admin = self.server.admin_key  # type: ignore[attr-defined]
         given = self.headers.get("X-Admin-Key") or ""
         if not admin or not hmac.compare_digest(_digest(given), _digest(admin)):
+            gate.failed()
             raise ApiError(403, "user creation needs the admin key")
+        gate.succeeded()
         return 201, self.service.create_user(body.get("name"))
 
     def _h_login(self, user, body, found):
@@ -269,6 +276,44 @@ def _digest(value: str) -> bytes:
     return hashlib.sha256(value.encode("utf-8")).digest()
 
 
+MIN_ADMIN_KEY_CHARS = 20
+ADMIN_MAX_FAILS = 5
+ADMIN_FAIL_WINDOW_S = 10 * 60
+ADMIN_LOCK_S = 15 * 60
+
+
+class AdminGate:
+    """Limits wrong admin-key attempts. Five wrong tries lock the admin route for 15 minutes.
+
+    The limit is for the whole route, not per caller, so no one can guess the key quickly.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self.clock = clock
+        self._lock = threading.Lock()
+        self._fails = 0
+        self._window_start = 0.0
+        self._locked_until = 0.0
+
+    def locked(self) -> bool:
+        with self._lock:
+            return self.clock() < self._locked_until
+
+    def failed(self) -> None:
+        with self._lock:
+            now = self.clock()
+            if now - self._window_start > ADMIN_FAIL_WINDOW_S:
+                self._fails, self._window_start = 0, now
+            self._fails += 1
+            if self._fails >= ADMIN_MAX_FAILS:
+                self._locked_until = now + ADMIN_LOCK_S
+                self._fails = 0
+
+    def succeeded(self) -> None:
+        with self._lock:
+            self._fails = 0
+
+
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -292,7 +337,10 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
 
     admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
+    A set admin key must be at least MIN_ADMIN_KEY_CHARS characters, or the server refuses to start.
     """
+    if admin_key is not None and len(admin_key) < MIN_ADMIN_KEY_CHARS:
+        raise ValueError(f"the admin key must be at least {MIN_ADMIN_KEY_CHARS} characters")
     if not is_loopback(host) and tls is None and not accept_plain_http:
         raise ValueError(
             "binding to a non-loopback address needs TLS (tls_cert and tls_key) "
@@ -316,4 +364,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
         allowed.add(host.lower())
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
     server.admin_key = admin_key  # type: ignore[attr-defined]
+    server.admin_gate = AdminGate()  # type: ignore[attr-defined]
     return server
