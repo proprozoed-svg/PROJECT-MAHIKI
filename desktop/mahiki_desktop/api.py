@@ -585,6 +585,15 @@ def is_device_problem(message: str) -> bool:
     return message == DEVICE_NOT_PAIRED or message.startswith(DEVICE_LIMIT_PREFIX)
 
 
+def _pending_action(value: Any) -> str:
+    """The exact action a task waits on. The server sends an object (tool, action, ...) or, from older
+    servers, the text itself. The hash is taken over this text, so it must be the action, not a repr."""
+    if isinstance(value, dict):
+        action = value.get("action")
+        return action if isinstance(action, str) else ""
+    return value if isinstance(value, str) else ""
+
+
 def _approve_body(key: str, shown_hash: str) -> dict[str, str]:
     if not shown_hash:  # the server would refuse it anyway; say so here, before anything is sent
         raise ApiError(APPROVAL_CHANGED)
@@ -720,7 +729,7 @@ class HttpApi:
         grants = d.get("grants")
         grants = tuple(g for g in grants if isinstance(g, str)) if isinstance(grants, list) else ()
         return Task(str(d.get("id", "")), str(d.get("goal", "")), str(d.get("state", "")),
-                    d.get("dry_run") is True, grants, str(d.get("pending_approval") or ""), log)
+                    d.get("dry_run") is True, grants, _pending_action(d.get("pending_approval")), log)
 
     def list_tasks(self) -> list[Task]:
         return [self._task_from(t) for t in self._request("GET", "/tasks").get("tasks", []) if isinstance(t, dict)]

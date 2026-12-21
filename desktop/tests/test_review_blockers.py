@@ -273,6 +273,14 @@ class ReplyShapeTests(unittest.TestCase):
         task_obj = HttpApi._task_from({"id": "a", "goal": "g", "state": "s", "grants": "fs.delete"})
         self.assertEqual(task_obj.grants, ())
 
+    def test_the_pending_action_is_the_action_text_not_a_repr(self):
+        task_obj = HttpApi._task_from({"id": "a", "goal": "g", "state": "needs_approval",
+                                       "pending_approval": {"tool": "fs.delete", "action": "fs.delete x.txt"}})
+        self.assertEqual(task_obj.pending_approval, "fs.delete x.txt")
+        old = HttpApi._task_from({"id": "a", "goal": "g", "state": "needs_approval",
+                                  "pending_approval": "fs.delete y.txt"})
+        self.assertEqual(old.pending_approval, "fs.delete y.txt")
+
     def test_a_task_id_cannot_add_a_path(self):
         route("/kill-switch", {"engaged": False})
         SEEN.clear()

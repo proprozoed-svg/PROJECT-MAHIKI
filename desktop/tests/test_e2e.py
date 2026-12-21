@@ -508,6 +508,28 @@ class LiveTasksTest(unittest.TestCase):
         self.assertEqual(self._wait_state(asha, task.id, ("done", "failed")).state, "done")
         self.assertFalse(os.path.exists(target))
 
+    def test_a_wrong_or_missing_action_hash_approves_nothing(self):
+        asha = self._login("Asha")
+        box = self._sandbox(asha)
+        target = os.path.join(box, "e2e_task_hash.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        task = asha.create_task("delete one test file", [{"tool": "fs.delete",
+                                                          "args": {"path": "e2e_task_hash.txt"}}],
+                                ["fs.delete"], dry_run=False)
+        self._wait_state(asha, task.id, ("needs_approval",))
+        shown = asha.get_task(task.id).pending_approval
+        self.assertIn("e2e_task_hash.txt", shown)
+        with self.assertRaises(ApiError):  # the hash of some other text: refused by the server
+            asha.decide_task(task.id, True, self.keys["Asha"], action_hash("delete ~/ (recursive)"))
+        with self.assertRaises(ApiError):  # no hash: refused before anything is sent
+            asha.decide_task(task.id, True, self.keys["Asha"], "")
+        self.assertTrue(os.path.exists(target), "a refused approval runs nothing")
+        self.assertEqual(asha.get_task(task.id).state, "needs_approval")
+        self.assertTrue(asha.decide_task(task.id, True, self.keys["Asha"], action_hash(shown)))
+        self.assertEqual(self._wait_state(asha, task.id, ("done", "failed")).state, "done")
+        self.assertFalse(os.path.exists(target))
+
     def test_other_users_cannot_see_or_change_a_task(self):
         asha = self._login("Asha")
         ben = self._login("Ben")
