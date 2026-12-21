@@ -1523,6 +1523,397 @@
         "https://godotengine.org"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-01",
+      "name": "Video convert, record and stream (FFmpeg)",
+      "area": "creation",
+      "jarvis_version": "Jarvis cuts and converts every clip I own.",
+      "what_it_does": "Records, converts and streams audio and video from the command line.",
+      "real_world_today": "FFmpeg (ffmpeg.org, opened; licence not stated on page).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Command typos can overwrite files. Use new output names.",
+      "effort": "S",
+      "sources": [
+        "https://ffmpeg.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-02",
+      "name": "Offline subtitles on CPU (whisper.cpp)",
+      "area": "creation",
+      "jarvis_version": "Jarvis captions my video with no GPU and no internet.",
+      "what_it_does": "C/C++ port of Whisper that runs speech recognition on CPU only.",
+      "real_world_today": "whisper.cpp (GitHub ggml-org, opened: CPU-only inference supported).",
+      "maturity": 4,
+      "local_doable": "Yes. Built for laptops; speed depends on the model size.",
+      "hardware": "Mac or Windows PC, CPU only.",
+      "risks_and_safety": "Wrong words in names. Review subtitles.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-03",
+      "name": "Faster local speech-to-text (faster-whisper)",
+      "area": "research",
+      "jarvis_version": "Jarvis transcribes a lecture in a few minutes.",
+      "what_it_does": "Whisper reimplementation on CTranslate2 that the page says is faster and lighter on memory.",
+      "real_world_today": "faster-whisper (GitHub SYSTRAN, opened: claims up to 4x faster than openai/whisper for the same accuracy).",
+      "maturity": 4,
+      "local_doable": "Yes. Needs Python; claims of speed are the project's own.",
+      "hardware": "Mac or Windows PC, 16 GB.",
+      "risks_and_safety": "Speed claim is the project's own. Test on your files.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/SYSTRAN/faster-whisper"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-04",
+      "name": "Free video editor (Kdenlive)",
+      "area": "creation",
+      "jarvis_version": "Jarvis gives me a timeline editor with no subscription.",
+      "what_it_does": "Non-linear video editor, free and open source.",
+      "real_world_today": "Kdenlive (kdenlive.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; AI features not checked.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Large projects need disk space.",
+      "effort": "M",
+      "sources": [
+        "https://kdenlive.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-05",
+      "name": "Free video editor (Shotcut)",
+      "area": "creation",
+      "jarvis_version": "Jarvis edits my clip in a free desktop editor.",
+      "what_it_does": "Cross-platform video editor, free and open source.",
+      "real_world_today": "Shotcut (shotcut.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Export settings must match the platform.",
+      "effort": "M",
+      "sources": [
+        "https://www.shotcut.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-06",
+      "name": "Free audio recording and editing (Audacity)",
+      "area": "creation",
+      "jarvis_version": "Jarvis cleans the hiss from my voice note.",
+      "what_it_does": "Free, open-source recording and editing for audio.",
+      "real_world_today": "Audacity (audacityteam.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Keep the original file before cleaning.",
+      "effort": "S",
+      "sources": [
+        "https://www.audacityteam.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-07",
+      "name": "Pretrained stem split (Spleeter)",
+      "area": "creation",
+      "jarvis_version": "Jarvis gives me the drums as a separate file.",
+      "what_it_does": "Python and TensorFlow library with pretrained models that split audio into stems.",
+      "real_world_today": "Spleeter (GitHub Deezer, opened; MIT).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally with TensorFlow.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Copyright of source tracks. Use your own or licensed audio.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/deezer/spleeter"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-08",
+      "name": "Audio editing in Python (pydub)",
+      "area": "creation",
+      "jarvis_version": "Jarvis cuts and joins audio in a script.",
+      "what_it_does": "High-level Python API for editing audio.",
+      "real_world_today": "pydub (GitHub, opened; MIT).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Needs ffmpeg installed for some formats.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/jiaaro/pydub"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-09",
+      "name": "Offline speech recognition wrapper (SpeechRecognition)",
+      "area": "research",
+      "jarvis_version": "Jarvis listens to my voice notes without the internet.",
+      "what_it_does": "Python library that wraps many speech engines, online and offline.",
+      "real_world_today": "SpeechRecognition (GitHub, opened: lists Vosk and Whisper among offline engines).",
+      "maturity": 3,
+      "local_doable": "Yes for offline engines like Vosk or Whisper.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Online engines send audio off-device.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/Uberi/speech_recognition"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-10",
+      "name": "Free AI image upscaler (Upscayl)",
+      "area": "creation",
+      "jarvis_version": "Jarvis sharpens my low-res photo on my own machine.",
+      "what_it_does": "Enlarges and sharpens low-resolution images; free and open source.",
+      "real_world_today": "Upscayl (GitHub, opened; AGPL-3.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Linux, macOS and Windows.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Invented detail. Do not use upscaled images as evidence.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/upscayl/upscayl"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-11",
+      "name": "Open-source 3D pipeline (Blender)",
+      "area": "creation",
+      "jarvis_version": "Jarvis models, rigs and renders the scene.",
+      "what_it_does": "Free 3D package from modelling through video editing, under GPL v3.",
+      "real_world_today": "Blender (GitHub blender/blender, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Heavy scenes need RAM and GPU.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/blender/blender"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-12",
+      "name": "Command-line image converter (ImageMagick)",
+      "area": "creation",
+      "jarvis_version": "Jarvis resizes 500 photos in one command.",
+      "what_it_does": "Free open-source suite for editing, processing and converting images.",
+      "real_world_today": "ImageMagick (imagemagick.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Batch overwrite. Keep originals.",
+      "effort": "S",
+      "sources": [
+        "https://imagemagick.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-13",
+      "name": "Free image editor (GIMP)",
+      "area": "creation",
+      "jarvis_version": "Jarvis edits my photo with a full editor, free.",
+      "what_it_does": "Cross-platform image editor, free software.",
+      "real_world_today": "GIMP (gimp.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Non-destructive edits need care.",
+      "effort": "M",
+      "sources": [
+        "https://www.gimp.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-14",
+      "name": "Raw photo workflow (darktable)",
+      "area": "creation",
+      "jarvis_version": "Jarvis develops my raw photos with no subscription.",
+      "what_it_does": "Photography workflow and raw developer, open source under GPL 3.0.",
+      "real_world_today": "darktable (darktable.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Large libraries need disk space.",
+      "effort": "M",
+      "sources": [
+        "https://www.darktable.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-15",
+      "name": "Music notation (MuseScore)",
+      "area": "creation",
+      "jarvis_version": "Jarvis writes the chord chart as sheet music.",
+      "what_it_does": "Notation software for composing, playing back and printing scores; free.",
+      "real_world_today": "MuseScore (musescore.org, opened: 'Completely free').",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Licence of printed music is the user's responsibility.",
+      "effort": "S",
+      "sources": [
+        "https://musescore.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MEDIA-16",
+      "name": "Bulk image gallery download (gallery-dl)",
+      "area": "research",
+      "jarvis_version": "Jarvis saves every image from a gallery I have rights to.",
+      "what_it_does": "Command-line tool that downloads image galleries from many hosting sites.",
+      "real_world_today": "gallery-dl (GitHub mikf, opened; GPL-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Only download content you have rights to. Respect site terms.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/mikf/gallery-dl"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-06",
+      "name": "Universal document converter (Pandoc)",
+      "area": "research",
+      "jarvis_version": "Jarvis turns my markdown notes into a Word file.",
+      "what_it_does": "Command-line converter between markdown, HTML, EPUB, LaTeX, DOCX and more.",
+      "real_world_today": "Pandoc (pandoc.org, opened; free).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Layout may need manual fixes.",
+      "effort": "S",
+      "sources": [
+        "https://pandoc.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-07",
+      "name": "Free office suite (LibreOffice)",
+      "area": "research",
+      "jarvis_version": "Jarvis edits my spreadsheet without paying for Office.",
+      "what_it_does": "Open-source office suite, free of charge.",
+      "real_world_today": "LibreOffice (libreoffice.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Formatting may differ from Microsoft Office.",
+      "effort": "S",
+      "sources": [
+        "https://www.libreoffice.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-08",
+      "name": "Searchable scanned PDFs (OCRmyPDF)",
+      "area": "research",
+      "jarvis_version": "Jarvis makes the scanned contract searchable.",
+      "what_it_does": "Adds an OCR text layer to scanned PDFs so they can be searched.",
+      "real_world_today": "OCRmyPDF (readthedocs, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "OCR errors. Check numbers.",
+      "effort": "S",
+      "sources": [
+        "https://ocrmypdf.readthedocs.io/en/latest/"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-09",
+      "name": "PDF repair and rewrite (qpdf)",
+      "area": "research",
+      "jarvis_version": "Jarvis fixes the broken PDF and keeps every page.",
+      "what_it_does": "Command-line tool and library for content-preserving PDF transforms.",
+      "real_world_today": "qpdf (GitHub, opened; Apache-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Encryption changes need the right password.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/qpdf/qpdf"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-10",
+      "name": "Document parser for AI (Docling)",
+      "area": "research",
+      "jarvis_version": "Jarvis reads my PDFs, slides and emails in one pipeline.",
+      "what_it_does": "Parses PDF, DOCX, PPTX, XLSX, HTML, EPUB, images, audio and email for generative AI.",
+      "real_world_today": "Docling (GitHub, opened; MIT).",
+      "maturity": 3,
+      "local_doable": "Yes. Runs locally; model choice not checked.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Parsing errors on complex tables.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/docling-project/docling"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "DOC-11",
+      "name": "Open PDF viewer (PDF.js)",
+      "area": "research",
+      "jarvis_version": "Jarvis shows the PDF in any browser with no plugin.",
+      "what_it_does": "HTML5 PDF viewer that runs in the browser.",
+      "real_world_today": "PDF.js (GitHub mozilla, opened; Apache-2.0).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally in a browser.",
+      "hardware": "Any browser.",
+      "risks_and_safety": "Do not load untrusted PDFs without a sandbox.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/mozilla/pdf.js"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "READ-04",
+      "name": "E-book library manager (calibre)",
+      "area": "research",
+      "jarvis_version": "Jarvis organizes my 800 e-books and converts them.",
+      "what_it_does": "Free, open-source e-book manager for reading, converting and organizing e-books.",
+      "real_world_today": "calibre (calibre-ebook.com, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac or Windows PC.",
+      "risks_and_safety": "Conversion can drop formatting.",
+      "effort": "S",
+      "sources": [
+        "https://calibre-ebook.com"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [
