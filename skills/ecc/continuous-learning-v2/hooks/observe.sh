@@ -466,7 +466,7 @@ export OBSERVATION_CWD_ENV="$STDIN_CWD"
 
 _CLV2_WRITE_RC=0
 HOOK_PHASE="$HOOK_PHASE" HOOK_PHASE_FALLBACK="$HOOK_PHASE_FALLBACK" "$PYTHON_CMD" -c '
-import json, sys, os, re
+import json, sys, os, re, math
 import signal
 
 def _clv2_bail(*_):
@@ -561,6 +561,27 @@ _CUT_TAIL_RE = re.compile(
     r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?)\Z"
 )
 
+# Generic fallback for long high-entropy tokens that carry no known prefix.
+# A token must be 40+ chars, mix upper, lower and digits, and have Shannon
+# entropy >= 3.5 bits/char. Hex digests, UUIDs, long identifiers and paths fail
+# one of those checks and stay readable. Data-URI payloads after "base64," are
+# skipped (image bytes); a secret encoded that way is not caught by this fallback.
+_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])(?<!base64,)[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+
+def _looks_secret(tok):
+    if re.fullmatch(r"[0-9a-fA-F]+", tok):
+        return False
+    if not (any(c.islower() for c in tok) and any(c.isupper() for c in tok) and any(c.isdigit() for c in tok)):
+        return False
+    counts = {}
+    for c in tok:
+        counts[c] = counts.get(c, 0) + 1
+    entropy = -sum(n / len(tok) * math.log2(n / len(tok)) for n in counts.values())
+    return entropy >= 3.5
+
+def _generic_sub(val):
+    return _GENERIC_TOKEN_RE.sub(lambda m: "[REDACTED]" if _looks_secret(m.group(0)) else m.group(0), val)
+
 def scrub(val):
     if val is None:
         return None
@@ -570,6 +591,7 @@ def scrub(val):
     val = _PEM_RE.sub("[REDACTED]", val)
     val = _SECRET_RE.sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", val)
     val = _SECRET_VALUE_RE.sub(lambda m: (m.group(2) or "") + "[REDACTED]", val)
+    val = _generic_sub(val)
     return _CUT_TAIL_RE.sub("[REDACTED]", val) if cut else val
 
 # Prefer the canonical cwd that passed the project-selection boundary. Retain a
@@ -636,6 +658,25 @@ _CUT_TAIL_RE = re.compile(
     r"(?:(?<![A-Za-z0-9_-])|(?<=\\[bfnrt])|(?<=\\u[0-9a-fA-F]{4}))(?:sk-[A-Za-z0-9_-]*|eyJ[A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]*)?)\Z"
 )
 
+import math
+# Generic fallback for long high-entropy tokens that carry no known prefix.
+# A token must be 40+ chars, mix upper, lower and digits, and have Shannon
+# entropy >= 3.5 bits/char. Hex digests, UUIDs, long identifiers and paths fail
+# one of those checks and stay readable. Data-URI payloads after "base64," are
+# skipped (image bytes); a secret encoded that way is not caught by this fallback.
+_GENERIC_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_+/-])(?<!base64,)[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_-])")
+def _looks_secret(tok):
+    if re.fullmatch(r"[0-9a-fA-F]+", tok):
+        return False
+    if not (any(c.islower() for c in tok) and any(c.isupper() for c in tok) and any(c.isdigit() for c in tok)):
+        return False
+    counts = {}
+    for c in tok:
+        counts[c] = counts.get(c, 0) + 1
+    entropy = -sum(n / len(tok) * math.log2(n / len(tok)) for n in counts.values())
+    return entropy >= 3.5
+def _generic_sub(val):
+    return _GENERIC_TOKEN_RE.sub(lambda m: "[REDACTED]" if _looks_secret(m.group(0)) else m.group(0), val)
 import signal
 def _clv2_bail(*_):
     print("[observe] SIGALRM timeout: parse-error fallback observation dropped before write (#2300)", file=sys.stderr)
@@ -651,6 +692,7 @@ raw = raw_full[:2000]
 raw = _PEM_RE.sub("[REDACTED]", raw)
 raw = _SECRET_RE.sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", raw)
 raw = _SECRET_VALUE_RE.sub(lambda m: (m.group(2) or "") + "[REDACTED]", raw)
+raw = _generic_sub(raw)
 if len(raw_full) > 2000:
     raw = _CUT_TAIL_RE.sub("[REDACTED]", raw)
 print(json.dumps({"timestamp": os.environ["TIMESTAMP"], "event": "parse_error", "raw": raw}))

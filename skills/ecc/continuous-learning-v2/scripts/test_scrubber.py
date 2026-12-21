@@ -35,7 +35,7 @@ def _load_blocks():
 
 def _make_scrub(block):
     ns = {"re": re}
-    exec("import re\n" + block, ns)
+    exec("import re, math\n" + block, ns)
     if "def scrub" in block:
         return ns["scrub"]
 
@@ -43,7 +43,8 @@ def _make_scrub(block):
         # fallback copy: same chain, no cut-tail step for short inputs
         val = ns["_PEM_RE"].sub("[REDACTED]", str(val))
         val = ns["_SECRET_RE"].sub(lambda m: m.group(1) + m.group(2) + (m.group(3) or "") + "[REDACTED]", val)
-        return ns["_SECRET_VALUE_RE"].sub(lambda m: (m.group(2) or "") + "[REDACTED]", val)
+        val = ns["_SECRET_VALUE_RE"].sub(lambda m: (m.group(2) or "") + "[REDACTED]", val)
+        return ns["_generic_sub"](val)
 
     return scrub
 
@@ -105,3 +106,45 @@ def test_benign_text_is_kept(scrub, text):
 @pytest.mark.parametrize("sample", [c[1] for c in LEAK_CASES])
 def test_both_copies_agree(sample):
     assert SCRUBBERS[0](sample) == SCRUBBERS[1](sample)
+
+
+# Generic fallback: long mixed-case, digit-bearing tokens with high entropy.
+GENERIC_POSITIVE = [
+    "token value x9Kq2LmP8vR4tZ6wB1nC3dF5gH7jK0lM2sN4pQ6rT here",
+    "blob=Qm9yaW5nIHNlY3JldCBhbmQgbW9yZSBkYXRhIGhlcmUgOTk4ODc3NjY1NA==",
+    "AbCdEf1GhIjKlMnOpQrStUvWxYz0123456789aBcDeFgH",
+]
+
+# Ordinary code and text that must not be redacted.
+GENERIC_NEGATIVE = [
+    "commit 4b825dc642cb6eb9a060e54bf8d69288fbee4904 merged",                # 40-char lowercase hex SHA
+    "sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",  # 64-char hex digest
+    "id 3f2504e0-4f89-11d3-9a0c-0305e82c3301 ok",                            # UUID
+    "from src.components.user_profile_settings_panel_container import Foo",  # long dotted import
+    "this_is_a_very_long_snake_case_identifier_name_for_a_function_call_x",  # no upper, no digit
+    "ThisIsAVeryLongCamelCaseClassNameThatKeepsGoingAndGoingForever",       # no digit
+    "/usr/local/lib/python3.13/site-packages/_pytest/assertion/rewrite.py", # path
+    "data:image/png;base64," + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ",  # base64 is too short to matter here
+]
+
+
+@pytest.mark.parametrize("scrub", SCRUBBERS, ids=["main", "fallback"])
+@pytest.mark.parametrize("text", GENERIC_POSITIVE)
+def test_generic_high_entropy_is_redacted(scrub, text):
+    out = scrub(text)
+    assert "[REDACTED]" in out, out
+
+
+@pytest.mark.parametrize("scrub", SCRUBBERS, ids=["main", "fallback"])
+@pytest.mark.parametrize("text", GENERIC_NEGATIVE)
+def test_generic_false_positives_kept(scrub, text):
+    assert scrub(text) == text
+
+
+@pytest.mark.parametrize("scrub", SCRUBBERS, ids=["main", "fallback"])
+def test_pem_block_and_user_pass_url(scrub):
+    pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----"
+    assert "b3BlbnNzaC" not in scrub(pem)
+    url = "git clone https://deploy:Zx9-sekr3t@github.example.com/org/repo.git"
+    out = scrub(url)
+    assert "sekr3t" not in out and "deploy" in out
