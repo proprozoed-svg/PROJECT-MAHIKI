@@ -1,0 +1,278 @@
+"""The one interface the UI uses to reach Mahiki.
+
+Two implementations:
+- MockApi: in memory, scripted. Used by tests and by `--mock` for UI work with no backend.
+- HttpApi: talks to the local Mahiki web server (mahiki/web.py) over HTTP. The same routes
+  matches docs/API.md (API v1, on claude/backend-users). Only this file talks HTTP.
+"""
+from __future__ import annotations
+
+import json
+import re
+import threading
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+
+class ApiError(Exception):
+    """Raised when the backend cannot be reached or answers with an error."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+@dataclass(frozen=True)
+class Reply:
+    task_id: str
+    specialist: str
+    state: str  # done | failed | rejected
+    text: str
+    checks: tuple[str, ...] = ()
+    plan: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PlanStep:
+    text: str
+    status: str  # pending | running | done | failed | skipped
+
+
+@dataclass(frozen=True)
+class Fact:
+    id: int
+    text: str
+    source: str
+
+
+@dataclass(frozen=True)
+class Approval:
+    id: int
+    task_id: str
+    tool: str
+    tier: int
+    action: str  # the exact action, shown to the user before Approve or Deny
+
+
+class MahikiApi(Protocol):
+    def login(self, name: str, key: str) -> bool: ...
+    def chat(self, message: str) -> Reply: ...
+    def facts(self) -> list[Fact]: ...
+    def forget(self, fact_id: int) -> bool: ...
+    def pending(self) -> list[Approval]: ...
+    def decide(self, approval_id: int, approve: bool) -> bool: ...
+    def plan(self, task_id: str) -> list[PlanStep]: ...
+    def get_rules(self) -> str: ...
+    def set_rules(self, rules: str) -> None: ...
+
+
+_STATUS_PREFIX = re.compile(r"^\[(pending|running|done|failed|skipped)\]\s*")
+
+
+def parse_plan_line(line: str) -> PlanStep:
+    """'[done] Run checks' -> PlanStep('Run checks', 'done'). No prefix means pending."""
+    match = _STATUS_PREFIX.match(line)
+    if not match:
+        return PlanStep(line.strip(), "pending")
+    return PlanStep(line[match.end():].strip(), match.group(1))
+
+
+class MockApi:
+    """Scripted backend for tests and UI work. Keeps everything in memory."""
+
+    def __init__(self) -> None:
+        self._facts: list[Fact] = [
+            Fact(1, "Prefers short answers with bullet points", "user"),
+            Fact(2, "Exam is in March", "user"),
+        ]
+        self._next_fact = 3
+        self._approvals: list[Approval] = []
+        self._next_approval = 1
+        self._plans: dict[str, list[PlanStep]] = {}
+        self._task_counter = 0
+        self._rules = ""
+
+    def login(self, name: str, key: str) -> bool:
+        return bool(name.strip()) and bool(key)  # the mock accepts any key; the real server checks it
+
+    def chat(self, message: str) -> Reply:
+        text = message.strip()
+        if not text:
+            return Reply("", "", "rejected", "Say something and I will help.")
+        if text.lower().startswith("remember "):
+            fact_text = text[len("remember "):].strip()
+            self._facts.append(Fact(self._next_fact, fact_text, "user"))
+            self._next_fact += 1
+            return Reply("", "", "done", f"Saved: {fact_text}")
+        self._task_counter += 1
+        task_id = f"{self._task_counter:032x}"
+        steps = ("Read the request", "Draft the answer", "Apply writes", "Run checks", "Reply")
+        self._plans[task_id] = [PlanStep(s, "done") for s in steps]
+        if "write" in text.lower():
+            self._approvals.append(Approval(
+                self._next_approval, task_id, "fs.write", 3,
+                "write notes/todo.md (12 bytes) inside the sandbox",
+            ))
+            self._next_approval += 1
+            self._plans[task_id][2] = PlanStep("Apply writes", "pending")
+            return Reply(task_id, "coder", "done", "Waiting for your approval before I write the file.",
+                         checks=("py_compile ok",), plan=tuple(f"[{s.status}] {s.text}" for s in self._plans[task_id]))
+        return Reply(task_id, "study", "done", f"Mock answer to: {text}",
+                     checks=("claims within limits",), plan=tuple(f"[{s.status}] {s.text}" for s in self._plans[task_id]))
+
+    def facts(self) -> list[Fact]:
+        return list(self._facts)
+
+    def forget(self, fact_id: int) -> bool:
+        before = len(self._facts)
+        self._facts = [f for f in self._facts if f.id != fact_id]
+        return len(self._facts) < before
+
+    def pending(self) -> list[Approval]:
+        return [a for a in self._approvals if a.tier >= 3]
+
+    def decide(self, approval_id: int, approve: bool) -> bool:
+        before = len(self._approvals)
+        self._approvals = [a for a in self._approvals if a.id != approval_id]
+        return len(self._approvals) < before
+
+    def plan(self, task_id: str) -> list[PlanStep]:
+        return list(self._plans.get(task_id, []))
+
+    def get_rules(self) -> str:
+        return self._rules
+
+    def set_rules(self, rules: str) -> None:
+        if len(rules.splitlines()) > 200:
+            raise ApiError("rules can be at most 200 lines")
+        self._rules = rules
+
+
+SESSION_ENDED = "Your session ended. Sign in again."
+SERVER_DOWN = "cannot reach the Mahiki server"
+
+
+class HttpApi:
+    """Talks to the Mahiki local server, API v1 (see docs/API.md on claude/backend-users).
+
+    Every request is plain JSON with a timeout. The token from POST /login lives in memory only.
+    A 401 means the token expired or was never valid: the UI then shows sign-in again.
+    """
+
+    API = "/api/v1"
+
+    def __init__(self, base_url: str, user_name: str = "", timeout: float = 120.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.user_name = user_name
+        self.timeout = timeout
+        self._token = ""  # kept in memory only; never written to settings or logs
+
+    def _headers(self) -> dict[str, str]:
+        headers = {"X-Requested-With": "mahiki"}  # required on every state-changing request
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        return headers
+
+    def login(self, name: str, key: str) -> bool:
+        """Sends the name and key once. False if the server refuses them. The key is never logged."""
+        try:
+            d = self._request("POST", "/login", {"name": name, "key": key}, auth=False)
+        except ApiError as exc:
+            if exc.status == 401:
+                return False
+            raise
+        token = str(d.get("token", ""))
+        if not token:
+            return False
+        self._token = token
+        self.user_name = name
+        return True
+
+    def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
+                 auth: bool = True) -> Any:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = self._headers() if auth else {"X-Requested-With": "mahiki"}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if auth and not self._token:
+            raise ApiError(SESSION_ENDED, status=401)
+        req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                self._token = ""
+                raise ApiError(SESSION_ENDED, status=401) from exc
+            if exc.code == 404:
+                raise ApiError("not found", status=404) from exc
+            try:
+                message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
+            except (json.JSONDecodeError, AttributeError, OSError):
+                message = ""
+            raise ApiError(message or f"server answered {exc.code}", status=exc.code) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise ApiError(SERVER_DOWN) from exc
+        except json.JSONDecodeError as exc:
+            raise ApiError("server sent something that is not JSON") from exc
+
+    def chat(self, message: str) -> Reply:
+        d = self._request("POST", "/chat", {"message": message})
+        return Reply(
+            task_id=str(d.get("task_id", "")),
+            specialist=str(d.get("specialist", "")),
+            state=str(d.get("state", "")),
+            text=str(d.get("text", "")),
+            checks=tuple(str(c) for c in d.get("checks", ())),
+            plan=tuple(str(p) for p in d.get("plan", ())),
+        )
+
+    def facts(self) -> list[Fact]:
+        d = self._request("GET", "/memory")
+        return [Fact(int(f["id"]), str(f["text"]), str(f.get("source", ""))) for f in d.get("facts", [])]
+
+    def forget(self, fact_id: int) -> bool:
+        try:
+            return bool(self._request("DELETE", f"/memory/{int(fact_id)}").get("ok"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # already gone, or not this user's
+            raise
+
+    def pending(self) -> list[Approval]:
+        d = self._request("GET", "/approvals")
+        return [Approval(int(a["id"]), str(a["task_id"]), str(a["tool"]), int(a["tier"]), str(a["action"]))
+                for a in d.get("pending", [])]
+
+    def decide(self, approval_id: int, approve: bool) -> bool:
+        decision = "approve" if approve else "deny"
+        try:
+            return bool(self._request("POST", f"/approvals/{int(approval_id)}", {"decision": decision}).get("ok"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False  # no longer pending for this user
+            raise
+
+    def get_rules(self) -> str:
+        return str(self._request("GET", "/settings").get("rules", ""))
+
+    def set_rules(self, rules: str) -> None:
+        self._request("PUT", "/settings", {"rules": rules})
+
+    def plan(self, task_id: str) -> list[PlanStep]:
+        d = self._request("GET", f"/tasks/{task_id}/plan")
+        return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
+                for item in d.get("plan", []) if isinstance(item, dict)]
+
+
+@dataclass
+class Settings:
+    server_url: str = "http://127.0.0.1:8765"
+    ollama_url: str = "http://localhost:11434"
+    chat_model: str = "qwen3.5:9b"
+    code_model: str = "qwen2.5-coder:7b"
+    small_model: str = "phi4-mini"
+    user_name: str = ""
+    extra: dict[str, Any] = field(default_factory=dict)
