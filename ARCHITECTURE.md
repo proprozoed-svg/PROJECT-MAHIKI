@@ -61,7 +61,9 @@ Rust version can replace one file without touching Core.
 - **Write gate**: user and core writes are accepted at once. Anything from a web page or specialist is a candidate, and it is recalled only after your OK or the same fact from two different sources.
 - **Recall** returns accepted entries only, needs at least half the query words to match, and returns nothing when there is no match.
 - **Delete** removes the row. Gate 4 tests cover 25 recalls, 5 deletions, and 5 planted false facts.
-- Residual risk: a planted fact repeated from two separate sources would be accepted.
+- Auto-accept needs the same fact from two different source TYPES (for example web and specialist). Two sites of one type are not enough.
+- `forget #<id>` deletes a fact. Entries older than 180 days are flagged STALE in the prompt.
+- Residual risk: a planted fact repeated from two different types would still be accepted.
 
 ## Not built yet (later phases)
 

@@ -18,6 +18,14 @@ from pathlib import Path
 MAX_SKILLS_PER_TASK = 3
 MAX_SKILL_CHARS = 4000
 WORD = re.compile(r"[a-z0-9]+")
+SUFFIXES = ("ing", "ed", "es", "s")  # simple stemming: "unittests" and "testing" match "unittest" and "test"
+
+
+def stem(word: str) -> str:
+    for suffix in SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
 
 
 @dataclass(frozen=True)
@@ -53,12 +61,12 @@ class SkillRegistry:
         found = []
         for path in sorted(self.directory.glob("*.md")):
             meta, _ = _front_matter(path.read_text(encoding="utf-8", errors="replace")[:MAX_SKILL_CHARS])
-            triggers = tuple(t.strip().lower() for t in meta.get("triggers", "").split(",") if t.strip())
+            triggers = tuple(stem(t.strip().lower()) for t in meta.get("triggers", "").split(",") if t.strip())
             found.append(Skill(meta.get("name", path.stem), meta.get("description", ""), triggers, path))
         return found
 
     def select(self, goal: str) -> list[Skill]:
-        words = set(WORD.findall(goal.lower()))
+        words = {stem(w) for w in WORD.findall(goal.lower())}
         hits = [s for s in self.skills if words & set(s.triggers)]
         return hits[:MAX_SKILLS_PER_TASK]
 

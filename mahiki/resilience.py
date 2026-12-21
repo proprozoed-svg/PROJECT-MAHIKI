@@ -27,21 +27,28 @@ class CircuitBreaker:
         self.state = "closed"
         self.failures = 0
         self.opened_at = 0.0
+        self.trial_in_flight = False
 
     def allow(self) -> bool:
         if self.state == "open":
             if self.clock() - self.opened_at >= self.reset_after_s:
-                self.state = "half_open"  # one trial call is allowed
-                return True
-            return False
+                self.state = "half_open"
+            else:
+                return False
+        if self.state == "half_open":
+            if self.trial_in_flight:
+                return False  # exactly one trial call while half open
+            self.trial_in_flight = True
         return True
 
     def record_success(self) -> None:
         self.failures = 0
         self.state = "closed"
+        self.trial_in_flight = False
 
     def record_failure(self) -> None:
         self.failures += 1
+        self.trial_in_flight = False
         if self.state == "half_open" or self.failures >= self.failure_threshold:
             self.state = "open"
             self.opened_at = self.clock()
