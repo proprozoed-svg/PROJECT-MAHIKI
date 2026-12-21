@@ -1,0 +1,56 @@
+name: publish
+
+# Runs only when a tag like cross-agent-skills-v0.1.0 is pushed.
+on:
+  push:
+    tags: ["cross-agent-skills-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cross-agent-skills
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches pyproject version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION=$(python -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          if [ "$TAG" != "cross-agent-skills-v$VERSION" ]; then
+            echo "Tag $TAG does not match pyproject version $VERSION"; exit 1
+          fi
+      - name: Run tests
+        run: |
+          python -m pip install -e .
+          python -m unittest discover -s tests
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: cross-agent-skills/dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/cross-agent-skills/
+    permissions:
+      id-token: write  # trusted publishing (OIDC), no API token stored
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
