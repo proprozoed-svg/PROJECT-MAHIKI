@@ -3496,6 +3496,210 @@
         "https://www.duolingo.com"
       ],
       "source_check": "opened"
+    },
+    {
+      "id": "FIN-03",
+      "name": "Desktop double-entry accounting (GnuCash)",
+      "area": "research",
+      "jarvis_version": "Jarvis keeps my small-business books balanced.",
+      "what_it_does": "Personal and small-business accounting software, free and open source under GPL.",
+      "real_world_today": "GnuCash (gnucash.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Wrong account types skew reports. Check setup.",
+      "effort": "M",
+      "sources": [
+        "https://www.gnucash.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "FIN-04",
+      "name": "Plain-text accounting (Beancount)",
+      "area": "research",
+      "jarvis_version": "Jarvis writes my money in a text file I can version.",
+      "what_it_does": "Plain-text double-entry accounting that reads transactions and produces reports; GPLv2.",
+      "real_world_today": "Beancount (GitHub, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally; no model needed.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Steeper learning curve.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/beancount/beancount"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "HEALTH-01",
+      "name": "Wearable data on my own phone (Gadgetbridge)",
+      "area": "research",
+      "jarvis_version": "Jarvis reads my Mi Band data without the vendor cloud.",
+      "what_it_does": "Android app that runs many wearables without the vendor app or account; AGPL-3.0.",
+      "real_world_today": "Gadgetbridge (GitHub Freeyourgadget, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on the phone; data stays local.",
+      "hardware": "Android phone.",
+      "risks_and_safety": "Device support varies. Check your model.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Freeyourgadget/Gadgetbridge"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MAP-01",
+      "name": "Free community world map (OpenStreetMap)",
+      "area": "research",
+      "jarvis_version": "Jarvis finds every cafe near me from free map data.",
+      "what_it_does": "Free-to-use map of the world built by volunteer mappers.",
+      "real_world_today": "OpenStreetMap (openstreetmap.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Data can be downloaded for offline use.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Map data is volunteer-made. Check coverage.",
+      "effort": "S",
+      "sources": [
+        "https://www.openstreetmap.org/about"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MAP-02",
+      "name": "Self-hosted route planner (OSRM)",
+      "area": "research",
+      "jarvis_version": "Jarvis finds the shortest route for my delivery list.",
+      "what_it_does": "Routing engine in C++ that finds shortest paths on road networks.",
+      "real_world_today": "OSRM (project-osrm.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on OSM extracts.",
+      "hardware": "Mac or Linux server.",
+      "risks_and_safety": "Large map files need disk space.",
+      "effort": "M",
+      "sources": [
+        "https://project-osrm.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MAP-03",
+      "name": "Address to coordinates offline (Nominatim)",
+      "area": "research",
+      "jarvis_version": "Jarvis turns an address into coordinates on my own server.",
+      "what_it_does": "Open-source geocoder that uses OpenStreetMap data for names and addresses.",
+      "real_world_today": "Nominatim (nominatim.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted option.",
+      "hardware": "Home server.",
+      "risks_and_safety": "Heavy import on first run.",
+      "effort": "M",
+      "sources": [
+        "https://nominatim.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "MAP-04",
+      "name": "Transit schedule standard (GTFS)",
+      "area": "research",
+      "jarvis_version": "Jarvis plans my bus trip from the agency's data.",
+      "what_it_does": "Open standard for rider-facing transit information such as schedules and routes.",
+      "real_world_today": "GTFS (gtfs.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Files are local.",
+      "hardware": "Any laptop.",
+      "risks_and_safety": "Feeds change. Refresh the data.",
+      "effort": "S",
+      "sources": [
+        "https://gtfs.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "NEWS-01",
+      "name": "Self-hosted RSS reader (FreshRSS)",
+      "area": "research",
+      "jarvis_version": "Jarvis gathers my feeds in one private reader.",
+      "what_it_does": "Self-hosted feed aggregator for RSS and Atom under AGPL 3.",
+      "real_world_today": "FreshRSS (freshrss.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Feeds can carry tracking. Review.",
+      "effort": "S",
+      "sources": [
+        "https://freshrss.org"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "NEWS-02",
+      "name": "Lean RSS reader (Miniflux)",
+      "area": "research",
+      "jarvis_version": "Jarvis reads the day's feeds in a clean list.",
+      "what_it_does": "Minimal reader for RSS, Atom and JSON Feed under Apache 2.0.",
+      "real_world_today": "Miniflux (miniflux.app, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Self-hosted.",
+      "hardware": "Home server or Mac.",
+      "risks_and_safety": "Keep the database backed up.",
+      "effort": "S",
+      "sources": [
+        "https://miniflux.app"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WEATHER-01",
+      "name": "Free weather API (Open-Meteo)",
+      "area": "research",
+      "jarvis_version": "Jarvis checks tomorrow's rain for my route.",
+      "what_it_does": "Free, open-source weather API with forecasts and historical data; no key for non-commercial use.",
+      "real_world_today": "Open-Meteo (open-meteo.com, opened).",
+      "maturity": 4,
+      "local_doable": "Needs internet. Not local.",
+      "hardware": "Any device.",
+      "risks_and_safety": "Non-commercial terms. Check before commercial use.",
+      "effort": "S",
+      "sources": [
+        "https://open-meteo.com"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "WEATHER-02",
+      "name": "Official US weather data (NWS API)",
+      "area": "research",
+      "jarvis_version": "Jarvis pulls the official alerts for my county.",
+      "what_it_does": "US National Weather Service API for forecasts, alerts and observations; no key, needs a User-Agent.",
+      "real_world_today": "NWS API (weather.gov, opened).",
+      "maturity": 4,
+      "local_doable": "Needs internet. US coverage.",
+      "hardware": "Any device.",
+      "risks_and_safety": "Send a User-Agent that identifies your app.",
+      "effort": "S",
+      "sources": [
+        "https://www.weather.gov/documentation/services-web-api"
+      ],
+      "source_check": "opened"
+    },
+    {
+      "id": "ACCESS-01",
+      "name": "Free screen reader (NVDA)",
+      "area": "coding",
+      "jarvis_version": "Jarvis reads my screen out loud for me.",
+      "what_it_does": "Free, open-source screen reader for blind and vision-impaired users.",
+      "real_world_today": "NVDA (nvaccess.org, opened).",
+      "maturity": 4,
+      "local_doable": "Yes. Runs locally on Windows.",
+      "hardware": "Windows PC.",
+      "risks_and_safety": "Test with real users before shipping accessibility claims.",
+      "effort": "S",
+      "sources": [
+        "https://www.nvaccess.org"
+      ],
+      "source_check": "opened"
     }
   ],
   "leads": [],
