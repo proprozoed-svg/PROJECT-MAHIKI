@@ -14,7 +14,11 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+pub mod json;
+pub mod limits;
 pub mod policy;
+pub mod policy_file;
+pub mod vectors;
 
 pub const KILL_REASON: &str = "kill switch is engaged";
 pub const UNKNOWN_REASON: &str = "unknown tool";

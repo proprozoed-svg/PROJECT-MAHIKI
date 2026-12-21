@@ -1,0 +1,2966 @@
+{
+  "cases": [
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: fs.read allows 30 calls per minute. Try again in 57s."
+        }
+      ],
+      "id": "per-minute-default-30",
+      "steps": [
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.1,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.2,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.3,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.4,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.5,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.6,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.7,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.8,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.9,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.1,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.2,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.3,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.4,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.5,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.6,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.7,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.8,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1001.9,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.1,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.2,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.3,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.4,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.5,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.6,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.7,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.8,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1002.9,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1003.0,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "window-expires-after-60s",
+      "steps": [
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1060.0,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: fs.read allows 30 calls per minute. Try again in 1s."
+        }
+      ],
+      "id": "window-boundary-kept",
+      "steps": [
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 1059.9,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: net.fetch allows 6 calls per minute. Try again in 54s."
+        }
+      ],
+      "id": "net-fetch-six-per-minute",
+      "steps": [
+        {
+          "now": 2000.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2001.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2002.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2003.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2004.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2005.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 2006.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: fs.read allows 30 calls per minute. Try again in 50s."
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: fs.read allows 30 calls per minute. Try again in 40s."
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "refusal-does-not-extend-window",
+      "steps": [
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 0.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 10.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 20.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 60.0,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily cap: 50 remote calls per day reached. Resets at 00:00 UTC."
+        }
+      ],
+      "id": "remote-daily-cap-50",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797811983.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812044.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812105.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812166.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812227.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812288.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812349.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812410.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812471.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812532.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812593.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812654.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812715.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812776.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812837.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812898.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812959.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813020.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813081.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813142.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813203.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813264.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813325.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813386.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813447.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813508.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813569.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813630.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813691.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813752.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813813.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813874.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813935.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813996.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814057.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814118.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814179.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814240.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814301.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814362.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814423.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814484.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814545.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814606.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814667.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814728.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814789.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814850.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814911.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814972.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815033.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815094.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815155.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815216.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815277.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815338.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797815399.0,
+          "tier": 2,
+          "tool": "app.open"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        }
+      ],
+      "id": "tier3-daily-total-5",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811983.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812100.0,
+          "tier": 3,
+          "tool": "shell.run"
+        },
+        {
+          "now": 1797812161.0,
+          "tier": 3,
+          "tool": "shell.run"
+        },
+        {
+          "now": 1797812222.0,
+          "tier": 3,
+          "tool": "shell.run"
+        },
+        {
+          "now": 1797812283.0,
+          "tier": 3,
+          "tool": "shell.run"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "tier3-refusals-not-counted",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811983.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812044.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812200.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812261.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812322.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898260.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "day-rollover-resets-tier3",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797811983.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797812044.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898200.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898261.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898322.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Daily limit: irreversible tools allow 5 requests per day in total. Resets at 00:00 UTC."
+        }
+      ],
+      "id": "clock-back-keeps-stored-day",
+      "steps": [
+        {
+          "now": 1797898200.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898261.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898322.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898383.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797898444.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        },
+        {
+          "now": 1797815400.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "tier1-and-tier0-do-not-count-daily",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797811983.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812044.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812105.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812166.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812227.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812288.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812349.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812410.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812471.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812532.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812593.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812654.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812715.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812776.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812837.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812898.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797812959.0,
+          "tier": 1,
+          "tool": "fs.write"
+        },
+        {
+          "now": 1797813800.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813861.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797813922.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797814800.0,
+          "tier": 3,
+          "tool": "fs.delete"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "tiers-share-per-minute-by-tool",
+      "steps": [
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.0,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        },
+        {
+          "now": 5000.5,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 5000.5,
+          "tier": 0,
+          "tool": "screen.list_windows"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": false,
+          "message": "Rate limit: fs.read allows 30 calls per minute. Try again in 60s."
+        }
+      ],
+      "id": "per-minute-wait-rounds-up",
+      "steps": [
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.0,
+          "tier": 0,
+          "tool": "fs.read"
+        },
+        {
+          "now": 7000.25,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    },
+    {
+      "expect": [
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        },
+        {
+          "allowed": true,
+          "message": null
+        }
+      ],
+      "id": "tier2-cap-counts-only-tier2",
+      "steps": [
+        {
+          "now": 1797811800.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 1797811861.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 1797811922.0,
+          "tier": 2,
+          "tool": "net.fetch"
+        },
+        {
+          "now": 1797812100.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812161.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812222.0,
+          "tier": 2,
+          "tool": "app.open"
+        },
+        {
+          "now": 1797812400.0,
+          "tier": 0,
+          "tool": "fs.read"
+        }
+      ]
+    }
+  ],
+  "generated_by": "tests/ehthjd_vectors_gen.py (mahiki/limits.py admit, PR #16)",
+  "version": 1
+}

@@ -74,5 +74,21 @@ class PolicyVectors(unittest.TestCase):
             self.assertIn(case["expect"]["decision"], ("allow", "ask", "deny"))
 
 
+@unittest.skipUnless(importlib.util.find_spec("mahiki.limits") and importlib.util.find_spec("mahiki.policy"),
+                     "PR #16 code (policy.py, limits.py) is not on this branch")
+class PrPolicyFileAndLimitVectors(unittest.TestCase):
+    """Where PR #16 is on the path, the two generated files must match a fresh run of the real code."""
+
+    def test_policy_file_validation_matches_policy_py(self):
+        from tests.ehthjd_vectors_gen import build_policy_file_vectors
+        path = VECTOR_FILE.parent / "policy_file_validation.json"
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), json.loads(json.dumps(build_policy_file_vectors())))
+
+    def test_rate_limits_match_limits_py(self):
+        from tests.ehthjd_vectors_gen import build_limit_vectors
+        path = VECTOR_FILE.parent / "rate_limits.json"
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), json.loads(json.dumps(build_limit_vectors())))
+
+
 if __name__ == "__main__":
     unittest.main()
