@@ -150,6 +150,21 @@ class LiveServerTest(unittest.TestCase):
             replay.facts()
         self.assertEqual(str(ctx.exception), SESSION_ENDED)
 
+    def test_status_and_conversations_live(self):
+        api = HttpApi(self.base)
+        self.assertTrue(api.login("Asha", self.key))
+        status = api.status()
+        self.assertTrue(status.server_up)
+        self.assertTrue(status.models, "the configured models should be listed")
+        cid = api.new_conversation()
+        self.assertTrue(cid)
+        reply = api.chat("remember I like short notes", cid)
+        self.assertEqual(reply.conversation_id, cid)  # the reply echoes the conversation
+        self.assertIn(cid, [c.id for c in api.list_conversations()])
+        self.assertTrue(api.open_conversation(cid), "the saved turns come back when the chat is opened")
+        self.assertTrue(api.delete_conversation(cid))
+        self.assertFalse(api.delete_conversation(cid))  # gone now
+
     def test_full_flow(self):
         wrong = HttpApi(self.base)
         self.assertFalse(wrong.login("Asha", "k_wrong"))

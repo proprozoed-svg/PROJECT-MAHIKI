@@ -18,7 +18,7 @@ QSS = f"""
 * {{ color: {TEXT}; }}
 QWidget {{ background: {BG}; }}
 QLabel[role="muted"] {{ color: {MUTED}; }}
-QLabel[role="title"] {{ font-weight: 600; }}  # size is set in style_title, relative to the system font
+QLabel[role="title"] {{ font-weight: 600; }} /* size is set in style_title, relative to the system font */
 QLabel[role="mono"] {{ font-family: monospace; background: {SURFACE_2}; padding: 8px; border-radius: 6px; }}
 QLabel[role="warn"] {{ color: {WARN}; font-weight: 600; }}
 QListWidget, QTextBrowser, QPlainTextEdit, QLineEdit {{
@@ -26,9 +26,9 @@ QListWidget, QTextBrowser, QPlainTextEdit, QLineEdit {{
     selection-background-color: {ACCENT}; selection-color: {BG};
 }}
 QListWidget::item {{ padding: 8px; border-radius: 6px; }}
-QListWidget::item:selected, QListWidget::item:selected:active, QListWidget::item:selected:!active {{
-    background: {SURFACE_2}; color: {TEXT};
-}}
+QListWidget::item:selected {{ background: {SURFACE_2}; color: {TEXT}; }}
+QListWidget::item:selected:active {{ background: {SURFACE_2}; color: {TEXT}; }}
+QListWidget::item:selected:!active {{ background: {SURFACE_2}; color: {TEXT}; }}
 QListWidget#nav {{ background: {SURFACE}; border: none; min-width: 180px; max-width: 220px; }}
 QListWidget#nav::item {{ padding: 12px 14px; }}
 QPushButton {{

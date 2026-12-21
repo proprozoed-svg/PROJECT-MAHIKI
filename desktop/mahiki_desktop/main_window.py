@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
+                               QStackedWidget, QVBoxLayout, QWidget)
 
-from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
+from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
@@ -53,6 +53,7 @@ class MainWindow(QMainWindow):
         self.api = build_api(self.settings, mock)
         self._mock_api = self.api if mock else None
         self._draft = ""  # a message not yet answered; kept across a session that expired
+        self._cid = ""  # the open conversation; "" means the server picks one on the next send
 
         self.sign_in = SignInView()
         self.chat = ChatView()
@@ -100,6 +101,9 @@ class MainWindow(QMainWindow):
         self.settings_view.sign_out.connect(self._sign_out)
         self.settings_view.rules_saved.connect(self._save_rules)
         self.models_view.refresh_requested.connect(self.check_health)
+        self.chat.panel.new_requested.connect(self._new_chat)
+        self.chat.panel.open_requested.connect(self._open_chat)
+        self.chat.panel.delete_requested.connect(self._delete_chat)
 
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
@@ -139,6 +143,7 @@ class MainWindow(QMainWindow):
         self.timer.start()
         self.refresh_approvals()
         self.check_health()
+        self.refresh_conversations()
 
     # --- sign in and settings --------------------------------------------
     def _signed_in(self, name: str, key: str) -> None:
@@ -181,6 +186,9 @@ class MainWindow(QMainWindow):
         self.settings.user_name = ""
         self.timer.stop()
         self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
+        self._cid = ""
+        self.chat.clear_transcript()
+        self.chat.panel.show_list([], "")
         self.sign_in.prefill("")
         self.root.setCurrentIndex(0)
         if not keep_draft:
@@ -201,10 +209,13 @@ class MainWindow(QMainWindow):
         self._draft = text
         self.chat.set_busy(True)
         self.statusBar().showMessage("Mahiki is working...")
-        self.runner.submit(lambda: self.api.chat(text), self._chat_done, self._failed("Chat"))
+        cid = self._cid
+        self.runner.submit(lambda: self.api.chat(text, cid), self._chat_done, self._failed("Chat"))
 
     def _chat_done(self, reply) -> None:
         self._draft = ""
+        if reply.conversation_id:
+            self._cid = reply.conversation_id
         self.chat.set_busy(False)
         detail = " · ".join(reply.checks) if reply.checks else ""
         who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
@@ -212,6 +223,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Ready", 3000)
         if reply.state == "failed" and "model error" in reply.text.lower():
             self.runner.submit(self._gather, self._diagnosed, self._failed("Check"))
+        self.refresh_conversations()
         if reply.task_id:
             self.runner.submit(lambda: self.api.plan(reply.task_id),
                                lambda steps: self.plan.show_steps(steps, reply.task_id),
@@ -263,10 +275,62 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"{what} failed: {message}", 8000)
         return show
 
+    # --- conversations --------------------------------------------------
+    def refresh_conversations(self) -> None:
+        self.runner.submit(self.api.list_conversations,
+                           lambda items: self.chat.panel.show_list(items, self._cid),
+                           self._failed("Chats"))
+
+    def _new_chat(self) -> None:
+        def started(cid: str) -> None:
+            self._cid = cid
+            self.chat.clear_transcript()
+            self.chat.panel.new_button.setFocus()
+            self.statusBar().showMessage("New chat started", 3000)
+            self.refresh_conversations()
+        self.runner.submit(self.api.new_conversation, started, self._failed("New chat"))
+
+    def _open_chat(self, cid: str) -> None:
+        def opened(lines) -> None:
+            self._cid = cid
+            self.chat.show_lines(lines)
+            self.refresh_conversations()
+        self.runner.submit(lambda: self.api.open_conversation(cid), opened, self._failed("Open chat"))
+
+    def _confirm_delete(self) -> bool:
+        answer = QMessageBox.question(self, "Delete this chat?",
+                                      "This chat and its messages will be removed. This cannot be undone.",
+                                      QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                      QMessageBox.StandardButton.No)
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _delete_chat(self, cid: str) -> None:
+        if not self._confirm_delete():
+            return
+
+        def deleted(ok) -> None:
+            if cid == self._cid:
+                self._cid = ""
+                self.chat.clear_transcript()
+            self.statusBar().showMessage("Chat deleted" if ok else "That chat was already gone", 4000)
+            self.refresh_conversations()
+        self.runner.submit(lambda: self.api.delete_conversation(cid), deleted, self._failed("Delete chat"))
+
     # --- first run and error states ------------------------------------
     def _gather(self):
-        """Runs off the UI thread: is the server up, and what does Ollama have?"""
-        return self.probe.server_running(), self.probe.ollama()
+        """Runs off the UI thread. Returns (server_up, OllamaState).
+
+        Real use asks the server's GET /status, which knows the installed models and the routes.
+        When the server is down, the app checks Ollama itself as a fallback. Mock mode uses the probe.
+        """
+        if self.mock:
+            return self.probe.server_running(), self.probe.ollama()
+        try:
+            status = self.api.status()
+        except ApiError:
+            return False, self.probe.ollama()
+        installed = frozenset(m.name for m in status.models if m.installed)
+        return status.server_up, OllamaState(bool(status.ollama_reachable), installed)
 
     def check_health(self) -> None:
         self.runner.submit(self._gather, self._health_loaded, self._failed("Check"))

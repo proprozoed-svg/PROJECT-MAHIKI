@@ -236,7 +236,7 @@ class FirstRunAndErrorTests(unittest.TestCase):
     def test_failed_chat_names_the_fix_when_ollama_is_down(self):
         win = make_window(self.tmp.name, name="Asha")
         win.probe = FakeProbe(server=True, ollama_running=False)
-        win.api.chat = lambda text: Reply("t", "study", "failed",
+        win.api.chat = lambda text, cid="": Reply("t", "study", "failed",
                                           "I could not finish this one. Reason: model error: ModelError")
         win.nav.setCurrentRow(NAV.index("Chat"))
         win.chat.input.setPlainText("hello")
@@ -249,7 +249,7 @@ class FirstRunAndErrorTests(unittest.TestCase):
     def test_failed_chat_names_the_missing_model(self):
         win = make_window(self.tmp.name, name="Asha")
         win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b"})
-        win.api.chat = lambda text: Reply("t", "study", "failed", "Reason: model error: ModelError")
+        win.api.chat = lambda text, cid="": Reply("t", "study", "failed", "Reason: model error: ModelError")
         win.chat.input.setPlainText("hello")
         win.chat._submit()
         self.assertEqual(win.notice.command.text(), "ollama pull qwen2.5-coder:7b")
@@ -280,7 +280,7 @@ class SessionTests(unittest.TestCase):
         win = make_window(self.tmp.name, name="Asha")
         win.nav.setCurrentRow(NAV.index("Chat"))
 
-        def expired(text):
+        def expired(text, cid=""):
             raise ApiError(SESSION_ENDED, status=401)
         win.api.chat = expired
         win.chat.input.setPlainText("summarise my week")
@@ -316,6 +316,60 @@ class SessionTests(unittest.TestCase):
         win.sign_in._submit()
         self.assertEqual(win.root.currentIndex(), 0)
         self.assertIn("Wait 15 minutes", win.sign_in.error.text())
+        win.close()
+
+
+class ConversationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_new_send_open_and_delete_with_confirm(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.nav.setCurrentRow(NAV.index("Chat"))
+        win.chat.panel.new_button.click()
+        self.assertTrue(win._cid)
+        win.chat.input.setPlainText("explain Newton's second law")
+        win.chat._submit()
+        titles = [win.chat.panel.list.item(i).text() for i in range(win.chat.panel.list.count())]
+        self.assertIn("explain Newton's second law", titles)
+
+        other = win.api.new_conversation()  # an empty chat, listed as "New chat"
+        win.refresh_conversations()
+        panel = win.chat.panel
+
+        def item_for(title):  # look items up at use: a refresh replaces them
+            return next(panel.list.item(i) for i in range(panel.list.count()) if panel.list.item(i).text() == title)
+
+        panel.list.itemActivated.emit(item_for("explain Newton's second law"))
+        self.assertIn("explain Newton", win.chat.transcript.toPlainText())
+
+        panel.list.setCurrentItem(item_for("New chat"))
+        before = win.chat.panel.list.count()
+        win._confirm_delete = lambda: False  # the person says No
+        win.chat.panel.delete_button.click()
+        self.assertEqual(win.chat.panel.list.count(), before)
+        win._confirm_delete = lambda: True
+        win.chat.panel.delete_button.click()
+        self.assertEqual(win.chat.panel.list.count(), before - 1)
+        self.assertNotIn(other, [win.chat.panel.selected_id()])
+        win.close()
+
+    def test_delete_is_off_until_a_chat_is_selected(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.refresh_conversations()
+        win.chat.panel.list.clearSelection()
+        win.chat.panel.list.setCurrentRow(-1)
+        self.assertFalse(win.chat.panel.delete_button.isEnabled())
+        win.close()
+
+    def test_sidebar_controls_have_plain_names(self):
+        win = make_window(self.tmp.name, name="Asha")
+        self.assertEqual(win.chat.panel.new_button.accessibleName(), "Start a new chat")
+        self.assertEqual(win.chat.panel.delete_button.accessibleName(), "Delete the selected chat")
+        self.assertEqual(win.chat.panel.list.accessibleName(), "Your chats")
         win.close()
 
 

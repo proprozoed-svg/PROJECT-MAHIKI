@@ -12,7 +12,7 @@ import re
 import threading
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 
@@ -32,6 +32,33 @@ class Reply:
     text: str
     checks: tuple[str, ...] = ()
     plan: tuple[str, ...] = ()
+    conversation_id: str = ""
+
+
+@dataclass(frozen=True)
+class Conversation:
+    id: str
+    title: str
+
+
+@dataclass(frozen=True)
+class ChatLine:
+    role: str  # "You" for the user, otherwise the specialist name
+    text: str
+
+
+@dataclass(frozen=True)
+class ModelStatus:
+    name: str
+    installed: bool | None  # None when Ollama does not answer
+    pull: str  # the exact download command, or "" when nothing is needed
+
+
+@dataclass(frozen=True)
+class ServerStatus:
+    server_up: bool
+    ollama_reachable: bool | None  # None when no local model is configured
+    models: tuple[ModelStatus, ...]
 
 
 @dataclass(frozen=True)
@@ -59,7 +86,12 @@ class Approval:
 class MahikiApi(Protocol):
     def login(self, name: str, key: str) -> bool: ...
     def logout(self) -> None: ...
-    def chat(self, message: str) -> Reply: ...
+    def status(self) -> ServerStatus: ...
+    def chat(self, message: str, conversation_id: str = "") -> Reply: ...
+    def list_conversations(self) -> list[Conversation]: ...
+    def new_conversation(self) -> str: ...
+    def open_conversation(self, conversation_id: str) -> list[ChatLine]: ...
+    def delete_conversation(self, conversation_id: str) -> bool: ...
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
     def pending(self) -> list[Approval]: ...
@@ -94,6 +126,9 @@ class MockApi:
         self._plans: dict[str, list[PlanStep]] = {}
         self._task_counter = 0
         self._rules = ""
+        self._convs: dict[str, dict] = {}  # id -> {"title": str, "lines": list[ChatLine]}
+        self._conv_counter = 0
+        self._current = ""
 
     def login(self, name: str, key: str) -> bool:
         return bool(name.strip()) and bool(key)  # the mock accepts any key; the real server checks it
@@ -101,7 +136,51 @@ class MockApi:
     def logout(self) -> None:
         return None
 
-    def chat(self, message: str) -> Reply:
+    def status(self) -> ServerStatus:
+        return ServerStatus(True, True, tuple(ModelStatus(m, True, "") for m in ("qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini")))
+
+    def new_conversation(self) -> str:
+        self._conv_counter += 1
+        cid = f"c{self._conv_counter:04d}"
+        self._convs[cid] = {"title": "New chat", "lines": []}
+        self._current = cid
+        return cid
+
+    def list_conversations(self) -> list[Conversation]:
+        return [Conversation(cid, conv["title"]) for cid, conv in reversed(list(self._convs.items()))]
+
+    def open_conversation(self, conversation_id: str) -> list[ChatLine]:
+        conv = self._convs.get(conversation_id)
+        if conv is None:
+            raise ApiError("not found", status=404)
+        self._current = conversation_id
+        return list(conv["lines"])
+
+    def delete_conversation(self, conversation_id: str) -> bool:
+        if conversation_id not in self._convs:
+            return False
+        del self._convs[conversation_id]
+        if self._current == conversation_id:
+            self._current = ""
+        return True
+
+    def chat(self, message: str, conversation_id: str = "") -> Reply:
+        reply = self._reply(message)
+        text = message.strip()
+        if not text:
+            return reply
+        cid = conversation_id or self._current or self.new_conversation()
+        conv = self._convs.get(cid)
+        if conv is None:
+            raise ApiError("not found", status=404)
+        conv["lines"].append(ChatLine("You", text))
+        conv["lines"].append(ChatLine(reply.specialist or "Mahiki", reply.text))
+        if conv["title"] == "New chat":
+            conv["title"] = text[:40]
+        self._current = cid
+        return replace(reply, conversation_id=cid)
+
+    def _reply(self, message: str) -> Reply:
         text = message.strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
@@ -234,8 +313,22 @@ class HttpApi:
         except json.JSONDecodeError as exc:
             raise ApiError("server sent something that is not JSON") from exc
 
-    def chat(self, message: str) -> Reply:
-        d = self._request("POST", "/chat", {"message": message})
+    def status(self) -> ServerStatus:
+        d = self._request("GET", "/status")
+        models = tuple(ModelStatus(str(m.get("name", "")),
+                                   None if m.get("installed") is None else bool(m.get("installed")),
+                                   str(m.get("pull") or ""))
+                       for m in d.get("models", []) if isinstance(m, dict))
+        ollama = d.get("ollama", {}) or {}
+        reachable = ollama.get("reachable")
+        return ServerStatus(bool((d.get("server") or {}).get("up", True)),
+                            None if reachable is None else bool(reachable), models)
+
+    def chat(self, message: str, conversation_id: str = "") -> Reply:
+        body: dict[str, Any] = {"message": message}
+        if conversation_id:
+            body["conversation"] = conversation_id
+        d = self._request("POST", "/chat", body)
         return Reply(
             task_id=str(d.get("task_id", "")),
             specialist=str(d.get("specialist", "")),
@@ -243,7 +336,35 @@ class HttpApi:
             text=str(d.get("text", "")),
             checks=tuple(str(c) for c in d.get("checks", ())),
             plan=tuple(str(p) for p in d.get("plan", ())),
+            conversation_id=str(d.get("conversation", "")),
         )
+
+    def list_conversations(self) -> list[Conversation]:
+        d = self._request("GET", "/conversations")
+        return [Conversation(str(c["id"]), str(c.get("title") or "New chat"))
+                for c in d.get("conversations", []) if isinstance(c, dict)]
+
+    def new_conversation(self) -> str:
+        try:
+            return str(self._request("POST", "/conversations", {}).get("id", ""))
+        except ApiError as exc:
+            if exc.status == 409:
+                raise ApiError("You have 100 chats. Delete one first.", status=409) from exc
+            raise
+
+    def open_conversation(self, conversation_id: str) -> list[ChatLine]:
+        d = self._request("GET", f"/conversations/{conversation_id}")
+        roles = {"user": "You", "assistant": "Mahiki"}
+        return [ChatLine(roles.get(str(t.get("role", "")), "Mahiki"), str(t.get("text", "")))
+                for t in d.get("turns", []) if isinstance(t, dict)]
+
+    def delete_conversation(self, conversation_id: str) -> bool:
+        try:
+            return bool(self._request("DELETE", f"/conversations/{conversation_id}").get("ok"))
+        except ApiError as exc:
+            if exc.status == 404:
+                return False
+            raise
 
     def facts(self) -> list[Fact]:
         d = self._request("GET", "/memory")

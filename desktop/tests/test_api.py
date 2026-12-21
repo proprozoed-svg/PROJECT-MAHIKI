@@ -36,6 +36,18 @@ class MockApiTests(unittest.TestCase):
         self.assertEqual(api.pending(), [])
         self.assertEqual(len(api.plan(reply.task_id)), 5)
 
+    def test_mock_conversations_record_and_title_from_the_first_message(self):
+        api = MockApi()
+        cid = api.new_conversation()
+        api.chat("explain Newton's second law", cid)
+        self.assertEqual(api.list_conversations()[0].title, "explain Newton's second law")
+        lines = api.open_conversation(cid)
+        self.assertEqual([line.role for line in lines], ["You", "study"])
+        self.assertTrue(api.delete_conversation(cid))
+        self.assertEqual(api.list_conversations(), [])
+        with self.assertRaises(ApiError):
+            api.open_conversation(cid)
+
     def test_empty_message_is_rejected(self):
         self.assertEqual(MockApi().chat("   ").state, "rejected")
 
@@ -43,6 +55,7 @@ class MockApiTests(unittest.TestCase):
 class _Stub(BaseHTTPRequestHandler):
     """Speaks API v1 as documented in docs/API.md, so the client is tested against the real shapes."""
     seen = []
+    convs = {"c1": "Maths help"}
     logged_out = False
     rules = "Answer in short bullets."
 
@@ -66,6 +79,23 @@ class _Stub(BaseHTTPRequestHandler):
             return self._json({"error": "unauthorized"}, 401)
         if self.path == "/api/v1/settings":
             return self._json({"rules": _Stub.rules})
+        if self.path == "/api/v1/status":
+            return self._json({"server": {"up": True, "api": "v1"},
+                               "ollama": {"url": "http://localhost:11434", "reachable": True},
+                               "models": [{"name": "qwen3.5:9b", "roles": ["study"], "installed": True, "pull": None},
+                                          {"name": "phi4-mini", "roles": ["study"], "installed": False,
+                                           "pull": "ollama pull phi4-mini"}],
+                               "routes": []})
+        if self.path == "/api/v1/conversations":
+            return self._json({"conversations": [{"id": c, "title": t, "updated": 1.0, "turns": 0}
+                                                 for c, t in _Stub.convs.items()]})
+        if self.path.startswith("/api/v1/conversations/"):
+            cid = self.path.rsplit("/", 1)[1]
+            if cid not in _Stub.convs:
+                return self._json({"error": "not found"}, 404)
+            return self._json({"id": cid, "title": _Stub.convs[cid], "created": 1.0, "updated": 1.0,
+                               "turns": [{"role": "user", "text": "hi", "created": 1.0},
+                                         {"role": "assistant", "text": "hello", "created": 1.0}]})
         if self.path == "/api/v1/memory":
             return self._json({"facts": [{"id": 4, "text": "Likes maths", "source": "user"}]})
         if self.path == "/api/v1/approvals":
@@ -92,7 +122,14 @@ class _Stub(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if self.path == "/api/v1/chat":
             return self._json({"task_id": "t1", "specialist": "study", "state": "done", "text": "hi",
-                               "checks": ["ok"], "plan": ["[done] Read"]})
+                               "checks": ["ok"], "plan": ["[done] Read"],
+                               "conversation": body.get("conversation") or "c1"})
+        if self.path == "/api/v1/conversations":
+            if len(_Stub.convs) >= 100:
+                return self._json({"error": "conversation limit reached"}, 409)
+            cid = f"c{len(_Stub.convs) + 2}"
+            _Stub.convs[cid] = ""
+            return self._json({"id": cid, "title": "", "turns": 0}, 201)
         if self.path == "/api/v1/approvals/9":
             return self._json({"ok": True})
         if self.path == "/api/v1/approvals/77":
@@ -116,6 +153,11 @@ class _Stub(BaseHTTPRequestHandler):
         _Stub.seen.append(("DELETE", self.path, self.headers.get("X-Requested-With"), self.headers.get("Authorization")))
         if not self._auth_ok():
             return self._json({"error": "unauthorized"}, 401)
+        if self.path.startswith("/api/v1/conversations/"):
+            cid = self.path.rsplit("/", 1)[1]
+            if _Stub.convs.pop(cid, None) is None:
+                return self._json({"error": "not found"}, 404)
+            return self._json({"ok": True})
         if self.path == "/api/v1/memory/4":
             return self._json({"ok": True})
         self._json({"error": "not found"}, 404)
@@ -198,6 +240,26 @@ class HttpApiTests(unittest.TestCase):
         with self.assertRaises(ApiError) as ctx:
             api.facts()
         self.assertEqual(str(ctx.exception), SESSION_ENDED)
+
+    def test_conversation_routes_match_the_documented_shapes(self):
+        api = self.logged_in()
+        self.assertEqual([(c.id, c.title) for c in api.list_conversations()], [("c1", "Maths help")])
+        new_id = api.new_conversation()
+        self.assertTrue(new_id)
+        lines = api.open_conversation("c1")
+        self.assertEqual([(line.role, line.text) for line in lines], [("You", "hi"), ("Mahiki", "hello")])
+        self.assertTrue(api.delete_conversation(new_id))
+        self.assertFalse(api.delete_conversation("nope"))
+        reply = api.chat("hello", "c1")
+        self.assertEqual(reply.conversation_id, "c1")
+        self.assertIn(("POST", "/api/v1/chat", "mahiki", {"message": "hello", "conversation": "c1"}), _Stub.seen)
+
+    def test_status_is_read_from_the_documented_route(self):
+        status = self.logged_in().status()
+        self.assertTrue(status.server_up)
+        self.assertTrue(status.ollama_reachable)
+        self.assertEqual([(m.name, m.installed, m.pull) for m in status.models],
+                         [("qwen3.5:9b", True, ""), ("phi4-mini", False, "ollama pull phi4-mini")])
 
     def test_gone_ids_return_false_not_errors(self):
         api = self.logged_in()

@@ -6,7 +6,9 @@ from html import escape
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
+from ..api import ChatLine
 from ..theme import ACCENT, MUTED, OK
+from .conversations_view import ConversationsPanel
 
 
 class _Input(QPlainTextEdit):
@@ -41,9 +43,16 @@ class ChatView(QWidget):
         row.addWidget(self.input, 1)
         row.addWidget(self.button, 0, Qt.AlignmentFlag.AlignBottom)
 
-        col = QVBoxLayout(self)
+        self.panel = ConversationsPanel()
+        right = QWidget()
+        col = QVBoxLayout(right)
+        col.setContentsMargins(0, 0, 0, 0)
         col.addWidget(self.transcript, 1)
         col.addLayout(row)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.panel)
+        outer.addWidget(right, 1)
         self.busy = False
 
     def _submit(self) -> None:
@@ -58,6 +67,15 @@ class ChatView(QWidget):
         self.busy = busy
         self.button.setEnabled(not busy)
         self.button.setText("Working..." if busy else "Send")
+
+    def clear_transcript(self) -> None:
+        self.transcript.clear()
+
+    def show_lines(self, lines: list[ChatLine]) -> None:
+        self.clear_transcript()
+        for line in lines:
+            who = "You" if line.role == "You" else (line.role.capitalize() or "Mahiki")
+            self.add_message(who, line.text)
 
     def add_message(self, who: str, text: str, detail: str = "") -> None:
         color = ACCENT if who == "You" else OK
