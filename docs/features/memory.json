@@ -1420,6 +1420,96 @@
     "tier": "verified"
   },
   {
+    "id": "M162",
+    "name": "Use Ollama /api/embed and store the returned model name",
+    "area": "memory",
+    "jarvis_version": "Jarvis records exactly which meaning-model produced each vector",
+    "what_it_does": "Calls the current embed endpoint with model and input, and saves the model field from the response next to each vector.",
+    "real_world_today": "Ollama API (opened https://github.com/ollama/ollama/blob/main/docs/api.md): POST /api/embed returns a model field and embeddings array; /api/embeddings is superseded.",
+    "maturity": 4,
+    "local_doable": "Yes. Standard HTTP calls to localhost.",
+    "hardware": "Any machine running Ollama.",
+    "risks_and_safety": "Local HTTP port must bind to localhost only.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/ollama/ollama/blob/main/docs/api.md"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M163",
+    "name": "Strict typed tables for memory records",
+    "area": "memory",
+    "jarvis_version": "Jarvis refuses a memory record with the wrong kind of value",
+    "what_it_does": "Creates memory tables as STRICT so every column must match its declared type.",
+    "real_world_today": "SQLite STRICT tables (opened https://sqlite.org/stricttables.html): need SQLite 3.37.0 or newer; allowed types INT, INTEGER, REAL, TEXT, BLOB, ANY.",
+    "maturity": 4,
+    "local_doable": "Yes. Check the SQLite version at startup.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Old SQLite builds ignore the rule, so check the version (M149).",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/stricttables.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M164",
+    "name": "Store JSON metadata with validity checks",
+    "area": "memory",
+    "jarvis_version": "Jarvis stores extra details for each memory and rejects broken ones",
+    "what_it_does": "Keeps extra metadata as JSON text and checks each value with json_valid before saving, then queries it with json_extract.",
+    "real_world_today": "SQLite JSON functions (opened https://sqlite.org/json1.html): json_valid, json_extract; stored as text; JSONB blob format since 3.45.0.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "JSON can hide sensitive fields. Keep secrets out of metadata (see M108).",
+    "effort": "S",
+    "sources": [
+      "https://sqlite.org/json1.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M165",
+    "name": "Derive backup keys with Argon2id",
+    "area": "memory",
+    "jarvis_version": "Jarvis turns your passphrase into a strong backup key that is slow to guess",
+    "what_it_does": "Uses a memory-hard function to turn a passphrase into a key before encrypting a backup.",
+    "real_world_today": "Argon2 (opened https://github.com/P-H-C/phc-winner-argon2): Password Hashing Competition winner; Argon2id is the hybrid variant; CC0 or Apache 2.0.",
+    "maturity": 4,
+    "local_doable": "Yes. Use a vetted library binding; do not write our own.",
+    "hardware": "Any machine; memory cost tunable.",
+    "risks_and_safety": "Parameter choice matters. Tune so the laptop does not freeze.",
+    "effort": "S",
+    "sources": [
+      "https://github.com/P-H-C/phc-winner-argon2"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M166",
+    "name": "Case-insensitive substring search with FTS5 trigram",
+    "area": "memory",
+    "jarvis_version": "Jarvis finds a word even when you type only part of it",
+    "what_it_does": "Builds an FTS5 table with the trigram tokenizer so substring queries of 3 or more characters match.",
+    "real_world_today": "SQLite FTS5 trigram tokenizer (opened https://www.sqlite.org/fts5.html): case-insensitive by default; queries under 3 characters match nothing; falls back to a scan for short LIKE patterns.",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Any machine. Index is larger than a word index.",
+    "risks_and_safety": "Short queries return nothing; tell the user.",
+    "effort": "S",
+    "sources": [
+      "https://www.sqlite.org/fts5.html"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M17",
     "name": "Spaced repetition scheduling (FSRS)",
     "area": "memory",
