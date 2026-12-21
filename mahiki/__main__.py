@@ -21,7 +21,7 @@ import os
 import sys
 from pathlib import Path
 
-from .desktop_x11 import ConfigError, build_desktop
+from .desktop_x11 import ConfigError, build_desktop, extra_blocklist
 from .models import build_models
 from .service import ApiError, Service
 
@@ -71,10 +71,12 @@ def main(argv: list[str] | None = None) -> int:
     home = default_home()
     try:
         backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+        blocklist = extra_blocklist(home / "desktop.json")
     except ConfigError as exc:
         print(f"Refusing to start: {exc}.")
         return 2
-    service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run)
+    service = Service(home, build_models(), desktop_backend=backend, desktop_dry_run=dry_run,
+                      desktop_blocklist=blocklist)
     service.desktop_reason = desktop_reason
     try:
         return _run(service, args)

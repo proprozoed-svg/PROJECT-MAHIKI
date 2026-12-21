@@ -85,6 +85,26 @@ Templates: `list-windows`, `open-app`, `open-app-and-list`. Each one goes throug
 any task. The app still has to be in `desktop.json`. You sign in with your key (`MAHIKI_KEY` or a
 prompt). Dry run is the default.
 
+## Never-grant list
+
+Some windows and apps are never reachable, whatever the grant says: password managers and keychains, banking
+and payment apps, system settings, terminals and shells, admin consoles and system monitors. The list is in
+`mahiki/desktop.py` (`NEVER_GRANT`). A name matches when the term appears as a whole word in the app name, the
+process name or the title, case ignored.
+
+- `screen.list_windows` leaves blocked titles out and reports how many (`hidden`).
+- `screen.focused_window`, `screen.read_tree` and `app.open` refuse blocked names.
+- `focus_matches` is never true on a blocked window.
+- `desktop.json` can add terms with `"blocklist": ["Acme Vault"]` (up to 100 names of 1 to 64 characters). It
+  cannot remove built-in terms.
+
+The list is by name. A window called something else is not caught, so it is a guard, not a sandbox.
+
+## Accessibility tree and secret fields
+
+`screen.read_tree` redacts secret fields by role (password, secure, secret, credential). Their names are never
+read from AT-SPI and come back as `[redacted]`. Turn the tree on with `"accessibility": true` in `desktop.json`.
+
 ## Focus check for future clicks and typing
 
 No click or typing tool exists yet. When one is built, it must call `focus_matches(target)` before and after its action,

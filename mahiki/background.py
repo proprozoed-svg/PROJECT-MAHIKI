@@ -49,6 +49,7 @@ TICK_S = 0.5
 LEASE_S = 30.0  # a running task is owned by one process; the lease is renewed while its step runs
 TOP_KEYS = frozenset({"goal", "steps", "grants", "app_scope", "dry_run", "max_steps", "max_seconds", "max_retries"})
 MAX_APP_SCOPE = 20
+MAX_SAME_IN_A_ROW = 3  # a plan with this many identical steps in a row is refused: it would only repeat
 MAX_RESULT_CHARS = 4_000  # one step's result, stored as JSON text
 MAX_RESULTS_CHARS = 16_000  # all results of one task together
 
@@ -154,6 +155,11 @@ def validate_new_task(body: object) -> dict[str, Any]:
         raise TaskError("step args must be plain JSON") from None
     if len(blob) > MAX_PLAN_BYTES:
         raise TaskError(f"steps are over {MAX_PLAN_BYTES} bytes")
+    run = 1
+    for before, after in zip(clean, clean[1:]):
+        run = run + 1 if before == after else 1
+        if run >= MAX_SAME_IN_A_ROW:
+            raise TaskError(f"the same step appears {MAX_SAME_IN_A_ROW} times in a row; it is refused")
     dry_run = body.get("dry_run", True)  # on by default: a new task logs what it would do first
     if not isinstance(dry_run, bool):
         raise TaskError("dry_run must be true or false")

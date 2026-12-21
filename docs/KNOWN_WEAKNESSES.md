@@ -78,6 +78,13 @@ done about it. Line numbers are from the branch at commit 2e1d2cdc and will drif
     an action runs. Any future click or type tool must check again at the moment it acts, and that is not
     possible from a check alone. The helper has no action to guard yet.
 
+23. **The never-grant list matches names only.** A password manager renamed, or a bank in a window titled
+    "Notes", is not caught. Redaction is by AT-SPI role, so a secret shown in a field with an unusual role
+    is returned. Both are guards, not a sandbox.
+24. **The repeat check covers plans, not retries.** `validate_new_task` refuses three identical steps in a row.
+    Retries of one step are bounded by `max_retries`, and total successful steps by `max_steps`. A step that
+    keeps failing in a new way is not detected as a loop.
+
 ## Tests and what they do not prove
 
 19. **The self-test is a load check, not a proof.** `python -m mahiki task selftest` covers the queue with

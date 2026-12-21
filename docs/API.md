@@ -296,6 +296,8 @@ Risk tiers (every tool call goes through the gateway, which checks its tier):
 Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
+- Never-grant windows and apps (see docs/DESKTOP_CONTROL.md) are refused by every desktop tool.
+- Plans with three identical steps in a row are refused when the task is created.
 - `screen.focused_window`: tier 0, no arguments, returns `app`, `title`, `pid` of the foreground window, marked untrusted.
 - `screen.read_tree`: tier 0, `{"window": "Editor", "depth": 3, "max_nodes": 200}`, returns the accessibility tree of one window, marked untrusted. Off unless `desktop.json` sets `"accessibility": true`.
 - `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the

@@ -23,7 +23,8 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from .desktop import APP_RE, DesktopBackend, DesktopUnavailable, NoBackend
+from .desktop import APP_RE, REDACTED, SENSITIVE_ROLE, DesktopBackend, DesktopUnavailable, NoBackend
+from .desktop import CONTROL
 
 MAX_ATSPI_CHILDREN = 200  # children read per accessibility node: bounds the work of one read
 
@@ -166,8 +167,10 @@ class AtspiReader:
             if len(nodes) >= max_nodes:
                 truncated = True
                 break
-            nodes.append({"depth": level, "role": self._attr(node.getRoleName),
-                          "name": self._attr(lambda n=node: n.name)})
+            role = self._attr(node.getRoleName)
+            # Secret fields: the name is never read, so it cannot reach the result.
+            name = REDACTED if SENSITIVE_ROLE.search(role) else self._attr(lambda n=node: n.name)
+            nodes.append({"depth": level, "role": role, "name": name})
             if level < depth:
                 for kid in reversed(self._kids(node)):
                     stack.append((kid, level + 1))
@@ -245,6 +248,15 @@ class X11Backend(DesktopBackend):
         self.runner.spawn(self.apps[name])
 
 
+MAX_BLOCKLIST = 100
+
+
+def extra_blocklist(path: str | Path) -> tuple[str, ...]:
+    """Extra never-grant terms from desktop.json. They are added to the built-in list, never replace it."""
+    terms = load_config(path).get("blocklist", [])
+    return tuple(terms)
+
+
 def load_config(path: str | Path) -> dict:
     p = Path(path)
     if not p.is_file():
@@ -255,7 +267,7 @@ def load_config(path: str | Path) -> dict:
         raise ConfigError(f"{p.name} is not valid JSON") from None
     if not isinstance(data, dict):
         raise ConfigError(f"{p.name} must be an object")
-    unknown = set(data) - {"enabled", "dry_run", "apps"}
+    unknown = set(data) - {"enabled", "dry_run", "apps", "accessibility", "blocklist"}
     if unknown:
         raise ConfigError(f"{p.name}: unknown setting {sorted(unknown)[0]}")
     if not isinstance(data.get("enabled", False), bool) or not isinstance(data.get("dry_run", True), bool):
@@ -269,6 +281,12 @@ def load_config(path: str | Path) -> dict:
         if not isinstance(argv, list) or not argv or len(argv) > MAX_ARGS or not all(
                 isinstance(a, str) and a and "\x00" not in a for a in argv):
             raise ConfigError(f"{p.name}: the command for {name!r} must be a list of strings")
+    if not isinstance(data.get("accessibility", False), bool):
+        raise ConfigError(f"{p.name}: accessibility must be true or false")
+    terms = data.get("blocklist", [])
+    if not isinstance(terms, list) or len(terms) > MAX_BLOCKLIST or not all(
+            isinstance(t, str) and 1 <= len(t.strip()) <= 64 and not CONTROL.search(t) for t in terms):
+        raise ConfigError(f"{p.name}: blocklist must be up to {MAX_BLOCKLIST} names of 1 to 64 characters")
     return data
 
 

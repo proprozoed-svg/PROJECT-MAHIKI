@@ -45,7 +45,7 @@ def _anon(raw: object) -> str:
 
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=()) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -56,7 +56,8 @@ class Service:
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
-                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
+                                                                 blocklist=desktop_blocklist))
         # Fix anything another account could read or write, and remember what was fixed for the log.
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
