@@ -2876,6 +2876,96 @@
       ],
       "verification": "opened: Apple Vision body pose docs",
       "status": "verified"
+    },
+    {
+      "id": "SNS-161",
+      "name": "Gated mmWave presence with still and moving energy",
+      "area": "smart home",
+      "jarvis_version": "JARVIS knows you are sitting still at the desk",
+      "what_it_does": "LD2410 reports moving and still energy per distance gate, plus presence with a hold timeout (default 5 s).",
+      "real_world_today": "ESPHome LD2410 component (HI-LINK LD2410 radar).",
+      "maturity": 4,
+      "local_doable": "Yes via ESP32 and Mac or Home Assistant; no camera needed.",
+      "hardware": "ESP32 plus LD2410 radar",
+      "risks_and_safety": "Thresholds need tuning per room; false triggers from fans.",
+      "effort": "S",
+      "sources": [
+        "https://esphome.io/components/sensor/ld2410.html"
+      ],
+      "verification": "opened: ESPHome LD2410 docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-162",
+      "name": "YOLO licence trap",
+      "area": "licensing",
+      "jarvis_version": "JARVIS can not be shipped by accident",
+      "what_it_does": "Ultralytics YOLO code and trained models are AGPL-3.0 by default; commercial or proprietary use needs an Enterprise License.",
+      "real_world_today": "Ultralytics licence page.",
+      "maturity": 4,
+      "local_doable": "Pick a licence-clean detector before building on YOLO (e.g. Apache-2.0 options).",
+      "hardware": "n/a",
+      "risks_and_safety": "Shipping YOLO in a closed product can force source release or need a paid licence.",
+      "effort": "S",
+      "sources": [
+        "https://www.ultralytics.com/license"
+      ],
+      "verification": "opened: Ultralytics licence page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-163",
+      "name": "Send an image to a local vision model",
+      "area": "camera and image understanding",
+      "jarvis_version": "JARVIS looks at the photo you give it",
+      "what_it_does": "Ollama vision chat takes an images array in /api/chat (base64 in the REST API, paths in SDKs).",
+      "real_world_today": "Ollama vision docs.",
+      "maturity": 4,
+      "local_doable": "Yes; the path Mahiki uses for screen and camera descriptions (SNS-005, SNS-044).",
+      "hardware": "Mac",
+      "risks_and_safety": "No size or format limits stated; test large images.",
+      "effort": "S",
+      "sources": [
+        "https://docs.ollama.com/capabilities/vision"
+      ],
+      "verification": "opened: Ollama vision docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-164",
+      "name": "Matter occupancy standard",
+      "area": "smart home",
+      "jarvis_version": "JARVIS reads presence from any Matter sensor",
+      "what_it_does": "Matter occupancy cluster: a standard Occupancy bitmap, hold time, and sensor types (PIR, radar, vision, RF sensing) with an OccupancyChanged event in 1.6.",
+      "real_world_today": "Matter occupancy-sensing cluster spec summary.",
+      "maturity": 4,
+      "local_doable": "Yes via Home Assistant's Matter bridge; no custom code.",
+      "hardware": "Matter hub",
+      "risks_and_safety": "Vision-type occupancy is a privacy risk; prefer radar.",
+      "effort": "S",
+      "sources": [
+        "https://www.matteralpha.com/matter/clusters/occupancy-sensing"
+      ],
+      "verification": "opened: Matter occupancy-sensing cluster summary",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-165",
+      "name": "Wi-Fi CSI sensing on ESP32",
+      "area": "sensor fusion",
+      "jarvis_version": "JARVIS senses motion through walls with Wi-Fi",
+      "what_it_does": "ESP-CSI uses Wi-Fi channel state changes for non-contact sensing: large movements and, in principle, breathing; chips ESP32, S2, C3, S3, C6.",
+      "real_world_today": "Espressif ESP-CSI programming guide.",
+      "maturity": 4,
+      "local_doable": "Partly; room-level and noisy; test in the actual room.",
+      "hardware": "ESP32 family boards",
+      "risks_and_safety": "Licence not stated on the page; check the repo before reuse.",
+      "effort": "M",
+      "sources": [
+        "https://documentation.espressif.com/esp-csi/master/README.md"
+      ],
+      "verification": "opened: Espressif ESP-CSI guide",
+      "status": "verified"
     }
   ],
   "status_key": {
