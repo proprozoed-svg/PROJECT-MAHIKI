@@ -1,0 +1,175 @@
+"""Linux X11 backend for the desktop tools. Off unless the owner turns it on in desktop.json.
+
+- Commands run as argument lists with no shell. Each has a timeout and an output cap.
+- list_windows uses `wmctrl -l`. xdotool is only checked as a present-tool probe, nothing else.
+- app.open never builds a command from a name. A name must be in the owner's map in desktop.json,
+  and the command is the one the owner wrote there. Models and tasks cannot add commands.
+- Needs DISPLAY to be set. Without it, or without the tools, the server keeps the refusing backend.
+
+Not built: Windows, macOS, Wayland, input injection (typing, clicks), screenshots.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import threading
+from pathlib import Path
+from typing import Callable
+
+from .desktop import APP_RE, DesktopBackend, DesktopUnavailable, NoBackend
+
+TIMEOUT_S = 5.0
+MAX_OUTPUT = 64 * 1024  # bytes read from a command before it is stopped
+MAX_WINDOWS = 200
+MAX_TITLE = 200
+MAX_APPS = 50
+MAX_ARGS = 32
+REQUIRED_TOOLS = ("wmctrl", "xdotool")
+
+
+class ConfigError(ValueError):
+    """desktop.json is not valid. The server refuses to start with it."""
+
+
+class OutputTooLarge(DesktopUnavailable):
+    pass
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    try:
+        killpg = getattr(os, "killpg", None)
+        if killpg is not None:
+            killpg(proc.pid, signal.SIGKILL)  # the command was started as its own session leader
+        else:
+            proc.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def _check_argv(argv: object) -> list[str]:
+    if not isinstance(argv, list) or not argv or len(argv) > MAX_ARGS:
+        raise DesktopUnavailable("bad command")
+    if not all(isinstance(a, str) and a and "\x00" not in a for a in argv):
+        raise DesktopUnavailable("bad command")
+    return argv
+
+
+class SubprocessRunner:
+    """Runs commands with no shell, with a time limit and an output cap."""
+
+    def run(self, argv: list[str], timeout: float = TIMEOUT_S, max_output: int = MAX_OUTPUT) -> str:
+        argv = _check_argv(argv)
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True)
+        timed_out = threading.Event()
+
+        def expire() -> None:
+            timed_out.set()
+            _kill_group(proc)
+
+        timer = threading.Timer(timeout, expire)
+        timer.start()
+        try:
+            data = proc.stdout.read(max_output + 1)
+            if len(data) > max_output:
+                _kill_group(proc)
+                raise OutputTooLarge("command output was too large")
+            code = proc.wait()
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                _kill_group(proc)
+                proc.wait()
+            proc.stdout.close()
+        if timed_out.is_set():
+            raise DesktopUnavailable("command timed out")
+        if code != 0:
+            raise DesktopUnavailable(f"command failed (exit {code})")
+        return data.decode("utf-8", errors="replace")
+
+    def spawn(self, argv: list[str]) -> None:
+        """Start a program and return at once. Its output is discarded."""
+        argv = _check_argv(argv)
+        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         shell=False, close_fds=True, start_new_session=True)
+
+
+class X11Backend(DesktopBackend):
+    def __init__(self, apps: dict[str, list[str]], runner=None, which: Callable[[str], str | None] = shutil.which) -> None:
+        self.apps = apps
+        self.runner = runner or SubprocessRunner()
+        self._which = which
+
+    def _need_tools(self) -> None:
+        missing = [t for t in REQUIRED_TOOLS if self._which(t) is None]
+        if missing:
+            raise DesktopUnavailable(f"not installed: {', '.join(missing)}")
+
+    def list_windows(self) -> list[str]:
+        self._need_tools()
+        out = self.runner.run(["wmctrl", "-l"])
+        titles: list[str] = []
+        for line in out.splitlines()[:MAX_WINDOWS]:
+            parts = line.split(None, 3)  # id, desktop, host, title
+            if len(parts) == 4:
+                titles.append(parts[3][:MAX_TITLE])
+        return titles
+
+    def open_app(self, name: str) -> None:
+        self._need_tools()
+        if not isinstance(name, str) or not APP_RE.fullmatch(name) or name not in self.apps:
+            raise DesktopUnavailable("app is not in the owner's desktop.json map")
+        self.runner.spawn(self.apps[name])
+
+
+def load_config(path: str | Path) -> dict:
+    p = Path(path)
+    if not p.is_file():
+        return {"enabled": False}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ConfigError(f"{p.name} is not valid JSON") from None
+    if not isinstance(data, dict):
+        raise ConfigError(f"{p.name} must be an object")
+    unknown = set(data) - {"enabled", "dry_run", "apps"}
+    if unknown:
+        raise ConfigError(f"{p.name}: unknown setting {sorted(unknown)[0]}")
+    if not isinstance(data.get("enabled", False), bool) or not isinstance(data.get("dry_run", True), bool):
+        raise ConfigError(f"{p.name}: enabled and dry_run must be true or false")
+    apps = data.get("apps", {})
+    if not isinstance(apps, dict) or len(apps) > MAX_APPS:
+        raise ConfigError(f"{p.name}: apps must be a map of up to {MAX_APPS} names")
+    for name, argv in apps.items():
+        if not APP_RE.fullmatch(name):
+            raise ConfigError(f"{p.name}: bad app name {name!r}")
+        if not isinstance(argv, list) or not argv or len(argv) > MAX_ARGS or not all(
+                isinstance(a, str) and a and "\x00" not in a for a in argv):
+            raise ConfigError(f"{p.name}: the command for {name!r} must be a list of strings")
+    return data
+
+
+def build_desktop(path: str | Path, runner=None, which: Callable[[str], str | None] = shutil.which,
+                  environ=os.environ) -> tuple[DesktopBackend, bool, str]:
+    """(backend, dry_run, reason). Off unless desktop.json enables it, so the default is the refusing backend."""
+    cfg = load_config(path)
+    if not cfg.get("enabled", False):
+        return NoBackend(), True, "desktop control is off (desktop.json: enabled is false)"
+    if not environ.get("DISPLAY"):
+        return NoBackend(), True, "desktop control is off: no DISPLAY (X11 session) is set"
+    apps: dict[str, list[str]] = {}
+    for name, argv in cfg.get("apps", {}).items():
+        resolved = list(argv)
+        if not os.path.isabs(resolved[0]):
+            found = which(resolved[0])
+            if found is None:
+                raise ConfigError(f"{Path(path).name}: {resolved[0]!r} for {name!r} is not installed")
+            resolved[0] = found
+        apps[name] = resolved
+    dry_run = cfg.get("dry_run", True)
+    missing = [t for t in REQUIRED_TOOLS if which(t) is None]
+    reason = "X11 on" + (f"; not installed: {', '.join(missing)}" if missing else "")
+    return X11Backend(apps, runner=runner, which=which), dry_run, reason
