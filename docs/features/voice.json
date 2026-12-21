@@ -1,7 +1,7 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 186,
+  "count": 196,
   "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit).",
   "cards": [
     {
@@ -2502,6 +2502,186 @@
         "https://github.com/k2-fsa/sherpa-onnx"
       ],
       "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-230",
+      "name": "MLX Whisper 4-bit quantization",
+      "area": "listening",
+      "jarvis_version": "Fits a Whisper model on a small Mac.",
+      "what_it_does": "4-bit option to convert models.",
+      "real_world_today": "MLX Whisper PyPI page: converting models with -q gives a 4-bit quantized checkpoint.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple silicon.",
+      "hardware": "Apple silicon.",
+      "risks_and_safety": "Accuracy loss not measured on page.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/mlx-whisper/"
+      ],
+      "verified": "opened PyPI page",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-231",
+      "name": "Speculative decoding in Distil-Whisper",
+      "area": "listening",
+      "jarvis_version": "Faster English transcript with the same output.",
+      "what_it_does": "Speculative decoding gives about 2x speed with the same outputs.",
+      "real_world_today": "Distil-Whisper README: about 2x faster with the same outputs; about 8% more VRAM than large-v2 (per README note).",
+      "maturity": 3,
+      "local_doable": "GPU.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Numbers from README, not measured here.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/huggingface/distil-whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-232",
+      "name": "Orpheus smaller sizes not released yet",
+      "area": "personality",
+      "jarvis_version": "A small fast LLM voice.",
+      "what_it_does": "Only the 3B English models are released so far.",
+      "real_world_today": "Orpheus README checklist: 1b, 400m and 150m sizes not yet released.",
+      "maturity": 2,
+      "local_doable": "No small Orpheus model yet.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Do not plan around small sizes.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/canopyai/Orpheus-TTS"
+      ],
+      "verified": "opened README",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-233",
+      "name": "StyleTTS2 multilingual aligner",
+      "area": "personality",
+      "jarvis_version": "Speaks more languages with one voice model.",
+      "what_it_does": "Multilingual PL-BERT for 14 languages; English-only models elsewhere.",
+      "real_world_today": "StyleTTS2 README: multilingual PL-BERT supports 14 languages; English PL-BERT may not work well on other languages.",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "GPU for training.",
+      "risks_and_safety": "Pretrained models must say speech is synthetic.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/yl4579/StyleTTS2"
+      ],
+      "verified": "opened README",
+      "license": "MIT (code)"
+    },
+    {
+      "id": "VC-234",
+      "name": "Porcupine on microcontrollers",
+      "area": "wake-word",
+      "jarvis_version": "Wake word on a tiny board.",
+      "what_it_does": "Porcupine supports Cortex-M, STM32, Arduino and Raspberry Pi (Zero to 5).",
+      "real_world_today": "Porcupine README: platforms include Arm Cortex-M, STM32, Arduino, Raspberry Pi Zero, 3, 4, 5.",
+      "maturity": 4,
+      "local_doable": "Yes on listed boards.",
+      "hardware": "Microcontroller or Pi.",
+      "risks_and_safety": "Keys and pricing unverified (VC-100).",
+      "effort": "S",
+      "sources": [
+        "https://github.com/picovoice/porcupine"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-235",
+      "name": "Windows loopback needs event-driven mode before 1703",
+      "area": "devices",
+      "jarvis_version": "Hears system audio on older Windows.",
+      "what_it_does": "Before Windows 10 1703, event-driven loopback needs a render stream workaround.",
+      "real_world_today": "Microsoft Learn loopback page: pre-1703 pull-mode loopback gets no events; workaround is event-driven render stream; 1703+ supported.",
+      "maturity": 4,
+      "local_doable": "Yes on Windows 10 1703+.",
+      "hardware": "Windows PC.",
+      "risks_and_safety": "Old Windows builds need the workaround.",
+      "effort": "S",
+      "sources": [
+        "https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording"
+      ],
+      "verified": "opened Microsoft Learn page",
+      "license": ""
+    },
+    {
+      "id": "VC-236",
+      "name": "Bluetooth headset mic lowers quality",
+      "area": "devices",
+      "jarvis_version": "Clear voice on a Bluetooth headset.",
+      "what_it_does": "Call profile (HFP) lowers audio quality when the mic is on; music profile (A2DP) cannot use the mic.",
+      "real_world_today": "Microsoft Q&A thread on bad mic sound; PulseAudio bug 508522 asks for automatic HSP/HFP switch (search results only).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "Headset.",
+      "risks_and_safety": "Pages were search results, not read in full.",
+      "effort": "M",
+      "sources": [
+        "https://learn.microsoft.com/en-us/answers/questions/3946429/the-sound-is-bad-while-using-the-microphone"
+      ],
+      "verified": "partly: search results only; not read in full",
+      "license": ""
+    },
+    {
+      "id": "VC-237",
+      "name": "Android Auto voice actions",
+      "area": "devices",
+      "jarvis_version": "Talks to the car without touching the screen.",
+      "what_it_does": "Voice actions for car apps under Android Auto guidelines.",
+      "real_world_today": "Android developer docs: Support voice actions and Plan voice actions (search results only).",
+      "maturity": 2,
+      "local_doable": "Car head unit required.",
+      "hardware": "Car with Android Auto.",
+      "risks_and_safety": "Driver distraction: keep replies short.",
+      "effort": "M",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "partly: search results only; not read in full",
+      "license": ""
+    },
+    {
+      "id": "VC-238",
+      "name": "Smart speaker satellites",
+      "area": "devices",
+      "jarvis_version": "A speaker in each room that answers.",
+      "what_it_does": "Wyoming satellites stream audio to a central server.",
+      "real_world_today": "Home Assistant Wyoming and satellite pages seen in search (VC-91).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Raspberry Pi per room.",
+      "risks_and_safety": "Audio routing bugs reported in HA forum (search results).",
+      "effort": "M",
+      "sources": [
+        "https://www.home-assistant.io/integrations/wyoming/"
+      ],
+      "verified": "partly: search results",
+      "license": ""
+    },
+    {
+      "id": "VC-239",
+      "name": "Interruption during a long answer",
+      "area": "turn-taking",
+      "jarvis_version": "Stops when you cut in and keeps listening.",
+      "what_it_does": "Barge-in via interrupt_response in conversation mode.",
+      "real_world_today": "OpenAI Realtime docs: interrupt_response used only in speech-to-speech conversations.",
+      "maturity": 3,
+      "local_doable": "Yes with cascade pipeline.",
+      "hardware": "Laptop with echo cancel.",
+      "risks_and_safety": "Echo cancel needed (VC-29, VC-92).",
+      "effort": "M",
+      "sources": [
+        "https://developers.openai.com/api/docs/guides/realtime-vad"
+      ],
+      "verified": "opened OpenAI doc",
       "license": ""
     },
     {
