@@ -1,0 +1,213 @@
+# MAHIKI operations: home server PC
+
+For the server PC that holds the data for the household. Plain steps, one job per step.
+
+Every command below is checked by `tests/test_operations_doc.py`: each one runs with `--help` and must parse.
+Things with no command yet are marked **Not built**. Those are real gaps, not steps you can skip.
+
+Use `python3`. Run commands from the MAHIKI code folder unless a step says otherwise.
+
+## 1. First install
+
+1. Install Python 3.11 or newer. Check it:
+   ```
+   python3 --version
+   ```
+2. Copy the MAHIKI code folder to the server PC. Run the tests once. Expect `OK`:
+   ```
+   python3 -m unittest
+   ```
+3. Choose the data folder and set it for every command. The default is `~/.mahiki`. Example for Linux:
+   ```
+   export MAHIKI_HOME=/srv/mahiki-data
+   ```
+   On Windows, set `MAHIKI_HOME` as a user environment variable so the scheduler and the service see it too.
+4. Optional, for the local model: see `scripts/check_models.py` and docs/SERVER.md.
+
+## 2. Create users
+
+Each person gets a name and a key. The key is shown once. Give it to them in person, and do not store it in plain text next to the backups.
+
+```
+python3 -m mahiki adduser Asha
+```
+
+Creating users over the network is off unless the server starts with `MAHIKI_ADMIN_KEY`. See docs/SERVER.md. Leave it off unless you need it.
+
+## 3. TLS for other devices on the home network
+
+Make a certificate once (openssl command in docs/SERVER.md). Put the server's LAN address in it. Then start the server with the certificate and key, using the server's own LAN address:
+
+```
+python3 -m mahiki serve --host 192.168.1.20 --tls-cert /srv/mahiki/mahiki-cert.pem --tls-key /srv/mahiki/mahiki-key.pem
+```
+
+- Without `--host`, the server listens on `127.0.0.1` only (this PC). That is the safe default.
+- A network address without TLS is refused. `--accept-plain-http` overrides that. Do not use it for real data.
+- Each phone or computer must be given `mahiki-cert.pem` to trust.
+
+## 4. Run it as a service
+
+**Not built:** MAHIKI has no installer and no service setup. The command to run is the `serve` line above, with your flags. To keep it running after a restart, wrap that command with the system's own tool. Example for Linux systemd (this file is an example you write yourself; it is not generated or tested here):
+
+```
+[Service]
+WorkingDirectory=/srv/mahiki-code
+Environment=MAHIKI_HOME=/srv/mahiki-data
+ExecStart=/usr/bin/python3 -m mahiki serve --host 192.168.1.20 --tls-cert /srv/mahiki/mahiki-cert.pem --tls-key /srv/mahiki/mahiki-key.pem
+Restart=on-failure
+```
+
+Check that it answers. This uses the health route, which needs no key:
+
+```
+curl -k https://192.168.1.20:8765/api/v1/health
+```
+
+`-k` is needed only because the certificate is self-signed.
+
+## 5. Backups
+
+Keep backups on a different disk from the data. A backup on the same disk does not protect against a dead disk.
+
+**Daily, by the scheduler:** print the entry for your system, then paste it into cron, launchd or Task Scheduler yourself. MAHIKI installs nothing:
+
+```
+python3 -m mahiki schedule-backup --to /mnt/backups --keep 14 --time 02:30
+```
+
+Scheduled backups are not encrypted. A scheduler cannot ask for a passphrase.
+
+**Manual local backup:**
+
+```
+python3 -m mahiki backup --to /mnt/backups --keep 14
+```
+
+Each backup is copied, unpacked into a temp folder, and checked before it is kept. A failed check keeps nothing.
+
+**Offsite copy:** a second folder, such as a drive you plug in or a synced folder. The folder must already exist. If the drive is not mounted, the command refuses instead of writing to the local disk:
+
+```
+python3 -m mahiki backup --to /mnt/backups --keep 14 --offsite /mnt/usb-drive
+```
+
+The copy is compared by SHA-256 and verified. A failed copy is removed. The local backup stays.
+
+**Encrypted backup (for copies that leave the house):** needs `pip install cryptography`. The passphrase comes from `MAHIKI_BACKUP_PASSPHRASE` or a prompt. Keep the passphrase somewhere other than the backup disk. A lost passphrase means lost backups.
+
+```
+python3 -m mahiki backup --to /mnt/backups --keep 14 --encrypt
+```
+
+**Not built:** no network or cloud upload, no incremental backups (each backup is a full copy), and no alert when a scheduled backup fails.
+
+## 6. Restore drill (once a month)
+
+Practise the restore before you need it. Use a second data folder, not the real one.
+
+1. Check every backup in the folder:
+   ```
+   python3 -m mahiki backup verify /mnt/backups
+   ```
+2. Dry run on the newest backup. It lists what would change and writes nothing:
+   ```
+   python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip --check
+   ```
+3. Restore into a test folder and start a server on it:
+   ```
+   export MAHIKI_HOME=/tmp/restore-test
+   python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip
+   python3 -m mahiki serve
+   ```
+   Log in with a real user's key. Check their memory and conversations look right. Then stop that server and set `MAHIKI_HOME` back to the real folder.
+
+**For a real restore:** stop the server first. **Not built:** restore does not stop a running server for you. Then:
+
+```
+python3 -m mahiki restore /mnt/backups/mahiki-backup-20261221-023000.zip --overwrite
+```
+
+Without `--overwrite`, restore refuses when the data folder already has data. With it, the old folder is moved aside to a name ending in `.replaced-<time>`. Nothing is deleted. Delete that folder by hand only after you have checked the restored server.
+
+## 7. Upgrade (with a backup first)
+
+1. Make and check a backup:
+   ```
+   python3 -m mahiki backup --to /mnt/backups/pre-upgrade --keep 30
+   python3 -m mahiki backup verify /mnt/backups/pre-upgrade
+   ```
+2. Stop the server. Keep the old code folder as it is.
+3. Copy the new code over a new folder. Run the tests there:
+   ```
+   python3 -m unittest
+   ```
+4. Start the new server, then check the kill switch is off:
+   ```
+   python3 -m mahiki serve --host 192.168.1.20 --tls-cert /srv/mahiki/mahiki-cert.pem --tls-key /srv/mahiki/mahiki-key.pem
+   python3 -m mahiki kill status
+   ```
+
+The accounts database (`users.db`) is upgraded when the server starts. There is no separate migration command.
+
+**Rollback:** stop the server, start the old code folder, and restore the pre-upgrade backup with `--overwrite` (see section 6).
+
+## 8. Rotate a user's key
+
+Use this when a key may have leaked or the person lost theirs. It creates a new key, shows it once, and ends that user's sessions at once:
+
+```
+python3 -m mahiki reset-key Asha
+```
+
+This only works on the server PC, by design. Give the new key to the person in person.
+
+## 9. Disable or delete a user
+
+**Not built:** there is no command to disable or delete a user. Do not delete a user's folder by hand. That is not tested, and the shared task database keeps rows for them.
+
+The closest step is to reset their key and not give them the new one. Their old key stops working at once, but their data stays on disk.
+
+Before any removal, take their data out if you still have their key:
+
+```
+python3 -m mahiki export --user Asha --out /mnt/exports/asha-export.zip
+```
+
+The export asks for their key and never overwrites an existing file.
+
+## 10. Kill switch
+
+Stops every background task on the server, and refuses new ones, until you turn it off. Use it if a task misbehaves. It works from this PC's command line only.
+
+```
+python3 -m mahiki kill status
+python3 -m mahiki kill on
+python3 -m mahiki kill off
+```
+
+Turning it off does not restart cancelled tasks. Turning it on cancels active tasks at their next check, so a step already running may finish.
+
+## 11. Weekly checks
+
+Once a week, check these in order:
+
+1. The newest backup verifies:
+   ```
+   python3 -m mahiki backup verify /mnt/backups
+   ```
+2. The kill switch is off, unless you turned it on on purpose:
+   ```
+   python3 -m mahiki kill status
+   ```
+3. The server answers the health route (section 4).
+4. The backup folder and the offsite drive have free space. Look at the disk with your system's tool, for example `df -h /mnt/backups`.
+5. The newest backup date matches the schedule. A missing file means the scheduled job is not running.
+
+**Not built:** there is no alert. These checks are manual.
+
+## Where things are
+
+- Data folder: `MAHIKI_HOME` (default `~/.mahiki`).
+- Each user's data: `users/<user id>/`. Accounts and sessions: `users.db`. Auth events: `auth.jsonl`.
+- Known gaps: README, NOT_BUILT list.
