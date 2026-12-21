@@ -24,7 +24,12 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "PR #14 (branch claude/backend-users-tasks, read only): global kill switch, python -m mahiki kill on|off|status (local CLI). Admin key route PUT /kill-switch. Turning it on cancels active tasks; turning it off does not revive them. Dry run is the default for new tasks.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client",
+      "see_also": [
+        "S-195"
+      ]
     },
     {
       "id": "S-002",
@@ -42,7 +47,9 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "covered (README: deny by default)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-003",
@@ -60,7 +67,12 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "covered (approvals.py, tier-3 tests)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-166"
+      ]
     },
     {
       "id": "S-004",
@@ -78,7 +90,9 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "partial (approval tiers; no named modes)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-005",
@@ -96,7 +110,9 @@
         "https://anthropic.com/research/claude-code-auto-mode"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-006",
@@ -114,7 +130,9 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-007",
@@ -132,7 +150,12 @@
         "https://www.kernel.org/doc/html/v7.0-rc1/userspace-api/landlock.html"
       ],
       "mahiki_status": "not_built: evaluator.py runs allow-listed commands in the sandbox folder with a timeout (subprocess), no OS-level sandbox.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client",
+      "see_also": [
+        "S-135"
+      ]
     },
     {
       "id": "S-008",
@@ -150,7 +173,12 @@
         "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
       ],
       "mahiki_status": "not_built (see S-007).",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client",
+      "see_also": [
+        "S-134"
+      ]
     },
     {
       "id": "S-009",
@@ -168,7 +196,9 @@
         "https://support.apple.com/guide/platform-support/supae21a43c8"
       ],
       "mahiki_status": "partial (desktop plan)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-010",
@@ -186,7 +216,12 @@
         "https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"
       ],
       "mahiki_status": "partial (model text is data, per README)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-194"
+      ]
     },
     {
       "id": "S-011",
@@ -205,7 +240,9 @@
         "https://azure.microsoft.com/en-us/blog/enhance-ai-security-with-azure-prompt-shields-and-azure-ai-content-safety/"
       ],
       "mahiki_status": "partial (injection tests exist)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-012",
@@ -223,7 +260,12 @@
         "https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-217"
+      ]
     },
     {
       "id": "S-013",
@@ -241,7 +283,12 @@
         "https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"
       ],
       "mahiki_status": "covered (tier-3 for sends, per README)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-108"
+      ]
     },
     {
       "id": "S-014",
@@ -259,7 +306,9 @@
         "https://arxiv.org/html/2411.10414v1"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-015",
@@ -277,7 +326,9 @@
         "https://ai.google.dev/responsible/docs/safeguards/shieldgemma"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-016",
@@ -295,7 +346,9 @@
         "https://raw.githubusercontent.com/NVIDIA/NeMo-Guardrails/develop/README.md"
       ],
       "mahiki_status": "partial (guardrails.py exists; not compared)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-017",
@@ -314,7 +367,9 @@
         "https://raw.githubusercontent.com/guardrails-ai/guardrails/main/README.md"
       ],
       "mahiki_status": "partial (evaluator.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-018",
@@ -332,7 +387,12 @@
         "https://www.cncf.io/announcements/2021/02/04/cloud-native-computing-foundation-announces-open-policy-agent-graduation/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client",
+      "see_also": [
+        "S-019"
+      ]
     },
     {
       "id": "S-019",
@@ -351,7 +411,12 @@
         "https://aws.amazon.com/blogs/opensource/cedar-joins-cncf-as-a-sandbox-project"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-018"
+      ]
     },
     {
       "id": "S-020",
@@ -373,7 +438,8 @@
       "verification": "opened",
       "closest_real_pattern": "Principle of least privilege (Wikipedia, opened): each user or program gets only the access its task needs",
       "closest_source": "https://en.wikipedia.org/wiki/Principle_of_least_privilege",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-021",
@@ -391,7 +457,12 @@
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
       "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) has journal.py with a SHA-256 chain (seq and prev) and verify(); only whitelisted fields are written.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-063"
+      ]
     },
     {
       "id": "S-022",
@@ -409,7 +480,9 @@
         "https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-agent-spans/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-023",
@@ -427,7 +500,9 @@
         "https://langfuse.com/open-source"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-024",
@@ -445,7 +520,9 @@
         "https://support.apple.com/en-us/104984"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-025",
@@ -464,7 +541,9 @@
         "https://raw.githubusercontent.com/restic/restic/master/doc/design.rst"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-026",
@@ -483,7 +562,9 @@
         "https://www.linux-magazine.com/Issues/2023/266/Coming-of-Age"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-027",
@@ -501,7 +582,12 @@
         "https://pypi.org/project/keyring/"
       ],
       "mahiki_status": "partial (hashed keys; check where tokens live)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-054"
+      ]
     },
     {
       "id": "S-028",
@@ -519,7 +605,9 @@
         "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
       ],
       "mahiki_status": "covered (users.py, README)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-029",
@@ -537,7 +625,9 @@
         "https://fidoalliance.org/passkeys/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-030",
@@ -558,7 +648,8 @@
       "verification": "opened",
       "closest_real_pattern": "Speaker recognition (Wikipedia, opened): verification is 1:1 against a voice print; known weaknesses include AI-generated voices built from about five minutes of samples, and degradation from noise and voice ageing",
       "closest_source": "https://en.wikipedia.org/wiki/Speaker_recognition",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-031",
@@ -579,7 +670,11 @@
       "verification": "opened",
       "closest_real_pattern": "OWASP: idle timeout 2 to 5 min for high-value apps, 15 to 30 min for low risk; absolute 4 to 8 h for a day-long app. Mahiki uses 30 min idle and 12 h max.",
       "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-156"
+      ]
     },
     {
       "id": "S-032",
@@ -600,7 +695,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Apple guest account: occasional users get no access to others' files (opened); OS user accounts otherwise",
       "closest_source": "https://support.apple.com/guide/mac-help/set-up-a-guest-user-mtusr001/mac",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-033",
@@ -619,7 +715,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Google Family Link (opened): supervised child devices with app approval and limits; no guest-only mode checked",
       "closest_source": "https://support.google.com/families/answer/7101025",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-034",
@@ -637,7 +734,9 @@
         "https://microsoft.github.io/presidio/faq/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-035",
@@ -658,7 +757,8 @@
       "verification": "opened",
       "closest_real_pattern": "Ollama runs open models locally with a REST API on localhost:11434 (opened). The page does not say whether prompts go to the cloud by default, so the local-only default is unverified.",
       "closest_source": "https://github.com/ollama/ollama",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-036",
@@ -676,7 +776,9 @@
         "https://tailscale.com/kb/1151/what-is-tailscale"
       ],
       "mahiki_status": "partial (test_tls.py, docs/SERVER.md)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-037",
@@ -694,7 +796,12 @@
         "https://docs.litellm.ai/docs/proxy/budgets"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-067"
+      ]
     },
     {
       "id": "S-038",
@@ -715,7 +822,11 @@
       "verification": "opened",
       "closest_real_pattern": "Android Doze defers background work when idle; Samsung sleeping apps stop background work (both opened)",
       "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-098"
+      ]
     },
     {
       "id": "S-039",
@@ -733,7 +844,9 @@
         "https://arxiv.org/abs/2203.02155"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-040",
@@ -751,7 +864,9 @@
         "https://arxiv.org/abs/2305.16291"
       ],
       "mahiki_status": "partial (skills.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-041",
@@ -769,7 +884,9 @@
         "https://arxiv.org/abs/2303.11366"
       ],
       "mahiki_status": "partial (evaluator.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-042",
@@ -787,7 +904,12 @@
         "https://raw.githubusercontent.com/promptfoo/promptfoo/main/README.md"
       ],
       "mahiki_status": "partial (tests/test_injection.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-155"
+      ]
     },
     {
       "id": "S-043",
@@ -805,7 +927,12 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "partial (eval sets on branches)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-080"
+      ]
     },
     {
       "id": "S-044",
@@ -827,7 +954,8 @@
       "verification": "opened",
       "closest_real_pattern": "SAE J3016 levels 0 to 5 (Wikipedia Self-driving car, opened): the driver's role falls from full control at level 0 to none at level 5",
       "closest_source": "https://en.wikipedia.org/wiki/Self-driving_car",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-045",
@@ -841,12 +969,15 @@
       "hardware": "16 GB laptop minimum",
       "risks_and_safety": "Runaway loops, cost and irreversible actions; never enable without S-001 and S-024.",
       "effort": "L",
-      "sources": [],
+      "sources": [
+        "https://anthropic.com/research/claude-code-auto-mode"
+      ],
       "mahiki_status": "not_built (deliberately)",
       "verification": "opened",
       "closest_real_pattern": "Claude Code auto mode still runs a reviewer before each action; the page reports a 17% false-negative rate on real overeager actions, so full autonomy is not safe without limits.",
       "closest_source": "https://anthropic.com/research/claude-code-auto-mode",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-046",
@@ -865,7 +996,11 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-086"
+      ]
     },
     {
       "id": "S-047",
@@ -886,7 +1021,8 @@
       "verification": "opened",
       "closest_real_pattern": "Safe mode (Wikipedia, opened): loads only essential components for diagnosis; offered by Windows, macOS, Android and Linux distributions",
       "closest_source": "https://en.wikipedia.org/wiki/Safe_mode",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-048",
@@ -905,7 +1041,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-049",
@@ -923,7 +1060,9 @@
         "https://arxiv.org/abs/2212.08073"
       ],
       "mahiki_status": "partial (blueprint safety rules)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-050",
@@ -941,7 +1080,12 @@
         "https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"
       ],
       "mahiki_status": "covered (README: model text cannot change rules)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-164"
+      ]
     },
     {
       "id": "S-051",
@@ -959,7 +1103,9 @@
         "https://github.com/gitleaks/gitleaks"
       ],
       "mahiki_status": "partial: history.py on PR #14 (branch claude/backend-users-tasks, read only) redacts key-shaped tokens and 'password is X' pairs; gateway logs argument names only.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-052",
@@ -980,7 +1126,8 @@
       "verification": "opened",
       "closest_real_pattern": "OAuth 2.0 (RFC 6749 section 1.5): short-lived access tokens; refresh tokens never sent to resource servers",
       "closest_source": "https://datatracker.ietf.org/doc/html/rfc6749",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-053",
@@ -994,12 +1141,15 @@
       "hardware": "Any",
       "risks_and_safety": "False positives block real sends; show the hit to the owner.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://github.com/gitleaks/gitleaks"
+      ],
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "gitleaks stdin mode scans piped text for secrets (opened)",
       "closest_source": "https://github.com/gitleaks/gitleaks",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-054",
@@ -1017,7 +1167,13 @@
         "https://pypi.org/project/keyring/"
       ],
       "mahiki_status": "partial",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-027",
+        "S-127"
+      ]
     },
     {
       "id": "S-055",
@@ -1039,7 +1195,8 @@
       "verification": "opened",
       "closest_real_pattern": "Egress filtering (Wikipedia, opened): allow-list outbound traffic, deny by default, with approved servers and protocols only; uncommon on consumer networks",
       "closest_source": "https://en.wikipedia.org/wiki/Egress_filtering",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-056",
@@ -1057,7 +1214,9 @@
         "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-057",
@@ -1078,7 +1237,8 @@
       "verification": "opened",
       "closest_real_pattern": "Personal firewall (Wikipedia, opened): per-program rules that block or ask on new outbound connections; malware on the same machine may tamper with it",
       "closest_source": "https://en.wikipedia.org/wiki/Personal_firewall",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-058",
@@ -1092,12 +1252,15 @@
       "hardware": "Any",
       "risks_and_safety": "Updates need re-approval; make the flow easy.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://pip.pypa.io/en/stable/topics/secure-installs/"
+      ],
       "mahiki_status": "not_built: skills.py has no hash or signature check (checked on backend-users).",
       "verification": "opened",
       "closest_real_pattern": "pip hash-checking mode: every requirement pinned and hashed, sha256 recommended (opened)",
       "closest_source": "https://pip.pypa.io/en/stable/topics/secure-installs/",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-059",
@@ -1115,7 +1278,9 @@
         "https://docs.sigstore.dev/cosign/overview/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-060",
@@ -1133,7 +1298,9 @@
         "https://bandit.readthedocs.io/en/latest/"
       ],
       "mahiki_status": "not_built: no skill scan found.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-061",
@@ -1151,7 +1318,9 @@
         "https://cyclonedx.org/"
       ],
       "mahiki_status": "partial (no lock file checked)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-062",
@@ -1169,7 +1338,9 @@
         "https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-063",
@@ -1187,7 +1358,12 @@
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
       "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) journal.py chains each line to the previous by SHA-256 and verify() checks it. No signing (see S-064).",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-021"
+      ]
     },
     {
       "id": "S-064",
@@ -1205,7 +1381,12 @@
         "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
       ],
       "mahiki_status": "not_built (confirmed: no signing in journal.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-121"
+      ]
     },
     {
       "id": "S-065",
@@ -1226,7 +1407,8 @@
       "verification": "opened",
       "closest_real_pattern": "Token bucket (Wikipedia, opened): tokens refill at a fixed rate up to a capacity; a call takes a token; bursts up to capacity are allowed",
       "closest_source": "https://en.wikipedia.org/wiki/Token_bucket",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-066",
@@ -1245,7 +1427,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-067",
@@ -1263,7 +1446,12 @@
         "https://docs.litellm.ai/docs/proxy/budgets"
       ],
       "mahiki_status": "not_built: no spend tracking in the repo.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server",
+      "see_also": [
+        "S-037"
+      ]
     },
     {
       "id": "S-068",
@@ -1277,12 +1465,18 @@
       "hardware": "Any",
       "risks_and_safety": "Clock changes and time zones; use local time per profile.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://support.google.com/families/answer/7101025"
+      ],
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "Google Family Link (opened): bedtime and daily screen-time limits on supervised devices; Apple Screen Time page did not load",
       "closest_source": "https://support.google.com/families/answer/7101025",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-181"
+      ]
     },
     {
       "id": "S-069",
@@ -1296,12 +1490,18 @@
       "hardware": "Any",
       "risks_and_safety": "Review fatigue; keep the list short.",
       "effort": "M",
-      "sources": [],
+      "sources": [
+        "https://support.apple.com/en-us/HT201089"
+      ],
       "mahiki_status": "partial (tier-3 approvals per user)",
       "verification": "opened",
       "closest_real_pattern": "Apple Ask to Buy (opened): a child's app download or purchase request goes to the parent, who approves or declines it",
       "closest_source": "https://support.apple.com/en-us/HT201089",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-179"
+      ]
     },
     {
       "id": "S-070",
@@ -1315,12 +1515,15 @@
       "hardware": "Any",
       "risks_and_safety": "Guests may still see shared memory; keep memory per user.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://support.apple.com/guide/mac-help/set-up-a-guest-user-mtusr001/mac"
+      ],
       "mahiki_status": "covered (per-user folders, deny by default)",
       "verification": "opened",
       "closest_real_pattern": "Apple guest account: no access to other users' files; the page does not say whether guest data is kept or cleared at logout",
       "closest_source": "https://support.apple.com/guide/mac-help/set-up-a-guest-user-mtusr001/mac",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-071",
@@ -1338,7 +1541,12 @@
         "https://tailscale.com/kb/1151/what-is-tailscale"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client",
+      "see_also": [
+        "S-099"
+      ]
     },
     {
       "id": "S-072",
@@ -1359,7 +1567,8 @@
       "verification": "opened",
       "closest_real_pattern": "Dead man's switch (Wikipedia, opened): software versions act when a 'non-event' happens, such as no login for 7 days",
       "closest_source": "https://en.wikipedia.org/wiki/Dead_man%27s_switch",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-073",
@@ -1377,7 +1586,12 @@
         "https://github.com/FiloSottile/age"
       ],
       "mahiki_status": "not_built: no export route. Delete routes exist for conversations and memory (api.py).",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-183"
+      ]
     },
     {
       "id": "S-074",
@@ -1395,7 +1609,9 @@
         "https://gdpr-info.eu/art-17-gdpr/"
       ],
       "mahiki_status": "partial: DELETE routes for conversations and memory entries exist (api.py). No tombstone record.",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-075",
@@ -1409,12 +1625,15 @@
       "hardware": "Any",
       "risks_and_safety": "A rule that deletes too early loses work.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://gdpr-info.eu/art-5-gdpr/"
+      ],
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "GDPR Art. 5(1)(e) storage limitation: keep personal data no longer than necessary",
       "closest_source": "https://gdpr-info.eu/art-5-gdpr/",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-076",
@@ -1435,7 +1654,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Ollama runs locally (opened); default routing unverified",
       "closest_source": "https://github.com/ollama/ollama",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-077",
@@ -1456,7 +1676,8 @@
       "verification": "opened",
       "closest_real_pattern": "Differential privacy (Wikipedia, opened): calibrated noise; epsilon sets the trade-off; too high an epsilon gives false comfort",
       "closest_source": "https://en.wikipedia.org/wiki/Differential_privacy",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-078",
@@ -1474,7 +1695,9 @@
         "https://docs.canarytokens.org/guide/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-079",
@@ -1492,7 +1715,9 @@
         "https://www.promptfoo.dev/docs/intro/"
       ],
       "mahiki_status": "partial (tests/test_injection.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-080",
@@ -1510,7 +1735,12 @@
         "https://www.aisi.gov.uk/work/open-sourcing-our-testing-framework-inspect"
       ],
       "mahiki_status": "partial",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-043"
+      ]
     },
     {
       "id": "S-081",
@@ -1531,7 +1761,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Calibration (Wikipedia, opened): stated confidence should match how often the answer is right; calibration differs from discrimination",
       "closest_source": "https://en.wikipedia.org/wiki/Calibration_(statistics)",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-082",
@@ -1550,7 +1781,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-083",
@@ -1571,7 +1803,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Claude Code permission prompts show the action before it runs (opened)",
       "closest_source": "https://code.claude.com/docs/en/permission-modes",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-084",
@@ -1589,7 +1822,9 @@
         "https://code.claude.com/docs/en/permission-modes"
       ],
       "mahiki_status": "partial (approval cards)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-085",
@@ -1607,7 +1842,9 @@
         "https://www.microsoft.com/msrc/blog/2025/07/how-microsoft-defends-against-indirect-prompt-injection-attacks"
       ],
       "mahiki_status": "partial",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-086",
@@ -1626,7 +1863,11 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-046"
+      ]
     },
     {
       "id": "S-087",
@@ -1644,7 +1885,9 @@
         "https://artificialintelligenceact.eu/high-level-summary/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-088",
@@ -1662,7 +1905,9 @@
         "https://artificialintelligenceact.eu/high-level-summary/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-089",
@@ -1680,7 +1925,9 @@
         "https://genai.owasp.org/llm-top-10/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-090",
@@ -1698,7 +1945,12 @@
         "https://restic.readthedocs.io/en/stable/045_working_with_repos.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server",
+      "see_also": [
+        "S-206"
+      ]
     },
     {
       "id": "S-091",
@@ -1716,7 +1968,9 @@
         "https://restic.readthedocs.io/en/stable/045_working_with_repos.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-092",
@@ -1734,7 +1988,9 @@
         "https://support.apple.com/en-us/104984"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-093",
@@ -1755,7 +2011,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "PostgreSQL WAL flushes log before data changes (opened). Python os.replace page did not load; atomic-rename claim rests on the README",
       "closest_source": "https://www.postgresql.org/docs/current/wal-intro.html",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-094",
@@ -1773,7 +2030,9 @@
         "https://www.postgresql.org/docs/current/wal-intro.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-095",
@@ -1793,7 +2052,9 @@
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "CISA/DOE UPS advisory covers UPS security, not shutdown runtime; Samsung and Windows pages checked separately",
-      "closest_source": "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf"
+      "closest_source": "https://cisa.gov/sites/default/files/2023-01/cisa-doe_insights-mitigating_vulnerabilities_affecting_uninterruptible_power_supply_devices_mar_29.pdf",
+      "check": "verified",
+      "mahiki_fit": "server hardware"
     },
     {
       "id": "S-096",
@@ -1811,7 +2072,9 @@
         "https://support.apple.com/guide/platform-support/supae21a43c8"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-097",
@@ -1829,7 +2092,9 @@
         "https://support.apple.com/guide/platform-support/supae21a43c8"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-098",
@@ -1848,7 +2113,12 @@
         "https://www.samsung.com/us/support/answer/ANS00088422/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client",
+      "see_also": [
+        "S-038"
+      ]
     },
     {
       "id": "S-099",
@@ -1862,12 +2132,18 @@
       "hardware": "Galaxy J6",
       "risks_and_safety": "Stop request must be authenticated, as in S-071.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://developer.android.com/develop/ui/views/notifications/build-notification"
+      ],
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "Android notification action buttons run a broadcast in the background without opening the app (opened)",
       "closest_source": "https://developer.android.com/develop/ui/views/notifications/build-notification",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client",
+      "see_also": [
+        "S-071"
+      ]
     },
     {
       "id": "S-100",
@@ -1885,7 +2161,9 @@
         "https://arxiv.org/html/2411.10414v1"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-101",
@@ -1907,7 +2185,11 @@
       "verification": "opened",
       "closest_real_pattern": "Fail-safe design (Wikipedia, opened): the system moves to a safe state on failure; examples include normally-closed alarm circuits and rods that drop when power fails",
       "closest_source": "https://en.wikipedia.org/wiki/Fail-safe",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-193"
+      ]
     },
     {
       "id": "S-102",
@@ -1928,7 +2210,8 @@
       "verification": "opened",
       "closest_real_pattern": "OWASP: tie the failed-login counter to the account, tune threshold and window; note lockouts can be abused for denial of service (opened)",
       "closest_source": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-103",
@@ -1946,7 +2229,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "partial: code on claude/memory-write-gate, not on backend-users",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-104",
@@ -1964,7 +2249,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-105",
@@ -1982,7 +2269,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered for fs.delete (core.py, contracts.py on PR #14 (branch claude/backend-users-tasks, read only))",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-106",
@@ -2000,7 +2289,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered in PR #14 (branch claude/backend-users-tasks, read only)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-107",
@@ -2021,7 +2312,8 @@
       "verification": "opened",
       "closest_real_pattern": "Two-man rule (Wikipedia, opened): two authorized people must act together for a critical action; used for wire-transfer approvals in software",
       "closest_source": "https://en.wikipedia.org/wiki/Two-man_rule",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-108",
@@ -2040,7 +2332,11 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-013"
+      ]
     },
     {
       "id": "S-109",
@@ -2059,7 +2355,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Apple Focus guide exists but its details did not load; Android Doze defers work (opened)",
       "closest_source": "https://developer.android.com/training/monitoring-device-state/doze-standby",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-110",
@@ -2077,7 +2374,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (CLAUDE.md rule)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-111",
@@ -2091,12 +2390,15 @@
       "hardware": "Any",
       "risks_and_safety": "Pinned models get retired by providers; plan a yearly move.",
       "effort": "S",
-      "sources": [],
+      "sources": [
+        "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+      ],
       "mahiki_status": "not_built",
       "verification": "opened",
       "closest_real_pattern": "Anthropic model deprecations: at least 60 days notice; dated model IDs retire one by one; requests fail with 404 after retirement (opened)",
       "closest_source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-112",
@@ -2114,7 +2416,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (api.py, docs/API.md)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-113",
@@ -2132,7 +2436,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (docs/API.md)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-114",
@@ -2150,7 +2456,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "covered (docs/API.md, test_tls.py)",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-115",
@@ -2169,7 +2477,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "Apple App Privacy Report: domains contacted over the past 7 days (opened); a per-request disclosure is not in that report",
       "closest_source": "https://support.apple.com/en-us/102188",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-116",
@@ -2188,7 +2497,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-117",
@@ -2209,7 +2519,11 @@
       "verification": "opened",
       "closest_real_pattern": "Crypto-shredding (Wikipedia, opened): destroy the key so encrypted data is unreadable; Apple uses it for Erase all content and settings",
       "closest_source": "https://en.wikipedia.org/wiki/Crypto-shredding",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-202"
+      ]
     },
     {
       "id": "S-118",
@@ -2228,7 +2542,8 @@
       "verification": "design_idea",
       "closest_real_pattern": "none found",
       "closest_source": "",
-      "check": "kept"
+      "check": "kept",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-119",
@@ -2246,7 +2561,9 @@
         "https://support.apple.com/guide/platform-support/supae21a43c8"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-120",
@@ -2264,7 +2581,9 @@
         "https://github.com/gitleaks/gitleaks"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-121",
@@ -2285,7 +2604,11 @@
       "verification": "opened",
       "closest_real_pattern": "Tripwire (Wikipedia, opened): builds a baseline of file signatures and permissions, rescans, and reports new, deleted or changed files; uses several hashes",
       "closest_source": "https://en.wikipedia.org/wiki/Tripwire_(software)",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-064"
+      ]
     },
     {
       "id": "S-122",
@@ -2303,7 +2626,9 @@
         "https://github.com/proprozoed-svg/PROJECT-MAHIKI"
       ],
       "mahiki_status": "partial: PR #14 (branch claude/backend-users-tasks, read only) background.py",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-123",
@@ -2321,7 +2646,9 @@
         "https://developer.android.com/guide/topics/permissions/overview"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-124",
@@ -2339,7 +2666,9 @@
         "https://developer.android.com/guide/topics/ui/accessibility/service"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-125",
@@ -2357,7 +2686,9 @@
         "https://developer.android.com/about/versions/10/privacy/changes"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-126",
@@ -2375,7 +2706,9 @@
         "https://developer.apple.com/documentation/security/app-sandbox.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-127",
@@ -2393,7 +2726,12 @@
         "https://developer.apple.com/documentation/security/keychain-services.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client",
+      "see_also": [
+        "S-054"
+      ]
     },
     {
       "id": "S-128",
@@ -2413,7 +2751,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "corrected"
+      "check": "corrected",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-129",
@@ -2431,7 +2770,9 @@
         "https://learn.microsoft.com/en-us/windows/uwp/audio-video-camera/screen-capture"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-130",
@@ -2449,7 +2790,9 @@
         "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-131",
@@ -2467,7 +2810,9 @@
         "https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-132",
@@ -2485,7 +2830,9 @@
         "https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-133",
@@ -2503,7 +2850,9 @@
         "https://www.kernel.org/doc/html/latest/userspace-api/seccomp_filter.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-134",
@@ -2521,7 +2870,12 @@
         "https://raw.githubusercontent.com/containers/bubblewrap/main/README.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-008"
+      ]
     },
     {
       "id": "S-135",
@@ -2539,7 +2893,12 @@
         "https://man7.org/linux/man-pages/man7/user_namespaces.7.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-007"
+      ]
     },
     {
       "id": "S-136",
@@ -2557,7 +2916,9 @@
         "https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-137",
@@ -2575,7 +2936,9 @@
         "https://github.com/netblue30/firejail"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-138",
@@ -2593,7 +2956,9 @@
         "https://docs.docker.com/engine/security/rootless/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-139",
@@ -2611,7 +2976,9 @@
         "https://gvisor.dev/docs/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-140",
@@ -2629,7 +2996,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-141",
@@ -2647,7 +3016,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-142",
@@ -2665,7 +3036,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-143",
@@ -2683,7 +3056,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-144",
@@ -2701,7 +3076,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-145",
@@ -2719,7 +3096,9 @@
         "https://www.chromium.org/Home/chromium-security/site-isolation/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-146",
@@ -2737,7 +3116,9 @@
         "https://www.chromium.org/Home/chromium-security/site-isolation/"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-147",
@@ -2755,7 +3136,9 @@
         "https://csrc.nist.gov/pubs/sp/800/88/r2/final"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-148",
@@ -2773,7 +3156,9 @@
         "https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-149",
@@ -2791,7 +3176,9 @@
         "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-150",
@@ -2809,7 +3196,9 @@
         "https://www.nist.gov/itl/ai-risk-management-framework"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-151",
@@ -2827,7 +3216,9 @@
         "https://inspect.aisi.org.uk/sandboxing.html"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-152",
@@ -2845,7 +3236,9 @@
         "https://developer.apple.com/documentation/security/app-sandbox.md"
       ],
       "mahiki_status": "not_built",
-      "verification": "opened"
+      "verification": "opened",
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-153",
@@ -2864,7 +3257,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-154",
@@ -2883,7 +3277,8 @@
       ],
       "mahiki_status": "partial: tier-3 approval in repo",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-155",
@@ -2903,7 +3298,11 @@
       ],
       "mahiki_status": "partial: tests/test_injection.py",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-042"
+      ]
     },
     {
       "id": "S-156",
@@ -2922,7 +3321,11 @@
       ],
       "mahiki_status": "covered (users.py uses random tokens per README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-031"
+      ]
     },
     {
       "id": "S-157",
@@ -2941,7 +3344,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-158",
@@ -2960,7 +3364,8 @@
       ],
       "mahiki_status": "partial: history.py redacts key-shaped tokens (PR #14)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-159",
@@ -2979,7 +3384,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-160",
@@ -2998,7 +3404,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-161",
@@ -3017,7 +3424,8 @@
       ],
       "mahiki_status": "partial: API returns generic errors (per docs/API.md)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-162",
@@ -3036,7 +3444,8 @@
       ],
       "mahiki_status": "partial: tool grants per task (PR #14)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-163",
@@ -3055,7 +3464,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-164",
@@ -3074,7 +3484,11 @@
       ],
       "mahiki_status": "partial",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-050"
+      ]
     },
     {
       "id": "S-165",
@@ -3093,7 +3507,8 @@
       ],
       "mahiki_status": "partial: guardrails.py and evaluator.py exist",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-166",
@@ -3112,7 +3527,11 @@
       ],
       "mahiki_status": "covered for tier-3 (approvals.py, per README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-003"
+      ]
     },
     {
       "id": "S-167",
@@ -3131,7 +3550,8 @@
       ],
       "mahiki_status": "partial: keys hashed; check where tokens live",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-168",
@@ -3150,7 +3570,8 @@
       ],
       "mahiki_status": "partial: reset-key exists; the PR #12 review found it did not end live sessions (project memory; recheck the code)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-169",
@@ -3169,7 +3590,8 @@
       ],
       "mahiki_status": "covered (MAHIKI_ADMIN_KEY, README/API.md)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-170",
@@ -3188,7 +3610,8 @@
       ],
       "mahiki_status": "covered in part (journal logs argument names only, per README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-171",
@@ -3207,7 +3630,8 @@
       ],
       "mahiki_status": "partial: journal exists; export not built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-172",
@@ -3226,7 +3650,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-173",
@@ -3245,7 +3670,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-174",
@@ -3264,7 +3690,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-175",
@@ -3283,7 +3710,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-176",
@@ -3302,7 +3730,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-177",
@@ -3321,7 +3750,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-178",
@@ -3340,7 +3770,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-179",
@@ -3359,7 +3790,11 @@
       ],
       "mahiki_status": "partial: tier-3 approvals exist per user (README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-069"
+      ]
     },
     {
       "id": "S-180",
@@ -3378,7 +3813,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-181",
@@ -3397,7 +3833,11 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-068"
+      ]
     },
     {
       "id": "S-182",
@@ -3416,7 +3856,8 @@
       ],
       "mahiki_status": "partial: per-user folders (README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-183",
@@ -3435,7 +3876,11 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-073"
+      ]
     },
     {
       "id": "S-184",
@@ -3454,7 +3899,8 @@
       ],
       "mahiki_status": "partial: tier-3 approvals give a human step",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-185",
@@ -3473,7 +3919,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-186",
@@ -3492,7 +3939,8 @@
       ],
       "mahiki_status": "partial: JSON files use os.replace per README; SQLite for the store is a design choice",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-187",
@@ -3511,7 +3959,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-188",
@@ -3530,7 +3979,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-189",
@@ -3549,7 +3999,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-190",
@@ -3568,7 +4019,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac client"
     },
     {
       "id": "S-191",
@@ -3587,7 +4039,8 @@
       ],
       "mahiki_status": "partial: per-task grants (PR #14)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-192",
@@ -3606,7 +4059,8 @@
       ],
       "mahiki_status": "partial: grants are sorted lists per task (PR #14)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-193",
@@ -3625,7 +4079,11 @@
       ],
       "mahiki_status": "partial",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-101"
+      ]
     },
     {
       "id": "S-194",
@@ -3644,7 +4102,11 @@
       ],
       "mahiki_status": "partial",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-010"
+      ]
     },
     {
       "id": "S-195",
@@ -3663,7 +4125,11 @@
       ],
       "mahiki_status": "partial: kill flag in PR #14 checks between steps",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-001"
+      ]
     },
     {
       "id": "S-196",
@@ -3682,7 +4148,8 @@
       ],
       "mahiki_status": "partial",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-197",
@@ -3701,7 +4168,8 @@
       ],
       "mahiki_status": "partial: loopback default and TLS for remote (docs/API.md)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client"
     },
     {
       "id": "S-198",
@@ -3720,7 +4188,8 @@
       ],
       "mahiki_status": "partial: hash chain in journal.py (PR #14)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-199",
@@ -3739,7 +4208,8 @@
       ],
       "mahiki_status": "partial: per-user folders and local-only design",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-200",
@@ -3758,7 +4228,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-201",
@@ -3777,7 +4248,8 @@
       ],
       "mahiki_status": "partial: atomic replace per file (README)",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-202",
@@ -3796,7 +4268,11 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-117"
+      ]
     },
     {
       "id": "S-203",
@@ -3815,7 +4291,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-204",
@@ -3834,7 +4311,8 @@
       ],
       "mahiki_status": "partial: tests/test_injection.py",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-205",
@@ -3853,7 +4331,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "server hardware"
     },
     {
       "id": "S-206",
@@ -3872,7 +4351,11 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server",
+      "see_also": [
+        "S-090"
+      ]
     },
     {
       "id": "S-207",
@@ -3891,7 +4374,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     },
     {
       "id": "S-208",
@@ -3910,7 +4394,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-209",
@@ -3929,7 +4414,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-210",
@@ -3948,7 +4434,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-211",
@@ -3967,7 +4454,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-212",
@@ -3986,7 +4474,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-213",
@@ -4005,7 +4494,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-214",
@@ -4024,7 +4514,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-215",
@@ -4043,7 +4534,8 @@
       ],
       "mahiki_status": "partial: tier-3 approvals",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-216",
@@ -4062,7 +4554,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-217",
@@ -4081,7 +4574,11 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server",
+      "see_also": [
+        "S-012"
+      ]
     },
     {
       "id": "S-218",
@@ -4100,7 +4597,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Galaxy J6 client and Mac server"
     },
     {
       "id": "S-219",
@@ -4119,7 +4617,8 @@
       ],
       "mahiki_status": "not_built",
       "verification": "opened",
-      "check": "verified"
+      "check": "verified",
+      "mahiki_fit": "Mac or home server"
     }
   ],
   "unverified_notes": [
@@ -4235,5 +4734,34 @@
         "closest_card": "S-107"
       }
     ]
+  },
+  "schema": {
+    "required": [
+      "id",
+      "name",
+      "area",
+      "jarvis_version",
+      "what_it_does",
+      "real_world_today",
+      "maturity",
+      "local_doable",
+      "hardware",
+      "risks_and_safety",
+      "effort",
+      "sources",
+      "mahiki_status",
+      "verification"
+    ],
+    "maturity": "0 fiction, 1 research demo, 2 early product, 3 shipping product, 4 solved",
+    "effort": "S, M, L",
+    "verification": [
+      "design_idea",
+      "general",
+      "opened",
+      "search_only"
+    ],
+    "check": "verified | corrected | kept (design ideas only)",
+    "mahiki_fit": "heuristic from hardware and local_doable text; check before use",
+    "see_also": "related cards (near-duplicates or same pattern), kept as separate cards on purpose"
   }
 }
