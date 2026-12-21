@@ -3861,5 +3861,158 @@
       "https://man.openbsd.org/ssh-agent"
     ],
     "verified": "opened"
+  },
+  {
+    "id": "CTRL-243",
+    "name": "ssh-agent does not confirm each use",
+    "area": "terminal and ssh",
+    "jarvis_version": "Warns that the agent alone will not ask before every key use.",
+    "what_it_does": "The ssh-agent man page's -c option only prints C-shell commands; it does not add a per-use confirmation prompt. Mahiki must add its own approval before each remote command.",
+    "real_world_today": "ssh-agent (opened)",
+    "maturity": 3,
+    "local_doable": "Not applicable; design check.",
+    "hardware": "Any.",
+    "risks_and_safety": "Without a prompt, a rogue command can use the key silently.",
+    "effort": "S",
+    "sources": [
+      "https://man.openbsd.org/ssh-agent"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-244",
+    "name": "Android accessibility tree reads",
+    "area": "mobile control",
+    "jarvis_version": "The phone's assistant knows what text and buttons are on screen.",
+    "what_it_does": "With canRetrieveWindowContent set, an Android accessibility service reads the UI as a tree of AccessibilityNodeInfo objects, including text and content descriptions.",
+    "real_world_today": "Android accessibility service guide (developer.android.com, opened)",
+    "maturity": 3,
+    "local_doable": "Yes on a modern phone.",
+    "hardware": "Android phone with accessibility service enabled.",
+    "risks_and_safety": "The service can read passwords shown on screen; exclude sensitive apps.",
+    "effort": "M",
+    "sources": [
+      "https://developer.android.com/guide/topics/ui/accessibility/service"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-245",
+    "name": "Android accessibility node clicks and scrolls",
+    "area": "mobile control",
+    "jarvis_version": "The assistant taps a button or scrolls a list by name.",
+    "what_it_does": "An accessibility service calls performAction with ACTION_CLICK on a node and can scroll lists, so the assistant acts on named controls instead of coordinates.",
+    "real_world_today": "Android accessibility service guide (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Android phone.",
+    "risks_and_safety": "A wrong click on a named button can still hit the wrong item; confirm destructive labels.",
+    "effort": "M",
+    "sources": [
+      "https://developer.android.com/guide/topics/ui/accessibility/service"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-246",
+    "name": "Android global back and notifications",
+    "area": "mobile control",
+    "jarvis_version": "The assistant presses Back or pulls down the notification shade.",
+    "what_it_does": "performGlobalAction with GLOBAL_ACTION_BACK triggers system actions such as Back or opening the notification shade, without targeting a view.",
+    "real_world_today": "Android accessibility service guide (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Android phone.",
+    "risks_and_safety": "Global actions can close the wrong screen; check the screen state after.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/guide/topics/ui/accessibility/service"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-247",
+    "name": "Android gesture dispatch",
+    "area": "mobile control",
+    "jarvis_version": "The assistant swipes, taps and pinches on the screen.",
+    "what_it_does": "With canPerformGestures set, dispatchGesture sends swipes, taps and multi-touch input through the accessibility service.",
+    "real_world_today": "Android accessibility service guide (opened)",
+    "maturity": 3,
+    "local_doable": "Yes.",
+    "hardware": "Android phone.",
+    "risks_and_safety": "Gestures can hit ads or purchase buttons; limit by area.",
+    "effort": "M",
+    "sources": [
+      "https://developer.android.com/guide/topics/ui/accessibility/service"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-248",
+    "name": "Accessibility service is system-bound",
+    "area": "mobile control",
+    "jarvis_version": "Only the phone's own system can start the assistant's service, which protects it.",
+    "what_it_does": "An accessibility service must be bound with the BIND_ACCESSIBILITY_SERVICE permission, so only the system can bind to it, and it has a settings screen named in its config.",
+    "real_world_today": "Android accessibility service guide (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Android phone.",
+    "risks_and_safety": "The user must turn it on in Settings, and that switch gives broad power; explain it plainly.",
+    "effort": "S",
+    "sources": [
+      "https://developer.android.com/guide/topics/ui/accessibility/service"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-249",
+    "name": "iOS Shortcuts automation triggers",
+    "area": "mobile control",
+    "jarvis_version": "The phone runs a routine when you arrive home, plug in, or join Wi-Fi.",
+    "what_it_does": "Shortcuts automations can trigger on time of day, alarm, sleep, arrive and leave, app use, CarPlay, Wi-Fi, Bluetooth, NFC, charger, airplane mode, email, message, transaction, sound recognition, low power and battery level.",
+    "real_world_today": "Add automations (Apple Shortcuts guide, opened)",
+    "maturity": 4,
+    "local_doable": "Yes. No model needed.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "Triggers from a message or transaction can run on untrusted input; limit them.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-250",
+    "name": "iOS automations that run while locked",
+    "area": "mobile control",
+    "jarvis_version": "A routine runs without unlocking the phone.",
+    "what_it_does": "Shortcuts can run automations without asking when Allow Running When Locked is on under Edit, Info, Privacy, and those runs do not notify the user.",
+    "real_world_today": "Add automations (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "iPhone or iPad.",
+    "risks_and_safety": "Silent locked runs are easy to forget; keep them off for anything sensitive.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-251",
+    "name": "Home Assistant MQTT in YAML",
+    "area": "smart home",
+    "jarvis_version": "Power users configure devices in a file for exact control.",
+    "what_it_does": "Home Assistant lets MQTT entities be defined in configuration.yaml under the mqtt key, in addition to discovery and UI subentries.",
+    "real_world_today": "Home Assistant MQTT integration (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Home Assistant host.",
+    "risks_and_safety": "A YAML typo can stop Home Assistant from starting; validate before restart.",
+    "effort": "S",
+    "sources": [
+      "https://www.home-assistant.io/integrations/mqtt/"
+    ],
+    "verified": "opened"
   }
 ]
