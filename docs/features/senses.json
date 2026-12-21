@@ -1409,15 +1409,17 @@
       "area": "robotics perception",
       "jarvis_version": "JARVIS picks up the cup",
       "what_it_does": "Finds an object's pose and plans a grip.",
-      "real_world_today": "Warehouse and lab robot arms.",
+      "real_world_today": "GraspNet-1Billion (CVPR 2020 / arXiv 1912.13470): over 370 million grasp poses on 87,040 RGBD images of clustered scenes.",
       "maturity": 3,
-      "local_doable": "No without arm hardware.",
+      "local_doable": "No without a robot arm; the dataset can train a grasp model on a Mac.",
       "hardware": "Robot arm",
       "risks_and_safety": "Physical harm; needs safety stops.",
       "effort": "L",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://arxiv.org/abs/1912.13470"
+      ],
+      "verification": "opened: GraspNet arXiv abstract",
+      "status": "verified"
     },
     {
       "id": "SNS-080",
@@ -1513,15 +1515,17 @@
       "area": "power",
       "jarvis_version": "JARVIS does not drain your battery",
       "what_it_does": "Continuous camera, mic and VAD cost power. Duty-cycle sensors (e.g. VAD always, VLM only on request) and pause on battery.",
-      "real_world_today": "Laptop power modes; phones throttle sensors in low-power mode.",
+      "real_world_today": "Mac Activity Monitor (Energy tab) shows energy impact per app; laptops also show a 12-hour power average (Apple support).",
       "maturity": 4,
-      "local_doable": "Yes. Scheduling rules on Mac; measure watts with OS tools.",
+      "local_doable": "Yes; Mahiki can read its own energy impact and pause sensing if it is high.",
       "hardware": "Mac laptop",
       "risks_and_safety": "Thermal throttling slows the model; stop idle sensing on battery below a set level.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://support.apple.com/HT203184"
+      ],
+      "verification": "opened: Apple Activity Monitor support page",
+      "status": "verified"
     },
     {
       "id": "SNS-088",
@@ -1599,15 +1603,17 @@
       "area": "environment",
       "jarvis_version": "JARVIS dims the screen when the room is dark",
       "what_it_does": "Reads light level and adjusts screen or lights.",
-      "real_world_today": "Phones and laptops adjust brightness from ambient light sensors.",
+      "real_world_today": "True Tone (Apple): multichannel sensors match display colour and brightness to ambient light; set in System Settings > Displays.",
       "maturity": 4,
-      "local_doable": "Yes via OS or Home Assistant sensor.",
+      "local_doable": "Yes via the OS; Mahiki reads no raw sensor data.",
       "hardware": "Light sensor or built-in",
       "risks_and_safety": "Low risk.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://support.apple.com/102147"
+      ],
+      "verification": "opened: Apple True Tone support page",
+      "status": "verified"
     },
     {
       "id": "SNS-093",
@@ -1771,15 +1777,17 @@
       "area": "environment",
       "jarvis_version": "JARVIS knows the wind is up",
       "what_it_does": "Reads wind, rain and pressure from a home weather station.",
-      "real_world_today": "Personal weather stations are common.",
+      "real_world_today": "Home Assistant Ecowitt integration: the gateway pushes data locally to Home Assistant over HTTP (HTTPS not supported by the device).",
       "maturity": 4,
-      "local_doable": "Yes via device feed.",
+      "local_doable": "Yes; fully local with a gateway on the LAN.",
       "hardware": "Weather station",
-      "risks_and_safety": "Low risk.",
+      "risks_and_safety": "Plain HTTP on the LAN; keep the network closed.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://www.home-assistant.io/integrations/ecowitt"
+      ],
+      "verification": "opened: Home Assistant Ecowitt docs",
+      "status": "verified"
     },
     {
       "id": "SNS-104",
@@ -1837,15 +1845,17 @@
       "area": "calibration",
       "jarvis_version": "JARVIS knows when a sensor lies",
       "what_it_does": "Detects drift in a sensor by comparing it to a reference and schedules recalibration.",
-      "real_world_today": "Standard in instrument calibration.",
+      "real_world_today": "Air-sensor drift survey (arXiv 1912.06384): metal oxide sensors can drift over 200%; one calibration helps about a fortnight; co-location with a reference station is the usual fix.",
       "maturity": 4,
-      "local_doable": "Yes; simple statistics.",
+      "local_doable": "Yes as a schedule: recalibrate against a reference every few weeks.",
       "hardware": "Any",
       "risks_and_safety": "Silent drift misleads.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://arxiv.org/pdf/1912.06384"
+      ],
+      "verification": "opened: arXiv 1912.06384 survey",
+      "status": "verified"
     },
     {
       "id": "SNS-108",
@@ -1921,15 +1931,17 @@
       "area": "camera and image understanding",
       "jarvis_version": "JARVIS sees in the dark",
       "what_it_does": "Uses low-light or infrared cameras to detect people and objects at night.",
-      "real_world_today": "IR night cameras are common.",
+      "real_world_today": "IR night vision (Axis whitepaper): 850 nm LEDs light the scene, the IR-cut filter is removed at night; limits are range, hotspots, reflections and red glow (940 nm reduces glow).",
       "maturity": 4,
-      "local_doable": "Only with an IR camera.",
+      "local_doable": "Only with an IR camera; webcam IR behaviour differs.",
       "hardware": "IR camera",
       "risks_and_safety": "Privacy; IR can light up for others.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://whitepapers.axis.com/en-us/ir-in-surveillance"
+      ],
+      "verification": "opened: Axis IR whitepaper",
+      "status": "verified"
     },
     {
       "id": "SNS-113",
@@ -1989,15 +2001,17 @@
       "area": "food and kitchen",
       "jarvis_version": "JARVIS knows you are out of milk",
       "what_it_does": "Lists items seen in a fridge camera frame and tracks changes.",
-      "real_world_today": "Smart fridge camera prototypes; mostly research.",
+      "real_world_today": "Smart fridge ESP32-CAM paper (arXiv 2509.07400): detection with calibrated confidence for layered shelves; no dataset or accuracy in the abstract.",
       "maturity": 1,
-      "local_doable": "Partly. Object detection plus a list; many items are hard to see.",
+      "local_doable": "Partly; a camera and detector in a fridge is hard (cold, glare).",
       "hardware": "Camera in fridge",
       "risks_and_safety": "Low; keep camera local.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://arxiv.org/abs/2509.07400"
+      ],
+      "verification": "partial: arXiv abstract opened; no accuracy figures",
+      "status": "partial"
     },
     {
       "id": "SNS-082",
@@ -2572,6 +2586,42 @@
       ],
       "verification": "partial: IOA guide opened; A-weighting not confirmed",
       "status": "partial"
+    },
+    {
+      "id": "SNS-145",
+      "name": "Local weather station push",
+      "area": "environment",
+      "jarvis_version": "JARVIS gets the rain gauge without the cloud",
+      "what_it_does": "A weather gateway pushes readings to a local hub over HTTP, with no cloud account needed.",
+      "real_world_today": "Home Assistant Ecowitt integration.",
+      "maturity": 4,
+      "local_doable": "Yes; fully local.",
+      "hardware": "Weather gateway, Mac or hub",
+      "risks_and_safety": "Plain HTTP on the LAN; keep it off the internet.",
+      "effort": "S",
+      "sources": [
+        "https://www.home-assistant.io/integrations/ecowitt"
+      ],
+      "verification": "opened: Home Assistant Ecowitt docs",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-146",
+      "name": "Measure Mahiki's own energy use",
+      "area": "power",
+      "jarvis_version": "JARVIS checks how much power it uses",
+      "what_it_does": "Activity Monitor's Energy tab shows energy impact per app, and laptops show a 12-hour average.",
+      "real_world_today": "Apple Activity Monitor docs.",
+      "maturity": 4,
+      "local_doable": "Yes; Mahiki can log its own energy impact as a dev check.",
+      "hardware": "Mac",
+      "risks_and_safety": "Measure, do not guess, before enabling always-on sensing.",
+      "effort": "S",
+      "sources": [
+        "https://support.apple.com/HT203184"
+      ],
+      "verification": "opened: Apple Activity Monitor support page",
+      "status": "verified"
     }
   ],
   "status_key": {
