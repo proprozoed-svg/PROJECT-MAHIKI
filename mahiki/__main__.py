@@ -7,6 +7,7 @@
     python -m mahiki users                   list users and whether they are disabled
     python -m mahiki doctor [--check-ollama]  read-only check of this machine's setup: PASS, WARN, FAIL with fixes
     python -m mahiki init --guided [--dry-run]  plain-question setup: folder, admin key file, first user, TLS
+    python -m mahiki models [set TASK MODEL]    which local model each task uses, route health, save a model
     python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
     python -m mahiki enable NAME             admin: user can log in again
     python -m mahiki delete-user NAME [--finish]   admin: delete a user and their data (asks you to type the name)
