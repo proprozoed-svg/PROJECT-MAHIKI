@@ -1,13 +1,14 @@
-"""MAHIKI Core: one chat message in, one specialist picked, checked result, one reply out.
+"""MAHIKI Core: one chat message in, a plan run step by step, checked result, one reply out.
 
-Core is the only part that speaks to the user. Specialists return data, Core applies
+Core is the only part that speaks to the user. Specialists return summaries, Core applies
 writes through the gateway, the evaluator decides pass or fail, and Core writes the words.
 """
 from __future__ import annotations
 
 import re
 import uuid
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from .adapters import ModelAdapter
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
@@ -27,6 +28,7 @@ class Reply:
     state: str  # done | failed | rejected
     text: str
     checks: tuple[str, ...] = ()
+    plan: tuple[str, ...] = field(default_factory=tuple)  # "[done] Run checks" style lines
 
 
 class Core:
@@ -34,13 +36,20 @@ class Core:
         self,
         store: TaskStore,
         gateway: ToolGateway,
-        model: ModelAdapter,
+        models: ModelAdapter | Mapping[str, ModelAdapter],
         specialists: dict[str, Specialist] | None = None,
+        rules: str = "",
     ) -> None:
         self.store = store
         self.gateway = gateway
-        self.model = model
+        self.models = models  # one model for all, or a map by specialist name
         self.specialists = specialists or SPECIALISTS
+        self.rules = rules  # loaded once per session; put first in every prompt
+
+    def model_for(self, name: str) -> ModelAdapter:
+        if isinstance(self.models, Mapping):
+            return self.models[name]
+        return self.models
 
     @staticmethod
     def route(message: str) -> str:
@@ -82,31 +91,51 @@ class Core:
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
         self.store.create_task(task_id, trace_id, text, name)
         request = self.request_for(task_id, trace_id, name, text)
+        apply_step = "Apply writes through the gateway" if name == "coder" else "No writes needed"
+        titles = ["Read the goal", f"{name} specialist drafts output", apply_step, "Run checks", "Send reply"]
+        self.store.save_plan(task_id, titles)
         self.store.set_state(task_id, "running")
 
+        self._mark(task_id, 0, "done")
+        self._mark(task_id, 1, "running")
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model)
+            result = self.specialists[name].run(request, self.model_for(name), self.rules)
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
             error = f"model error: {type(exc).__name__}"
 
         write_errors: list[str] = []
-        if result is not None and result.status == "ok":
-            self.store.set_state(task_id, "evaluating")
-            write_errors = self._apply(task_id, request, result)
+        if result is None or result.status != "ok":
+            self._mark(task_id, 1, "failed")
+            self._mark(task_id, 2, "skipped")
+            self._mark(task_id, 3, "skipped")
+        else:
+            self._mark(task_id, 1, "done")
+            if name == "coder":
+                self._mark(task_id, 2, "running")
+                self.store.set_state(task_id, "evaluating")
+                write_errors = self._apply(task_id, request, result)
+                self._mark(task_id, 2, "failed" if write_errors else "done")
+            else:
+                self._mark(task_id, 2, "done")
+            self._mark(task_id, 3, "running")
 
         verdict = judge(result, error, request, self.gateway.sandbox, write_errors)
+        if result is not None and result.status == "ok":
+            self._mark(task_id, 3, "done" if verdict.passed else "failed")
         state = "done" if verdict.passed else "failed"
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
+        self._mark(task_id, 4, "done")
         return Reply(
             task_id=task_id,
             specialist=name,
             state=state,
             text=self._words(name, result, verdict),
             checks=tuple(f"{c.ref} {'pass' if c.passed else 'fail'}: {c.name}" for c in verdict.checks),
+            plan=tuple(f"[{s['state']}] {s['title']}" for s in self.store.get_plan(task_id)),
         )
 
     def recover(self) -> list[str]:
@@ -116,6 +145,9 @@ class Core:
             self.store.set_state(task["id"], "interrupted", "found unfinished on restart; not re-run")
             ids.append(task["id"])
         return ids
+
+    def _mark(self, task_id: str, idx: int, state: str) -> None:
+        self.store.set_step(task_id, idx, state)
 
     def _apply(self, task_id: str, request: TaskRequest, result: SpecialistResult) -> list[str]:
         errors: list[str] = []

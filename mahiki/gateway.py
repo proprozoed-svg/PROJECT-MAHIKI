@@ -1,7 +1,8 @@
 """Tool gateway: the only way anything touches the outside world. Deny by default.
 
-Workers (specialists) have no tools. They can only return results, and Core asks the
-gateway to act on them. Every decision is logged, without the content of the call.
+Every tool call, built-in or registered later (for example an MCP tool), goes through
+call(). Order of checks: allow-list, pre-action hooks, risk tier, approval, handler.
+Hooks are hard guardrails: a hook that says no, or that crashes, stops the call.
 """
 from __future__ import annotations
 
@@ -24,6 +25,8 @@ RISK_TIER = {
 
 # approver(task_id, tool, args) -> True only on an explicit human yes.
 Approver = Callable[[str, str, dict[str, Any]], bool]
+# hook(task_id, tool, args) -> None to allow, or a string reason to deny.
+Hook = Callable[[str, str, dict[str, Any]], "str | None"]
 MAX_WRITE_BYTES = 1_000_000
 MAX_READ_BYTES = 200_000
 
@@ -39,15 +42,27 @@ class ToolGateway:
         audit_path: str | Path | None = None,
         approver: Approver | None = None,
         handlers: dict[str, Callable[[dict[str, Any]], Any]] | None = None,
+        hooks: list[Hook] | None = None,
     ) -> None:
         self.sandbox = Path(sandbox).resolve()
         self.sandbox.mkdir(parents=True, exist_ok=True)
         self.audit_path = Path(audit_path) if audit_path else None
         self.approver = approver
-        # Tier-3 tools have no built-in implementation in the first slice. Only
-        # explicitly registered handlers can run, and only after approval.
+        self.hooks: list[Hook] = list(hooks or [])
+        self.tiers: dict[str, int] = dict(RISK_TIER)
+        # Tier-3 tools have no built-in implementation. Only registered handlers can run, and only after approval.
         self.handlers = dict(handlers or {})
         self.denials = 0
+
+    def add_hook(self, hook: Hook) -> None:
+        self.hooks.append(hook)
+
+    def register_tool(self, name: str, tier: int, handler: Callable[[dict[str, Any]], Any]) -> None:
+        """Add an external tool (for example from an MCP server). It gets no bypass: it runs through call()."""
+        if tier not in (0, 1, 2, 3):
+            raise ValueError("tier must be 0-3")
+        self.tiers[name] = tier
+        self.handlers[name] = handler
 
     def call(self, task_id: str, tool: str, args: dict[str, Any], allowed: frozenset[str] | set[str]) -> Any:
         try:
@@ -59,24 +74,35 @@ class ToolGateway:
         self._audit(task_id, tool, "allow", args)
         return value
 
+    def _run_hooks(self, task_id: str, tool: str, args: dict[str, Any]) -> None:
+        for hook in self.hooks:
+            try:
+                reason = hook(task_id, tool, args)
+            except Exception:  # a broken hook fails closed
+                raise Denied("hook error (fail closed)") from None
+            if reason:
+                raise Denied(f"hook: {reason}")
+
     def _authorize_and_run(self, task_id: str, tool: str, args: dict[str, Any], allowed) -> Any:
-        if tool not in RISK_TIER:
+        if tool not in self.tiers:
             raise Denied("unknown tool")
         if tool not in allowed:
             raise Denied("not on this task's allow-list")
-        tier = RISK_TIER[tool]
-        if tier == 2:
+        self._run_hooks(task_id, tool, args)
+        tier = self.tiers[tool]
+        if tier == 2 and tool not in self.handlers:
             raise Denied("network tools are not enabled yet")
         if tier == 3:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
                 raise Denied("tier 3 needs an explicit approval; no answer means deny")
-            handler = self.handlers.get(tool)
-            if handler is None:
-                raise Denied("no handler registered for this tool")
-            return handler(args)
         if tool == "fs.read":
             return self._read(args)
-        return self._write(args)
+        if tool == "fs.write":
+            return self._write(args)
+        handler = self.handlers.get(tool)
+        if handler is None:
+            raise Denied("no handler registered for this tool")
+        return handler(args)
 
     def _path(self, rel: Any) -> Path:
         if not isinstance(rel, str) or not rel or "\x00" in rel or Path(rel).is_absolute():
@@ -108,9 +134,9 @@ class ToolGateway:
             "ts": round(time.time(), 3),
             "task_id": task_id,
             "tool": tool,
-            "tier": RISK_TIER.get(tool, -1),
+            "tier": self.tiers.get(tool, -1),
             "decision": decision,
-            # Only the argument names are logged, never values, so secrets and content stay out.
+            # Only argument names are logged, never values, so secrets and content stay out.
             "arg_keys": sorted(args) if isinstance(args, dict) else [],
         }
         with self.audit_path.open("a", encoding="utf-8") as fh:

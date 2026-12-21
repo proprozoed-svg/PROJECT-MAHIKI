@@ -27,6 +27,16 @@ CREATE TABLE IF NOT EXISTS steps (
 );
 """
 
+CREATE_PLAN = """
+CREATE TABLE IF NOT EXISTS plan_steps (
+    task_id TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    state TEXT NOT NULL,
+    PRIMARY KEY (task_id, idx)
+);
+"""
+
 UNFINISHED = ("created", "running", "evaluating")
 
 
@@ -34,11 +44,27 @@ class TaskStore:
     def __init__(self, path: str | Path = ":memory:") -> None:
         self.db = sqlite3.connect(str(path))
         self.db.row_factory = sqlite3.Row
-        self.db.executescript(SCHEMA)
+        self.db.executescript(SCHEMA + CREATE_PLAN)
 
     def _write(self, sql: str, args: tuple[Any, ...] = ()) -> None:
         self.db.execute(sql, args)
         self.db.commit()
+
+    def save_plan(self, task_id: str, titles: list[str]) -> None:
+        self.db.executemany(
+            "INSERT OR REPLACE INTO plan_steps (task_id, idx, title, state) VALUES (?, ?, ?, 'pending')",
+            [(task_id, i, t) for i, t in enumerate(titles)],
+        )
+        self.db.commit()
+
+    def set_step(self, task_id: str, idx: int, state: str) -> None:
+        self._write("UPDATE plan_steps SET state = ? WHERE task_id = ? AND idx = ?", (state, task_id, idx))
+
+    def get_plan(self, task_id: str) -> list[dict[str, Any]]:
+        rows = self.db.execute(
+            "SELECT idx, title, state FROM plan_steps WHERE task_id = ? ORDER BY idx", (task_id,)
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def create_task(self, task_id: str, trace_id: str, message: str, specialist: str) -> None:
         now = time.time()

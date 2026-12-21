@@ -5,7 +5,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from mahiki.adapters import LocalOpenAIAdapter, ModelError
-from mahiki.models import build_model
+from mahiki.models import build_models
 from mahiki.resilience import CircuitBreaker, RoutedModel
 
 
@@ -173,18 +173,25 @@ class RoutingTests(unittest.TestCase):
 
 class BuildModelTests(unittest.TestCase):
     def test_cloud_is_off_by_default_even_with_a_key(self):
-        m = build_model({"ANTHROPIC_API_KEY": "sk-test"})
-        self.assertEqual([n for n, _, _ in m.routes], ["local"])
+        models = build_models({"ANTHROPIC_API_KEY": "sk-test"})
+        for role in ("study", "coder"):
+            self.assertEqual([n for n, _, _ in models[role].routes], ["local-main", "local-small"])
 
     def test_cloud_only_when_explicitly_enabled(self):
-        m = build_model({"ANTHROPIC_API_KEY": "sk-test", "MAHIKI_ENABLE_CLOUD": "1"})
-        self.assertEqual([n for n, _, _ in m.routes], ["local", "cloud"])
+        models = build_models({"ANTHROPIC_API_KEY": "sk-test", "MAHIKI_ENABLE_CLOUD": "1"})
+        self.assertEqual([n for n, _, _ in models["coder"].routes], ["local-main", "local-small", "cloud"])
 
-    def test_local_defaults(self):
-        m = build_model({})
-        adapter = m.routes[0][1]
-        self.assertEqual(adapter.base_url, "http://localhost:11434")
-        self.assertEqual(adapter.model, "qwen2.5")
+    def test_role_defaults_are_the_researched_models(self):
+        models = build_models({})
+        self.assertEqual(models["study"].routes[0][1].model, "qwen3.5:9b")
+        self.assertEqual(models["coder"].routes[0][1].model, "qwen2.5-coder:7b")
+        self.assertEqual(models["coder"].routes[1][1].model, "phi4-mini")
+        self.assertEqual(models["study"].routes[0][1].base_url, "http://localhost:11434")
+
+    def test_env_vars_override_defaults(self):
+        models = build_models({"MAHIKI_CODE_MODEL": "my-coder", "MAHIKI_SMALL_MODEL": "tiny"})
+        self.assertEqual(models["coder"].routes[0][1].model, "my-coder")
+        self.assertEqual(models["coder"].routes[1][1].model, "tiny")
 
 
 if __name__ == "__main__":

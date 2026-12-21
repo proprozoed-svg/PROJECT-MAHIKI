@@ -32,11 +32,13 @@ class Specialist:
     name = "base"
     instructions = ""
 
-    def prompt(self, request: TaskRequest) -> tuple[str, str]:
-        system = (
+    def prompt(self, request: TaskRequest, rules: str = "") -> tuple[str, str]:
+        base = (
             f"You are the {self.name} specialist for MAHIKI. You have no tools. "
             "Reply with ONE JSON object and nothing else. Shape: " + RESULT_SHAPE + "\n" + self.instructions
         )
+        # Project rules come first, so the prefix stays the same from task to task.
+        system = (rules + "\n\n" + base) if rules else base
         checks = "\n".join(
             f"- check:{i} {acc.type} {acc.run or acc.ref}" for i, acc in enumerate(request.acceptance, start=1)
         )
@@ -48,8 +50,8 @@ class Specialist:
         )
         return system, user
 
-    def run(self, request: TaskRequest, model: ModelAdapter) -> SpecialistResult:
-        system, user = self.prompt(request)
+    def run(self, request: TaskRequest, model: ModelAdapter, rules: str = "") -> SpecialistResult:
+        system, user = self.prompt(request, rules)
         text = model.complete(system, user, request.max_tokens)
         return parse_model_text(text, request.task_id)
 
