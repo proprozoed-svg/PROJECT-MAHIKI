@@ -18,7 +18,7 @@ import time
 import unittest
 import urllib.request
 
-from mahiki_desktop.api import ApiError, HttpApi
+from mahiki_desktop.api import LOCKED, SESSION_ENDED, ApiError, HttpApi
 
 BACKEND = os.environ.get("MAHIKI_BACKEND_DIR", "")
 
@@ -36,7 +36,7 @@ class LiveServerTest(unittest.TestCase):
         cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-")
         env = dict(os.environ, MAHIKI_HOME=cls.home)
         cls.keys = {}
-        for name in ("Asha", "Ben"):
+        for name in ("Asha", "Ben", "Cy"):
             out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", name], cwd=BACKEND, env=env,
                                  capture_output=True, text=True, timeout=60, check=True).stdout
             cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
@@ -123,6 +123,32 @@ class LiveServerTest(unittest.TestCase):
         for stale in asha.pending():  # re-sending asks again; clear that request so the queue is empty
             asha.decide(stale.id, False)
         self.assertEqual(asha.pending(), [])
+
+    def test_lockout_after_five_wrong_logins(self):
+        # Cy is used only here, so the lock cannot affect the other tests.
+        api = HttpApi(self.base)
+        for _ in range(5):
+            self.assertFalse(api.login("Cy", "k_wrong"))
+        with self.assertRaises(ApiError) as ctx:
+            HttpApi(self.base).login("Cy", self.keys["Cy"])  # the right key is refused too
+        self.assertEqual(str(ctx.exception), LOCKED)
+        self.assertEqual(ctx.exception.status, 429)
+
+    def test_logout_ends_the_session_on_the_server(self):
+        api = HttpApi(self.base)
+        self.assertTrue(api.login("Ben", self.keys["Ben"]))
+        api.facts()  # works before logout
+        old_token = api._token
+        api.logout()
+        with self.assertRaises(ApiError) as ctx:
+            api.facts()
+        self.assertEqual(str(ctx.exception), SESSION_ENDED)
+        # The old token must also be dead on the server, not just forgotten by the client.
+        replay = HttpApi(self.base)
+        replay._token = old_token
+        with self.assertRaises(ApiError) as ctx:
+            replay.facts()
+        self.assertEqual(str(ctx.exception), SESSION_ENDED)
 
     def test_full_flow(self):
         wrong = HttpApi(self.base)

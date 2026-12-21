@@ -21,6 +21,9 @@ Shortcuts: Ctrl+1 to Ctrl+6 switch sections.
   - A model not downloaded: `ollama pull <model>`
 - **Models** screen: each configured model, Installed or Missing, and a Copy button for each pull command. "Check again" re-checks.
 - Sign-in shows the server command in plain words when the server is not running.
+- Too many wrong keys: the name is locked for 15 minutes. Sign-in says so.
+- Session ended (30 minutes idle, or 12 hours after login): sign-in asks again, and the message you were sending is kept in the chat box.
+- Sign out calls `POST /logout` so the server ends the session too.
 - Settings holds the Ollama address (default `http://localhost:11434`).
 - The app checks the server with its health route and Ollama with `/api/tags`. It sends no message content to either.
 
@@ -76,6 +79,7 @@ Things this slice does not do yet:
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
+- **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
 - **Real model answers.** The banner and the Models screen are tested with fake probes and the stub server. Real Ollama checks were not run here, because this container has no Ollama.
 - **Real-OS testing.** Tests run on Linux with Qt's offscreen platform. Windows and macOS windows were not opened.
 - **Model quality.** The mock backend is scripted. Its replies prove the screens work, not the model.

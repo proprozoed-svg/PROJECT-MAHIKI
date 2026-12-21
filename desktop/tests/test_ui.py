@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton  # noqa: E402
 
 from mahiki_desktop import theme  # noqa: E402
-from mahiki_desktop.api import SERVER_DOWN, ApiError, Reply  # noqa: E402
+from mahiki_desktop.api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, Reply  # noqa: E402
 from mahiki_desktop.health import FakeProbe, pull_command  # noqa: E402
 from mahiki_desktop.main_window import NAV, MainWindow  # noqa: E402
 from mahiki_desktop.store import make_qsettings  # noqa: E402
@@ -266,6 +266,56 @@ class FirstRunAndErrorTests(unittest.TestCase):
         win.sign_in._submit()
         self.assertEqual(win.root.currentIndex(), 0)
         self.assertIn("python -m mahiki serve", win.sign_in.error.text())
+        win.close()
+
+
+class SessionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_expired_session_keeps_the_typed_message(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.nav.setCurrentRow(NAV.index("Chat"))
+
+        def expired(text):
+            raise ApiError(SESSION_ENDED, status=401)
+        win.api.chat = expired
+        win.chat.input.setPlainText("summarise my week")
+        win.chat._submit()
+        self.assertEqual(win.root.currentIndex(), 0)
+        self.assertIn("It is kept", win.sign_in.error.text())
+        win.sign_in.name.setText("Asha")
+        win.sign_in.key.setText("k-123456")
+        win.sign_in._submit()
+        self.assertEqual(win.root.currentIndex(), 1)
+        self.assertEqual(win.chat.input.toPlainText(), "summarise my week")
+        win.close()
+
+    def test_sign_out_on_purpose_takes_the_draft_away(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win._draft = "private draft"
+        win.settings_view.sign_out.emit()
+        self.assertEqual(win._draft, "")
+        win.sign_in.name.setText("Asha")
+        win.sign_in.key.setText("k-123456")
+        win.sign_in._submit()
+        self.assertEqual(win.chat.input.toPlainText(), "")
+        win.close()
+
+    def test_locked_name_shows_the_wait_message(self):
+        win = make_window(self.tmp.name)
+
+        def locked(name, key):
+            raise ApiError(LOCKED, status=429)
+        win.api.login = locked
+        win.sign_in.name.setText("Asha")
+        win.sign_in.key.setText("k-1")
+        win.sign_in._submit()
+        self.assertEqual(win.root.currentIndex(), 0)
+        self.assertIn("Wait 15 minutes", win.sign_in.error.text())
         win.close()
 
 

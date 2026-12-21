@@ -4,7 +4,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from mahiki_desktop.api import SESSION_ENDED, ApiError, HttpApi, MockApi, parse_plan_line
+from mahiki_desktop.api import LOCKED, SESSION_ENDED, ApiError, HttpApi, MockApi, parse_plan_line
 
 
 class ParsePlanTests(unittest.TestCase):
@@ -43,6 +43,7 @@ class MockApiTests(unittest.TestCase):
 class _Stub(BaseHTTPRequestHandler):
     """Speaks API v1 as documented in docs/API.md, so the client is tested against the real shapes."""
     seen = []
+    logged_out = False
     rules = "Answer in short bullets."
 
     def log_message(self, *a):
@@ -79,11 +80,16 @@ class _Stub(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(length) or b"{}")
         _Stub.seen.append(("POST", self.path, self.headers.get("X-Requested-With"), body))
         if self.path == "/api/v1/login":
+            if body.get("name") == "Locked":
+                return self._json({"error": "locked"}, 429)
             if body == {"name": "Asha", "key": "good-key"}:
                 return self._json({"token": "t_good", "expires_in": 43200, "user": {"id": "1", "name": "Asha"}})
             return self._json({"error": "wrong name or key"}, 401)
         if not self._auth_ok():
             return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/logout":
+            _Stub.logged_out = True
+            return self._json({"ok": True})
         if self.path == "/api/v1/chat":
             return self._json({"task_id": "t1", "specialist": "study", "state": "done", "text": "hi",
                                "checks": ["ok"], "plan": ["[done] Read"]})
@@ -178,6 +184,20 @@ class HttpApiTests(unittest.TestCase):
             api.set_rules("\n".join("x" for _ in range(201)))
         self.assertEqual(str(ctx.exception), "too many lines")
         self.assertEqual(ctx.exception.status, 400)
+
+    def test_locked_name_gets_the_wait_message(self):
+        with self.assertRaises(ApiError) as ctx:
+            HttpApi(self.base).login("Locked", "any")
+        self.assertEqual(str(ctx.exception), LOCKED)
+        self.assertEqual(ctx.exception.status, 429)
+
+    def test_logout_ends_the_local_session_and_tells_the_server(self):
+        api = self.logged_in()
+        api.logout()
+        self.assertTrue(_Stub.logged_out)
+        with self.assertRaises(ApiError) as ctx:
+            api.facts()
+        self.assertEqual(str(ctx.exception), SESSION_ENDED)
 
     def test_gone_ids_return_false_not_errors(self):
         api = self.logged_in()

@@ -6,7 +6,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QStackedWidget,
                                QVBoxLayout, QWidget)
 
-from .api import SERVER_DOWN, SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
+from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, HttpApi, MahikiApi, MockApi, Settings
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, health_notice,
                      model_rows, server_notice)
 from .store import load_settings, save_settings, save_user
@@ -52,6 +52,7 @@ class MainWindow(QMainWindow):
         self.settings = load_settings(qs)
         self.api = build_api(self.settings, mock)
         self._mock_api = self.api if mock else None
+        self._draft = ""  # a message not yet answered; kept across a session that expired
 
         self.sign_in = SignInView()
         self.chat = ChatView()
@@ -157,22 +158,33 @@ class MainWindow(QMainWindow):
         self.settings.user_name = name
         self.statusBar().showMessage("Signed in", 3000)
         self._enter_app()
+        if self._draft:  # the message that was waiting when the session ended goes back in the box
+            self.chat.input.setPlainText(self._draft)
+            self.nav.setCurrentRow(0)
+            self.statusBar().showMessage("Your message is back in the box. Press Send to send it.", 8000)
 
     def _login_failed(self, message: str) -> None:
         self.sign_in.set_busy(False)
         if message == SERVER_DOWN:
             self.sign_in.show_server_down(SERVER_FIX)
+        elif message == LOCKED:
+            self.sign_in.show_error(LOCKED)
         else:
             self.sign_in.show_error(f"Could not sign in: {message}")
         self.statusBar().showMessage("Sign-in failed", 5000)
 
-    def _sign_out(self) -> None:
+    def _sign_out(self, keep_draft: bool = False) -> None:
+        old = self.api
+        if not self.mock:
+            self.runner.submit(old.logout, lambda _: None, lambda _: None)  # ends the server session too
         save_user(self.qs, "")
         self.settings.user_name = ""
         self.timer.stop()
         self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
         self.sign_in.prefill("")
         self.root.setCurrentIndex(0)
+        if not keep_draft:
+            self._draft = ""  # a person who signs out on purpose takes nothing with them
 
     def _save_settings(self, new: Settings) -> None:
         new.user_name = self.settings.user_name
@@ -186,11 +198,13 @@ class MainWindow(QMainWindow):
 
     # --- chat, plan, approvals, memory ----------------------------------
     def _send_chat(self, text: str) -> None:
+        self._draft = text
         self.chat.set_busy(True)
         self.statusBar().showMessage("Mahiki is working...")
         self.runner.submit(lambda: self.api.chat(text), self._chat_done, self._failed("Chat"))
 
     def _chat_done(self, reply) -> None:
+        self._draft = ""
         self.chat.set_busy(False)
         detail = " · ".join(reply.checks) if reply.checks else ""
         who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
@@ -239,8 +253,8 @@ class MainWindow(QMainWindow):
         def show(message: str) -> None:
             self.chat.set_busy(False)
             if message == SESSION_ENDED and self.root.currentIndex() == 1:
-                self.sign_in.show_error(message)
-                self._sign_out()
+                self._sign_out(keep_draft=True)
+                self.sign_in.show_error("Your session ended. Sign in to send your message again. It is kept.")
                 return
             if message == SERVER_DOWN:
                 self.notice.show_notice(server_notice())

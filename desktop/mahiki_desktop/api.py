@@ -58,6 +58,7 @@ class Approval:
 
 class MahikiApi(Protocol):
     def login(self, name: str, key: str) -> bool: ...
+    def logout(self) -> None: ...
     def chat(self, message: str) -> Reply: ...
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
@@ -96,6 +97,9 @@ class MockApi:
 
     def login(self, name: str, key: str) -> bool:
         return bool(name.strip()) and bool(key)  # the mock accepts any key; the real server checks it
+
+    def logout(self) -> None:
+        return None
 
     def chat(self, message: str) -> Reply:
         text = message.strip()
@@ -152,6 +156,7 @@ class MockApi:
 
 SESSION_ENDED = "Your session ended. Sign in again."
 SERVER_DOWN = "cannot reach the Mahiki server"
+LOCKED = "Too many wrong tries for this name. Wait 15 minutes, then try again."
 
 
 class HttpApi:
@@ -182,13 +187,22 @@ class HttpApi:
         except ApiError as exc:
             if exc.status == 401:
                 return False
-            raise
+            raise  # 429 (locked) and server errors reach the UI with their own message
         token = str(d.get("token", ""))
         if not token:
             return False
         self._token = token
         self.user_name = name
         return True
+
+    def logout(self) -> None:
+        """Ends the server-side token. Best effort: the local token is dropped either way."""
+        try:
+            self._request("POST", "/logout", {})
+        except ApiError:
+            pass
+        finally:
+            self._token = ""
 
     def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
                  auth: bool = True) -> Any:
@@ -208,6 +222,8 @@ class HttpApi:
                 raise ApiError(SESSION_ENDED, status=401) from exc
             if exc.code == 404:
                 raise ApiError("not found", status=404) from exc
+            if exc.code == 429:
+                raise ApiError(LOCKED, status=429) from exc
             try:
                 message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
             except (json.JSONDecodeError, AttributeError, OSError):
