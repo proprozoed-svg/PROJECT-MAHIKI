@@ -89,7 +89,8 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: decay curve idea needs our own tuning; FSRS (M17) covers the review side."
   },
   {
     "id": "M06",
@@ -97,17 +98,20 @@
     "area": "memory",
     "jarvis_version": "Jarvis wipes a memory the moment you say forget that",
     "what_it_does": "One command removes a memory from every index, cache and backup list, and exports all memories as a readable file on request.",
-    "real_world_today": "ChatGPT and Google data export and delete tools (product names only, not opened)",
+    "real_world_today": "Hard delete is built from opened sources: SQLite VACUUM removes traces of deleted content (https://sqlite.org/lang_vacuum.html), secure_delete (https://sqlite.org/pragma.html), GDPR Art 17 (https://gdpr-info.eu/art-17-gdpr/), Graphiti invalidates instead of deleting (https://github.com/getzep/graphiti).",
     "maturity": 3,
     "local_doable": "Yes, but delete must also clear the vector index rows and any cached embeddings. Test it.",
     "hardware": "Any machine.",
     "risks_and_safety": "Backups and the vector index can keep deleted data. Track every store that holds a copy.",
     "effort": "S",
     "sources": [
-      "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
+      "https://sqlite.org/lang_vacuum.html",
+      "https://sqlite.org/pragma.html",
+      "https://gdpr-info.eu/art-17-gdpr/",
+      "https://github.com/getzep/graphiti"
     ],
-    "verification": "not opened",
-    "tier": "lead"
+    "verification": "opened",
+    "tier": "verified"
   },
   {
     "id": "M07",
@@ -271,7 +275,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: onboarding questions; Duolingo page had no questions."
   },
   {
     "id": "M105",
@@ -325,7 +330,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: location reminders; Google Keep page did not load."
   },
   {
     "id": "M108",
@@ -416,7 +422,8 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: review queue is a UI item; no source read."
   },
   {
     "id": "M112",
@@ -453,7 +460,8 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: exam planner is a product item; no source read."
   },
   {
     "id": "M114",
@@ -507,7 +515,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: photo cleanup depends on the photo library source; not reached."
   },
   {
     "id": "M117",
@@ -1633,7 +1642,8 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: study planner needs product choices; FSRS (M17) is the verified base."
   },
   {
     "id": "M20",
@@ -1669,7 +1679,8 @@
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: daily digest depends on which sources are enabled; design choice, not a source question."
   },
   {
     "id": "M22",
@@ -1687,7 +1698,8 @@
       "Product history from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: proactive recall needs a tuned trigger; no source for timing."
   },
   {
     "id": "M23",
@@ -2031,7 +2043,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: learned profile; OpenAI memory FAQ did not load."
   },
   {
     "id": "M42",
@@ -2085,7 +2098,8 @@
       "Fiction reference (Jarvis); no source needed"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Fiction (Jarvis total recall); not a build target. Kept for breadth only."
   },
   {
     "id": "M45",
@@ -2176,7 +2190,8 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: commitment extraction needs the mail API; Gmail API pages failed to load."
   },
   {
     "id": "M50",
@@ -2194,7 +2209,8 @@
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: attachment search needs the Gmail attachment API; not reached."
   },
   {
     "id": "M51",
@@ -2284,7 +2300,8 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: introduction edges are a design idea; no source needed for a yes or no."
   },
   {
     "id": "M56",
@@ -2356,7 +2373,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: waiting-for tracker; Gmail snooze docs not reached."
   },
   {
     "id": "M60",
@@ -2428,7 +2446,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: reflection summaries depend on journal design; no verified source yet."
   },
   {
     "id": "M64",
@@ -2536,7 +2555,8 @@
       "https://github.com/icereed/paperless-gpt (search result)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: tax finder is a legal-sensitive feature; no source read; needs review before building."
   },
   {
     "id": "M70",
@@ -2590,7 +2610,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "unverified",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: face grouping is biometric; consent-first and off by default; not building now."
   },
   {
     "id": "M73",
@@ -2754,7 +2775,8 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: shared project memory needs the write-history design (M109) first."
   },
   {
     "id": "M82",
@@ -2863,7 +2885,8 @@
       "Technique from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: what-if removal needs an eval harness first (M38, M97)."
   },
   {
     "id": "M88",
@@ -2881,7 +2904,8 @@
       "https://insiderllm.com/guides/embedding-models-rag/ (search result)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: abstain threshold needs tuning on our own eval set (M38)."
   },
   {
     "id": "M89",
@@ -2935,7 +2959,8 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: correction memory is a product choice; no source."
   },
   {
     "id": "M92",
@@ -3064,7 +3089,8 @@
       "https://sqlite.org/vec1/doc/trunk/doc/vec1.md"
     ],
     "verification": "not opened",
-    "tier": "lead"
+    "tier": "lead",
+    "lead_reason": "Lead: dashboard is a UI item; no source read."
   },
   {
     "id": "M99",
