@@ -98,4 +98,7 @@ Reference edits made so the kept skills still point to something real:
 **Descriptions checked by parsing the frontmatter:** every SKILL.md has a description, and only one pair shares a trigger prefix (bmad/bmod-core-tools and bmad/bmod-method, both internal "never invoke" metadata skills).
 - Deprecated but kept: openmontage/heygen (marked [DEPRECATED]; the name also appears as a provider name in many other skills, so I did not drop it).
 
+**Trigger check, pack by pack**
+- marketing (53 skills): checked all triggers. Pairs that look close (ads vs ad-creative, copywriting vs copy-editing, analytics vs conversion-tracking vs attribution, cold-email vs prospecting) each cover a different verb or stage, so no changes.
+
 Still open after this pass: about 650 skills. Pack-by-pack trigger rewrites for the kept skills are not done. This pass removed only the clear duplicates.
