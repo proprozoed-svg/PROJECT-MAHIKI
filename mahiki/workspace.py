@@ -20,6 +20,7 @@ from typing import Any, Iterator
 
 from .approvals import ApprovalQueue
 from .context import ChatSession
+from .credit import auto_ok, payment_handler
 from .core import Core
 from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
@@ -109,6 +110,8 @@ class Workspace:
             egress=EgressPolicy(folder),
             limits=RateLimits(folder),
             policy=self.policy,
+            handlers={"payment.intent": payment_handler(folder)},
+            auto_approve=lambda tool, args: auto_ok(folder, tool, args),
         )
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")

@@ -38,6 +38,7 @@ RISK_TIER = {
     "fs.delete": 3,
     "email.send": 3,
     "secret.read": 3,
+    "payment.intent": 3,  # prepaid credit payment. Needs the phone tap unless under the owner's auto-approve limit.
 }
 
 # approver(task_id, tool, args) -> True only on an explicit human yes.
@@ -71,9 +72,13 @@ class ToolGateway:
         egress: Any = None,
         limits: Any = None,
         policy: Any = None,
+        auto_approve: Callable[[str, Any], bool] | None = None,
     ) -> None:
         self.sandbox = Path(sandbox).resolve()
         self.policy = policy  # PolicyEngine: the owner's deny and ask rules, checked before tiers and approval
+        # Optional: may a tier-3 call skip the phone tap? Only the credit tool sets it, and only for small
+        # payments under the owner's limit. Deny rules, ask rules and require_approval still apply.
+        self.auto_approve = auto_approve
         self.egress = egress  # EgressPolicy: net.fetch runs only through it, and only to the owner's hosts
         self.limits = limits  # RateLimits: per-tool, per-minute and daily caps
         self.sandbox.mkdir(parents=True, exist_ok=True)
@@ -152,7 +157,10 @@ class ToolGateway:
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
-        if tier == 3 or verdict == "ask" or tool in self.require_approval:
+        needs_ask = verdict == "ask" or tool in self.require_approval
+        skip_tap = (tier == 3 and not needs_ask and self.auto_approve is not None
+                    and self.auto_approve(tool, args) is True)
+        if (tier == 3 and not skip_tap) or needs_ask:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
                 if tier == 3:
                     raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")

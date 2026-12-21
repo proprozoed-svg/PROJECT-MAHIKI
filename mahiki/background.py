@@ -35,6 +35,7 @@ from .desktop import APP_RE, DesktopTools
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
 from .limits import RateLimits
 from .policy import PolicyEngine
+from .credit import auto_ok, payment_handler
 from .guardrails import default_hooks
 
 ACTIVE = ("queued", "running", "needs_approval")
@@ -651,7 +652,9 @@ class BackgroundWorker:
                     folder / "sandbox",
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
-                    handlers=self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                    handlers={**self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                              "payment.intent": payment_handler(folder)},
+                    auto_approve=lambda tool, args: auto_ok(folder, tool, args),
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),

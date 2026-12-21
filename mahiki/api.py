@@ -66,6 +66,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/audit/summary", "audit_summary", True),
     ("GET", API + "/policy", "policy", True),
+    ("GET", API + "/credit", "credit", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
 ]
@@ -233,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
     def _h_status(self, user, body, found):
         return 200, {**self.service.status(), "version": __version__,
                      "safe_mode": self.service.safe_mode_status()["engaged"]}
+
+    def _h_credit(self, user, body, found):
+        return 200, self.service.credit_view(user)
 
     def _h_policy(self, user, body, found):
         return 200, self.service.policy_view(user)

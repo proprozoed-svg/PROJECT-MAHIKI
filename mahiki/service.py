@@ -278,7 +278,16 @@ class Service:
             background = self.background.approval_events(user.id)
         summary = summarize(folder, background)
         summary["safe_mode"] = self.safe_mode_status()["engaged"]
+        from .credit import Credit
+        view = Credit(folder).view(recent=0)
+        summary["credit"] = {"balance_paise": view["balance_paise"], "chain_ok": view["chain_ok"]}
         return summary
+
+    def credit_view(self, user: User) -> dict[str, Any]:
+        """This user's own credit: balance, rules, recent entries. Read-only; reads only their folder."""
+        from .credit import Credit
+        with self.workspaces.locked(user.id) as ws:
+            return Credit(ws.folder).view()
 
     def safe_mode_status(self) -> dict[str, Any]:
         from . import safe_mode

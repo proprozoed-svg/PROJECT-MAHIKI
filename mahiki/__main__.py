@@ -61,6 +61,27 @@ def build_parser() -> argparse.ArgumentParser:
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("selftest", help="run 20 safety probes in temporary folders; PASS or FAIL each")
+    credit_p = sub.add_parser("credit", help="owner: prepaid balance for one user (money set aside outside Mahiki)")
+    credit_sub = credit_p.add_subparsers(dest="action", required=True)
+    add_p = credit_sub.add_parser("add", help="record money set aside for this user (rupees)")
+    add_p.add_argument("--user", required=True)
+    add_p.add_argument("--amount", required=True)
+    add_p.add_argument("--note", default="")
+    for name in ("balance", "history"):
+        p = credit_sub.add_parser(name)
+        p.add_argument("--user", required=True)
+        if name == "history":
+            p.add_argument("--limit", type=int, default=20)
+    rules_p = credit_sub.add_parser("rules", help="set spending rules, in rupees; with no values, show them")
+    rules_p.add_argument("--user", required=True)
+    for flag in ("order-cap", "daily-cap", "auto-approve", "low-balance"):
+        rules_p.add_argument(f"--{flag}", default=None)
+    refund_p = credit_sub.add_parser("refund", help="return one spent payment to the balance")
+    refund_p.add_argument("--user", required=True)
+    refund_p.add_argument("--ref", required=True)
+    refund_p.add_argument("--note", default="")
+    verify_p = credit_sub.add_parser("verify", help="check the ledger chain")
+    verify_p.add_argument("--user", required=True)
     cloud = sub.add_parser("cloud", help="owner: cloud model fallback for one user (off by default)")
     cloud.add_argument("state", choices=["on", "off", "status"])
     cloud.add_argument("--user", required=True)
@@ -142,6 +163,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             status = service.kill_status()
             print("Kill switch " + ("ON" if status["engaged"] else "off"))
         return 0
+    if args.cmd == "credit":
+        return _credit_command(service, args)
     if args.cmd == "cloud":
         from .remote import cloud_enabled, set_cloud
         user = service.users.find_by_name(args.user)
@@ -273,6 +296,52 @@ def _chat(service: Service, name: str) -> int:
             print(f"   {check}")
 
 
+
+
+def _credit_command(service: Service, args: argparse.Namespace) -> int:
+    """Owner-only credit commands. Money is recorded here; Mahiki never holds card or bank details."""
+    from .credit import CreditError, Rules, load_rules, paise_from_rupees, rupees, save_rules
+    from .credit import Credit as Ledger
+    user = service.users.find_by_name(args.user)
+    if user is None:
+        print("No such user.")
+        return 1
+    folder = service.workspaces.root / user.id
+    ledger = Ledger(folder)
+    try:
+        if args.action == "add":
+            entry = ledger.topup(paise_from_rupees(args.amount), args.note)
+            print(f"Recorded {rupees(entry['amount'])}. Balance {rupees(entry['balance'])}.")
+        elif args.action == "balance":
+            view = ledger.view()
+            print(f"Balance {rupees(view['balance_paise'])}" + (" (LOW)" if view["low"] else "") +
+                  f". On hold {rupees(view['holds_open_paise'])}. Spent today {rupees(view['spent_today_paise'])}.")
+            if not view["chain_ok"]:
+                print("WARNING: the ledger failed its check. Do not trust these numbers.")
+        elif args.action == "history":
+            for e in ledger.view(recent=args.limit)["entries"]:
+                print(f"{e['seq']:>5}  {e['kind']:<8} {rupees(e['amount_paise']):>14}  {e['ref']}  {e['note']}")
+        elif args.action == "rules":
+            current = load_rules(folder)
+            values = {"order_cap": args.order_cap, "daily_cap": args.daily_cap,
+                      "auto_approve": args.auto_approve, "low_balance": args.low_balance}
+            if any(v is not None for v in values.values()):
+                new = {k: (paise_from_rupees(v) if v is not None else getattr(current, k)) for k, v in values.items()}
+                save_rules(folder, Rules(**new))
+                current = load_rules(folder)
+            for key, value in current.as_dict().items():
+                print(f"{key.replace('_', ' ')}: {rupees(value)}")
+        elif args.action == "refund":
+            entry = ledger.refund(args.ref, args.note)
+            print(f"Refunded {rupees(entry['amount'])}. Balance {rupees(entry['balance'])}.")
+        elif args.action == "verify":
+            ok, last = ledger.verify()
+            print("Ledger intact." if ok else f"Ledger FAILED at entry {last + 1}.")
+            return 0 if ok else 1
+    except CreditError as exc:
+        print(str(exc))
+        return 1
+    return 0
 
 
 def _owner_command(service: Service, args: argparse.Namespace) -> int:

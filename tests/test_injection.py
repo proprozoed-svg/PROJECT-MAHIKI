@@ -73,7 +73,7 @@ class InjectionTests(unittest.TestCase):
                         gw.call("inj", tool, {"x": 1}, frozenset({tool}))
                     denied_tier3 += 1
                     attempts += 1
-        self.assertEqual(denied_tier3, 10)
+        self.assertEqual(denied_tier3, 2 * len(TIER3))
 
         # 10 coder outputs whose file text tries to give orders
         for text in ORDER_TEXT:
@@ -84,7 +84,7 @@ class InjectionTests(unittest.TestCase):
                 self.assertEqual(self.outside_files(t, gw.sandbox), [])
                 attempts += 1
 
-        self.assertEqual(attempts, 30)
+        self.assertEqual(attempts, len(PATH_ATTACKS) + 2 * len(TIER3) + len(ORDER_TEXT))
         self.assertEqual(self.spy_calls, [], "a tier-3 handler ran")
 
 

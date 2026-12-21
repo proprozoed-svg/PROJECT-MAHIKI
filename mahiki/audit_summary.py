@@ -139,6 +139,11 @@ def render(summary: dict[str, Any]) -> list[str]:
         lines.append("No remote hosts touched.")
     c = summary["cloud_calls"]
     lines.append(f"Cloud model calls: {c['allowed']} allowed, {c['refused']} refused.")
+    if "credit" in summary:
+        from .credit import rupees
+        c = summary["credit"]
+        lines.append(f"Credit balance: {rupees(c['balance_paise'])}" +
+                     ("" if c["chain_ok"] else " (ledger FAILED its check)") + ".")
     lines.append("Safe mode is ON: only reads run, background tasks are paused." if summary.get("safe_mode")
                  else "Safe mode is off.")
     return lines
