@@ -140,21 +140,64 @@ def _chunk_aad(index: int, final: bool) -> bytes:
     return MAGIC2 + index.to_bytes(8, "big") + (b"\x01" if final else b"\x00")
 
 
-def encrypt_to(raw: bytes, out, passphrase: str) -> None:
-    """Write the v2 encrypted form of raw to the open binary file `out`."""
+def encrypt_to(src, out, passphrase: str) -> None:
+    """Write the v2 encrypted form of `src` (bytes, or a binary file object) to the open file `out`.
+
+    Reads and writes one chunk at a time, so a large backup file is never held in memory whole."""
     _check_passphrase(passphrase)
     AESGCM = _aesgcm()
+    reader = io.BytesIO(src) if isinstance(src, (bytes, bytearray)) else src
     salt, prefix = os.urandom(SALT_BYTES), os.urandom(8)
     aes = AESGCM(_derive(passphrase, salt))
     out.write(MAGIC2 + salt + prefix)
-    view = memoryview(raw)
-    count = max(1, -(-len(raw) // CHUNK))
-    for i in range(count):
-        final = i == count - 1
-        piece = bytes(view[i * CHUNK:(i + 1) * CHUNK])
-        sealed = aes.encrypt(prefix + i.to_bytes(4, "big"), piece, _chunk_aad(i, final))
+    piece = reader.read(CHUNK)
+    index = 0
+    while True:
+        following = reader.read(CHUNK)
+        final = following == b""
+        sealed = aes.encrypt(prefix + index.to_bytes(4, "big"), piece, _chunk_aad(index, final))
         out.write(len(sealed).to_bytes(4, "big"))
         out.write(sealed)
+        if final:
+            return
+        piece, index = following, index + 1
+
+
+def decrypt_stream(src, out, passphrase: str) -> None:
+    """Decrypt a v2 file object `src` into the file object `out`, one chunk at a time."""
+    AESGCM = _aesgcm()
+    head = src.read(len(MAGIC2) + SALT_BYTES + 8)
+    if not head.startswith(MAGIC2) or len(head) < len(MAGIC2) + SALT_BYTES + 8:
+        raise BackupError("not an encrypted MAHIKI backup")
+    salt = head[len(MAGIC2):len(MAGIC2) + SALT_BYTES]
+    prefix = head[len(MAGIC2) + SALT_BYTES:]
+    aes = AESGCM(_derive(passphrase, salt))
+    index = 0
+    while True:
+        size_bytes = src.read(4)
+        if len(size_bytes) != 4:
+            raise BackupError("encrypted backup is cut short; nothing restored")
+        size = int.from_bytes(size_bytes, "big")
+        if size < 16 or size > CHUNK + 16:
+            raise BackupError("encrypted backup is damaged or changed; nothing restored")
+        sealed = src.read(size)
+        if len(sealed) != size:
+            raise BackupError("encrypted backup is cut short; nothing restored")
+        nonce = prefix + index.to_bytes(4, "big")
+        try:
+            out.write(aes.decrypt(nonce, sealed, _chunk_aad(index, False)))
+            final = False
+        except Exception:
+            try:
+                out.write(aes.decrypt(nonce, sealed, _chunk_aad(index, True)))
+                final = True
+            except Exception:
+                raise BackupError("wrong passphrase, or the backup file was changed") from None
+        index += 1
+        if final:
+            if src.read(1) != b"":
+                raise BackupError("encrypted backup has data after its end; nothing restored")
+            return
 
 
 def decrypt_v2(blob: bytes, passphrase: str) -> bytes:
@@ -313,7 +356,7 @@ def reapply_resets(home: Path, backup_created: str) -> int:
     conn = sqlite3.connect(str(users_db))
     try:
         for entry in entries:  # oldest first, so the newest reset wins
-            if entry.get("at", "") > backup_created:
+            if entry.get("at", "") >= backup_created:  # same second counts: re-applying a reset the backup has is harmless
                 conn.execute("UPDATE users SET key_hash = ? WHERE id = ?", (entry["key_hash"], entry["user"]))
                 reapplied += 1
         conn.execute("UPDATE users SET session_gen = session_gen + 1")  # ends every session
@@ -498,13 +541,12 @@ def _manifest(entries: dict[str, dict[str, Any]], clock) -> dict[str, Any]:
     }
 
 
-def _zip(manifest: dict[str, Any], data_dir: Path) -> bytes:
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+def _zip_to(manifest: dict[str, Any], data_dir: Path, out: Path) -> None:
+    """Write the backup zip to a NEW file on disk (never held in memory whole)."""
+    with zipfile.ZipFile(out, "x", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True))
         for rel in sorted(manifest["files"]):
             zf.write(data_dir / rel, f"data/{rel}")
-    return buf.getvalue()
 
 
 # --- verify ---------------------------------------------------------------
@@ -565,7 +607,7 @@ def _read_limited(zf: zipfile.ZipFile, info, limit: int) -> bytes:
     return bytes(out)
 
 
-def _extract(raw: bytes, root: Path, key: bytes | None = None) -> Path:
+def _extract(raw, root: Path, key: bytes | None = None) -> Path:  # bytes, or a Path to a zip on disk
     try:
         return _extract_checked(raw, root, key)
     except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError) as exc:
@@ -582,7 +624,7 @@ def _extract_checked(raw: bytes, root: Path, key: bytes | None = None) -> Path:
     sizes and again while reading). Nothing is written until every name has passed.
     """
     try:
-        zf = zipfile.ZipFile(io.BytesIO(raw))
+        zf = zipfile.ZipFile(raw if isinstance(raw, Path) else io.BytesIO(raw))
     except zipfile.BadZipFile:
         raise BackupError("archive is not a valid zip file") from None
     with zf:
@@ -704,30 +746,35 @@ def create_backup(home: str | Path, dest: str | Path, keep: int | None = None,
             raise BackupError("nothing to back up: no files were found in the data folder")
         signed = _manifest(entries, clock)
         signed[MAC_FIELD] = _mac(key if key is not None else load_key(home, create=True), signed)
-        raw = _zip(signed, stage / "data")
+        plain = stage / "archive.zip"
+        _zip_to(signed, stage / "data", plain)  # on disk; the zip is not built in memory
         # Verify the artifact itself: extract it into a fresh folder and run every check.
         with tempfile.TemporaryDirectory(prefix="mahiki-backup-check-") as check:
             try:
-                _extract(raw, Path(check), key if key is not None else load_key(home))
+                _extract(plain, Path(check), key if key is not None else load_key(home))
             except BackupError as exc:
                 raise BackupError(f"backup failed verification, nothing kept: {exc}") from None
-    partial = dest / _partial_name(final.name)
-    try:
-        fh = _open_new_private(partial)
-        with fh:
+        partial = dest / _partial_name(final.name)
+        try:
+            with open(plain, "rb") as src, _open_new_private(partial) as fh:
+                if passphrase:
+                    encrypt_to(src, fh, passphrase)  # streamed chunk by chunk
+                else:
+                    shutil.copyfileobj(src, fh, CHUNK)
             if passphrase:
-                encrypt_to(raw, fh, passphrase)  # streamed: no second full copy in memory
-            else:
-                fh.write(raw)
-        if passphrase and _read_archive(partial, passphrase) != raw:
-            raise BackupError("encrypted backup failed its round-trip check, nothing kept")
-        os.replace(partial, final)
-    except OSError as exc:
-        partial.unlink(missing_ok=True)  # no half-written file is left behind
-        raise BackupError(f"could not write the backup (disk full or no permission?): {exc}; nothing kept") from None
-    except BackupError:
-        partial.unlink(missing_ok=True)
-        raise
+                # Round trip from the file: decrypt it back to the same bytes, checked by SHA-256.
+                with open(partial, "rb") as enc, tempfile.TemporaryFile() as back:
+                    decrypt_stream(enc, back, passphrase)
+                    back.seek(0)
+                    if _sha256_stream(back) != _sha256_of(plain):
+                        raise BackupError("encrypted backup failed its round-trip check, nothing kept")
+            os.replace(partial, final)
+        except OSError as exc:
+            partial.unlink(missing_ok=True)  # no half-written file is left behind
+            raise BackupError(f"could not write the backup (disk full or no permission?): {exc}; nothing kept") from None
+        except BackupError:
+            partial.unlink(missing_ok=True)
+            raise
     if keep is not None:
         apply_retention(dest, keep, now=clock(), protect=final)  # the file just written is never deleted
     return final
@@ -840,7 +887,15 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
 # --- check, verify, plan ----------------------------------------------------
 
 def _sha256_of(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with open(path, "rb") as fh:
+        return _sha256_stream(fh)
+
+
+def _sha256_stream(fh) -> str:
+    digest = hashlib.sha256()
+    for block in iter(lambda: fh.read(CHUNK), b""):
+        digest.update(block)
+    return digest.hexdigest()
 
 
 def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None = None,
