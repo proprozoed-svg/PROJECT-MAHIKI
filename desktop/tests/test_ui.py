@@ -161,6 +161,14 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(again.settings.user_name, "Asha")
         again.close()
 
+    def test_rules_load_and_save_through_the_api(self):
+        win = make_window(self.tmp.name, name="Asha")
+        win.nav.setCurrentRow(NAV.index("Settings"))
+        win.settings_view.rules.setPlainText("Short bullets.")
+        win.settings_view.rules_save.click()
+        self.assertEqual(win.api.get_rules(), "Short bullets.")
+        win.close()
+
     def test_sign_out_returns_to_sign_in(self):
         win = make_window(self.tmp.name, name="Asha")
         win.settings_view.sign_out.emit()

@@ -64,6 +64,8 @@ class MahikiApi(Protocol):
     def pending(self) -> list[Approval]: ...
     def decide(self, approval_id: int, approve: bool) -> bool: ...
     def plan(self, task_id: str) -> list[PlanStep]: ...
+    def get_rules(self) -> str: ...
+    def set_rules(self, rules: str) -> None: ...
 
 
 _STATUS_PREFIX = re.compile(r"^\[(pending|running|done|failed|skipped)\]\s*")
@@ -90,6 +92,7 @@ class MockApi:
         self._next_approval = 1
         self._plans: dict[str, list[PlanStep]] = {}
         self._task_counter = 0
+        self._rules = ""
 
     def login(self, name: str, key: str) -> bool:
         return bool(name.strip()) and bool(key)  # the mock accepts any key; the real server checks it
@@ -137,6 +140,14 @@ class MockApi:
 
     def plan(self, task_id: str) -> list[PlanStep]:
         return list(self._plans.get(task_id, []))
+
+    def get_rules(self) -> str:
+        return self._rules
+
+    def set_rules(self, rules: str) -> None:
+        if len(rules.splitlines()) > 200:
+            raise ApiError("rules can be at most 200 lines")
+        self._rules = rules
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
@@ -196,7 +207,11 @@ class HttpApi:
                 raise ApiError(SESSION_ENDED, status=401) from exc
             if exc.code == 404:
                 raise ApiError("not found", status=404) from exc
-            raise ApiError(f"server answered {exc.code}", status=exc.code) from exc
+            try:
+                message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
+            except (json.JSONDecodeError, AttributeError, OSError):
+                message = ""
+            raise ApiError(message or f"server answered {exc.code}", status=exc.code) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ApiError("cannot reach the Mahiki server") from exc
         except json.JSONDecodeError as exc:
@@ -238,6 +253,12 @@ class HttpApi:
             if exc.status == 404:
                 return False  # no longer pending for this user
             raise
+
+    def get_rules(self) -> str:
+        return str(self._request("GET", "/settings").get("rules", ""))
+
+    def set_rules(self, rules: str) -> None:
+        self._request("PUT", "/settings", {"rules": rules})
 
     def plan(self, task_id: str) -> list[PlanStep]:
         d = self._request("GET", f"/tasks/{task_id}/plan")

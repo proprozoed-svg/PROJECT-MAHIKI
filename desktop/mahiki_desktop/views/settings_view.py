@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+                               QVBoxLayout, QWidget)
 
 from ..api import Settings
 
 
 class SettingsView(QWidget):
     saved = Signal(object)
+    rules_saved = Signal(str)
     sign_out = Signal()
 
     def __init__(self) -> None:
@@ -30,6 +32,12 @@ class SettingsView(QWidget):
         form.addRow("Chat model", self.chat_model)
         form.addRow("Code model", self.code_model)
         form.addRow("Small model", self.small_model)
+        self.rules = QPlainTextEdit()
+        self.rules.setPlaceholderText("Rules for Mahiki, for example: Answer in short bullets. Up to 200 lines.")
+        self.rules.setAccessibleName("Rules")
+        self.rules.setFixedHeight(120)
+        self.rules_save = QPushButton("Save rules")
+        self.rules_save.clicked.connect(lambda: self.rules_saved.emit(self.rules.toPlainText()))
         self.error = QLabel("")
         self.error.setProperty("role", "warn")
         save = QPushButton("Save")
@@ -45,6 +53,14 @@ class SettingsView(QWidget):
         col = QVBoxLayout(self)
         col.addWidget(head)
         col.addLayout(form)
+        rules_head = QLabel("Rules (read first in every answer, on the server)")
+        rules_head.setProperty("role", "muted")
+        col.addWidget(rules_head)
+        col.addWidget(self.rules)
+        rules_row = QHBoxLayout()
+        rules_row.addStretch(1)
+        rules_row.addWidget(self.rules_save)
+        col.addLayout(rules_row)
         col.addWidget(self.error)
         col.addStretch(1)
         col.addLayout(row)
@@ -58,6 +74,12 @@ class SettingsView(QWidget):
         self.code_model.setText(s.code_model)
         self.small_model.setText(s.small_model)
         self.error.setText("")
+
+    def show_rules(self, text: str) -> None:
+        self.rules.setPlainText(text)
+
+    def show_error(self, message: str) -> None:
+        self.error.setText(message)
 
     def _save(self) -> None:
         url = self.server.text().strip()

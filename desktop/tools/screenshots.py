@@ -28,6 +28,7 @@ def main(out):
     shots = [("01-sign-in.png", None)]
     win.grab().save(os.path.join(out, "01-sign-in.png"))
     win.sign_in.name.setText("Asha")
+    win.sign_in.key.setText("demo-key")  # the mock accepts any key
     win.sign_in._submit()
     win.chat.input.setPlainText("remember I prefer short answers")
     win.chat._submit()

@@ -43,6 +43,7 @@ class MockApiTests(unittest.TestCase):
 class _Stub(BaseHTTPRequestHandler):
     """Speaks API v1 as documented in docs/API.md, so the client is tested against the real shapes."""
     seen = []
+    rules = "Answer in short bullets."
 
     def log_message(self, *a):
         return
@@ -62,6 +63,8 @@ class _Stub(BaseHTTPRequestHandler):
         _Stub.seen.append(("GET", self.path, self.headers.get("X-Requested-With"), self.headers.get("Authorization")))
         if not self._auth_ok():
             return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/settings":
+            return self._json({"rules": _Stub.rules})
         if self.path == "/api/v1/memory":
             return self._json({"facts": [{"id": 4, "text": "Likes maths", "source": "user"}]})
         if self.path == "/api/v1/approvals":
@@ -88,6 +91,19 @@ class _Stub(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if self.path == "/api/v1/approvals/77":
             return self._json({"error": "not found"}, 404)
+        self._json({"error": "not found"}, 404)
+
+    def do_PUT(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        body = json.loads(self.rfile.read(length) or b"{}")
+        _Stub.seen.append(("PUT", self.path, self.headers.get("X-Requested-With"), body))
+        if not self._auth_ok():
+            return self._json({"error": "unauthorized"}, 401)
+        if self.path == "/api/v1/settings":
+            if len(body.get("rules", "").splitlines()) > 200:
+                return self._json({"error": "too many lines"}, 400)
+            _Stub.rules = body["rules"]
+            return self._json({"rules": _Stub.rules})
         self._json({"error": "not found"}, 404)
 
     def do_DELETE(self):
@@ -152,6 +168,16 @@ class HttpApiTests(unittest.TestCase):
         self.assertTrue(api.forget(4))
         self.assertTrue(api.decide(9, False))
         self.assertIn(("POST", "/api/v1/approvals/9", "mahiki", {"decision": "deny"}), _Stub.seen)
+
+    def test_rules_round_trip_and_server_refusal_text(self):
+        api = self.logged_in()
+        self.assertEqual(api.get_rules(), "Answer in short bullets.")
+        api.set_rules("Use Hinglish for chemistry.")
+        self.assertEqual(api.get_rules(), "Use Hinglish for chemistry.")
+        with self.assertRaises(ApiError) as ctx:
+            api.set_rules("\n".join("x" for _ in range(201)))
+        self.assertEqual(str(ctx.exception), "too many lines")
+        self.assertEqual(ctx.exception.status, 400)
 
     def test_gone_ids_return_false_not_errors(self):
         api = self.logged_in()

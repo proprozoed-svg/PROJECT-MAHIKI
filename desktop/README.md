@@ -31,6 +31,13 @@ From `desktop/`:
 QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -t .
 ```
 
+End to end against the real server: check out the backend (`claude/backend-users`) and point the test at it. The test starts its own server on a free port with a temp data folder.
+
+```
+git worktree add --detach /tmp/backend origin/claude/backend-users
+MAHIKI_BACKEND_DIR=/tmp/backend QT_QPA_PLATFORM=offscreen python -m unittest tests.test_e2e -v
+```
+
 `QT_QPA_PLATFORM=offscreen` lets the UI tests run without a display (CI and headless Linux). On Linux the Qt libraries (libEGL, libxkbcommon, libdbus, libfontconfig) must be installed.
 
 Screenshots of each screen: `python tools/screenshots.py` writes PNGs to `screenshots/`.
@@ -54,7 +61,8 @@ The PyInstaller spec file is not written yet. See NOT_BUILT.
 
 Things this slice does not do yet:
 
-- **Real backend route check.** `HttpApi` uses the routes that `mahiki/web.py` serves today. The backend API doc (`docs/API.md`) is not in the repo yet, so routes and fields may change. Tests run against a stub server, not the real one.
+- **Live approvals.** The end-to-end test (`tests/test_e2e.py`) runs against the real server and passes login, memory, chat plumbing, plan, rules and the dead-session check. It cannot produce a tier-3 approval: no chat path in the backend raises one yet (specialists return files, which Core writes as tier-1 sandbox writes). So the approval screen is only checked against an empty queue and the unknown-id refusal.
+- **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Real-OS testing.** Tests run on Linux with Qt's offscreen platform. Windows and macOS windows were not opened.

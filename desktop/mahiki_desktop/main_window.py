@@ -75,6 +75,7 @@ class MainWindow(QMainWindow):
         self.approvals.decided.connect(self._decide)
         self.settings_view.saved.connect(self._save_settings)
         self.settings_view.sign_out.connect(self._sign_out)
+        self.settings_view.rules_saved.connect(self._save_rules)
 
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
@@ -103,6 +104,7 @@ class MainWindow(QMainWindow):
             self.refresh_approvals()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
+            self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
 
     def _enter_app(self) -> None:
         self.root.setCurrentIndex(1)
@@ -185,6 +187,11 @@ class MainWindow(QMainWindow):
         if ok:
             self.statusBar().showMessage("Approved" if approve else "Denied", 3000)
         self.refresh_approvals()
+
+    def _save_rules(self, text: str) -> None:
+        self.runner.submit(lambda: self.api.set_rules(text),
+                           lambda _: self.statusBar().showMessage("Rules saved", 3000),
+                           lambda message: self.settings_view.show_error(f"Rules not saved: {message}"))
 
     def refresh_memory(self) -> None:
         self.runner.submit(self.api.facts, self.memory.show_facts, self._failed("Memory"))
