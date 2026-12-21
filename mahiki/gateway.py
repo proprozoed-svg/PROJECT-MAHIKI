@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -48,6 +49,37 @@ USAGE_RESCAN_S = 60  # the running totals are re-counted from disk at most this 
 _USAGE: dict[str, tuple[float, int, int]] = {}  # sandbox path -> (counted at, bytes, files)
 _USAGE_LOCK = threading.Lock()
 MAX_READ_BYTES = 200_000
+
+
+# Destructive-command guard. It lives in the gateway, not in hooks or skill files, so it runs on every
+# call, cannot be switched off by a hook or policy, and an approval cannot override it. A hook that
+# allows everything does not weaken it. Words are matched after the shell's quoting is removed.
+_SHELLISH_TOOLS = frozenset({"shell.run", "pkg.install"})
+_DESTRUCTIVE = (
+    (re.compile(r"\brm\b"), "rm"),
+    (re.compile(r"\b(rmdir|rd|del|erase|unlink|shred|wipefs|mkfs\w*|format)\b"), "a deletion or format command"),
+    (re.compile(r"\bdd\b.*\bof="), "dd writing to a device or file"),
+    (re.compile(r"\bfind\b.*(-delete|-exec\s+rm)"), "find deleting files"),
+    (re.compile(r"\bgit\s+clean\b"), "git clean"),
+    (re.compile(r"\bgit\s+(reset\s+--hard|checkout\s+--\s*\.)"), "git discarding changes"),
+    (re.compile(r"\b(rmtree|rmsync|remove|removedirs|rmdirs|unlinksync|rm_rf|deletefile)\b"), "a file-removal call"),
+    (re.compile(r"\b(python[0-9.]*|perl|node|ruby|php|bash|sh|zsh|pwsh|powershell|cmd|eval)\b"),
+     "an interpreter or eval (its code cannot be checked here)"),
+    (re.compile(r"\$\(|`"), "command substitution (cannot be checked here)"),
+)
+
+
+def destructive_reason(tool: str, args: dict[str, Any]) -> str | None:
+    """Why a shell-like call must be refused outright, or None. Checked for every call, first."""
+    if tool not in _SHELLISH_TOOLS:
+        return None
+    text = " ".join(str(v) for v in args.values() if isinstance(v, str))
+    text = re.sub(r"[\"'\\]", "", text).lower()  # quotes and backslashes do not hide a word
+    text = re.sub(r"\s+", " ", text)
+    for rx, what in _DESTRUCTIVE:
+        if rx.search(text):
+            return f"refused by the gateway: {what}; this is not allowed, whatever the approval"
+    return None
 
 
 class Denied(PermissionError):
@@ -132,6 +164,9 @@ class ToolGateway:
             raise Denied("unknown tool")
         if tool not in allowed:
             raise Denied("not on this task's allow-list")
+        reason = destructive_reason(tool, args)  # built in: before hooks, policy and approval
+        if reason is not None:
+            raise Denied(reason)
         self._run_hooks(task_id, tool, args)
         tier = self._tiers[tool]
         verdict, reason = self.policy.decide(tool, tier, task_id) if self.policy is not None else ("allow", "")
