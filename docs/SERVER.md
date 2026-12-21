@@ -68,7 +68,9 @@ MAHIKI_ADMIN_KEY=<a long random string> python3 -m mahiki serve
 ```
 
 A request to `POST /api/v1/users` then needs the header `X-Admin-Key` with that value. Without it,
-every request gets the same `403`. Users can always be made on the machine with `adduser`.
+every request gets the same `403`. The key must be at least 20 characters, or the server will not
+start. Five wrong keys within 10 minutes lock this route for 15 minutes, for every caller. Users can
+always be made on the machine with `adduser`.
 
 ## Limits
 

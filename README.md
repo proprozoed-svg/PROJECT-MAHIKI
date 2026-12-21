@@ -46,7 +46,7 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 254 tests, all offline. Tests with a scripted model prove the pipeline,
+`python3 -m unittest`: 266 tests, all offline. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -64,6 +64,8 @@ Things this round does not do, and what would be needed.
   certificate renewal, no client certificates, no HSTS. See docs/SERVER.md.
 - **Rate limits by address.** The lockout is per name. Many names from one address are not limited.
   Needs a per-address limit at the server. Failed-login records are capped at 10,000, oldest first.
+- **Lockout records.** A locked name keeps its lock: a flood of other names cannot clear it. When
+  every record slot holds a locked name, new names are refused with 429 until a lock expires.
 - **Policy hooks.** Two default guardrails run on every call: an argument size cap, and a block on
   hidden paths. Richer policy (per-tool rules, per-user limits) needs the owner's rules.
 - **One server process.** Per-user locks and the session check assume one server process. Two
