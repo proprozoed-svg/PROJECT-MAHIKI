@@ -18,6 +18,8 @@ APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class SpeechInterfaceTests(unittest.TestCase):
     def test_no_engine_is_unavailable_and_records_nothing(self):
         backend = NoSpeechBackend()
@@ -63,6 +65,7 @@ class VoiceScreenTests(unittest.TestCase):
     def test_the_voice_screen_is_the_last_section_and_uses_the_fake_in_mock_mode(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         self.assertIn("Voice", NAV)
         self.assertIs(win.sections.widget(NAV.index("Voice")), win.voice_view)
         self.assertIsInstance(win.voice_backend, FakeSpeechBackend)

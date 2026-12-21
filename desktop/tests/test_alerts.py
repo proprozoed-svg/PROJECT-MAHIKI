@@ -24,6 +24,8 @@ def approval(i, action="fs.delete {\"path\": \"notes.txt\"}"):
     return Approval(i, "t", "fs.delete", 3, action)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class WatchAndBackoffTests(unittest.TestCase):
     def test_each_approval_is_announced_once(self):
         watch = ApprovalWatch()
@@ -73,6 +75,7 @@ class WindowAlertTests(unittest.TestCase):
         qs = make_qsettings(os.path.join(self.tmp.name, "s.ini"))
         qs.setValue("user/name", name)
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.sign_in.name.setText(name)
         win.sign_in.key.setText("k-123456")
         win.sign_in._submit()
@@ -124,7 +127,7 @@ class WindowAlertTests(unittest.TestCase):
 
     def test_polling_backs_off_while_the_server_is_down(self):
         win = self.build()
-        win.api = HttpApi("http://127.0.0.1:1", timeout=1)
+        win.api = HttpApi("http://127.0.0.1:1", timeout=1, device_key="dk_test_device_1")
         win.api._token = "t_fake"  # has a token, but the server is not there
         before = win.timer.interval()
         win.refresh_approvals()
@@ -135,7 +138,7 @@ class WindowAlertTests(unittest.TestCase):
 
     def test_polling_recovers_when_the_server_returns(self):
         win = self.build()
-        win.api = HttpApi("http://127.0.0.1:1", timeout=1)
+        win.api = HttpApi("http://127.0.0.1:1", timeout=1, device_key="dk_test_device_1")
         win.api._token = "t_fake"
         win.refresh_approvals()
         self.assertGreater(win.timer.interval(), MIN_INTERVAL_MS)

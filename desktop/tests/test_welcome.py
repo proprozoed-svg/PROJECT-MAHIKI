@@ -23,6 +23,8 @@ def _texts(widget):
     return [label.text() for label in widget.findChildren(QLabel)]
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class WelcomeTests(unittest.TestCase):
     def test_the_welcome_says_what_works_and_what_is_not_built(self):
         dialog = WelcomeDialog()
@@ -39,12 +41,15 @@ class WelcomeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             qs = make_qsettings(os.path.join(tmp, "s.ini"))
             win = MainWindow(qs, runner=SyncRunner(), mock=True)
+            win.key_prompt = TEST_KEY_PROMPT
             win._maybe_welcome()
             self.assertTrue(win._welcome.isVisible(), "the welcome opens on the first sign-in")
             win._welcome.accept()
             self.assertTrue(bool(qs.value("welcome/seen", False, type=bool)))
 
             again = MainWindow(qs, runner=SyncRunner(), mock=True)
+
+            again.key_prompt = TEST_KEY_PROMPT
             again._maybe_welcome()
             self.assertFalse(hasattr(again, "_welcome"), "a second run does not show it again")
 

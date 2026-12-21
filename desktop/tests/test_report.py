@@ -26,6 +26,8 @@ def _report(status_lines, secrets=()):
                         status_lines=status_lines, secrets=secrets)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class ReportTests(unittest.TestCase):
     def test_the_report_never_contains_a_key_or_token_even_if_one_reached_a_status_line(self):
         lines = ["Signed in.", f"oops {TYPED_KEY} in a line", f"token {TOKEN} leaked", "k_ABCDEFGH12345678 also"]
@@ -63,6 +65,7 @@ class ReportButtonTests(unittest.TestCase):
         qs = make_qsettings(os.path.join(tmp, "s.ini"))
         qs.setValue("welcome/seen", True)
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win._enter_app()
         return win
 

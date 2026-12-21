@@ -25,12 +25,15 @@ def make_window(tmpdir, name="", sign_in=True):
     if name:
         qs.setValue("user/name", name)
     win = MainWindow(qs, runner=SyncRunner(), mock=True)
+    win.key_prompt = TEST_KEY_PROMPT
     if name and sign_in:
         win.sign_in.name.setText(name)
         win.sign_in.key.setText("test-key-123")
         win.sign_in._submit()
     return win
 
+
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
 
 class SignInTests(unittest.TestCase):
     def test_empty_name_is_refused(self):

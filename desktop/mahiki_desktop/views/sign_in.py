@@ -32,6 +32,11 @@ class SignInView(QWidget):
         self.key.setAccessibleName("Key")
         self.key.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
         self.key.setMaxLength(256)
+        self.device = QLineEdit()  # this computer's key, from the owner: mahiki device add
+        self.device.setPlaceholderText("Device key (dk_...)")
+        self.device.setAccessibleName("Device key for this computer")
+        self.device.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
+        self.device.setMaxLength(256)
         self.error = plain_label("")
         self.error.setProperty("role", "warn")
         self.error.setWordWrap(True)
@@ -57,6 +62,10 @@ class SignInView(QWidget):
         col.addWidget(self.name)
         col.addWidget(key_label)
         col.addWidget(self.key)
+        device_label = plain_label("Device key for this computer")
+        device_label.setBuddy(self.device)
+        col.addWidget(device_label)
+        col.addWidget(self.device)
         col.addWidget(self.error)
         col.addWidget(self.button)
 

@@ -50,6 +50,8 @@ def _clipped(window: MainWindow) -> list[str]:
     return problems
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class ContrastTests(unittest.TestCase):
     def test_body_and_muted_text_meet_7_to_1_on_every_surface(self):
         for fg in (theme.TEXT, theme.MUTED):
@@ -67,6 +69,7 @@ class SmallWindowTests(unittest.TestCase):
         qs = make_qsettings(os.path.join(tmp, "s.ini"))
         qs.setValue("welcome/seen", True)  # the first-run dialog would cover the screens under test
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win._enter_app()
         win.resize(*SMALL)
         win.show()

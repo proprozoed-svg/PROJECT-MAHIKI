@@ -8,7 +8,7 @@ from .. import theme
 from ..text import plain_label
 
 CAN_DO = (
-    "Sign in with your name and the key your admin gave you. The key is never saved.",
+    "Sign in with your name, your key, and this computer's device key. The keys are never saved.",
     "Chat with Mahiki. Answers come from the local model in Ollama, when it is running.",
     "Ask Mahiki to remember things, and forget any fact on the Memory screen.",
     "Nothing that deletes a file runs until you press Approve. Approve runs that one action once.",

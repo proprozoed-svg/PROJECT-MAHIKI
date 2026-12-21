@@ -16,11 +16,39 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 import urllib.request
 
-from mahiki_desktop.api import LOCKED, SESSION_ENDED, ApiError, HttpApi
+from mahiki_desktop.api import (DEVICE_NOT_PAIRED, LOCKED, SESSION_ENDED, WRONG_KEY_FOR_APPROVAL, ApiError,  # noqa: E402
+                                HttpApi, is_device_problem)
 
 BACKEND = os.environ.get("MAHIKI_BACKEND_DIR", "")
+
+
+DEVICE_KEY = re.compile(r"(dk_[A-Za-z0-9_-]+)")
+
+
+def add_device(env, user, name) -> str:
+    """mahiki device add, on the live server's data folder. The key is read here, never printed."""
+    out = subprocess.run([sys.executable, "-m", "mahiki", "device", "add", "--user", user, "--name", name],
+                         cwd=BACKEND, env=env, capture_output=True, text=True, timeout=60, check=True).stdout
+    return DEVICE_KEY.search(out).group(1)
+
+
+class PairedApi(HttpApi):
+    """A test client that sends the device key the live server issued to the user it logs in as."""
+
+    devices: dict = {}  # (base url, user name) -> device key, filled in by each live class
+
+    def __init__(self, base_url, *args, **kwargs):
+        super().__init__(base_url, *args, **kwargs)
+        if not self._device_key:  # calls before sign-in use any device of this server
+            self._device_key = next((k for (b, _), k in PairedApi.devices.items() if b == self.base_url), "")
+
+    def login(self, name, key):
+        if (self.base_url, name) in PairedApi.devices:
+            self.set_device_key(PairedApi.devices[(self.base_url, name)])
+        return super().login(name, key)
 
 
 def free_port() -> int:
@@ -34,7 +62,7 @@ class LiveServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-")
-        env = dict(os.environ, MAHIKI_HOME=cls.home)
+        env = dict(os.environ, MAHIKI_HOME=cls.home, MAHIKI_MAX_DEVICES="20")
         cls.keys = {}
         for name in ("Asha", "Ben", "Cy"):
             out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", name], cwd=BACKEND, env=env,
@@ -42,6 +70,9 @@ class LiveServerTest(unittest.TestCase):
             cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
         cls.key = cls.keys["Asha"]
         cls.port = free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        for name in cls.keys:  # one device per user, so every test client can sign in
+            PairedApi.devices[(cls.base, name)] = add_device(env, name, f"Test PC {name}")
         cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
                                     cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.base = f"http://127.0.0.1:{cls.port}"
@@ -70,9 +101,9 @@ class LiveServerTest(unittest.TestCase):
         return os.path.join(self.home, "users", user_id, "sandbox")
 
     def test_delete_needs_approval_and_is_not_shared(self):
-        asha = HttpApi(self.base)
+        asha = PairedApi(self.base)
         self.assertTrue(asha.login("Asha", self.key))
-        ben = HttpApi(self.base)
+        ben = PairedApi(self.base)
         self.assertTrue(ben.login("Ben", self.keys["Ben"]))
         box = self._sandbox(asha)
         os.makedirs(box, exist_ok=True)
@@ -95,10 +126,10 @@ class LiveServerTest(unittest.TestCase):
 
         # A second user cannot see or decide Asha's approval.
         self.assertEqual(ben.pending(), [])
-        self.assertFalse(ben.decide(pending[0].id, True))
+        self.assertFalse(ben.decide(pending[0].id, True, self.keys["Ben"]))  # Ben's key, not Asha's approval
         self.assertTrue(os.path.exists(target), "Ben must not be able to approve Asha's delete")
 
-        self.assertTrue(asha.decide(pending[0].id, True))
+        self.assertTrue(asha.decide(pending[0].id, True, self.keys["Asha"]))
         self.assertEqual(asha.pending(), [])
         done = asha.chat("delete e2e_approve.txt")
         self.assertEqual(done.state, "done")
@@ -126,19 +157,19 @@ class LiveServerTest(unittest.TestCase):
 
     def test_lockout_after_five_wrong_logins(self):
         # Cy is used only here, so the lock cannot affect the other tests.
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         for _ in range(5):
             self.assertFalse(api.login("Cy", "k_wrong"))
         with self.assertRaises(ApiError) as ctx:
-            HttpApi(self.base).login("Cy", "k_wrong_again")  # a wrong key is refused while locked
+            PairedApi(self.base).login("Cy", "k_wrong_again")  # a wrong key is refused while locked
         self.assertEqual(str(ctx.exception), LOCKED)
         self.assertEqual(ctx.exception.status, 429)
         # docs/API.md: a correct key always logs in, even while locked, so guessing cannot lock the owner out.
-        self.assertTrue(HttpApi(self.base).login("Cy", self.keys["Cy"]))
+        self.assertTrue(PairedApi(self.base).login("Cy", self.keys["Cy"]))
 
     def test_policy_and_status_match_the_documented_shape(self):
         # PR #16 (docs/API.md): GET /policy for a signed-in user, and version and safe_mode on /status.
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         self.assertTrue(api.login("Ben", self.keys["Ben"]))
         policy = api.policy()
         self.assertIn(policy.state, ("ok", "none", "invalid"))
@@ -148,7 +179,7 @@ class LiveServerTest(unittest.TestCase):
         self.assertTrue(status.version is None or isinstance(status.version, str))
 
     def test_logout_ends_the_session_on_the_server(self):
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         self.assertTrue(api.login("Ben", self.keys["Ben"]))
         api.facts()  # works before logout
         old_token = api._token
@@ -157,14 +188,14 @@ class LiveServerTest(unittest.TestCase):
             api.facts()
         self.assertEqual(str(ctx.exception), SESSION_ENDED)
         # The old token must also be dead on the server, not just forgotten by the client.
-        replay = HttpApi(self.base)
+        replay = PairedApi(self.base)
         replay._token = old_token
         with self.assertRaises(ApiError) as ctx:
             replay.facts()
         self.assertEqual(str(ctx.exception), SESSION_ENDED)
 
     def test_status_and_conversations_live(self):
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         self.assertTrue(api.login("Asha", self.key))
         status = api.status()
         self.assertTrue(status.server_up)
@@ -179,10 +210,10 @@ class LiveServerTest(unittest.TestCase):
         self.assertFalse(api.delete_conversation(cid))  # gone now
 
     def test_full_flow(self):
-        wrong = HttpApi(self.base)
+        wrong = PairedApi(self.base)
         self.assertFalse(wrong.login("Asha", "k_wrong"))
 
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         self.assertTrue(api.login("Asha", self.key))
 
         # memory: save, list, forget
@@ -202,14 +233,14 @@ class LiveServerTest(unittest.TestCase):
 
         # approvals: nothing pending here, and an unknown id is refused cleanly
         self.assertEqual(api.pending(), [])
-        self.assertFalse(api.decide(999999, True))
+        self.assertFalse(api.decide(999999, True, self.key))  # no such approval: nothing to approve
 
         # rules: read, write, read back
         api.set_rules("Answer in short bullets.")
         self.assertEqual(api.get_rules(), "Answer in short bullets.")
 
         # a dead session is refused, not silently retried
-        dead = HttpApi(self.base)
+        dead = PairedApi(self.base)
         with self.assertRaises(ApiError):
             dead.facts()
 
@@ -226,6 +257,8 @@ class LiveApprovalTimeoutTest(unittest.TestCase):
                              capture_output=True, text=True, timeout=60, check=True).stdout
         cls.key = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
         cls.port = free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        PairedApi.devices[(cls.base, "Asha")] = add_device(env, "Asha", "Test PC Asha")
         cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
                                     cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.base = f"http://127.0.0.1:{cls.port}"
@@ -249,7 +282,7 @@ class LiveApprovalTimeoutTest(unittest.TestCase):
             cls.proc.kill()
 
     def test_an_unanswered_delete_is_denied_after_the_window_and_never_runs(self):
-        asha = HttpApi(self.base)
+        asha = PairedApi(self.base)
         self.assertTrue(asha.login("Asha", self.key))
         user_id = asha._request("GET", "/me")["user"]["id"]
         box = os.path.join(self.home, "users", user_id, "sandbox")
@@ -263,11 +296,97 @@ class LiveApprovalTimeoutTest(unittest.TestCase):
         self.assertLessEqual(waiting.expires_in, 2)
         time.sleep(3)  # longer than the two-second window, with no answer
         self.assertEqual([a for a in asha.pending() if "e2e_timeout" in a.action], [], "denied for no answer")
-        self.assertFalse(asha.decide(waiting.id, True), "a late approve is refused")
+        self.assertFalse(asha.decide(waiting.id, True, self.key), "a late approve is refused")
         self.assertTrue(os.path.exists(target), "nothing runs when no one answers in time")
         again = asha.chat("delete e2e_timeout.txt")
         self.assertNotEqual(again.state, "done", "sending the command again asks again; it does not run")
         self.assertTrue(os.path.exists(target))
+
+
+@unittest.skipUnless(BACKEND and os.path.isdir(BACKEND), "set MAHIKI_BACKEND_DIR to run the live test")
+class LiveDeviceTest(unittest.TestCase):
+    """Device keys on a server with the default limit: three active devices, a fourth is refused by name."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-devices-")
+        env = dict(os.environ, MAHIKI_HOME=cls.home)
+        out = subprocess.run([sys.executable, "-m", "mahiki", "adduser", "Asha"], cwd=BACKEND, env=env,
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+        cls.key = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
+        cls.devices = [add_device(env, "Asha", f"PC {i}") for i in range(1, 5)]
+        cls.port = free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
+                                    cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.time() + 20
+        while True:
+            try:
+                with urllib.request.urlopen(cls.base + "/api/v1/health", timeout=2):
+                    break
+            except OSError:
+                if time.time() > deadline or cls.proc.poll() is not None:
+                    cls.proc.kill()
+                    raise RuntimeError("the MAHIKI server did not start")
+                time.sleep(0.2)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        try:
+            cls.proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            cls.proc.kill()
+
+    def test_approval_needs_the_user_key_again(self):
+        asha = HttpApi(self.base, device_key=self.devices[0])
+        self.assertTrue(asha.login("Asha", self.key))
+        user_id = asha._request("GET", "/me")["user"]["id"]
+        box = os.path.join(self.home, "users", user_id, "sandbox")
+        os.makedirs(box, exist_ok=True)
+        target = os.path.join(box, "e2e_step_up.txt")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("test file, safe to delete\n")
+        self.assertEqual(asha.chat("delete e2e_step_up.txt").state, "needs_approval")
+        [waiting] = [a for a in asha.pending() if "e2e_step_up" in a.action]
+        with self.assertRaises(ApiError) as ctx:
+            asha.decide(waiting.id, True, "k_not_the_key")
+        self.assertEqual(str(ctx.exception), WRONG_KEY_FOR_APPROVAL)
+        self.assertTrue(os.path.exists(target), "a wrong key approves nothing")
+        self.assertIn(waiting.id, [a.id for a in asha.pending()], "still waiting after a wrong key")
+        self.assertTrue(asha.decide(waiting.id, True, self.key))
+        self.assertTrue(os.path.exists(target), "approving does not run it; sending the command again does")
+        again = asha.chat("delete e2e_step_up.txt")
+        self.assertEqual(again.state, "done")
+        self.assertFalse(os.path.exists(target), "the right key approved the one action")
+
+    def test_a_fourth_device_is_refused_and_the_message_names_the_active_ones(self):
+        for i in range(3):
+            api = HttpApi(self.base, device_key=self.devices[i])
+            self.assertTrue(api.login("Asha", self.key))
+            api.facts()  # a request keeps this device's session active
+        fourth = HttpApi(self.base, device_key=self.devices[3])
+        with self.assertRaises(ApiError) as ctx:
+            fourth.login("Asha", self.key)
+        message = str(ctx.exception)
+        self.assertEqual(ctx.exception.status, 429)
+        self.assertTrue(is_device_problem(message))
+        self.assertIn("Too many devices.", message)
+        for name in ("PC 1", "PC 2", "PC 3"):
+            self.assertIn(name, message)
+        self.assertNotIn("PC 4", message, "the refused device is not one of the active ones")
+
+    def test_the_server_refuses_a_request_with_no_device_key(self):
+        req = urllib.request.Request(self.base + "/api/v1/status", headers={"X-Requested-With": "mahiki"})
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req, timeout=5)
+        self.assertEqual(ctx.exception.code, 401)
+        self.assertIn(b"not registered", ctx.exception.read())
+
+    def test_the_app_says_not_paired_when_no_device_key_is_typed(self):
+        with self.assertRaises(ApiError) as ctx:
+            HttpApi(self.base).login("Asha", self.key)
+        self.assertEqual(str(ctx.exception), DEVICE_NOT_PAIRED)
 
 
 if __name__ == "__main__":
@@ -281,7 +400,7 @@ class LiveTasksTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = tempfile.mkdtemp(prefix="mahiki-e2e-tasks-")
-        env = dict(os.environ, MAHIKI_HOME=cls.home)
+        env = dict(os.environ, MAHIKI_HOME=cls.home, MAHIKI_MAX_DEVICES="20")
         cls.env = env
         cls.keys = {}
         for name in ("Asha", "Ben", "Cy", "Dee"):
@@ -289,9 +408,11 @@ class LiveTasksTest(unittest.TestCase):
                                  capture_output=True, text=True, timeout=60, check=True).stdout
             cls.keys[name] = re.search(r"(k_[A-Za-z0-9_-]+)", out).group(1)  # read here, never printed
         cls.port = free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        for name in cls.keys:
+            PairedApi.devices[(cls.base, name)] = add_device(env, name, f"Test PC {name}")
         cls.proc = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(cls.port)],
                                     cwd=BACKEND, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        cls.base = f"http://127.0.0.1:{cls.port}"
         deadline = time.time() + 20
         while True:
             try:
@@ -312,7 +433,7 @@ class LiveTasksTest(unittest.TestCase):
             cls.proc.kill()
 
     def _login(self, name):
-        api = HttpApi(self.base)
+        api = PairedApi(self.base)
         self.assertTrue(api.login(name, self.keys[name]))
         return api
 
@@ -383,7 +504,7 @@ class LiveTasksTest(unittest.TestCase):
                                 ["fs.delete"], dry_run=False)
         self._wait_state(asha, task.id, ("needs_approval",))
         self.assertTrue(os.path.exists(target), "nothing runs before approval")
-        self.assertTrue(asha.decide_task(task.id, True))
+        self.assertTrue(asha.decide_task(task.id, True, self.keys["Asha"]))
         self.assertEqual(self._wait_state(asha, task.id, ("done", "failed")).state, "done")
         self.assertFalse(os.path.exists(target))
 

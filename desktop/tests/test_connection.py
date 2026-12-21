@@ -21,6 +21,8 @@ theme.apply(APP)
 MODELS = {"chat": "qwen3.5:9b", "code": "qwen2.5-coder:7b"}
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class ReportTests(unittest.TestCase):
     def test_everything_down_says_how_to_start_each_part(self):
         text = connection_report(FakeProbe(server=False, ollama_running=False), "http://127.0.0.1:8765",
@@ -59,6 +61,7 @@ class TestButtonTests(unittest.TestCase):
     def _window(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.probe = FakeProbe(server=True, ollama_running=True, installed={"qwen3.5:9b"})
         win.settings_view.load(Settings())
         return win

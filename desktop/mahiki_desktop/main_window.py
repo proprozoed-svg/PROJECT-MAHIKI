@@ -3,17 +3,19 @@ from __future__ import annotations
 
 from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QListWidget, QListWidgetItem, QMainWindow, QMenu,
-                               QMessageBox, QPushButton, QStackedWidget, QStyle, QSystemTrayIcon, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QInputDialog, QLineEdit, QListWidget, QListWidgetItem,
+                               QMainWindow, QMenu, QMessageBox, QPushButton, QStackedWidget, QStyle,
+                               QSystemTrayIcon, QVBoxLayout, QWidget)
 from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
-from .api import LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi, Settings
+from .api import (DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi,
+                  Settings, is_device_problem)
 from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report,
                      health_notice,
                      model_rows, server_notice)
+from .health import Notice
 from .store import load_settings, save_settings, save_user
 from .urls import check_url
 from .views.welcome import WelcomeDialog
@@ -148,6 +150,7 @@ class MainWindow(QMainWindow):
         self.chat.send.connect(self._send_chat)
         self.memory.forget_requested.connect(self._forget)
         self.approvals.decided.connect(self._decide)
+        self.key_prompt = self._ask_user_key  # tests replace this; the real prompt asks the user
         self.settings_view.saved.connect(self._save_settings)
         self.settings_view.test_requested.connect(self._test_connection)
         self.settings_view.report_requested.connect(self._report_problem)
@@ -247,6 +250,12 @@ class MainWindow(QMainWindow):
 
     # --- sign in and settings --------------------------------------------
     def _signed_in(self, name: str, key: str) -> None:
+        device = self.sign_in.device.text().strip()
+        if not device and not self.mock:
+            self.sign_in.show_error(DEVICE_NOT_PAIRED)  # the device key is typed each time, never saved
+            return
+        self.api.set_device_key(device)  # memory only, like the user's key
+        self.sign_in.device.clear()
         self.statusBar().showMessage("Signing in...")
         self.sign_in.set_busy(True)
         self.runner.submit(lambda: self.api.login(name, key),
@@ -272,8 +281,8 @@ class MainWindow(QMainWindow):
         self.sign_in.set_busy(False)
         if message == SERVER_DOWN:
             self.sign_in.show_server_down(SERVER_FIX)
-        elif message == LOCKED:
-            self.sign_in.show_error(LOCKED)
+        elif message == LOCKED or is_device_problem(message):
+            self.sign_in.show_error(message)
         else:
             self.sign_in.show_error(f"Could not sign in: {message}")
         self.statusBar().showMessage("Sign-in failed", 5000)
@@ -398,6 +407,9 @@ class MainWindow(QMainWindow):
         if message == SESSION_ENDED:
             self._failed("Approvals")(message)
             return
+        if is_device_problem(message):
+            self.notice.show_notice(Notice(message))  # shown plainly: the owner must pair this computer or free a device
+            return
         self.statusBar().showMessage("Approvals: the server is not answering. Checking again soon.", 8000)
 
     def _make_tray(self):
@@ -478,7 +490,10 @@ class MainWindow(QMainWindow):
                            created, self._failed("Create task"))
 
     def _decide_task(self, task_id: str, approve: bool) -> None:
-        self.runner.submit(lambda: self.api.decide_task(task_id, approve),
+        key = self._key_for_approval() if approve else ""
+        if approve and not key:
+            return
+        self.runner.submit(lambda k=key: self.api.decide_task(task_id, approve, k),
                            lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
                            self._failed("Decision"))
 
@@ -511,9 +526,27 @@ class MainWindow(QMainWindow):
         QApplication.alert(self)
 
     def _decide(self, approval_id: int, approve: bool) -> None:
-        self.runner.submit(lambda: self.api.decide(approval_id, approve),
+        key = self._key_for_approval() if approve else ""
+        if approve and not key:
+            return
+        # The key is passed on once and not kept: the lambda takes its own copy, then the name is cleared.
+        self.runner.submit(lambda k=key: self.api.decide(approval_id, approve, k),
                            lambda ok: self._decided(ok, approve, approval_id),
                            self._failed("Decision"))
+        key = ""
+
+    def _ask_user_key(self) -> str:
+        """Asks for the user's key before one approval. Empty means the user cancelled."""
+        text, ok = QInputDialog.getText(self, "Approve one action",
+                                        "Type your Mahiki key to approve this one action. It is used once and "
+                                        "is not kept.", QLineEdit.EchoMode.Password)
+        return text.strip() if ok else ""
+
+    def _key_for_approval(self) -> str:
+        key = self.key_prompt()
+        if not key:
+            self.statusBar().showMessage("Nothing approved. No key was given.", 5000)
+        return key
 
     def _decided(self, ok: bool, approve: bool, approval_id: int | None = None) -> None:
         if ok:
@@ -565,6 +598,10 @@ class MainWindow(QMainWindow):
             if message == SERVER_DOWN:
                 self.notice.show_notice(server_notice())
                 self.statusBar().showMessage("The Mahiki server is not running", 8000)
+                return
+            if is_device_problem(message):
+                self.notice.show_notice(Notice(message))
+                self.statusBar().showMessage(f"{what} stopped: {message}", 8000)
                 return
             self.statusBar().showMessage(f"{what} failed: {message}", 8000)
         return show
