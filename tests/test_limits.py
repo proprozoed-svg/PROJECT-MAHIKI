@@ -48,7 +48,7 @@ class LimitTests(unittest.TestCase):
         for _ in range(limits.TIER3_PER_DAY):
             self.limits.admit("shell.run", 3)
             self.clock.now += 61  # keep the per-minute limit out of the way
-        with self.assertRaisesRegex(LimitExceeded, "shell.run allows 5 requests per day. Resets at 00:00 UTC."):
+        with self.assertRaisesRegex(LimitExceeded, "irreversible tools allow 5 requests per day in total"):
             self.limits.admit("shell.run", 3)
         self.clock.now = START + 24 * 3600  # next UTC day
         self.limits.admit("shell.run", 3)

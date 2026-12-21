@@ -336,9 +336,11 @@ address that was checked, so a DNS answer that changes later is not used, and th
 against the host name. Without a signed-in user's scope, the cloud route is refused. The audit line has
 the host and sizes, never the prompt.
 
-**Limits.** Each tool gets 30 calls per minute, and `net.fetch` gets 6. Tier-3 tools get 5 attempts per
-UTC day each. Remote calls get a cap of 50 per UTC day per user. A refused call says which limit it hit
-and when it resets. Counters live in the user's `limits.json`, so a restart does not reset them.
+**Limits.** Each tool gets 30 calls per minute, and `net.fetch` gets 6. Irreversible (tier-3) tools share
+one total of 5 attempts per UTC day for the user, across all of them. Remote calls get a cap of 50 per UTC
+day per user. A refused call says which limit it hit and when it resets. Counters live in the user's
+`limits.db` (SQLite). Each check and count is one write transaction, so several server processes on one
+data folder share the same counts.
 
 **Token cap.** Each user gets `TOKENS_PER_DAY` (200,000) cloud-model tokens per UTC day. A call is refused
 before it is sent when its estimate would take the day past the cap. The count afterwards uses the

@@ -130,5 +130,7 @@ Things this round does not do, and what would be needed.
 - **Skill scanner is pattern-based.** It catches the listed patterns, not every hostile text. It is a
   gate before the owner's review, not a boundary. Any link in a skill is flagged, so a skill with a
   reference link must have the link removed before approval. There is no override.
-- **Limit counters across processes.** Counters are in one JSON file per user and are written under one
-  process lock. Two server processes on one data folder are not tested (see One server process).
+- **Limit counters across processes.** Counters are in each user's `limits.db` (SQLite). Each check and
+  count runs in one `BEGIN IMMEDIATE` transaction, so two processes on one data folder cannot both pass
+  the same count. Tests cover two real processes (tests/test_limits_processes.py). Users still have
+  one `MAHIKI_HOME` shared by every process; a network filesystem is not supported for it.
