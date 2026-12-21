@@ -34,10 +34,10 @@ Each item has a recommendation and what happens if it is skipped. Plain words ar
 | Desktop app | `desktop/` folder on the #11 head (61 files). No `web.py` on this head | #11 | checked in code (folder present); not run |
 | Local API server with named users | `api.py`, `users.py`, `tests/test_tls.py` on the #12 head. 266 tests | #12 | checked in code; 266 tests counted |
 | First-run setup | `init_cmd.py`, `doctor.py` on the #13 head | #13 | checked in code (files present) |
-| Background task queue | `background.py`, `journal.py` on the #14 head. 373 tests | #14 | checked in code; 373 tests counted |
+| Background task queue | `background.py`, `journal.py` on the #14 head. 394 test definitions at the PR head | #14 | checked in code; 384 tests run OK, 2 skipped (branch tip) |
 | Desktop Tasks screen | "Stop all" found in `desktop/mahiki_desktop/main_window.py` on the #15 head | #15 | checked in code (string found) |
 | Egress allow-list, skill hash approval, rate limits | `egress.py`, `limits.py`, `skills.py` on the #16 head. Behaviour not run | #16 | checked in code (files present) |
-| Per-user export, verified backup, restore | `backup.py`, `export.py` on the #17 head. 426 tests | #17 | checked in code; 426 tests counted; behaviour not run |
+| Per-user export, verified backup, restore | `backup.py`, `export.py` on the #17 head. 456 test definitions | #17 | checked in code; 456 test definitions at the PR head; behaviour not run |
 | Desktop control (Linux X11 only) | `desktop.py`, `desktop_x11.py` on the #14 head. A real `app.open` needs owner approval (per #14 docs) | #14, #17 | checked in code (files present) |
 
 Notes:

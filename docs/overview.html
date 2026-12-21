@@ -34,7 +34,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
 th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
 th{color:var(--blue);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;background:var(--card2);white-space:nowrap}
 tr:last-child td{border-bottom:0}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin:2px 4px 2px 0;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin:2px 4px 2px 0;white-space:normal;line-height:1.35}
 .t-ok{color:var(--green);border-color:#255a3a}.t-no{color:var(--red);border-color:#6a2a30}.t-warn{color:var(--orange);border-color:#5a4118}.t-blue{color:var(--blue);border-color:#254a7a}
 .call{background:#241d10;border:1px solid #5a4118;border-left:5px solid var(--orange);border-radius:10px;padding:12px 14px;margin:12px 0;color:#ffe2b8}
 .call.green{background:#10261a;border-color:#255a3a;border-left-color:var(--green);color:#cdf5dc}
@@ -44,7 +44,7 @@ dt{color:var(--purple);font-weight:700}
 dd{margin:2px 0 0 0;color:var(--tx)}
 .dl-item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 footer{max-width:1040px;margin:32px auto 0;padding:0 16px;color:var(--mute);font-size:13.5px}
-@media (max-width:480px){h1{font-size:23px}h2{font-size:19px}body{font-size:15.5px}table{font-size:13.5px;min-width:460px}th,td{padding:8px 9px}}
+@media (max-width:480px){h1{font-size:23px}h2{font-size:19px}body{font-size:15.5px}table{font-size:13.5px;min-width:0}th,td{padding:8px 7px}th{font-size:11px}}
 </style>
 </head>
 <body>
@@ -58,6 +58,7 @@ footer{max-width:1040px;margin:32px auto 0;padding:0 16px;color:var(--mute);font
 <li><a href="#missing">Not built yet</a></li>
 <li><a href="#decisions">Your decisions</a></li>
 <li><a href="#gates">Build gates</a></li>
+<li><a href="#status">Status board</a></li>
 <li><a href="#glossary">Plain words</a></li>
 </ul>
 </header>
@@ -93,7 +94,7 @@ footer{max-width:1040px;margin:32px auto 0;padding:0 16px;color:var(--mute);font
 <tr><td>Terminal chat</td><td><code>python3 -m mahiki chat --user NAME</code></td><td><span class="tag t-ok">ran</span> asks for the key. Without Ollama, the reply says the model failed [#13]</td></tr>
 <tr><td>Check the local models</td><td><code>python3 scripts/check_models.py</code></td><td><span class="tag t-warn">ran, FAIL</span> expected here: Ollama is not running [#14]</td></tr>
 <tr><td>Open the desktop app with fake data</td><td><code>python -m mahiki_desktop --mock</code></td><td><span class="tag t-ok">ran</span> offscreen, 15 s, no crash [#11]</td></tr>
-<tr><td>Run the server tests</td><td><code>python3 -m unittest</code></td><td><span class="tag t-ok">ran</span> 373 tests, OK, 1 skipped [#14]</td></tr>
+<tr><td>Run the server tests</td><td><code>python3 -m unittest</code></td><td><span class="tag t-ok">ran</span> 384 tests, OK, 2 skipped [#14 branch tip]</td></tr>
 <tr><td>Run the desktop tests</td><td><code>python3 -m unittest discover -s tests -t .</code> in <code>desktop/</code></td><td><span class="tag t-ok">ran</span> 158 tests, OK, 5 skipped [#11]</td></tr>
 </table></div>
 <div class="call"><b>Linux note:</b> the desktop app needs PySide6 and some Qt system libraries (libEGL and others). Without them it fails to start. On a Mac, the setup differs and has not been run.</div>
@@ -147,6 +148,31 @@ footer{max-width:1040px;margin:32px auto 0;padding:0 16px;color:var(--mute);font
 <tr><td>8 Clients</td><td>Approvals work on phone and iPad. No number yet</td><td><span class="tag t-no">not built</span></td></tr>
 <tr><td>9 Soak</td><td>20 random kills in a day: 0 lost tasks, 0 duplicated actions</td><td><span class="tag t-no">not run</span></td></tr>
 </table></div>
+
+<h2 id="status">Status board: PRs #1 to #17</h2>
+<p class="muted">All 17 are open and none is merged. Nothing has run CI. Test counts are test definitions at each PR head. The only full runs were the server tests on the #14 branch tip (384 OK, 2 skipped) and the desktop tests on #11 (158 OK, 5 skipped).</p>
+<p class="muted">On a phone, swipe the table sideways to see the last column.</p>
+<div class="tw"><table>
+<tr><th>PR</th><th>Adds</th><th>Base</th><th>State</th><th>Tests</th><th>What blocks merge</th></tr>
+<tr><td>#1</td><td>Core, task store, gateway, evaluator</td><td>main</td><td><span class="tag t-warn">open</span></td><td>43</td><td>Your merge approval</td></tr>
+<tr><td>#2</td><td>Pre-action hooks, rules file, plan</td><td>#1</td><td><span class="tag t-warn">open</span></td><td>64</td><td>#1 first</td></tr>
+<tr><td>#3</td><td>History compaction, skills on demand</td><td>#2</td><td><span class="tag t-warn">open</span></td><td>76</td><td>#2 first</td></tr>
+<tr><td>#4</td><td>Memory with write gate</td><td>#3</td><td><span class="tag t-warn">open</span></td><td>89</td><td>#3 first</td></tr>
+<tr><td>#5</td><td>Memory wired into Core</td><td>#4</td><td><span class="tag t-warn">open</span></td><td>94</td><td>#4 first</td></tr>
+<tr><td>#6</td><td>Memory review fixes</td><td>#5</td><td><span class="tag t-warn">open</span></td><td>105</td><td>#5 first</td></tr>
+<tr><td>#7</td><td>Old local web UI (<code>web.py</code>)</td><td>#6</td><td><span class="tag t-no">open, recommend close</span></td><td>124</td><td>Your decision. It is the base for #8, #9, #11 and #12</td></tr>
+<tr><td>#8</td><td>Eval set and runner</td><td>#7</td><td><span class="tag t-warn">open</span></td><td>130</td><td>#7 retarget or close</td></tr>
+<tr><td>#9</td><td>Packaging, README, server plan</td><td>#7</td><td><span class="tag t-warn">open</span></td><td>167 + 52 desktop</td><td>#7 retarget. Packaging not run</td></tr>
+<tr><td>#10</td><td>Eval set extension, held-out set</td><td>#8</td><td><span class="tag t-warn">open</span></td><td>130</td><td>#8 first</td></tr>
+<tr><td>#11</td><td>Desktop app (PySide6)</td><td>#7</td><td><span class="tag t-warn">open</span></td><td>105 + 167 desktop</td><td>#7 retarget. Needs Qt libraries on Linux CI</td></tr>
+<tr><td>#12</td><td>Local API server, named users, TLS</td><td>#7</td><td><span class="tag t-warn">open</span></td><td>266</td><td>#7 retarget. Real-network TLS not tried</td></tr>
+<tr><td>#13</td><td><code>init</code>, <code>doctor</code>, user admin commands</td><td>#12</td><td><span class="tag t-warn">open</span></td><td>420</td><td>#12 first</td></tr>
+<tr><td>#14</td><td>Background queue, kill switch, dry run</td><td>#12</td><td><span class="tag t-warn">open</span></td><td>394</td><td>#12 first. Your approval policy for desktop actions</td></tr>
+<tr><td>#15</td><td>Desktop Tasks screen</td><td>#11</td><td><span class="tag t-warn">open</span></td><td>105 + 199 desktop</td><td>#11 first</td></tr>
+<tr><td>#16</td><td>Egress allow-list, skill checks, limits</td><td>#14</td><td><span class="tag t-warn">open</span></td><td>530</td><td>#14 first</td></tr>
+<tr><td>#17</td><td>Export, verified backup, restore</td><td>#14</td><td><span class="tag t-warn">open</span></td><td>456</td><td>#14 first. Its desktop doc is stale</td></tr>
+</table></div>
+<p class="muted">Test counts are per PR head: #1 43, #2 64, #3 76, #4 89, #5 94, #6 105, #7 124, #8 130, #9 167 server, #10 130, #11 105 server, #12 266, #13 420, #14 394, #15 105 server, #16 530, #17 456.</p>
 
 <h2 id="glossary">Plain words</h2>
 <dl>

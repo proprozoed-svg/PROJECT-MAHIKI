@@ -47,7 +47,7 @@ Checked on 2026-12-21 against the PR heads. Every command in the try-it list was
   Ran (#13 head). It asks for the key, then takes messages. With no Ollama running, the reply says the model failed. That is the expected result here.
 - **Run the tests.**
   `python3 -m unittest`
-  Ran on the #14 head: 373 tests, OK, 1 skipped.
+  Ran on the #14 branch tip: 384 tests, OK, 2 skipped.
 - **Check the local models (needs Ollama running).**
   `python3 scripts/check_models.py`
   Ran (#14 head). Prints `FAIL server not reachable at http://localhost:11434` because Ollama is not running in this container. That is the correct failure message. It passes only on a Mac with Ollama and the models.
