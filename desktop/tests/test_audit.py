@@ -25,6 +25,8 @@ FULL = {"tools": [{"name": "fs.read", "count": 3}, {"name": "fs.write", "count":
         "egress_hosts": ["api.example.com", "evil.example.net"], "limit_refusals": 0, "chain_ok": True}
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class ParseTests(unittest.TestCase):
     def test_a_full_summary_parses(self):
         s = audit_from_json(FULL)
@@ -93,7 +95,7 @@ class HttpAuditTests(unittest.TestCase):
         self.fake.close()
 
     def _api(self):
-        api = HttpApi(self.fake.url)
+        api = HttpApi(self.fake.url, device_key="dk_test_device_1")
         api._token = "t_ok"
         return api
 
@@ -114,6 +116,7 @@ class AuditWindowTests(unittest.TestCase):
     def test_opening_the_audit_screen_shows_the_summary_from_the_mock(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         self.assertEqual(NAV[NAV.index("Audit")], "Audit")
         win.nav.setCurrentRow(NAV.index("Audit"))
         texts = [win.audit_view.lines.item(i).text() for i in range(win.audit_view.lines.count())]
@@ -122,6 +125,7 @@ class AuditWindowTests(unittest.TestCase):
     def test_a_failed_read_shows_the_error_plainly(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.audit_view.show_error("the server is down")
         self.assertEqual(win.audit_view.status.text(), "the server is down")
         self.assertEqual(win.audit_view.lines.count(), 0)

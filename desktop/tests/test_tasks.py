@@ -21,6 +21,8 @@ APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class ParseTests(unittest.TestCase):
     def test_steps_and_json_args(self):
         steps, error = parse_steps('fs.read\nfs.write {"path": "a.txt"}')
@@ -168,7 +170,7 @@ class StubTaskTests(unittest.TestCase):
     def setUp(self):
         _Stub.kill = False
         _Stub.tasks = {}
-        self.api = HttpApi(self.base)
+        self.api = HttpApi(self.base, device_key="dk_test_device_1")
         self.api._token = "t_ok"
 
     def test_create_list_get_and_cancel(self):
@@ -215,6 +217,7 @@ class TasksWindowTests(unittest.TestCase):
 
     def build(self):
         win = MainWindow(make_qsettings(os.path.join(self.tmp.name, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.sign_in.name.setText("Asha")
         win.sign_in.key.setText("k-123456")
         win.sign_in._submit()

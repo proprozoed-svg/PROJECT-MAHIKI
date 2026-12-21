@@ -32,7 +32,9 @@ class MockApiTests(unittest.TestCase):
         self.assertEqual(len(pending), 1)
         self.assertEqual(pending[0].tier, 3)
         self.assertIn("notes/todo.md", pending[0].action)
-        self.assertTrue(api.decide(pending[0].id, True))
+        self.assertFalse(api.decide(pending[0].id, True), "an approval without the user's key is refused")
+        self.assertEqual(len(api.pending()), 1)
+        self.assertTrue(api.decide(pending[0].id, True, "k_test_user_key"))
         self.assertEqual(api.pending(), [])
         self.assertEqual(len(api.plan(reply.task_id)), 5)
 
@@ -177,16 +179,16 @@ class HttpApiTests(unittest.TestCase):
         cls.server.server_close()
 
     def logged_in(self):
-        api = HttpApi(self.base)
+        api = HttpApi(self.base, device_key="dk_test_device_1")
         self.assertTrue(api.login("Asha", "good-key"))
         return api
 
     def test_login_refused_for_wrong_key(self):
-        self.assertFalse(HttpApi(self.base).login("Asha", "bad"))
+        self.assertFalse(HttpApi(self.base, device_key="dk_test_device_1").login("Asha", "bad"))
 
     def test_calls_before_login_need_a_session(self):
         with self.assertRaises(ApiError) as ctx:
-            HttpApi(self.base).facts()
+            HttpApi(self.base, device_key="dk_test_device_1").facts()
         self.assertEqual(str(ctx.exception), SESSION_ENDED)
 
     def test_login_sends_key_only_in_body(self):
@@ -229,7 +231,7 @@ class HttpApiTests(unittest.TestCase):
 
     def test_locked_name_gets_the_wait_message(self):
         with self.assertRaises(ApiError) as ctx:
-            HttpApi(self.base).login("Locked", "any")
+            HttpApi(self.base, device_key="dk_test_device_1").login("Locked", "any")
         self.assertEqual(str(ctx.exception), LOCKED)
         self.assertEqual(ctx.exception.status, 429)
 
@@ -267,7 +269,7 @@ class HttpApiTests(unittest.TestCase):
         self.assertFalse(api.decide(77, True))
 
     def test_expired_token_ends_the_session(self):
-        api = HttpApi(self.base)
+        api = HttpApi(self.base, device_key="dk_test_device_1")
         api._token = "t_old"
         with self.assertRaises(ApiError) as ctx:
             api.facts()
@@ -275,7 +277,7 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(api._token, "")
 
     def test_unreachable_server_gives_friendly_error(self):
-        api = HttpApi("http://127.0.0.1:1", timeout=2)
+        api = HttpApi("http://127.0.0.1:1", timeout=2, device_key="dk_test_device_1")
         api._token = "t_good"
         with self.assertRaises(ApiError) as ctx:
             api.facts()

@@ -19,6 +19,8 @@ APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class CompanionStateTests(unittest.TestCase):
     def test_starts_idle_and_each_state_is_named_for_screen_readers(self):
         companion = CompanionWidget()
@@ -58,6 +60,7 @@ class CompanionEventTests(unittest.TestCase):
         qs = make_qsettings(os.path.join(tmp, "s.ini"))
         qs.setValue("welcome/seen", True)
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win._enter_app()
         return win
 

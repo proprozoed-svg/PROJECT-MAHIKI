@@ -180,7 +180,8 @@ class MahikiApi(Protocol):
     def get_task(self, task_id: str) -> Task: ...
     def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task: ...
     def cancel_task(self, task_id: str) -> bool: ...
-    def decide_task(self, task_id: str, approve: bool) -> bool: ...
+    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool: ...
+    def set_device_key(self, device_key: str) -> None: ...
     def kill_switch(self) -> KillSwitch: ...
     def stop_my_tasks(self) -> int: ...
     def chat(self, message: str, conversation_id: str = "") -> Reply: ...
@@ -191,7 +192,7 @@ class MahikiApi(Protocol):
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
     def pending(self) -> list[Approval]: ...
-    def decide(self, approval_id: int, approve: bool) -> bool: ...
+    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool: ...
     def plan(self, task_id: str) -> list[PlanStep]: ...
     def get_rules(self) -> str: ...
     def set_rules(self, rules: str) -> None: ...
@@ -291,7 +292,12 @@ class MockApi:
         t["log"].append(TaskLogLine("now", "cancelled", "cancelled by you"))
         return True
 
-    def decide_task(self, task_id: str, approve: bool) -> bool:
+    def set_device_key(self, device_key: str) -> None:
+        return None  # the mock needs no device
+
+    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
+        if approve and not key:  # the mock refuses an approval without the user's key, like the server
+            return False
         self._ensure_tasks()
         t = self._tasks.get(task_id)
         if t is None or t["state"] != "needs_approval":
@@ -399,7 +405,9 @@ class MockApi:
     def pending(self) -> list[Approval]:
         return [a for a in self._approvals if a.tier >= 3]
 
-    def decide(self, approval_id: int, approve: bool) -> bool:
+    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
+        if approve and not key:  # the mock refuses an approval without the user's key, like the server
+            return False
         before = len(self._approvals)
         self._approvals = [a for a in self._approvals if a.id != approval_id]
         return len(self._approvals) < before
@@ -426,6 +434,22 @@ class MockApi:
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
+DEVICE_NOT_PAIRED = ("This computer is not paired with the server. Type its device key, the one the owner made "
+                     "with: mahiki device add.")
+DEVICE_LIMIT_PREFIX = "Too many devices."  # the server's own text, naming the active devices, follows it
+WRONG_KEY_FOR_APPROVAL = "That key is not right. Nothing was approved."
+
+
+def is_device_problem(message: str) -> bool:
+    """True for the two device messages: this computer is not paired, or too many devices are in use."""
+    return message == DEVICE_NOT_PAIRED or message.startswith(DEVICE_LIMIT_PREFIX)
+
+
+def _error_text(exc: urllib.error.HTTPError) -> str:
+    try:
+        return str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
+    except (json.JSONDecodeError, AttributeError, OSError, ValueError):
+        return ""
 SERVER_DOWN = "cannot reach the Mahiki server"
 LOCKED = "Too many wrong tries for this name. Wait 15 minutes, then try again."
 
@@ -439,15 +463,21 @@ class HttpApi:
 
     API = "/api/v1"
 
-    def __init__(self, base_url: str, user_name: str = "", timeout: float = 120.0) -> None:
+    def __init__(self, base_url: str, user_name: str = "", timeout: float = 120.0, device_key: str = "") -> None:
         self.base_url = base_url.rstrip("/")
         self.user_name = user_name
         self.timeout = timeout
         self._token = ""  # kept in memory only; never written to settings or logs
+        self._device_key = device_key.strip()  # this computer's key, also memory only
 
-    def _headers(self) -> dict[str, str]:
+    def set_device_key(self, device_key: str) -> None:
+        """Typed at sign-in and kept in memory only, like the user's key."""
+        self._device_key = device_key.strip()
+
+    def _headers(self, auth: bool = True) -> dict[str, str]:
         headers = {"X-Requested-With": "mahiki"}  # required on every state-changing request
-        if self._token:
+        headers["X-Device-Key"] = self._device_key  # every route needs a registered device
+        if auth and self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         return headers
 
@@ -456,9 +486,9 @@ class HttpApi:
         try:
             d = self._request("POST", "/login", {"name": name, "key": key}, auth=False)
         except ApiError as exc:
-            if exc.status == 401:
-                return False
-            raise  # 429 (locked) and server errors reach the UI with their own message
+            if exc.status == 401 and str(exc) != DEVICE_NOT_PAIRED:
+                return False  # a wrong name or key; a device problem is shown as it is
+            raise  # 429 (locked or too many devices) and server errors reach the UI with their own message
         token = str(d.get("token", ""))
         if not token:
             return False
@@ -478,14 +508,16 @@ class HttpApi:
     def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
                  auth: bool = True) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        headers = self._headers() if auth else {"X-Requested-With": "mahiki"}
+        address = check_url(self.base_url)
+        if not address.ok:  # the token and the key never go to a plain http address on another host
+            raise ApiError(address.message)
+        if not self._device_key:  # the server refuses every route without a registered device key
+            raise ApiError(DEVICE_NOT_PAIRED, status=401)
+        headers = self._headers(auth)
         if data is not None:
             headers["Content-Type"] = "application/json"
         if auth and not self._token:
             raise ApiError(SESSION_ENDED, status=401)
-        address = check_url(self.base_url)
-        if not address.ok:  # the token and the key never go to a plain http address on another host
-            raise ApiError(address.message)
         req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
         try:
             with _OPENER.open(req, timeout=self.timeout) as resp:
@@ -496,20 +528,21 @@ class HttpApi:
         except urllib.error.HTTPError as exc:
             if 300 <= exc.code < 400:
                 raise ApiError("the server tried to redirect the request, so the app refused it", status=exc.code) from exc
+            detail = _error_text(exc)
             if exc.code == 401:
+                if detail == "this device is not registered":
+                    raise ApiError(DEVICE_NOT_PAIRED, status=401) from exc
                 self._token = ""
                 raise ApiError(SESSION_ENDED, status=401) from exc
             if exc.code == 404:
                 raise ApiError("not found", status=404) from exc
             if exc.code == 429:
+                if "devices are already in use" in detail:  # the device limit names the active devices
+                    raise ApiError(f"{DEVICE_LIMIT_PREFIX} {detail}", status=429) from exc
                 raise ApiError(LOCKED, status=429) from exc
             if exc.code == 405:
                 raise ApiError("This server does not allow that change.", status=405) from exc
-            try:
-                message = str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
-            except (json.JSONDecodeError, AttributeError, OSError):
-                message = ""
-            raise ApiError(message or f"server answered {exc.code}", status=exc.code) from exc
+            raise ApiError(detail or f"server answered {exc.code}", status=exc.code) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise ApiError(SERVER_DOWN) from exc
         except json.JSONDecodeError as exc:
@@ -556,13 +589,15 @@ class HttpApi:
                 return False  # not active, or not this user's
             raise
 
-    def decide_task(self, task_id: str, approve: bool) -> bool:
-        decision = "approve" if approve else "deny"
+    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
+        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
         try:
-            return bool(self._request("POST", f"/tasks/{task_id}/decide", {"decision": decision}).get("ok", True))
+            return bool(self._request("POST", f"/tasks/{task_id}/decide", body).get("ok", True))
         except ApiError as exc:
             if exc.status == 404:
                 return False
+            if exc.status == 403 and approve:
+                raise ApiError(WRONG_KEY_FOR_APPROVAL, status=403) from exc
             raise
 
     def kill_switch(self) -> KillSwitch:
@@ -633,13 +668,16 @@ class HttpApi:
                          _count(a.get("expires_in")))
                 for a in d.get("pending", [])]
 
-    def decide(self, approval_id: int, approve: bool) -> bool:
-        decision = "approve" if approve else "deny"
+    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
+        """Approving needs the user's key again. It is sent once and never kept. Deny needs no key."""
+        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
         try:
-            return bool(self._request("POST", f"/approvals/{int(approval_id)}", {"decision": decision}).get("ok"))
+            return bool(self._request("POST", f"/approvals/{int(approval_id)}", body).get("ok"))
         except ApiError as exc:
             if exc.status == 404:
                 return False  # no longer pending for this user
+            if exc.status == 403 and approve:
+                raise ApiError(WRONG_KEY_FOR_APPROVAL, status=403) from exc
             raise
 
     def get_rules(self) -> str:

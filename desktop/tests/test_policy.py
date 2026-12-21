@@ -36,7 +36,7 @@ class PolicyParseTests(unittest.TestCase):
 
 class SafeModeAndVersionParseTests(unittest.TestCase):
     def _api(self, reply):
-        api = HttpApi("http://127.0.0.1:1")
+        api = HttpApi("http://127.0.0.1:1", device_key="dk_test_device_1")
         api._request = lambda *a, **k: reply  # no network: the parser is what is under test
         return api
 
@@ -58,7 +58,7 @@ class SafeModeAndVersionParseTests(unittest.TestCase):
     def test_policy_404_says_the_server_is_too_old(self):
         def missing(*a, **k):
             raise ApiError("not found", status=404)
-        api = HttpApi("http://127.0.0.1:1")
+        api = HttpApi("http://127.0.0.1:1", device_key="dk_test_device_1")
         api._request = missing
         with self.assertRaises(ApiError) as ctx:
             api.policy()

@@ -25,6 +25,8 @@ APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class AddressTests(unittest.TestCase):
     def test_the_evil_look_alike_host_is_not_localhost(self):
         check = check_url("http://localhost.evil.example:8765")
@@ -67,6 +69,7 @@ class SettingsRefusesBadAddressTests(unittest.TestCase):
     def test_saving_the_evil_host_changes_nothing(self):
         qs = make_qsettings(os.path.join(self.tmp.name, "s.ini"))
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.sign_in.name.setText("Asha")
         win.sign_in.key.setText("k-1")
         win.sign_in._submit()
@@ -81,6 +84,7 @@ class SettingsRefusesBadAddressTests(unittest.TestCase):
     def test_remote_https_shows_a_warning_when_saved(self):
         qs = make_qsettings(os.path.join(self.tmp.name, "s2.ini"))
         win = MainWindow(qs, runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.sign_in.name.setText("Asha")
         win.sign_in.key.setText("k-1")
         win.sign_in._submit()
@@ -130,6 +134,7 @@ class PlainTextTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         win = MainWindow(make_qsettings(os.path.join(tmp.name, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         win.sign_in.name.setText("Asha")
         win.sign_in.key.setText("k-1")
         win.sign_in._submit()
@@ -213,7 +218,7 @@ class RequestSafetyTests(unittest.TestCase):
             s.server_close()
 
     def _api(self, server):
-        api = HttpApi(f"http://127.0.0.1:{server.server_address[1]}")
+        api = HttpApi(f"http://127.0.0.1:{server.server_address[1]}", device_key="dk_test_device_1")
         api._token = "t_secret_for_test"  # a Bearer token the redirect must not carry away
         return api
 
@@ -233,7 +238,7 @@ class RequestSafetyTests(unittest.TestCase):
 
     def test_plain_http_to_a_remote_host_is_refused_before_any_connection(self):
         from mahiki_desktop.api import ApiError
-        api = HttpApi("http://192.0.2.10:8765")  # TEST-NET address: nothing here may be contacted
+        api = HttpApi("http://192.0.2.10:8765", device_key="dk_test_device_1")  # TEST-NET address: nothing here may be contacted
         api._token = "t_secret_for_test"
         with self.assertRaises(ApiError) as caught:
             api.facts()

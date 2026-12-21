@@ -18,6 +18,8 @@ APP = QApplication.instance() or QApplication([])
 theme.apply(APP)
 
 
+TEST_KEY_PROMPT = lambda: "k_test_user_key"  # stands in for the approval key dialog
+
 class DryRunOutputTests(unittest.TestCase):
     def test_only_the_dry_run_lines_are_the_dry_run_output(self):
         log = [TaskLogLine("t1", "created", "dry run"),
@@ -34,6 +36,7 @@ class TasksDetailWindowTests(unittest.TestCase):
     def test_the_detail_pane_shows_dry_run_output_and_journal_lines_for_the_selected_task(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         task = win.api.create_task("read two files", [{"tool": "fs.read", "args": {"path": "a.txt"}},
                                                       {"tool": "fs.read", "args": {"path": "b.txt"}}],
                                    ["fs.read"], True)
@@ -45,6 +48,7 @@ class TasksDetailWindowTests(unittest.TestCase):
     def test_a_live_task_says_it_has_no_dry_run_output(self):
         tmp = tempfile.mkdtemp()
         win = MainWindow(make_qsettings(os.path.join(tmp, "s.ini")), runner=SyncRunner(), mock=True)
+        win.key_prompt = TEST_KEY_PROMPT
         task = win.api.create_task("read a file", [{"tool": "fs.read", "args": {"path": "a.txt"}}],
                                    ["fs.read"], False)
         win.tasks_view.show_task(task)
