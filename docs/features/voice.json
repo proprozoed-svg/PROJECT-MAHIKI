@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 256,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge).",
+  "count": 264,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only). Pass 12: piper1-gpl GPL-3.0 (successor link not on page); Porcupine AccessKey required in samples, free usage not stated; faster-whisper word timestamps, Silero VAD filter, diarization add-on. Pass 13: Google Call Screen (on device, privacy defaults, recorder conflict, region limits), Google live translate (73 languages, offline pairs on Pixel 9-11), SeamlessStreaming (around 100 languages, no latency figure). Pass 14: Common Voice (MPL-2.0 code, CC0 sentence text, dataset license not read), Whisper sizes (MIT), GPT-SoVITS (MIT badge, 5 s zero-shot, languages), stable-audio-tools (MIT badge). Pass 15: open-dubbing (Apache-2.0, local), OpenHands sign language (Apache-2.0, pose-based), DDSP-SVC (license not read), Apple hearing features (on-device captions, Live Listen, Noise app).",
   "cards": [
     {
       "id": "VC-01",
@@ -3821,6 +3821,150 @@
         "https://github.com/SesameAILabs/csm"
       ],
       "verified": "partly: Moshi and CSM pages opened"
+    },
+    {
+      "id": "VC-300",
+      "name": "Open AI dubbing pipeline",
+      "area": "translation",
+      "jarvis_version": "Dubs a video into Hindi with the same voice feel.",
+      "what_it_does": "Transcribe, translate, synthesize, separate vocals and diarize speakers.",
+      "real_world_today": "open-dubbing PyPI (opened): faster-whisper transcribe; NLLB or Apertium translate; Coqui, MMS, Edge or OpenAI TTS; demucs; pyannote; can run locally; Apache 2.0.",
+      "maturity": 3,
+      "local_doable": "Partly; hardware not stated.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Translation and voice quality unverified for Hindi.",
+      "effort": "L",
+      "sources": [
+        "https://pypi.org/project/open-dubbing/"
+      ],
+      "verified": "opened PyPI page",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-301",
+      "name": "Dubbing needs consent for voices",
+      "area": "privacy",
+      "jarvis_version": "Dubs with permission only.",
+      "what_it_does": "Dubbing clones or re-voices speakers; consent required.",
+      "real_world_today": "open-dubbing PyPI lists TTS engines; no consent rule on page (VC-179).",
+      "maturity": 4,
+      "local_doable": "Policy.",
+      "hardware": "Any.",
+      "risks_and_safety": "Dubbing someone's voice without permission is misuse.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/open-dubbing/"
+      ],
+      "verified": "opened PyPI page",
+      "license": ""
+    },
+    {
+      "id": "VC-302",
+      "name": "Sign language recognition from pose",
+      "area": "accessibility",
+      "jarvis_version": "Reads sign language from a video.",
+      "what_it_does": "Pose-based models; poses can be extracted from video with the tool's script.",
+      "real_world_today": "AI4Bharat OpenHands (opened): Apache-2.0; seven datasets (AUTSL, CSL, DEVISIGN, GSL, INCLUDE, LSA64, WLASL); check each dataset's terms.",
+      "maturity": 3,
+      "local_doable": "Partly; pose extraction on laptop.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Dataset terms vary; not a substitute for interpreters.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/AI4Bharat/OpenHands"
+      ],
+      "verified": "opened GitHub README",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-303",
+      "name": "Singing voice conversion (DDSP)",
+      "area": "music",
+      "jarvis_version": "Sings your melody in another voice.",
+      "what_it_does": "DDSP-based real-time singing voice conversion (fork of DDSP-SVC).",
+      "real_world_today": "DDSP-SVC fork README (opened): real-time singing voice conversion; license not named on page; disclaimer: only legally obtained authorized data.",
+      "maturity": 3,
+      "local_doable": "Yes on GPU.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Use only authorized voices; disclaimer on page.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/ms903x1/DDSP-SVC"
+      ],
+      "verified": "opened README; license not read",
+      "license": "not stated on page"
+    },
+    {
+      "id": "VC-304",
+      "name": "Apple live captions and sound recognition",
+      "area": "accessibility",
+      "jarvis_version": "Shows captions and warns about sirens.",
+      "what_it_does": "Live Captions and Sound Recognition run on device; Sound & Name Recognition can listen for your name.",
+      "real_world_today": "Apple accessibility hearing page (opened): Live Captions on-device; Sound & Name Recognition on-device; subtitles privately on device.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple device.",
+      "hardware": "iPhone or Mac.",
+      "risks_and_safety": "Recognition misses sounds; not a safety device.",
+      "effort": "S",
+      "sources": [
+        "https://www.apple.com/accessibility/hearing/"
+      ],
+      "verified": "opened Apple page",
+      "license": ""
+    },
+    {
+      "id": "VC-305",
+      "name": "Live Listen and Conversation Boost",
+      "area": "accessibility",
+      "jarvis_version": "Hears a person across the room through earbuds.",
+      "what_it_does": "Live Listen sends mic audio to hearing devices; Conversation Boost focuses AirPods Pro on the person in front.",
+      "real_world_today": "Apple accessibility hearing page (opened): Live Listen to AirPods and Made for iPhone hearing devices; Conversation Boost via beamforming on AirPods Pro.",
+      "maturity": 4,
+      "local_doable": "Yes on Apple device.",
+      "hardware": "AirPods Pro.",
+      "risks_and_safety": "Hardware-specific.",
+      "effort": "S",
+      "sources": [
+        "https://www.apple.com/accessibility/hearing/"
+      ],
+      "verified": "opened Apple page",
+      "license": ""
+    },
+    {
+      "id": "VC-306",
+      "name": "Noise app does not record",
+      "area": "privacy",
+      "jarvis_version": "Measures noise without keeping audio.",
+      "what_it_does": "Noise app does not record or save any sounds.",
+      "real_world_today": "Apple accessibility hearing page (opened): Noise app does not record or save any sounds.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "iPhone.",
+      "risks_and_safety": "Measures only.",
+      "effort": "S",
+      "sources": [
+        "https://www.apple.com/accessibility/hearing/"
+      ],
+      "verified": "opened Apple page",
+      "license": ""
+    },
+    {
+      "id": "VC-307",
+      "name": "Real-time text and sensory alerts",
+      "area": "accessibility",
+      "jarvis_version": "Phone calls in text for deaf users.",
+      "what_it_does": "Hearing page lists Real-Time Text and Sensory Alerts as features.",
+      "real_world_today": "Apple accessibility hearing page (opened): lists Real-Time Text and Sensory Alerts; details not read.",
+      "maturity": 3,
+      "local_doable": "Device-specific.",
+      "hardware": "iPhone.",
+      "risks_and_safety": "Details not read.",
+      "effort": "S",
+      "sources": [
+        "https://www.apple.com/accessibility/hearing/"
+      ],
+      "verified": "opened Apple page; details not read",
+      "license": ""
     },
     {
       "id": "VC-33",
