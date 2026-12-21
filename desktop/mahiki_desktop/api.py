@@ -26,6 +26,46 @@ class ApiError(Exception):
         self.status = status
 
 
+SERVER_TOO_OLD = ("This server is too old to show the audit summary. "
+                  "Update the Mahiki server to a version that has GET /api/v1/audit/summary.")
+
+
+@dataclass
+class AuditSummary:
+    """Shape assumed until PR #16 documents GET /api/v1/audit/summary. Missing fields stay None or empty."""
+
+    tools: tuple[tuple[str, int], ...] = ()  # (tool, calls)
+    approvals: dict[str, int] = field(default_factory=dict)  # asked, approved, denied
+    denials: int | None = None
+    egress_hosts: tuple[tuple[str, int], ...] = ()  # (host, calls)
+    limit_refusals: int | None = None
+    chain_ok: bool | None = None
+
+
+def _count(value: Any) -> int | None:
+    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def audit_from_json(d: dict[str, Any]) -> AuditSummary:
+    def pairs(key: str, name: str, count: str) -> tuple[tuple[str, int], ...]:
+        items = d.get(key)
+        if not isinstance(items, list):
+            return ()
+        out = []
+        for item in items:
+            if isinstance(item, dict) and _count(item.get(count)) is not None:
+                out.append((str(item.get(name, "")), _count(item.get(count)) or 0))
+        return tuple(out)
+
+    raw = d.get("approvals")
+    approvals = {str(k): v for k, v in raw.items() if _count(v) is not None} if isinstance(raw, dict) else {}
+    chain = d.get("chain_ok")
+    return AuditSummary(tools=pairs("tools", "tool", "calls"), approvals=approvals,
+                        denials=_count(d.get("denials")), egress_hosts=pairs("egress_hosts", "host", "calls"),
+                        limit_refusals=_count(d.get("limit_refusals")),
+                        chain_ok=chain if isinstance(chain, bool) else None)
+
+
 @dataclass(frozen=True)
 class Reply:
     task_id: str
@@ -148,6 +188,9 @@ def parse_plan_line(line: str) -> PlanStep:
     if not match:
         return PlanStep(line.strip(), "pending")
     return PlanStep(line[match.end():].strip(), match.group(1))
+
+
+    def audit_summary(self) -> AuditSummary: ...
 
 
 class MockApi:
@@ -352,6 +395,11 @@ class MockApi:
         if len(rules.splitlines()) > 200:
             raise ApiError("rules can be at most 200 lines")
         self._rules = rules
+
+
+    def audit_summary(self) -> AuditSummary:
+        return AuditSummary(tools=(("fs.read", 3), ("fs.write", 1)), approvals={"asked": 2, "approved": 1, "denied": 1},
+                            denials=1, egress_hosts=(("api.example.com", 2),), limit_refusals=0, chain_ok=True)
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
@@ -577,6 +625,15 @@ class HttpApi:
         d = self._request("GET", f"/tasks/{task_id}/plan")
         return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
                 for item in d.get("plan", []) if isinstance(item, dict)]
+
+
+    def audit_summary(self) -> AuditSummary:
+        try:
+            return audit_from_json(self._request("GET", "/audit/summary"))
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(SERVER_TOO_OLD, status=404) from exc
+            raise
 
 
 MAX_REPLY_BYTES = 1_048_576  # no reply from the server needs more than 1 MiB

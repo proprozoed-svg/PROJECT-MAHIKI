@@ -18,6 +18,7 @@ from .store import load_settings, save_settings, save_user
 from .urls import check_url
 from .views.welcome import WelcomeDialog
 from .views.voice_view import VoiceView
+from .views.audit_view import AuditView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
@@ -29,7 +30,7 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit")
 STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
 
@@ -88,8 +89,10 @@ class MainWindow(QMainWindow):
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
         self.voice_view = VoiceView(self.voice_backend)
+        self.audit_view = AuditView()
+        self.audit_view.refresh.clicked.connect(self.refresh_audit)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
-                       self.settings_view, self.voice_view):
+                       self.settings_view, self.voice_view, self.audit_view):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -162,6 +165,8 @@ class MainWindow(QMainWindow):
             self.refresh_tasks()
         elif NAV[row] == "Models":
             self.check_health()
+        elif NAV[row] == "Audit":
+            self.refresh_audit()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
@@ -441,6 +446,9 @@ class MainWindow(QMainWindow):
                            lambda ok: self.refresh_memory() if ok else self.statusBar().showMessage(
                                "That fact was already gone", 4000),
                            self._failed("Forget"))
+
+    def refresh_audit(self) -> None:
+        self.runner.submit(self.api.audit_summary, self.audit_view.show_summary, self.audit_view.show_error)
 
     def _failed(self, what: str):
         def show(message: str) -> None:
