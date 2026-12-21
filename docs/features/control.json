@@ -3334,5 +3334,56 @@
       "https://www.autohotkey.com/docs/v2/"
     ],
     "verified": "opened"
+  },
+  {
+    "id": "CTRL-211",
+    "name": "Keyboard Maestro on macOS only",
+    "area": "macros",
+    "jarvis_version": "Mac macros that stay Mac-only and can be taken seriously.",
+    "what_it_does": "Keyboard Maestro runs on macOS only, and version 11 needs macOS 10.13 or later. This card records the platform limit for any cross-platform plan.",
+    "real_world_today": "Keyboard Maestro (opened)",
+    "maturity": 4,
+    "local_doable": "Yes on Mac.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Mac-only tool; plan a separate path for Windows and Linux.",
+    "effort": "S",
+    "sources": [
+      "https://www.keyboardmaestro.com/main/"
+    ],
+    "verified": "opened"
+  },
+  {
+    "id": "CTRL-212",
+    "name": "Stream a remote desktop through a Windows host",
+    "area": "remote desktop",
+    "jarvis_version": "A Windows PC at home is reachable from a phone or laptop.",
+    "what_it_does": "Windows Remote Desktop clients cover Windows, macOS, iOS, iPadOS, Android and browsers, with single sign-on and multi-monitor support. The host side and its security settings were not read in this pass.",
+    "real_world_today": "Remote Desktop clients (opened); host setup not read",
+    "maturity": 3,
+    "local_doable": "Partly. Needs a Windows host.",
+    "hardware": "Windows host plus client.",
+    "risks_and_safety": "Exposed RDP attracts attacks; use a VPN or gateway.",
+    "effort": "M",
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-clients"
+    ],
+    "verified": "opened (partial)"
+  },
+  {
+    "id": "CTRL-213",
+    "name": "Voice Control with Apple dictation off",
+    "area": "accessibility",
+    "jarvis_version": "Turns on hands-free control and tells the user what changes.",
+    "what_it_does": "Voice Control replaces standard macOS Dictation while it is on, so the assistant must warn the user before turning it on.",
+    "real_world_today": "Apple Voice Control (opened)",
+    "maturity": 4,
+    "local_doable": "Yes.",
+    "hardware": "Mac.",
+    "risks_and_safety": "Users lose Dictation silently; warn before enabling.",
+    "effort": "S",
+    "sources": [
+      "https://support.apple.com/guide/mac-help/voice-control-mh40719/mac"
+    ],
+    "verified": "opened"
   }
 ]
