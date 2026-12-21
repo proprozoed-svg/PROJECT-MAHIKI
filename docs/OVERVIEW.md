@@ -1,6 +1,6 @@
 # Mahiki in one page
 
-Checked on 2026-12-21 against the PR heads. Commands marked **ran** were run here. Commands marked **from docs** are in the docs and were not run here.
+Checked on 2026-12-21 against the PR heads. Every command in the try-it list was run in a temp folder in this container. Each line says which PR head it ran on.
 
 ## What Mahiki is
 
@@ -32,7 +32,7 @@ Checked on 2026-12-21 against the PR heads. Commands marked **ran** were run her
   Ran (on the #13 head). Prints PASS and WARN lines with a fix for each WARN.
 - **First-run setup.**
   `python3 -m mahiki init`
-  From the #13 head. Asks for a first user, checks Ollama, prints next steps. Not run here.
+  Ran (#13 head) in a temp folder. Created the user, printed the key once, reported that Ollama is not running, and printed next steps.
 - **See the background task templates.**
   `python3 -m mahiki task templates`
   Ran. Lists `list-windows`, `open-app`, `open-app-and-list`.
@@ -41,19 +41,19 @@ Checked on 2026-12-21 against the PR heads. Commands marked **ran** were run her
   Ran. Prints "Kill switch off".
 - **Make a background task (dry run, nothing really opens).**
   `python3 -m mahiki task new --user NAME open-app-and-list --app Editor`
-  From the `--help` text. Dry run is the default. Not run here.
+  Ran (#14 head). Prints "dry run (nothing is opened)". It asks for the key first.
 - **Terminal chat for one user.**
   `python3 -m mahiki chat --user NAME`
-  Listed in `--help`. Not run here.
+  Ran (#13 head). It asks for the key, then takes messages. With no Ollama running, the reply says the model failed. That is the expected result here.
 - **Run the tests.**
   `python3 -m unittest`
   Ran on the #14 head: 373 tests, OK, 1 skipped.
 - **Check the local models (needs Ollama running).**
   `python3 scripts/check_models.py`
-  File exists on the #14 head. Not run here (no Ollama in this container).
+  Ran (#14 head). Prints `FAIL server not reachable at http://localhost:11434` because Ollama is not running in this container. That is the correct failure message. It passes only on a Mac with Ollama and the models.
 - **Open the desktop app with no server (scripted data).**
   `python -m mahiki_desktop --mock`
-  From the desktop README on the #11 head. Not run here (PySide6 not installed).
+  Ran (#11 head) offscreen. It ran 15 seconds with no crash. This needed PySide6 and the Qt system libraries (libEGL and others) on Linux. Its unit tests: 158 ran, OK, 5 skipped.
 
 ## What does not exist yet
 

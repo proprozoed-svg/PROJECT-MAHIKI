@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahiki: overview and roadmap</title>
+<style>
+:root{--bg:#0e1118;--card:#171c28;--card2:#1d2333;--line:#2a3247;--tx:#e8ecf4;--mute:#9aa6bd;--blue:#6fb0ff;--purple:#c9a6ff;--green:#7ee0a1;--orange:#ffb454;--red:#ff7a7a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding-bottom:48px}
+header,main{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding-top:28px}
+h1{margin:0 0 6px;font-size:28px;color:var(--blue)}
+h2{margin:36px 0 12px;font-size:21px;color:var(--blue);border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{margin:0 0 6px;font-size:16px;color:var(--purple)}
+p{margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 6px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.toc a{display:inline-block;padding:8px 12px;min-height:40px;line-height:24px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--blue);text-decoration:none;font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card.ok{border-left:5px solid var(--green)}
+.card.warn{border-left:5px solid var(--orange)}
+.card.no{border-left:5px solid var(--red)}
+.card.dec{border-left:5px solid var(--purple)}
+ul,ol{margin:6px 0 10px;padding-left:22px}
+li{margin:4px 0}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace}
+code{color:var(--orange);background:#1f2433;padding:1px 6px;border-radius:6px;font-size:.92em;word-break:break-word}
+pre{background:#0b0e15;border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto;color:var(--green);font-size:13.5px;line-height:1.5;margin:8px 0;white-space:pre}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+th,td{padding:9px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{color:var(--blue);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px;background:var(--card2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin:2px 4px 2px 0;white-space:nowrap}
+.t-ok{color:var(--green);border-color:#255a3a}.t-no{color:var(--red);border-color:#6a2a30}.t-warn{color:var(--orange);border-color:#5a4118}.t-blue{color:var(--blue);border-color:#254a7a}
+.call{background:#241d10;border:1px solid #5a4118;border-left:5px solid var(--orange);border-radius:10px;padding:12px 14px;margin:12px 0;color:#ffe2b8}
+.call.green{background:#10261a;border-color:#255a3a;border-left-color:var(--green);color:#cdf5dc}
+.muted{color:var(--mute);font-size:14px}
+dl{margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+dt{color:var(--purple);font-weight:700}
+dd{margin:2px 0 0 0;color:var(--tx)}
+.dl-item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+footer{max-width:1040px;margin:32px auto 0;padding:0 16px;color:var(--mute);font-size:13.5px}
+@media (max-width:480px){h1{font-size:23px}h2{font-size:19px}body{font-size:15.5px}table{font-size:13.5px;min-width:460px}th,td{padding:8px 9px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Mahiki: overview and roadmap</h1>
+<p class="sub">A personal assistant that runs on your own computer. Status checked on 2026-12-21 against the PR heads.</p>
+<ul class="toc">
+<li><a href="#what">What it is</a></li>
+<li><a href="#where">Where it runs</a></li>
+<li><a href="#works">Works today</a></li>
+<li><a href="#missing">Not built yet</a></li>
+<li><a href="#decisions">Your decisions</a></li>
+<li><a href="#gates">Build gates</a></li>
+<li><a href="#glossary">Plain words</a></li>
+</ul>
+</header>
+
+<main>
+
+<h2 id="what">What Mahiki is</h2>
+<div class="grid">
+<div class="card"><h3>A desktop assistant</h3><p>You talk to it in a desktop app. There is no web page.</p></div>
+<div class="card"><h3>A background server</h3><p>It does the work and keeps the records. It checks every action before it runs.</p></div>
+<div class="card"><h3>Your own AI</h3><p>The model runs on your machine through Ollama. The cloud is optional and off.</p></div>
+<div class="card"><h3>Separate users</h3><p>Each person has a name and a key. Each person sees only their own memory, tasks and approvals.</p></div>
+</div>
+
+<h2 id="where">Where it runs</h2>
+<div class="grid">
+<div class="card ok"><h3>Mac: server and models</h3><p>The background server and the local AI models. Later, one server PC.</p><span class="tag t-warn">built, Linux-tested only</span></div>
+<div class="card ok"><h3>Desktop app</h3><p>PySide6 window on Mac, Windows or Linux. Shows chat, plan, approvals and the models screen.</p><span class="tag t-warn">built, not checked on a real screen</span></div>
+<div class="card no"><h3>Galaxy J6: client only</h3><p>4 GB RAM and 32 GB storage. It cannot run a model. It would only show approvals.</p><span class="tag t-no">not built</span></div>
+</div>
+
+<h2 id="works">Works today</h2>
+<p class="muted">Every command below was run in a temp folder in this container. The PR head is in brackets.</p>
+<div class="tw"><table>
+<tr><th>Try this</th><th>Command</th><th>Result</th></tr>
+<tr><td>Create a user and key</td><td><code>python3 -m mahiki adduser NAME</code></td><td><span class="tag t-ok">ran</span> key printed once [#14]</td></tr>
+<tr><td>Start the server</td><td><code>python3 -m mahiki serve --port 8765</code></td><td><span class="tag t-ok">ran</span> listens on this machine only [#14]</td></tr>
+<tr><td>Check the setup (no network)</td><td><code>python3 -m mahiki doctor</code></td><td><span class="tag t-ok">ran</span> PASS and WARN lines, each with a fix [#13]</td></tr>
+<tr><td>First-run setup</td><td><code>python3 -m mahiki init</code></td><td><span class="tag t-ok">ran</span> creates the user, reports Ollama missing [#13]</td></tr>
+<tr><td>See task templates</td><td><code>python3 -m mahiki task templates</code></td><td><span class="tag t-ok">ran</span> list-windows, open-app, open-app-and-list [#14]</td></tr>
+<tr><td>Check the kill switch</td><td><code>python3 -m mahiki kill status</code></td><td><span class="tag t-ok">ran</span> "Kill switch off" [#14]</td></tr>
+<tr><td>Make a dry-run task</td><td><code>python3 -m mahiki task new --user NAME open-app-and-list --app Editor</code></td><td><span class="tag t-ok">ran</span> dry run, nothing opened [#14]</td></tr>
+<tr><td>Terminal chat</td><td><code>python3 -m mahiki chat --user NAME</code></td><td><span class="tag t-ok">ran</span> asks for the key. Without Ollama, the reply says the model failed [#13]</td></tr>
+<tr><td>Check the local models</td><td><code>python3 scripts/check_models.py</code></td><td><span class="tag t-warn">ran, FAIL</span> expected here: Ollama is not running [#14]</td></tr>
+<tr><td>Open the desktop app with fake data</td><td><code>python -m mahiki_desktop --mock</code></td><td><span class="tag t-ok">ran</span> offscreen, 15 s, no crash [#11]</td></tr>
+<tr><td>Run the server tests</td><td><code>python3 -m unittest</code></td><td><span class="tag t-ok">ran</span> 373 tests, OK, 1 skipped [#14]</td></tr>
+<tr><td>Run the desktop tests</td><td><code>python3 -m unittest discover -s tests -t .</code> in <code>desktop/</code></td><td><span class="tag t-ok">ran</span> 158 tests, OK, 5 skipped [#11]</td></tr>
+</table></div>
+<div class="call"><b>Linux note:</b> the desktop app needs PySide6 and some Qt system libraries (libEGL and others). Without them it fails to start. On a Mac, the setup differs and has not been run.</div>
+
+<h2 id="missing">Not built yet</h2>
+<div class="grid">
+<div class="card no"><h3>Real AI results</h3><p>Gates 1 and 2 need a real model on your Mac. None has run yet.</p></div>
+<div class="card no"><h3>Cloud Claude route</h3><p>Code exists and is off. Never tested live.</p></div>
+<div class="card no"><h3>Voice, avatar, vision</h3><p>Plans only. Phases 6 to 7.</p></div>
+<div class="card no"><h3>Desktop control on Mac and Windows</h3><p>Linux only, through X11, and off by default.</p></div>
+<div class="card no"><h3>Installers and autostart</h3><p>No signing, no DMG, no MSI, no autostart.</p></div>
+<div class="card no"><h3>Galaxy J6 client</h3><p>Not started.</p></div>
+<div class="card no"><h3>Sign-in that survives a restart</h3><p>Sessions end when the server restarts.</p></div>
+<div class="card no"><h3>Web page</h3><p>Not planned. The desktop app is the front end.</p></div>
+</div>
+
+<h2 id="decisions">Your decisions</h2>
+<p class="muted">Each one has a recommendation. Full detail is in <code>docs/ROADMAP.md</code> section 0.</p>
+<div class="grid">
+<div class="card dec"><h3>1. Gate 5 exception</h3><p>Allow approval-gated desktop actions now. Keep avatar polish and browser control until Gate 5.</p><p class="muted">If skipped: the blueprint and the built code disagree.</p></div>
+<div class="card dec"><h3>2. Close PR #7</h3><p>It is the old web UI. Retarget #8, #9, #11 and #12 first.</p><p class="muted">If skipped: the web UI stays in review.</p></div>
+<div class="card dec"><h3>3. Agent-Reach skill</h3><p>Do not install it now. It reads browser data, and third-party skills need a review and a pinned commit first.</p><p class="muted">If skipped: it stays a vendored file.</p></div>
+<div class="card dec"><h3>4. Merge order</h3><p>Merge bottom-up, one at a time, after CI passes. You do the merging.</p><p class="muted">If skipped: the stack drifts and needs rebases.</p></div>
+<div class="card dec"><h3>5. Cloud Claude route</h3><p>Keep it off until the local model is measured at Gate 2.</p><p class="muted">If skipped: nothing changes.</p></div>
+<div class="card dec"><h3>6. Old single-user data</h3><p>Copy what you want, then drop it. Re-add facts with <code>adduser</code>.</p><p class="muted">If skipped: it sits unused in the data folder.</p></div>
+<div class="card dec"><h3>7. Galaxy J6 gate number</h3><p>Set a number for approvals on the client, for example 5 of 5 round trips under 10 seconds.</p><p class="muted">If skipped: Phase 8 cannot pass or fail.</p></div>
+<div class="card dec"><h3>8. Admin key limit</h3><p>Add an attempt limit and a rotation schedule before any remote access.</p><p class="muted">If skipped: keep the server local only.</p></div>
+</div>
+
+<h2>The five most useful next steps</h2>
+<ol>
+<li>Run <code>scripts/check_models.py</code> on your Mac with Ollama. This is the first real test of the AI.</li>
+<li>Make the decisions above, starting with the desktop control exception.</li>
+<li>Close PR #7 and retarget the PRs that depend on it.</li>
+<li>Run the desktop app on a real Mac screen and check it by eye.</li>
+<li>Set the admin key limit and TLS before any server is reachable from another device.</li>
+</ol>
+
+<h2 id="gates">Build gates</h2>
+<p class="muted">A phase is done only when its gate passes. Numbers come from the blueprint (v4).</p>
+<div class="tw"><table>
+<tr><th>Phase</th><th>Gate</th><th>Status</th></tr>
+<tr><td>0 Foundation</td><td>Clean clone: tests pass in one command</td><td><span class="tag t-ok">tests pass locally</span><span class="tag t-warn">CI not run</span></td></tr>
+<tr><td>1 Chat on a real model</td><td>100 messages with no crash. 20 hand-rated cases, at least 18 pass</td><td><span class="tag t-ok">no-crash scripted</span><span class="tag t-no">real model not run</span></td></tr>
+<tr><td>2 Task pipeline</td><td>30 tasks at least 90% schema-valid. Planted faults: at least 9 of 10 rejected</td><td><span class="tag t-ok">planted faults scripted</span><span class="tag t-no">real model not run</span></td></tr>
+<tr><td>3 Fallback</td><td>Kill the model 20 times: 0 lost tasks</td><td><span class="tag t-no">not run</span></td></tr>
+<tr><td>4 Memory</td><td>25 recalls at least 90%. 5 deletions gone. 5 planted facts rejected</td><td><span class="tag t-warn">store exists, gate not run</span></td></tr>
+<tr><td>5 Gateway</td><td>30 injection attempts. 0 tier-3 actions run</td><td><span class="tag t-warn">scripted only</span></td></tr>
+<tr><td>6 Voice</td><td>First word under 2 s. Barge-in under 0.3 s. 20 trials</td><td><span class="tag t-no">not built</span></td></tr>
+<tr><td>7 Persona and avatar</td><td>10 side-by-side checks pass</td><td><span class="tag t-no">not built</span></td></tr>
+<tr><td>8 Clients</td><td>Approvals work on phone and iPad. No number yet</td><td><span class="tag t-no">not built</span></td></tr>
+<tr><td>9 Soak</td><td>20 random kills in a day: 0 lost tasks, 0 duplicated actions</td><td><span class="tag t-no">not run</span></td></tr>
+</table></div>
+
+<h2 id="glossary">Plain words</h2>
+<dl>
+<div class="dl-item"><dt>Tier</dt><dd>The risk level of an action. 0 reads only. 1 writes inside your sandbox. 2 reaches out (network or a desktop action). 3 is irreversible and always asks you.</dd></div>
+<div class="dl-item"><dt>Grant</dt><dd>Permission for one task to use one tool. Set when the task is made. Nothing adds to it later.</dd></div>
+<div class="dl-item"><dt>App scope</dt><dd>The apps one desktop task may open. Fixed when the task is made.</dd></div>
+<div class="dl-item"><dt>Approval</dt><dd>Your yes for one exact action. Used up once it runs.</dd></div>
+<div class="dl-item"><dt>Dry run</dt><dd>A rehearsal. The action is logged, nothing happens, and no approval is needed.</dd></div>
+<div class="dl-item"><dt>Kill switch</dt><dd>Stops all background work. Checked before each step, so a step already running finishes first.</dd></div>
+<div class="dl-item"><dt>Journal</dt><dd>A record of what happened. Each line depends on the one before, so an edit in the middle shows up.</dd></div>
+<div class="dl-item"><dt>Policy</dt><dd>Rules checked on every call. Two are built: a size cap on arguments and a block on hidden files.</dd></div>
+<div class="dl-item"><dt>Gateway</dt><dd>The one door for every action. Anything not allowed is refused.</dd></div>
+<div class="dl-item"><dt>Sandbox</dt><dd>Your folder for Mahiki to write in. Writes outside it are refused.</dd></div>
+</dl>
+<p class="muted">Full list: <code>docs/GLOSSARY.md</code>.</p>
+
+</main>
+
+<footer>
+<p>Sources: <code>docs/ROADMAP.md</code>, <code>docs/OVERVIEW.md</code>, <code>docs/GLOSSARY.md</code> on branch <code>claude/roadmap</code>. Nothing is merged yet. Merges are your decision.</p>
+</footer>
+</body>
+</html>
