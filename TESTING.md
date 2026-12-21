@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 76 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 89 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
@@ -36,3 +36,7 @@ control must pass. Without the control, a verifier that rejects everything would
 - A test with a scripted model is a pipeline test. Label it that way in reports.
 - Do not claim a model gate passed until it ran against a real model with a recorded result.
 - Do not edit an expected result to make a test pass. Fix the code or the test's reasoning, and say which.
+
+## Checking the models on your Mac
+
+Run `python3 scripts/check_models.py` from the repo root with Ollama running. It checks the server and sends one prompt to each role's model. A model that is not installed gets its exact `ollama pull` command printed.
