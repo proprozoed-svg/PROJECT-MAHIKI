@@ -6656,6 +6656,28 @@
         "rating": "high",
         "reason": "Runs locally on the Mac server; phone shows results as a client."
       }
+    },
+    {
+      "id": "COMM-06",
+      "name": "Desktop email, calendar and contacts client (Thunderbird)",
+      "area": "coding",
+      "jarvis_version": "Jarvis sorts my mail and calendar on my own machine.",
+      "what_it_does": "Free, open-source desktop email app that also handles calendars and contacts, with Windows, Linux, macOS and Android versions.",
+      "real_world_today": "Thunderbird (thunderbird.net, opened). Software licence not named on that page.",
+      "maturity": 4,
+      "local_doable": "Yes. Runs on the Mac; the AI side is separate.",
+      "hardware": "Mac, Windows or Linux.",
+      "risks_and_safety": "Mail content is private; any AI reading it should run locally and ask before sending.",
+      "effort": "M",
+      "sources": [
+        "https://www.thunderbird.net"
+      ],
+      "source_check": "opened",
+      "licence_risk": [],
+      "mahiki_fit": {
+        "rating": "high",
+        "reason": "Runs locally on the Mac server; phone shows results as a client."
+      }
     }
   ],
   "leads": [],
