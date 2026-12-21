@@ -1,6 +1,6 @@
 ---
 name: python-testing
-description: Python testing strategies using pytest, TDD methodology, fixtures, mocking, parametrization, and coverage requirements. Use when writing pytest tests — fixtures, mocks, parametrization, or coverage. Also covers flaky tests, unit tests with mocks, pytest fixtures, and making a test suite reliable.
+description: Python testing strategies using pytest, TDD methodology, fixtures, mocking, parametrization, and coverage requirements. Use when writing pytest tests — fixtures, mocks, parametrization, or coverage. Also covers flaky tests, unit tests with mocks, pytest fixtures, and making a test suite reliable. Also covers failing CI tests, intermittent or unstable tests, and test reliability.
 metadata:
   origin: ECC
 ---

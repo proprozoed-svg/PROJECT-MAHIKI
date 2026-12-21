@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a multi-step task, before touching code Also covers writing a phased plan for the next stretch of work and planning a package layout before coding.
+description: Use when you have a spec or requirements for a multi-step task, before touching code Also covers writing a phased plan for the next stretch of work and planning a package layout before coding. Also covers ordered steps to ship, roadmaps, milestones, and sequenced plans with owners.
 ---
 
 # Writing Plans

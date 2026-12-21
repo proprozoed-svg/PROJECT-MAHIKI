@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes Also covers crashes, finding a root cause, tests that fail for no clear reason, cut-off or wrong model output, and diagnosing why something hangs.
+description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes Also covers crashes, finding a root cause, tests that fail for no clear reason, cut-off or wrong model output, and diagnosing why something hangs. Also covers freezes, slowdowns, wrong values, unexpected output, and working out why something happens.
 ---
 
 # Systematic Debugging

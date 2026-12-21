@@ -1,6 +1,6 @@
 ---
 name: impeccable
-description: "Use to design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI, components, native iOS/Android screens, or a design system (DESIGN.md). Also covers designing a screen, critiquing a layout or hierarchy, making a UI look polished, and mobile screen design."
+description: "Use to design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI, components, native iOS/Android screens, or a design system (DESIGN.md). Also covers designing a screen, critiquing a layout or hierarchy, making a UI look polished, and mobile screen design. Also covers UX, user flows, onboarding, and visual improvements to an interface."
 version: 4.13.16
 user-invocable: true
 argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layout|overdrive|quieter|typeset · adapt|clarify|distill · harden|onboard|optimize|polish · init|document|extract|live|generate] [target]"
