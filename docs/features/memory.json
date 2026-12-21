@@ -24,7 +24,7 @@
     "area": "memory",
     "jarvis_version": "Jarvis keeps a short working memory and a deep archive, and moves things between them",
     "what_it_does": "The agent keeps a small always-visible core memory, a searchable recall log, and a large archive. It decides by itself what to promote or drop.",
-    "real_world_today": "MemGPT (opened https://sky.cs.berkeley.edu/project/memgpt/ and linked paper arXiv 2310.08560): virtual context management, paging between storage tiers. The page gives no numbers and no paging detail; check the paper before building.",
+    "real_world_today": "MemGPT (opened https://sky.cs.berkeley.edu/project/memgpt/ and linked paper arXiv 2310.08560): virtual context management, paging between storage tiers. The page gives no numbers and no paging detail; check the paper before building. MemGPT paper arXiv 2310.08560 (opened abstract): OS-style virtual context management; evaluated on long document analysis and multi-session chat.",
     "maturity": 2,
     "local_doable": "Yes. Three SQLite tables plus a token budget check. The local model edits core memory through tool calls. Small models (7B to 9B) make more tool-call mistakes, so add validation.",
     "hardware": "16 GB laptop. Works on CPU, slower.",
@@ -32,7 +32,8 @@
     "effort": "M",
     "sources": [
       "https://sky.cs.berkeley.edu/project/memgpt/",
-      "https://docs.letta.com/guides/agents/architectures/memgpt"
+      "https://docs.letta.com/guides/agents/architectures/memgpt",
+      "https://arxiv.org/abs/2310.08560"
     ],
     "verification": "opened",
     "tier": "verified"
@@ -2206,6 +2207,61 @@
     "sources": [
       "https://arxiv.org/abs/2004.12832",
       "https://huggingface.co/BAAI/bge-m3"
+    ],
+    "verification": "corrected",
+    "tier": "verified"
+  },
+  {
+    "id": "M201",
+    "name": "Rewrite the question before searching memory",
+    "area": "memory",
+    "jarvis_version": "Jarvis turns a vague question into a better search before it looks",
+    "what_it_does": "Has the model rewrite the user question into a search query, then retrieves, then answers.",
+    "real_world_today": "Rewrite-Retrieve-Read, arXiv 2305.14283 (opened https://arxiv.org/abs/2305.14283): an LLM rewrites the query; abstract reports consistent gains on QA, no numbers given.",
+    "maturity": 3,
+    "local_doable": "Yes with the local model. Keep the original query in the log.",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "A rewrite can drift from what the user meant; show it when it changes the query a lot.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2305.14283"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M202",
+    "name": "Hypothetical answer embedding for hard queries (HyDE)",
+    "area": "memory",
+    "jarvis_version": "Jarvis writes a pretend answer and searches with it, to find notes that match the idea",
+    "what_it_does": "Generates a hypothetical answer, embeds it, and searches for real passages near it.",
+    "real_world_today": "HyDE, arXiv 2212.10496 (opened https://arxiv.org/abs/2212.10496): beats unsupervised Contriever, comparable to fine-tuned retrievers on the tasks tested (paper figures not checked here).",
+    "maturity": 3,
+    "local_doable": "Yes. Costs one extra generation per query.",
+    "hardware": "16 GB laptop; adds latency.",
+    "risks_and_safety": "The fake answer can add false details; only the retrieval uses it, never the final answer.",
+    "effort": "S",
+    "sources": [
+      "https://arxiv.org/abs/2212.10496"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M203",
+    "name": "Reference-free retrieval quality checks (RAGAS paper)",
+    "area": "memory",
+    "jarvis_version": "Jarvis can score its memory answers even without a human answer key",
+    "what_it_does": "Scores retrieval relevance, faithfulness and answer relevance without human reference answers.",
+    "real_world_today": "RAGAS docs (opened https://docs.ragas.io/en/stable/) describe retrieval, faithfulness and generation dimensions; the RAGAS paper arXiv 2309.15217 page opened gave only a summary, so exact metric formulas are unverified.",
+    "maturity": 3,
+    "local_doable": "Yes with a local judge (see M196).",
+    "hardware": "16 GB laptop.",
+    "risks_and_safety": "Reference-free scores can miss errors a human would catch; sample-check by hand.",
+    "effort": "M",
+    "sources": [
+      "https://arxiv.org/abs/2309.15217",
+      "https://docs.ragas.io/en/stable/"
     ],
     "verification": "corrected",
     "tier": "verified"
