@@ -81,7 +81,11 @@ Response 200:
 ```
 
 - `specialist`: `coder` or `study`.
-- `state`: `done`, `failed` or `rejected`.
+- `state`: `done`, `failed`, `rejected`, or `needs_approval`.
+- `delete <path>` is a tier-3 action. The first send returns `needs_approval` and creates a
+  pending approval (see Approvals). Nothing is deleted yet. After you approve that exact action,
+  send the same command again: it runs once. Deny, or no answer, blocks it. Paths must stay
+  inside the user's sandbox. Folders cannot be deleted.
 - `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
 - Model text is data. It never changes the rules, the allow-list or approvals.
 

@@ -35,6 +35,10 @@ class Denied(PermissionError):
     """The gateway refused a call."""
 
 
+class NeedsApproval(Denied):
+    """A tier-3 call with no approval yet. The request is now pending for the user."""
+
+
 class ToolGateway:
     def __init__(
         self,
@@ -92,13 +96,17 @@ class ToolGateway:
         tier = self.tiers[tool]
         if tier == 2 and tool not in self._handlers:
             raise Denied("network tools are not enabled yet")
+        if tool == "fs.delete":
+            self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         if tier == 3:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
-                raise Denied("tier 3 needs an explicit approval; no answer means deny")
+                raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
         if tool == "fs.read":
             return self._read(args)
         if tool == "fs.write":
             return self._write(args)
+        if tool == "fs.delete":
+            return self._delete(args)
         handler = self._handlers.get(tool)
         if handler is None:
             raise Denied("no handler registered for this tool")
@@ -119,6 +127,13 @@ class ToolGateway:
         target = self._path(args.get("path"))
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+        return str(target.relative_to(self.sandbox))
+
+    def _delete(self, args: dict[str, Any]) -> str:
+        target = self._path(args.get("path"))
+        if not target.is_file():
+            raise Denied("not a file")
+        target.unlink()
         return str(target.relative_to(self.sandbox))
 
     def _read(self, args: dict[str, Any]) -> str:

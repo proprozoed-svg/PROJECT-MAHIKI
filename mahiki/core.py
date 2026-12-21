@@ -14,7 +14,7 @@ from .adapters import ModelAdapter
 from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
-from .gateway import Denied, ToolGateway
+from .gateway import Denied, NeedsApproval, ToolGateway
 from .memory import Memory
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
@@ -94,6 +94,54 @@ class Core:
             return Reply("", "memory", "done" if gone else "rejected", words)
         return None
 
+    DELETE = re.compile(r"^delete\s+(.+)$", re.IGNORECASE | re.DOTALL)
+    DELETE_ALLOWED = frozenset({"fs.delete"})
+
+    def _delete_command(self, text: str) -> Reply | None:
+        """'delete <path>' is a tier-3 action. It goes only through the gateway, which asks you first.
+
+        The first send creates a pending approval and nothing is deleted. After you approve that
+        exact action, sending the command again runs it once. Deny, or no answer, blocks it.
+        """
+        match = self.DELETE.match(text)
+        if match is None:
+            return None
+        path = match.group(1).strip()
+        task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
+        self.store.create_task(task_id, trace_id, text, "gateway")
+        self.store.save_plan(task_id, ["Read the request", "Ask the gateway to delete (tier 3)", "Reply"])
+        self.store.set_state(task_id, "running")
+        self._mark(task_id, 0, "done")
+        self._mark(task_id, 1, "running")
+        try:
+            self.gateway.call(task_id, "fs.delete", {"path": path}, self.DELETE_ALLOWED)
+        except NeedsApproval:
+            self._mark(task_id, 1, "done")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "needs_approval", "waiting for the user's approval")
+            words = (
+                f"Waiting for your approval to delete {path!r}. Approve this exact delete in pending approvals, "
+                "then send the command again."
+            )
+            return Reply(task_id, "gateway", "needs_approval", words, plan=self._plan_lines(task_id))
+        except Denied as exc:
+            self._mark(task_id, 1, "failed")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "rejected", str(exc))
+            return Reply(task_id, "gateway", "rejected", f"Not deleted. Reason: {exc}", plan=self._plan_lines(task_id))
+        except OSError as exc:
+            self._mark(task_id, 1, "failed")
+            self._mark(task_id, 2, "done")
+            self.store.set_state(task_id, "failed", type(exc).__name__)
+            return Reply(task_id, "gateway", "failed", f"Not deleted: {type(exc).__name__}", plan=self._plan_lines(task_id))
+        self._mark(task_id, 1, "done")
+        self._mark(task_id, 2, "done")
+        self.store.set_state(task_id, "done")
+        return Reply(task_id, "gateway", "done", f"Deleted {path!r} from your sandbox.", plan=self._plan_lines(task_id))
+
+    def _plan_lines(self, task_id: str) -> tuple[str, ...]:
+        return tuple(f"[{s['state']}] {s['title']}" for s in self.store.get_plan(task_id))
+
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
             return self.models[name]
@@ -137,6 +185,9 @@ class Core:
         saved = self._remember_command(text)
         if saved is not None:
             return saved
+        deleted = self._delete_command(text)
+        if deleted is not None:
+            return deleted
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
