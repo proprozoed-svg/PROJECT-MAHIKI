@@ -72,7 +72,9 @@ class Core:
             parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
-                parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
+                body = self.skills.body(skill)
+                if body:  # None: the file changed after approval, or fails the scan. It does not load.
+                    parts.append(f"Skill {skill.name}:\n{body}")
         return "\n\n".join(p for p in parts if p)
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)

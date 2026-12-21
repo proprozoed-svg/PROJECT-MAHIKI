@@ -312,6 +312,34 @@ python -m mahiki kill on|off|status
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
 
+## Remote calls, limits and skill checks (owner, command line only)
+
+These are not HTTP routes. A model or a user over the API cannot change them. Run them on the
+server machine with the owner's name:
+
+| Command | What it does |
+|---|---|
+| `python -m mahiki egress list --user NAME` | Show the host allow-list. Empty by default: every remote call is refused. |
+| `python -m mahiki egress allow HOST --user NAME` | Add one plain host name (for example `api.example.com`). |
+| `python -m mahiki egress deny HOST --user NAME` | Remove one host name. |
+| `python -m mahiki skill review --user NAME FILE` | Print the file's SHA-256, scanner findings and full text. |
+| `python -m mahiki skill approve --user NAME FILE --hash HASH` | Approve one skill by its exact hash. Refused on a hash mismatch or any finding. |
+
+**Remote calls (`net.fetch`, tier 2).** Only https on port 443, to a listed host name that resolves
+only to public addresses. Redirects are checked hop by hop. A request body is scrubbed with the same
+redaction as history before it leaves. Each call writes one audit line: tool, host, byte counts and
+the scrub count. Paths, queries and bodies are never logged. Refused calls say `egress: <reason>`.
+
+**Limits.** Each tool gets 30 calls per minute, and `net.fetch` gets 6. Tier-3 tools get 5 attempts per
+UTC day each. Remote calls get a cap of 50 per UTC day per user. A refused call says which limit it hit
+and when it resets. Counters live in the user's `limits.json`, so a restart does not reset them.
+
+**Skills.** A skill in `skills/` loads only when its SHA-256 matches an entry in the user's
+`skill_approvals.json`. A skill changed after approval stops loading. The scanner flags hidden
+instructions aimed at agents, fetch-and-run commands, credential or cookie reads, hidden characters,
+and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
+exact hash, so the owner must review the text again after every edit.
+
 ## Status codes used
 
 | Code | Meaning |

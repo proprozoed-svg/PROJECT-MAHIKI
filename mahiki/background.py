@@ -30,7 +30,9 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import fingerprint
+from .egress import EgressPolicy
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
+from .limits import RateLimits
 from .guardrails import default_hooks
 
 ACTIVE = ("queued", "running", "needs_approval")
@@ -560,6 +562,8 @@ class BackgroundWorker:
                         hooks=[*default_hooks(), self._still_running],
                         on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                         on_release=lambda tid, name, a: self.store.release_approval(tid),
+                        egress=EgressPolicy(ws.folder),
+                        limits=RateLimits(ws.folder),
                     )
                     try:
                         gateway.call(task_id, tool, args, grants)

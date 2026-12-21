@@ -21,13 +21,15 @@ from typing import Any, Iterator
 from .approvals import ApprovalQueue
 from .context import ChatSession
 from .core import Core
+from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
+from .limits import RateLimits
 from .guardrails import default_hooks
 from .history import History
 from .journal import Journal
 from .memory import Memory
 from .rules import RulesError, validate_rules
-from .skills import SkillRegistry
+from .skills import APPROVALS_FILE, SkillRegistry
 from .store import TaskStore
 
 USER_DIR = re.compile(r"[0-9a-f]{32}")
@@ -98,6 +100,8 @@ class Workspace:
             hooks=default_hooks(),
             on_commit=approvals.commit,
             on_release=approvals.release,
+            egress=EgressPolicy(folder),
+            limits=RateLimits(folder),
         )
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")
@@ -107,7 +111,7 @@ class Workspace:
             models,
             rules=self.settings.get()["rules"],
             session=ChatSession(),
-            skills=SkillRegistry(folder / "skills"),
+            skills=SkillRegistry(folder / "skills", approvals=folder / APPROVALS_FILE),
             memory=self.memory,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted

@@ -7,6 +7,9 @@
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
     python -m mahiki kill on|off|status      global background kill switch (local command line only)
+    python -m mahiki egress list|allow|deny HOST --user NAME     remote-call allow-list (empty by default)
+    python -m mahiki skill review --user NAME FILE               show a skill's hash, scan and full text
+    python -m mahiki skill approve --user NAME FILE --hash HASH  approve one skill by its exact hash
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -42,6 +45,22 @@ def build_parser() -> argparse.ArgumentParser:
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
+    egress = sub.add_parser("egress", help="owner: remote-call allow-list for one user")
+    egress_sub = egress.add_subparsers(dest="action", required=True)
+    egress_sub.add_parser("list", help="show the list").add_argument("--user", required=True)
+    for action in ("allow", "deny"):
+        item = egress_sub.add_parser(action, help=f"{action} one host name")
+        item.add_argument("host")
+        item.add_argument("--user", required=True)
+    skill = sub.add_parser("skill", help="owner: review and approve skill files for one user")
+    skill_sub = skill.add_subparsers(dest="action", required=True)
+    review_p = skill_sub.add_parser("review", help="show hash, scanner findings and the full text")
+    review_p.add_argument("file")
+    review_p.add_argument("--user", required=True)
+    approve_p = skill_sub.add_parser("approve", help="approve one skill by its exact hash")
+    approve_p.add_argument("file")
+    approve_p.add_argument("--hash", required=True, dest="sha256")
+    approve_p.add_argument("--user", required=True)
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -84,6 +103,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             status = service.kill_status()
             print("Kill switch " + ("ON" if status["engaged"] else "off"))
         return 0
+    if args.cmd in ("egress", "skill"):
+        return _owner_command(service, args)
     if args.cmd == "serve":
         from .api import make_server, plain_http_warning
 
@@ -144,6 +165,50 @@ def _chat(service: Service, name: str) -> int:
             print(f"   plan {step}")
         for check in reply["checks"]:
             print(f"   {check}")
+
+
+
+
+def _owner_command(service: Service, args: argparse.Namespace) -> int:
+    """Owner-only commands on the local command line. Nothing here is reachable from the API or a model."""
+    from .egress import edit_hosts, load_hosts
+    from .skills import APPROVALS_FILE, SkillError, approve, review
+
+    user = service.users.find_by_name(args.user)
+    if user is None:
+        print("No such user.")
+        return 1
+    folder = service.workspaces.root / user.id
+    if args.cmd == "egress":
+        if args.action == "list":
+            hosts = sorted(load_hosts(folder))
+            print("Allow-list for " + user.name + ": " + (", ".join(hosts) if hosts else "empty (all remote calls refused)"))
+            return 0
+        try:
+            hosts = edit_hosts(folder, add=args.host if args.action == "allow" else None,
+                               remove=args.host if args.action == "deny" else None)
+        except ValueError as exc:
+            print(f"Refused: {exc}. Give a plain host name such as api.example.com.")
+            return 2
+        print(f"{args.action}ed {args.host}. Allow-list now: " + (", ".join(hosts) if hosts else "empty"))
+        return 0
+    skills_dir = folder / "skills"
+    try:
+        if args.action == "review":
+            info = review(skills_dir, args.file)
+            print(f"File: {info['file']}")
+            print(f"SHA-256: {info['sha256']}")
+            print("Scanner: " + ("; ".join(info["findings"]) if info["findings"] else "no findings"))
+            print("----- full text -----")
+            print(info["text"])
+            print("----- end -----")
+            return 0
+        approve(skills_dir, folder / APPROVALS_FILE, args.file, args.sha256)
+        print(f"Approved {args.file} for {user.name} at this hash. Any change to the file stops it loading.")
+        return 0
+    except SkillError as exc:
+        print(f"Not approved: {exc}.")
+        return 2
 
 
 if __name__ == "__main__":

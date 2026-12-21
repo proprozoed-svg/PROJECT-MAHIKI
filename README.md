@@ -122,3 +122,15 @@ Things this round does not do, and what would be needed.
 - **CI run.** The GitHub workflow runs `python -m unittest`. It has not run on GitHub from here.
 - **Old test warnings.** Some older tests leave SQLite connections open (ResourceWarning). They
   pass; the connections are not closed yet.
+- **Cloud model route is outside the allow-list.** `net.fetch` is the only tool that touches the network
+  and it is checked. Model
+  calls to the cloud route (`ClaudeAdapter`) are not routed through the allow-list yet, so that route
+  sends prompts without the host check. It is off by default. Fix: route it through `EgressPolicy`.
+- **DNS rebinding.** A host name is checked against its public addresses, then connected to. A change of
+  DNS answer between the check and the connect is not caught. Fix: pin the checked address for the connect.
+- **Spend cap.** Not built. There is a per-user daily count of remote calls, but no money or token budget.
+- **Skill scanner is pattern-based.** It catches the listed patterns, not every hostile text. It is a
+  gate before the owner's review, not a boundary. Any link in a skill is flagged, so a skill with a
+  reference link must have the link removed before approval. There is no override.
+- **Limit counters across processes.** Counters are in one JSON file per user and are written under one
+  process lock. Two server processes on one data folder are not tested (see One server process).

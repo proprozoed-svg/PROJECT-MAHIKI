@@ -17,6 +17,9 @@ from types import MappingProxyType
 from pathlib import Path
 from typing import Any
 
+from .egress import EgressDenied
+from .limits import LimitExceeded
+
 # Risk tiers from the blueprint. 0 read, 1 write in sandbox, 2 network, 3 irreversible.
 RISK_TIER = {
     "fs.read": 0,
@@ -57,8 +60,12 @@ class ToolGateway:
         hooks: list[Hook] | None = None,
         on_commit: Settle | None = None,
         on_release: Settle | None = None,
+        egress: Any = None,
+        limits: Any = None,
     ) -> None:
         self.sandbox = Path(sandbox).resolve()
+        self.egress = egress  # EgressPolicy: net.fetch runs only through it, and only to the owner's hosts
+        self.limits = limits  # RateLimits: per-tool, per-minute and daily caps
         self.sandbox.mkdir(parents=True, exist_ok=True)
         self.audit_path = Path(audit_path) if audit_path else None
         self.approver = approver
@@ -113,8 +120,14 @@ class ToolGateway:
             raise Denied("not on this task's allow-list")
         self._run_hooks(task_id, tool, args)
         tier = self._tiers[tool]
-        if tier == 2 and tool not in self._handlers:
+        net_fetch = tool == "net.fetch" and self.egress is not None
+        if tier == 2 and tool not in self._handlers and not net_fetch:
             raise Denied("network tools are not enabled yet")
+        if self.limits is not None:
+            try:
+                self.limits.admit(tool, tier)
+            except LimitExceeded as exc:
+                raise Denied(str(exc)) from None
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
@@ -123,7 +136,7 @@ class ToolGateway:
                 raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
             approved = True
         try:
-            value = self._run(tool, args)
+            value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)
         except BaseException:
             if approved and self.on_release is not None:
                 self.on_release(task_id, tool, args)  # the failed action does not spend the approval
@@ -131,6 +144,16 @@ class ToolGateway:
         if approved and self.on_commit is not None:
             self.on_commit(task_id, tool, args)
         return value
+
+    def _egress_fetch(self, task_id: str, args: dict[str, Any]) -> Any:
+        def record(extra: dict[str, Any]) -> None:
+            decision = extra.pop("decision")
+            self._audit(task_id, "net.fetch", decision, {}, extra=extra)
+
+        try:
+            return self.egress.fetch(args, record)
+        except EgressDenied as exc:
+            raise Denied(f"egress: {exc}") from None
 
     def _run(self, tool: str, args: dict[str, Any]) -> Any:
         if tool == "fs.read":
@@ -174,7 +197,7 @@ class ToolGateway:
             raise Denied("not a file")
         return target.read_bytes()[:MAX_READ_BYTES].decode("utf-8", errors="replace")
 
-    def _audit(self, task_id: str, tool: str, decision: str, args: Any) -> None:
+    def _audit(self, task_id: str, tool: str, decision: str, args: Any, extra: dict[str, Any] | None = None) -> None:
         if self.audit_path is None:
             return
         record = {
@@ -185,6 +208,7 @@ class ToolGateway:
             "decision": decision,
             # Only argument names are logged, never values, so secrets and content stay out.
             "arg_keys": sorted(args) if isinstance(args, dict) else [],
+            **(extra or {}),  # egress only: host, byte counts and scrub count. Never content.
         }
         with self.audit_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record) + "\n")
