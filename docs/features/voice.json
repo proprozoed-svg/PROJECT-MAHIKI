@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 215,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read).",
+  "count": 226,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed.",
   "cards": [
     {
       "id": "VC-01",
@@ -3025,6 +3025,204 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "opened Apple research page",
+      "license": ""
+    },
+    {
+      "id": "VC-259",
+      "name": "VRM avatar in Unity",
+      "area": "avatars",
+      "jarvis_version": "A 3D character that talks and moves.",
+      "what_it_does": "Loads VRM 1.0 and 0.x avatar files in Unity.",
+      "real_world_today": "UniVRM README: MIT; VRM 1.0 and 0.x, glTF 2.0, VRM-Animation; Unity 2022.3 LTS or later; Windows, Mac, Linux, iOS, Android, WebGL.",
+      "maturity": 4,
+      "local_doable": "Yes on laptop with Unity.",
+      "hardware": "Laptop with GPU for smooth render.",
+      "risks_and_safety": "Avatar likeness rights if using someone's face.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/vrm-c/UniVRM"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-260",
+      "name": "Rive animation runtime",
+      "area": "avatars",
+      "jarvis_version": "A 2D character with smooth state changes.",
+      "what_it_does": "Loads .riv files and runs state machines and animations.",
+      "real_world_today": "rive-runtime README: MIT; Metal, Vulkan, D3D11, D3D12, OpenGL/WebGL; iOS, Android, WebAssembly builds.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "Any with GPU backend.",
+      "risks_and_safety": "Asset authoring tool needed.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/rive-app/rive-runtime"
+      ],
+      "verified": "opened README (license link; text not read)",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-261",
+      "name": "Live2D Cubism avatars: license check first",
+      "area": "avatars",
+      "jarvis_version": "A 2D anime character that reacts to voice.",
+      "what_it_does": "Live2D Cubism SDK for 2D model animation.",
+      "real_world_today": "CubismWebSamples README: check license before use; Cubism Core not managed by repo; commercial terms in LICENSE.md not read.",
+      "maturity": 2,
+      "local_doable": "Yes after license read.",
+      "hardware": "Any.",
+      "risks_and_safety": "Commercial use terms unknown until read.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Live2D/CubismWebSamples"
+      ],
+      "verified": "opened README; license file not read",
+      "license": "unknown (LICENSE.md not read)"
+    },
+    {
+      "id": "VC-262",
+      "name": "Lip sync from audio for avatars",
+      "area": "avatars",
+      "jarvis_version": "Lips move with the words.",
+      "what_it_does": "Map audio phonemes or visemes to avatar mouth shapes.",
+      "real_world_today": "Rhubarb Lip Sync (VC-139): license not read; Wav2Lip is research only (VC-96); NVIDIA LipSync gated GPU (VC-95).",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "CPU for Rhubarb-type tools.",
+      "risks_and_safety": "License checks needed per tool.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/rive-app/rive-runtime"
+      ],
+      "verified": "partly: cross-reference to opened cards",
+      "license": ""
+    },
+    {
+      "id": "VC-263",
+      "name": "Persona and character card frontend",
+      "area": "personality",
+      "jarvis_version": "Load a character with a name and a voice.",
+      "what_it_does": "Front end that loads character cards, personas and lorebooks for LLM chat.",
+      "real_world_today": "SillyTavern README (opened): AGPL-3.0; WorldInfo lorebooks; many LLM backends incl. Ollama-style local APIs (KoboldCPP, Ooba, Tabby) per README; character card format not read.",
+      "maturity": 4,
+      "local_doable": "Yes with a local backend.",
+      "hardware": "Laptop.",
+      "risks_and_safety": "AGPL-3.0: network use requires source sharing; check before embedding.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/SillyTavern/SillyTavern"
+      ],
+      "verified": "opened README",
+      "license": "AGPL-3.0"
+    },
+    {
+      "id": "VC-264",
+      "name": "Stem separation: vocals from music",
+      "area": "music",
+      "jarvis_version": "Takes the voice out of a song.",
+      "what_it_does": "Demucs splits drums, bass, vocals and other.",
+      "real_world_today": "Demucs README (opened): MIT; default separates drums, bass, vocals, other; htdemucs_6s adds piano and guitar (weak).",
+      "maturity": 4,
+      "local_doable": "Yes; CPU about 1.5x track length.",
+      "hardware": "GPU needs about 3 GB (about 7 GB default).",
+      "risks_and_safety": "Repo archived 1 Jan 2025; maintained fork exists.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/facebookresearch/demucs"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-265",
+      "name": "Demucs archive status",
+      "area": "music",
+      "jarvis_version": "Knows which fork to use.",
+      "what_it_does": "Maintained fork at adefossez/demucs.",
+      "real_world_today": "Demucs README (opened): not maintained; moved to github.com/adefossez/demucs; repo archived 1 Jan 2025.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Using an archived repo means no security fixes.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/facebookresearch/demucs"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-266",
+      "name": "Audio download tool legal check",
+      "area": "podcast",
+      "jarvis_version": "Grabs a clip from a site for personal listening.",
+      "what_it_does": "yt-dlp downloads audio and video from thousands of sites.",
+      "real_world_today": "yt-dlp README (opened, first 100k chars): Unlicense code; bundled executables GPLv3+; no terms-of-service note in the read part.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Downloading may break site terms; get permission before using.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/yt-dlp/yt-dlp"
+      ],
+      "verified": "opened README (partly read)",
+      "license": "Unlicense; GPLv3+ bundles"
+    },
+    {
+      "id": "VC-267",
+      "name": "Voice Access for Android",
+      "area": "accessibility",
+      "jarvis_version": "Controls the phone by voice with no hands.",
+      "what_it_does": "Spoken commands open apps, move the screen and edit text.",
+      "real_world_today": "Google Accessibility help (opened): commands like Open Gmail; on-device mostly; some audio to Google depending on settings; offline language pack; green mic dot on Android 12+; recognizes commands, not individual voices.",
+      "maturity": 4,
+      "local_doable": "Yes on Android.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Anyone nearby can control it while unlocked and awake.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/6151848"
+      ],
+      "verified": "opened Google Accessibility page",
+      "license": ""
+    },
+    {
+      "id": "VC-268",
+      "name": "Voice Access does not verify speaker",
+      "area": "privacy",
+      "jarvis_version": "Knows a voice command is not a voice ID.",
+      "what_it_does": "Commands are recognized without speaker identity.",
+      "real_world_today": "Google Accessibility help (opened): Voice Access recognizes commands, not your individual voice.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Do not use voice alone for locks or payments (VC-28).",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/6151848"
+      ],
+      "verified": "opened Google Accessibility page",
+      "license": ""
+    },
+    {
+      "id": "VC-269",
+      "name": "pyannote from PyPI: license unclear",
+      "area": "meetings",
+      "jarvis_version": "Knows the terms before shipping a diarizer.",
+      "what_it_does": "pyannote.audio Python package.",
+      "real_world_today": "pyannote.audio PyPI page (opened): no license named; ffmpeg required; GPU optional per example (H100 used as speed test). HF card says MIT (VC-109).",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "CPU or GPU.",
+      "risks_and_safety": "Conflicting license info: confirm in repo LICENSE.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/pyannote.audio/"
+      ],
+      "verified": "opened PyPI page",
       "license": ""
     },
     {
