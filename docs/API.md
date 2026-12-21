@@ -87,7 +87,15 @@ Response 200:
   send the same command again: it runs once. Deny, or no answer, blocks it. Paths must stay
   inside the user's sandbox. Folders cannot be deleted.
 - `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
-- Model text is data. It never changes the rules, the allow-list or approvals.
+- A specialist may ask for a tool by returning `tool_request` in its result. Only `fs.delete`
+  (path inside the user's sandbox) can be requested, and only by the `coder` specialist. A request
+  is never run by itself. It goes to the gateway, which creates a pending approval (see Approvals).
+  The chat then returns `needs_approval`. Once the user approves that exact action, sending the
+  request again runs it once. A malformed request (unknown tool or key, bad path, control
+  characters, reason over 200 characters, a reply over 16,000 characters, or a request on a
+  failed result) is rejected before anyone is asked. Study answers cannot request tools.
+- Model text is data. It never changes the rules, the allow-list or approvals. Text in a file or a
+  goal cannot approve an action: only the user's Approve on that exact action does.
 
 ### `GET /tasks/{task_id}/plan`
 
