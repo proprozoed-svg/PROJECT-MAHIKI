@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 204,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so.",
+  "count": 215,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read).",
   "cards": [
     {
       "id": "VC-01",
@@ -2618,16 +2618,17 @@
       "area": "devices",
       "jarvis_version": "Clear voice on a Bluetooth headset.",
       "what_it_does": "Call profile (HFP) lowers audio quality when the mic is on; music profile (A2DP) cannot use the mic.",
-      "real_world_today": "Microsoft Q&A thread on bad mic sound; PulseAudio bug 508522 asks for automatic HSP/HFP switch (search results only).",
+      "real_world_today": "Bluetooth SIG pages opened: HFP 1.8 covers hands-free calls with voice connections, errata mandatory; A2DP 1.4 covers high-quality audio distribution. The official pages do NOT state the call-quality or mic-switching behaviour; that claim is unverified (the spec PDFs were not read).",
       "maturity": 3,
       "local_doable": "Partly.",
       "hardware": "Headset.",
       "risks_and_safety": "Pages were search results, not read in full.",
       "effort": "M",
       "sources": [
-        "https://learn.microsoft.com/en-us/answers/questions/3946429/the-sound-is-bad-while-using-the-microphone"
+        "https://www.bluetooth.com/specifications/specs/hands-free-profile-1-8/",
+        "https://www.bluetooth.com/specifications/specs/advanced-audio-distribution-profile-1-4/"
       ],
-      "verified": "partly: search results only; not read in full",
+      "verified": "opened Bluetooth SIG pages; quality claim not confirmed",
       "license": ""
     },
     {
@@ -2636,7 +2637,7 @@
       "area": "devices",
       "jarvis_version": "Talks to the car without touching the screen.",
       "what_it_does": "Voice actions for car apps under Android Auto guidelines.",
-      "real_world_today": "Android developer docs: Support voice actions and Plan voice actions (search results only).",
+      "real_world_today": "Android developer docs (opened): Android Auto and AAOS interpret voice actions and deliver them through onPlayFromSearch; hotwords 'OK Google' or steering-wheel buttons start queries.",
       "maturity": 2,
       "local_doable": "Car head unit required.",
       "hardware": "Car with Android Auto.",
@@ -2645,7 +2646,7 @@
       "sources": [
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
-      "verified": "partly: search results only; not read in full",
+      "verified": "opened Android developer page",
       "license": ""
     },
     {
@@ -2807,7 +2808,7 @@
       "sources": [
         "https://developer.android.com/training/cars/media/voice-actions"
       ],
-      "verified": "partly: linked page not read",
+      "verified": "partly: linked Design for driving page still not read",
       "license": ""
     },
     {
@@ -2826,6 +2827,204 @@
         "https://machinelearning.apple.com/research/personalized-hey-siri"
       ],
       "verified": "partly: Apple page opened; the safety point is our inference",
+      "license": ""
+    },
+    {
+      "id": "VC-248",
+      "name": "Dimensional emotion from voice (research only)",
+      "area": "expressive",
+      "jarvis_version": "Hears how aroused or calm you sound.",
+      "what_it_does": "Predicts arousal, dominance and valence (0 to 1) from raw audio.",
+      "real_world_today": "audeering wav2vec2 emotion model (HF): trained on MSP-Podcast; page says research purpose only; commercial license from audEERING.",
+      "maturity": 2,
+      "local_doable": "Yes, GPU recommended.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Research license blocks product use.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/audeering/wav2vec2-large-robust-12-ft-emotion-msp-dim"
+      ],
+      "verified": "opened HF card",
+      "license": "CC-BY-NC-SA-4.0"
+    },
+    {
+      "id": "VC-249",
+      "name": "7-class speech emotion model (MIT)",
+      "area": "expressive",
+      "jarvis_version": "Hears anger, sadness or happiness in a clip.",
+      "what_it_does": "Predicts angry, disgust, fear, happy, neutral, sad, surprise.",
+      "real_world_today": "Dpngtm wav2vec2 emotion model (HF): MIT; trained on about 12,000 acted English clips (TESS, CREMA-D, SAVEE, RAVDESS); reports 79.94% accuracy on its validation set.",
+      "maturity": 3,
+      "local_doable": "Yes on CPU for short clips (estimate).",
+      "hardware": "CPU or GPU.",
+      "risks_and_safety": "Acted speech; accuracy drops on real speech.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
+      ],
+      "verified": "opened HF card",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-250",
+      "name": "Emotion model input rules",
+      "area": "expressive",
+      "jarvis_version": "Gets emotion right on real calls.",
+      "what_it_does": "Resample to 16 kHz, clips under 10 s, clear speech only.",
+      "real_world_today": "Dpngtm HF card: hallucinates if input is not 16 kHz; under 10 s recommended; noise lowers confidence.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Wrong input gives nonsense labels.",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-251",
+      "name": "Acted-speech emotion data is a limit",
+      "area": "expressive",
+      "jarvis_version": "Trusts emotion scores only where tested.",
+      "what_it_does": "Models trained on acted clips may not match real speech.",
+      "real_world_today": "Dpngtm HF card: training set is acted English clips (TESS, CREMA-D, SAVEE, RAVDESS).",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Do not ship emotion labels as facts (see VC-130 EU limits).",
+      "effort": "S",
+      "sources": [
+        "https://huggingface.co/Dpngtm/wav2vec2-emotion-recognition"
+      ],
+      "verified": "opened HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-252",
+      "name": "Google Home cloud smart home voice",
+      "area": "devices",
+      "jarvis_version": "Says 'turn on the light' and it works.",
+      "what_it_does": "Cloud-to-cloud integration through Google Home app and Google Assistant.",
+      "real_world_today": "Google Developers Home page (opened): cloud-to-cloud devices controlled through Google Home app and Google Assistant; codelab for smart home devices.",
+      "maturity": 3,
+      "local_doable": "Yes via cloud.",
+      "hardware": "Cloud account.",
+      "risks_and_safety": "Cloud sends commands off device.",
+      "effort": "M",
+      "sources": [
+        "https://developers.home.google.com/"
+      ],
+      "verified": "opened Google Home developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-253",
+      "name": "Google Home local agent safety",
+      "area": "devices",
+      "jarvis_version": "Lets a personal agent control the home safely.",
+      "what_it_does": "Home MCP lets personal agents interact with the smart home.",
+      "real_world_today": "Google Developers Home page (opened): Home MCP described as letting personal agents interact with the smart home safely; no detail read.",
+      "maturity": 2,
+      "local_doable": "Unknown.",
+      "hardware": "Cloud.",
+      "risks_and_safety": "Agent control of locks and alarms needs approval gates.",
+      "effort": "M",
+      "sources": [
+        "https://developers.home.google.com/"
+      ],
+      "verified": "opened Google Home developer page; MCP details not read",
+      "license": ""
+    },
+    {
+      "id": "VC-254",
+      "name": "Android Auto play-from-search voice",
+      "area": "devices",
+      "jarvis_version": "Plays what you ask for in the car.",
+      "what_it_does": "Voice query goes to onPlayFromSearch callback in the media app.",
+      "real_world_today": "Android developer docs (opened): voice actions delivered via onPlayFromSearch.",
+      "maturity": 4,
+      "local_doable": "Yes on Android Auto.",
+      "hardware": "Car head unit.",
+      "risks_and_safety": "Needs media app support.",
+      "effort": "M",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "opened Android developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-255",
+      "name": "Hotword start in the car",
+      "area": "devices",
+      "jarvis_version": "Starts with a spoken hotword or a steering button.",
+      "what_it_does": "'OK Google' or steering-wheel button starts a voice query.",
+      "real_world_today": "Android developer docs (opened): hotwords OK Google or steering-wheel buttons.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Car head unit.",
+      "risks_and_safety": "Hotword false starts.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/training/cars/media/voice-actions"
+      ],
+      "verified": "opened Android developer page",
+      "license": ""
+    },
+    {
+      "id": "VC-256",
+      "name": "Bluetooth hands-free voice link",
+      "area": "devices",
+      "jarvis_version": "Calls work through the car speaker and mic.",
+      "what_it_does": "HFP defines the hands-free voice connection between phone and car.",
+      "real_world_today": "Bluetooth SIG HFP 1.8 page (opened): hands-free functions and voice connection; errata 23224 mandatory.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Headset or car kit.",
+      "risks_and_safety": "Audio quality details in the PDF (not read).",
+      "effort": "S",
+      "sources": [
+        "https://www.bluetooth.com/specifications/specs/hands-free-profile-1-8/"
+      ],
+      "verified": "opened Bluetooth SIG page",
+      "license": ""
+    },
+    {
+      "id": "VC-257",
+      "name": "Bluetooth high-quality music profile",
+      "area": "devices",
+      "jarvis_version": "Music sounds good over Bluetooth.",
+      "what_it_does": "A2DP sets requirements for high-quality audio distribution.",
+      "real_world_today": "Bluetooth SIG A2DP 1.4 page (opened): high-quality audio distribution; no microphone input claim on page.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Headphones.",
+      "risks_and_safety": "Mic input not covered by A2DP page.",
+      "effort": "S",
+      "sources": [
+        "https://www.bluetooth.com/specifications/specs/advanced-audio-distribution-profile-1-4/"
+      ],
+      "verified": "opened Bluetooth SIG page",
+      "license": ""
+    },
+    {
+      "id": "VC-258",
+      "name": "On-device wake word trigger on iPhone",
+      "area": "wake-word",
+      "jarvis_version": "Hey Siri works with no internet.",
+      "what_it_does": "Voice trigger runs on device.",
+      "real_world_today": "Apple personalized Hey Siri page (opened) cites the Voice Trigger System for Siri as deployed entirely on-device.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Apple device.",
+      "risks_and_safety": "None new.",
+      "effort": "S",
+      "sources": [
+        "https://machinelearning.apple.com/research/personalized-hey-siri"
+      ],
+      "verified": "opened Apple research page",
       "license": ""
     },
     {
