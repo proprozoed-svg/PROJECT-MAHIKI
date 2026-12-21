@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from mahiki.adapters import ScriptedModel
-from mahiki.api import ADMIN_LOCK_S, AdminGate, make_server
+from mahiki.api import ADMIN_LOCK_S, ADMIN_MAX_ADDRESSES, AdminGate, make_server
 from mahiki.__main__ import main
 from mahiki.service import ApiError, Service
 from mahiki.users import LOCK_S, LockedOut, LoginFailed, Users
@@ -160,14 +160,34 @@ class AdminLimits(unittest.TestCase):
         conn.close()
         return status
 
-    def test_five_wrong_admin_keys_lock_the_route_even_for_the_right_key(self):
+    def test_five_wrong_admin_keys_lock_that_address_for_wrong_keys(self):
         for i in range(5):
             self.assertEqual(self.post(f"Wrong{i}", "adm_wrong_key_xxxxxxxxxxx"), 403)
-        self.assertEqual(self.post("Locked", LONG_KEY), 429)
+        self.assertEqual(self.post("Guess", "adm_wrong_key_xxxxxxxxxxx"), 429)
+
+    def test_the_right_key_still_works_from_a_locked_address(self):
+        for i in range(5):
+            self.post(f"Bad{i}", "adm_wrong_key_xxxxxxxxxxx")
+        self.assertEqual(self.post("Owner", LONG_KEY), 201)
 
     def test_the_lock_lifts_after_fifteen_minutes(self):
+        for i in range(5):
+            self.post(f"Bad{i}", "adm_wrong_key_xxxxxxxxxxx")
         self.now[0] += ADMIN_LOCK_S + 1
-        self.assertEqual(self.post("Back", LONG_KEY), 201)
+        self.assertEqual(self.post("Guess", "adm_wrong_key_xxxxxxxxxxx"), 403)
+
+    def test_a_locked_address_does_not_block_other_addresses(self):
+        gate = AdminGate(clock=lambda: 0.0)
+        for _ in range(5):
+            gate.failed("10.0.0.1")
+        self.assertTrue(gate.locked("10.0.0.1"))
+        self.assertFalse(gate.locked("10.0.0.2"))
+
+    def test_a_flood_of_addresses_cannot_grow_the_table_past_its_cap(self):
+        gate = AdminGate(clock=lambda: 0.0)
+        for i in range(ADMIN_MAX_ADDRESSES + 50):
+            gate.failed(f"10.1.{i // 256}.{i % 256}")
+        self.assertLessEqual(len(gate._recs), ADMIN_MAX_ADDRESSES)
 
     def test_admin_gate_counts_failures_only_within_its_window(self):
         now = [0.0]

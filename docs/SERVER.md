@@ -69,8 +69,13 @@ MAHIKI_ADMIN_KEY=<a long random string> python3 -m mahiki serve
 
 A request to `POST /api/v1/users` then needs the header `X-Admin-Key` with that value. Without it,
 every request gets the same `403`. The key must be at least 20 characters, or the server will not
-start. Five wrong keys within 10 minutes lock this route for 15 minutes, for every caller. Users can
-always be made on the machine with `adduser`.
+start. Five wrong keys within 10 minutes from one address lock that address for 15 minutes. Other
+addresses are not affected, and the right key always works.
+
+To rotate the admin key, run `python3 -m mahiki rotate-admin-key` on the server machine. It prints a
+new key once. The old key (stored or from `MAHIKI_ADMIN_KEY`) stops working at once, with no restart.
+The stored key is kept as a SHA-256 digest in `admin.json` under `MAHIKI_HOME`, and the stored key
+wins over the environment variable. Users can always be made on the machine with `adduser`.
 
 ## Limits
 

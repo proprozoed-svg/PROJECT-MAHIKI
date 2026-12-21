@@ -12,7 +12,6 @@ Safety:
 """
 from __future__ import annotations
 
-import hashlib
 import hmac
 import ipaddress
 import json
@@ -25,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from .admin_key import digest
 from .service import ApiError, Service
 
 API = "/api/v1"
@@ -193,16 +193,34 @@ class Handler(BaseHTTPRequestHandler):
     def _h_create_user(self, user, body, found):
         # Off unless the server was started with an admin key. The same answer for every name,
         # so the route cannot be used to find out which names exist.
-        gate = self.server.admin_gate  # type: ignore[attr-defined]
-        if gate.locked():
-            raise ApiError(429, "too many admin attempts; wait and try again")
-        admin = self.server.admin_key  # type: ignore[attr-defined]
-        given = self.headers.get("X-Admin-Key") or ""
-        if not admin or not hmac.compare_digest(_digest(given), _digest(admin)):
-            gate.failed()
-            raise ApiError(403, "user creation needs the admin key")
-        gate.succeeded()
+        self._check_admin_key("user creation needs the admin key")
         return 201, self.service.create_user(body.get("name"))
+
+    def _admin_digest(self) -> bytes | None:
+        """What a valid admin key must match, read on each attempt so a rotation applies at once.
+        A stored (rotated) key wins over MAHIKI_ADMIN_KEY. None means admin is off."""
+        try:
+            stored = self.server.service.admin_keys.stored_digest()  # type: ignore[attr-defined]
+        except OSError:
+            return b""  # cannot tell: refuse everything
+        if stored is not None:
+            return stored
+        env_key = self.server.admin_key  # type: ignore[attr-defined]
+        return digest(env_key) if env_key else None
+
+    def _check_admin_key(self, refusal: str) -> None:
+        """The correct key is always accepted; wrong keys are limited per source address."""
+        gate = self.server.admin_gate  # type: ignore[attr-defined]
+        address = self.client_address[0]
+        expected = self._admin_digest()
+        given = digest(self.headers.get("X-Admin-Key") or "")
+        if expected and hmac.compare_digest(given, expected):
+            gate.succeeded(address)
+            return
+        if gate.locked(address):
+            raise ApiError(429, "too many admin attempts from this address; wait and try again")
+        gate.failed(address)
+        raise ApiError(403, refusal)
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"))
@@ -272,46 +290,60 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.put_settings(user, body)
 
 
-def _digest(value: str) -> bytes:
-    return hashlib.sha256(value.encode("utf-8")).digest()
-
 
 MIN_ADMIN_KEY_CHARS = 20
 ADMIN_MAX_FAILS = 5
 ADMIN_FAIL_WINDOW_S = 10 * 60
 ADMIN_LOCK_S = 15 * 60
+ADMIN_MAX_ADDRESSES = 10_000
 
 
 class AdminGate:
-    """Limits wrong admin-key attempts. Five wrong tries lock the admin route for 15 minutes.
+    """Limits wrong admin-key attempts, per source address. Five wrong tries from one address lock
+    that address for 15 minutes. Other addresses are not affected.
 
-    The limit is for the whole route, not per caller, so no one can guess the key quickly.
+    The correct key is always accepted, even from a locked address, so a lock can never stop the
+    owner from doing admin work. A table full of locked addresses refuses new addresses (fail
+    closed) until a lock expires.
     """
 
     def __init__(self, clock=time.monotonic) -> None:
         self.clock = clock
         self._lock = threading.Lock()
-        self._fails = 0
-        self._window_start = 0.0
-        self._locked_until = 0.0
+        self._recs: dict[str, list[float]] = {}  # address -> [wrong count, window start, locked until]
 
-    def locked(self) -> bool:
-        with self._lock:
-            return self.clock() < self._locked_until
-
-    def failed(self) -> None:
+    def locked(self, address: str = "local") -> bool:
         with self._lock:
             now = self.clock()
-            if now - self._window_start > ADMIN_FAIL_WINDOW_S:
-                self._fails, self._window_start = 0, now
-            self._fails += 1
-            if self._fails >= ADMIN_MAX_FAILS:
-                self._locked_until = now + ADMIN_LOCK_S
-                self._fails = 0
+            rec = self._recs.get(address)
+            if rec is None:
+                return len(self._recs) >= ADMIN_MAX_ADDRESSES  # fail closed when the table is full
+            return rec[2] > now
 
-    def succeeded(self) -> None:
+    def failed(self, address: str = "local") -> None:
         with self._lock:
-            self._fails = 0
+            now = self.clock()
+            rec = self._recs.get(address)
+            if rec is None:
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    self._sweep(now)
+                if len(self._recs) >= ADMIN_MAX_ADDRESSES:
+                    return  # full of locked addresses: the next check still refuses new ones
+                rec = [0, now, 0.0]
+            elif now - rec[1] > ADMIN_FAIL_WINDOW_S:
+                rec = [0, now, 0.0]
+            rec[0] += 1
+            if rec[0] >= ADMIN_MAX_FAILS:
+                rec = [0, now, now + ADMIN_LOCK_S]
+            self._recs[address] = rec
+
+    def succeeded(self, address: str = "local") -> None:
+        with self._lock:
+            self._recs.pop(address, None)
+
+    def _sweep(self, now: float) -> None:
+        for address in [a for a, r in self._recs.items() if r[2] <= now and now - r[1] > ADMIN_FAIL_WINDOW_S]:
+            del self._recs[address]
 
 
 class _Server(ThreadingHTTPServer):

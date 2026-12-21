@@ -24,6 +24,7 @@ from .journal import Journal
 from .status import build_status
 from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
+from .admin_key import AdminKeys
 
 MAX_MESSAGE = 4000
 
@@ -49,6 +50,7 @@ class Service:
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
         self.workspaces = Workspaces(root / "users", models)
+        self.admin_keys = AdminKeys(root)
 
     # --- users and sessions ----------------------------------------------
 
@@ -84,6 +86,13 @@ class Service:
                 raise ApiError(401, "log in first")
             self.users.logout(token)
             self.auth_journal.append(user.id, "logout")
+
+    def rotate_admin_key(self) -> str:
+        """Admin only: called from the local command line. Returns the new key once; the old one
+        (stored or from MAHIKI_ADMIN_KEY) stops working at once, with no restart."""
+        key = self.admin_keys.rotate()
+        self.auth_journal.append("server", "admin_key_rotated")
+        return key
 
     def reset_key(self, name: object) -> dict[str, Any]:
         """Admin only: called from the local command line, never from the API.
