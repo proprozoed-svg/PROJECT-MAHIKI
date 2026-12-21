@@ -12,6 +12,9 @@ that user's own journal.jsonl. Neither holds message text, keys, tokens or rules
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
+import stat
 import threading
 import time
 from dataclasses import asdict
@@ -22,9 +25,9 @@ from .context import ChatSession
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
-from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
-from .workspace import SettingsError, Workspaces
 from .admin_key import AdminKeys
+from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
+from .workspace import SettingsError, Workspaces
 
 MAX_MESSAGE = 4000
 
@@ -39,6 +42,12 @@ class ApiError(Exception):
 def _anon(raw: object) -> str:
     """A stand-in for a name that failed login: enough to group attempts, never the name itself."""
     return "anon:" + hashlib.sha256(repr(raw).encode("utf-8")).hexdigest()[:12]
+
+
+def _clear_readonly(func, path, _exc) -> None:
+    """Windows keeps read-only files undeletable. Clear the flag and try once more."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 
 class Service:
@@ -76,6 +85,9 @@ class Service:
             except LoginFailed:
                 self.auth_journal.append(_anon(name), "login_failed", reason="wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
+            except Disabled:
+                self.auth_journal.append(_anon(name), "login_disabled", reason="account disabled")
+                raise ApiError(403, "this account is disabled") from None
             self.auth_journal.append(user.id, "login_ok")
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
 
@@ -110,6 +122,50 @@ class Service:
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             return {"user": asdict(user), "key": key}
+
+    # --- user management (admin only: CLI, or the API with the admin key) ----
+
+    def list_users(self) -> list[dict[str, Any]]:
+        with self._users_lock:
+            return self.users.list_users()
+
+    def set_user_disabled(self, name: object, disabled: bool) -> dict[str, Any]:
+        with self._users_lock:
+            user = self._find_user(name)
+            self.users.set_disabled(user.id, disabled)
+            self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled")
+            return {"user": {"id": user.id, "name": user.name, "disabled": disabled}}
+
+    def delete_user(self, name: object, confirm: object) -> dict[str, Any]:
+        """Delete a user and every file they have. The caller must type the exact name again as
+        `confirm`. The account goes first, so nobody can log in during the wipe. The journal records
+        the deletion and a file count, never the name."""
+        with self._users_lock:
+            user = self._find_user(name)
+            if not isinstance(confirm, str) or confirm != user.name:
+                raise ApiError(400, "type the user's exact name to confirm the delete")
+            self.users.delete_row(user.id, user.name)
+        self.workspaces.forget(user.id)  # waits for any chat already running for them
+        folder = self.workspaces.root / user.id
+        files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
+        try:
+            if folder.exists():
+                shutil.rmtree(folder, onerror=_clear_readonly)
+        except OSError:
+            self.auth_journal.append("server", "user_delete_incomplete", count=files)
+            raise ApiError(500, "the account is removed, but some of its files could not be deleted; "
+                                "remove the user's folder by hand") from None
+        self.auth_journal.append("server", "user_deleted", count=files)
+        return {"deleted": True, "files": files}
+
+    def _find_user(self, name: object) -> User:
+        try:
+            user = self.users.find(name)
+        except UserError as exc:
+            raise ApiError(400, str(exc)) from None
+        if user is None:
+            raise ApiError(404, "no such user")
+        return user
 
     def user_for_token(self, token: str | None) -> User | None:
         if not token:

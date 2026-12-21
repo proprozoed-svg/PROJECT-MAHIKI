@@ -34,6 +34,10 @@ USER_DIR = re.compile(r"[0-9a-f]{32}")
 MAX_OPEN = 8
 
 
+class UserGone(LookupError):
+    """The user was deleted. Raised instead of opening (and re-creating) their folder."""
+
+
 class SettingsError(ValueError):
     pass
 
@@ -133,6 +137,7 @@ class Workspaces:
         self._user_locks: dict[str, threading.Lock] = {}
         self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
         self._open: OrderedDict[str, Workspace] = OrderedDict()
+        self._gone: set[str] = set()  # deleted users: ids are random and never reused, so this only grows
 
     @staticmethod
     def _check(user_id: str) -> None:
@@ -160,9 +165,27 @@ class Workspaces:
         """Hold this user's lock and yield their workspace. Idle workspaces beyond MAX_OPEN are closed."""
         self._check(user_id)
         with self._lock:
+            if user_id in self._gone:
+                raise UserGone("no such user")
             user_lock = self._user_locks.setdefault(user_id, threading.Lock())
         with user_lock:
+            if user_id in self._gone:  # deleted while we waited for the lock
+                raise UserGone("no such user")
             yield self._open_ws(user_id)
+
+    def forget(self, user_id: str) -> None:
+        """Stop serving a deleted user. Waits for work already running for them, then closes their
+        workspace and drops their in-memory state. Their folder is removed by the caller."""
+        self._check(user_id)
+        with self._lock:
+            self._gone.add(user_id)
+            user_lock = self._user_locks.setdefault(user_id, threading.Lock())
+        with user_lock:
+            with self._lock:
+                ws = self._open.pop(user_id, None)
+                self._state.pop(user_id, None)
+            if ws is not None:
+                ws.close()
 
     def _open_ws(self, user_id: str) -> Workspace:
         with self._lock:

@@ -19,6 +19,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
 TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
@@ -43,6 +44,10 @@ class NoSuchUser(UserError):
 
 class LoginFailed(PermissionError):
     pass
+
+
+class Disabled(PermissionError):
+    """The right key, but an admin disabled this account. Only said after the key is checked."""
 
 
 class LockedOut(PermissionError):
@@ -82,7 +87,8 @@ class Users:
                 name_key TEXT NOT NULL UNIQUE,
                 key_hash TEXT NOT NULL,
                 created REAL NOT NULL,
-                session_gen INTEGER NOT NULL DEFAULT 0
+                session_gen INTEGER NOT NULL DEFAULT 0,
+                disabled INTEGER NOT NULL DEFAULT 0
             );
             """
         )
@@ -100,6 +106,9 @@ class Users:
         columns = {row["name"] for row in self.db.execute("PRAGMA table_info(users)")}
         if "session_gen" not in columns:
             self.db.execute("ALTER TABLE users ADD COLUMN session_gen INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
+        if "disabled" not in columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     # --- accounts -----------------------------------------------------------
@@ -136,6 +145,33 @@ class Users:
 
     def count(self) -> int:
         return int(self.db.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+
+    def find(self, raw_name: object) -> User | None:
+        """The user with this name (case-insensitive), or None. For admin tools only."""
+        name = normalize_name(raw_name)
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
+    def list_users(self) -> list[dict[str, Any]]:
+        rows = self.db.execute("SELECT id, name, disabled, created FROM users ORDER BY name_key").fetchall()
+        return [{"id": r["id"], "name": r["name"], "disabled": bool(r["disabled"]), "created": r["created"]}
+                for r in rows]
+
+    def set_disabled(self, user_id: str, disabled: bool) -> None:
+        """A disabled user cannot log in, and every session they hold ends now. Data is kept."""
+        self.db.execute(
+            "UPDATE users SET disabled = ?, session_gen = session_gen + 1 WHERE id = ?",
+            (1 if disabled else 0, user_id),
+        )
+        self.db.commit()
+        self.revoke_user(user_id)
+
+    def delete_row(self, user_id: str, name: str) -> None:
+        """Remove the account so it can never log in again. The data folder is removed by the caller."""
+        self.db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        self.db.commit()
+        self.revoke_user(user_id)
+        self._fails.pop(name.casefold(), None)
 
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -174,7 +210,7 @@ class Users:
         lock_key = name.casefold()
         self._check_lock(lock_key)
         row = self.db.execute(
-            "SELECT id, name, key_hash, session_gen FROM users WHERE name_key = ?", (lock_key,)
+            "SELECT id, name, key_hash, session_gen, disabled FROM users WHERE name_key = ?", (lock_key,)
         ).fetchone()
         given = _hash(key if isinstance(key, str) else "")
         stored = row["key_hash"] if row is not None else _hash("")  # same work either way
@@ -182,6 +218,8 @@ class Users:
             self._record_fail(lock_key)
             raise LoginFailed("wrong name or key")
         self._fails.pop(lock_key, None)
+        if row["disabled"]:
+            raise Disabled("this account is disabled")  # said only to someone who holds the right key
         user = User(row["id"], row["name"])
         return self._issue(user, row["session_gen"]), user
 
@@ -207,8 +245,9 @@ class Users:
             return None
         user_id, generation, absolute_end, idle_end = entry
         now = self.clock()
-        row = self.db.execute("SELECT session_gen FROM users WHERE id = ?", (user_id,)).fetchone()
-        if now > absolute_end or now > idle_end or row is None or row["session_gen"] != generation:
+        row = self.db.execute("SELECT session_gen, disabled FROM users WHERE id = ?", (user_id,)).fetchone()
+        dead = row is None or row["disabled"] or row["session_gen"] != generation
+        if now > absolute_end or now > idle_end or dead:
             del self._tokens[h]
             return None
         self._tokens[h] = (user_id, generation, absolute_end, now + IDLE_TTL_S)

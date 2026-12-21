@@ -55,6 +55,30 @@ Request: `{"name": "Prozoe"}`, with header `X-Admin-Key: <admin key>`
 Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
 Response 403: `{"error": "user creation needs the admin key"}`
 
+### Managing users (admin)
+
+All four need the admin key in `X-Admin-Key`, with the same rules and the same per-address limit
+as `POST /users`. Without it, the answer is `403`. An unknown name is `404`.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /admin/users` | none | `200` `{"users": [{"id", "name", "disabled", "created"}]}` |
+| `POST /admin/users/disable` | `{"name": "..."}` | `200`. The user cannot log in. Every session they hold ends at once. Data is kept. |
+| `POST /admin/users/enable` | `{"name": "..."}` | `200`. The user can log in again with their key. Data is unchanged. |
+| `POST /admin/users/delete` | `{"name": "...", "confirm": "..."}` | `200` `{"deleted": true, "files": N}`. `confirm` must be the user's exact name, typed again, or `400`. |
+
+A disabled user who sends the right key gets `403` `this account is disabled`. A wrong key still
+gets `401`, the same as for any name. Deleting removes the account, its sessions and its whole data
+folder (memory, chats, settings, skills, sandbox, audit log, journal, approvals). Other users are not
+touched. The account goes first, so nobody can log in during the wipe. The auth journal records
+`user_deleted` with a file count and no name. If some files cannot be removed, the answer is `500`,
+the account stays gone, and the journal records `user_delete_incomplete`.
+
+The same actions are on the command line, which needs no admin key because it runs on the server
+machine: `python -m mahiki users`, `disable NAME`, `enable NAME`, and `delete-user NAME`. The last
+one asks you to type the name before it deletes anything. A running server sees a disable or delete
+from the command line on its next request.
+
 ### `POST /login`
 
 Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`

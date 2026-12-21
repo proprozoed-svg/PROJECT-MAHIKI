@@ -4,6 +4,10 @@
     python -m mahiki adduser NAME            create a named user; prints the key once
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki rotate-admin-key        admin: new admin key; the old one stops working at once
+    python -m mahiki users                   list users and whether they are disabled
+    python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
+    python -m mahiki enable NAME             admin: user can log in again
+    python -m mahiki delete-user NAME        admin: delete the user and all their data (asks you to type the name)
     python -m mahiki serve                   API server at http://127.0.0.1:8765
     python -m mahiki serve --host ADDR --tls-cert CERT --tls-key KEY
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
@@ -17,10 +21,12 @@ import argparse
 import getpass
 import os
 import sys
+import time
 from pathlib import Path
 
 from .models import build_models
 from .service import ApiError, Service
+from .users import UserError
 
 
 def default_home() -> Path:
@@ -43,6 +49,11 @@ def build_parser() -> argparse.ArgumentParser:
                        help="IP of a reverse proxy whose X-Forwarded-For is trusted (repeat for more)")
     serve.add_argument("--accept-plain-http", action="store_true",
                        help="I accept plain HTTP on my network (needed for a non-loopback --host without TLS)")
+    sub.add_parser("users", help="list users and whether they are disabled")
+    for cmd, text in (("disable", "stop a user logging in; their sessions end now; data kept"),
+                      ("enable", "let a disabled user log in again"),
+                      ("delete-user", "delete a user and all their data (asks you to type the name)")):
+        sub.add_parser(cmd, help=text).add_argument("name")
     sub.add_parser("rotate-admin-key", help="admin: new admin key; the old one stops working at once")
     init = sub.add_parser("init", help="first-run check: first user, Ollama, next steps")
     init.add_argument("--name", help="name for the first user (asked for if omitted)")
@@ -76,6 +87,36 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         from .init_cmd import run_init
 
         return run_init(service, default_home(), os.environ, name=args.name)
+    if args.cmd == "users":
+        users = service.list_users()
+        if not users:
+            print("No users yet. Add one with: mahiki adduser \"Their Name\"")
+        for u in users:
+            status = "disabled" if u["disabled"] else "active"
+            print(f"{u['name']}  {status}  created {time.strftime('%Y-%m-%d', time.localtime(u['created']))}")
+        return 0
+    if args.cmd in ("disable", "enable"):
+        done = service.set_user_disabled(args.name, args.cmd == "disable")
+        print(f"{done['user']['name']} is {'disabled' if args.cmd == 'disable' else 'enabled'}.")
+        return 0
+    if args.cmd == "delete-user":
+        try:
+            user = service.users.find(args.name)  # the name is shown back, so the typed check is exact
+        except UserError as exc:
+            raise ApiError(400, str(exc)) from None
+        if user is None:
+            raise ApiError(404, "no such user")
+        print(f"This deletes {user.name}'s account and every file they have. It cannot be undone.")
+        try:
+            typed = input(f"Type {user.name} to confirm: ")
+        except EOFError:
+            typed = ""
+        if typed != user.name:
+            print("Not deleted.")
+            return 1
+        done = service.delete_user(user.name, typed)
+        print(f"Deleted {user.name} and {done['files']} file(s).")
+        return 0
     if args.cmd == "rotate-admin-key":
         key = service.rotate_admin_key()
         print("New admin key (shown once, keep it safe). The old key no longer works, even on a running server:")

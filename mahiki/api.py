@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 
 from .admin_key import digest
 from .service import ApiError, Service
+from .workspace import UserGone
 
 API = "/api/v1"
 MAX_BODY = 16 * 1024
@@ -40,6 +41,10 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/health", "health", False),
     ("POST", API + "/users", "create_user", False),  # admin key header, see docs/API.md
     ("POST", API + "/login", "login", False),
+    ("GET", API + "/admin/users", "admin_users", False),  # admin key header, see docs/API.md
+    ("POST", API + "/admin/users/disable", "admin_disable", False),
+    ("POST", API + "/admin/users/enable", "admin_enable", False),
+    ("POST", API + "/admin/users/delete", "admin_delete", False),
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
     ("GET", API + "/status", "status", True),
@@ -193,6 +198,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(status, payload)
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
+        except UserGone:  # deleted while this request was on its way in
+            self._send_error(401, "log in first")
         except Exception:  # never leak internals; the message says only what kind of failure it was
             self._send_error(500, "internal error")
 
@@ -251,6 +258,22 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(429, "too many admin attempts from this address; wait and try again")
         gate.failed(address)
         raise ApiError(403, refusal)
+
+    def _h_admin_users(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, {"users": self.service.list_users()}
+
+    def _h_admin_disable(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, self.service.set_user_disabled(body.get("name"), True)
+
+    def _h_admin_enable(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, self.service.set_user_disabled(body.get("name"), False)
+
+    def _h_admin_delete(self, user, body, found):
+        self._check_admin_key("user management needs the admin key")
+        return 200, self.service.delete_user(body.get("name"), body.get("confirm"))
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"))
