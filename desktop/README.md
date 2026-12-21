@@ -112,8 +112,10 @@ Things this slice does not do yet:
 - **Tray on a real desktop.** The Stop all my tasks item is checked offscreen, where no tray exists.
 - **Live model.** No local model runs in the test, so chat answers come back `failed`. Real answers need Ollama or another local model running.
 - **Login route.** `POST /api/v1/login` is confirmed in `docs/API.md`. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
-- **Voice engine.** The Voice screen and interface exist, but no speech engine or audio library is included. Nothing is recorded or sent from this screen.
+- **Voice engine.** The Voice screen and the `SpeechBackend` interface exist. The optional faster-whisper engine (`pip install faster-whisper sounddevice`, chosen in Settings) is written but not in `requirements.txt`, and it is off by default. Not tested here with a real microphone or a downloaded model. Nothing is recorded unless the engine is installed and you hold the talk button.
+- **Companion.** A static placeholder drawn with shapes (`views/companion.py`), with four states. No animation, no avatar art. Real avatar work is not started.
 - **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
+- **Audit against an old server.** The Audit screen needs `GET /api/v1/audit/summary` (PR #16). An older server shows "this server is too old". The live audit test expects the route, so it fails against a server without it.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
 - **Tray and notifications on real desktops.** Checked offscreen, where no tray exists. Not seen on Windows, macOS or Linux desktops.
