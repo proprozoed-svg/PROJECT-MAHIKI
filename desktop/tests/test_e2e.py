@@ -136,6 +136,17 @@ class LiveServerTest(unittest.TestCase):
         # docs/API.md: a correct key always logs in, even while locked, so guessing cannot lock the owner out.
         self.assertTrue(HttpApi(self.base).login("Cy", self.keys["Cy"]))
 
+    def test_policy_and_status_match_the_documented_shape(self):
+        # PR #16 (docs/API.md): GET /policy for a signed-in user, and version and safe_mode on /status.
+        api = HttpApi(self.base)
+        self.assertTrue(api.login("Ben", self.keys["Ben"]))
+        policy = api.policy()
+        self.assertIn(policy.state, ("ok", "none", "invalid"))
+        self.assertTrue(all(isinstance(r, str) for r in policy.rules))
+        status = HttpApi(self.base).status()
+        self.assertIsInstance(status.safe_mode, bool)
+        self.assertTrue(status.version is None or isinstance(status.version, str))
+
     def test_logout_ends_the_session_on_the_server(self):
         api = HttpApi(self.base)
         self.assertTrue(api.login("Ben", self.keys["Ben"]))

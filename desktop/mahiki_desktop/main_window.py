@@ -25,6 +25,7 @@ import PySide6
 from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
+from .views.policy_view import PolicyView
 from .voice import build_voice_backend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
@@ -36,7 +37,8 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy")
+SAFE_MODE_TEXT = "Safe mode is ON, read only. Only read tools run, and background tasks wait."
 STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
 
@@ -99,8 +101,10 @@ class MainWindow(QMainWindow):
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
         self.audit_view.refresh.clicked.connect(self.refresh_audit)
+        self.policy_view = PolicyView()
+        self.policy_view.refresh.clicked.connect(self.refresh_policy)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
-                       self.settings_view, self.voice_view, self.audit_view):
+                       self.settings_view, self.voice_view, self.audit_view, self.policy_view):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -112,6 +116,13 @@ class MainWindow(QMainWindow):
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(0)
         col.addWidget(self.kill_bar)  # always visible while signed in
+        self.safe_bar = plain_label(SAFE_MODE_TEXT)  # shown only while the server's safe mode is on
+        self.safe_bar.setObjectName("safeBar")
+        self.safe_bar.setProperty("role", "warn")
+        self.safe_bar.setAccessibleName("Safe mode is on")
+        self.safe_bar.setWordWrap(True)
+        self.safe_bar.hide()
+        col.addWidget(self.safe_bar)
         col.addWidget(self.notice)
         col.addLayout(body, 1)
 
@@ -120,6 +131,7 @@ class MainWindow(QMainWindow):
         self.root.addWidget(main)
         self.setCentralWidget(self.root)
         self._status_lines: deque[str] = deque(maxlen=50)  # the last 50 status lines, for "Report a problem"
+        self._server_version: str | None = None  # from GET /status, for "Report a problem"
         self.statusBar().messageChanged.connect(self._status_lines.append)
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
@@ -158,7 +170,7 @@ class MainWindow(QMainWindow):
 
     # --- navigation -------------------------------------------------------
     def _add_shortcuts(self) -> None:
-        for i in range(len(NAV)):
+        for i in range(min(len(NAV), 9)):  # Ctrl+1 to Ctrl+9; later screens are reached by clicking
             act = QAction(self)
             act.setShortcut(QKeySequence(f"Ctrl+{i + 1}"))
             act.triggered.connect(lambda _=False, row=i: self.nav.setCurrentRow(row))
@@ -178,6 +190,8 @@ class MainWindow(QMainWindow):
             self.check_health()
         elif NAV[row] == "Audit":
             self.refresh_audit()
+        elif NAV[row] == "Policy":
+            self.refresh_policy()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.runner.submit(self.api.get_rules, self.settings_view.show_rules, self._failed("Rules"))
@@ -255,7 +269,8 @@ class MainWindow(QMainWindow):
         text = build_report(app_version=__version__, python_version=platform.python_version(),
                             platform_text=platform.platform(), qt_version=PySide6.__version__,
                             server_url=self.settings.server_url, server_api="v1",
-                            status_lines=list(self._status_lines), secrets=[s for s in secrets if s])
+                            status_lines=list(self._status_lines), secrets=[s for s in secrets if s],
+                            server_version=self._server_version)
         if copy_report(text):
             self.settings_view.show_report_result("Report copied to the clipboard. Paste it into your message.")
         else:
@@ -429,9 +444,10 @@ class MainWindow(QMainWindow):
                            self._failed("Cancel"))
 
     def _poll(self) -> None:
-        """One tick: approvals, the kill switch, and tasks while that screen is open. Polls politely."""
+        """One tick: approvals, the kill switch, safe mode, and tasks while that screen is open. Polls politely."""
         self.refresh_approvals()
         self.refresh_kill()
+        self.runner.submit(self.api.status, self._status_seen, lambda _e: None)
         if NAV[self.nav.currentRow()] == "Tasks":
             self.refresh_tasks()
 
@@ -475,7 +491,22 @@ class MainWindow(QMainWindow):
                            self._failed("Forget"))
 
     def refresh_audit(self) -> None:
-        self.runner.submit(self.api.audit_summary, self.audit_view.show_summary, self.audit_view.show_error)
+        self.runner.submit(self.api.audit_summary, self._audit_loaded, self.audit_view.show_error)
+
+    def _audit_loaded(self, summary) -> None:
+        self._set_safe_mode(summary.safe_mode is True)
+        self.audit_view.show_summary(summary)
+
+    def refresh_policy(self) -> None:
+        self.runner.submit(self.api.policy, self.policy_view.show_policy, self.policy_view.show_error)
+
+    def _status_seen(self, status) -> None:
+        """Keeps the safe mode banner and the server version in step with GET /status."""
+        self._server_version = status.version
+        self._set_safe_mode(status.safe_mode)
+
+    def _set_safe_mode(self, on: bool) -> None:
+        self.safe_bar.setVisible(bool(on))
 
     def _failed(self, what: str):
         def show(message: str) -> None:

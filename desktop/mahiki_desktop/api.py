@@ -40,6 +40,24 @@ class AuditSummary:
     egress_hosts: tuple[str, ...] = ()  # host names only, allowed or refused
     limit_refusals: int | None = None
     chain_ok: bool | None = None
+    safe_mode: bool | None = None  # additive field in PR #16; None when the server does not report it
+
+
+@dataclass(frozen=True)
+class Policy:
+    """GET /api/v1/policy (PR #16): this user's own rules in plain words. Read only."""
+
+    state: str  # ok | none | invalid | unknown (a state this app does not know)
+    rules: tuple[str, ...] = ()
+    problem: str | None = None  # set only when the file is invalid
+
+
+def policy_from_json(d: dict[str, Any]) -> Policy:
+    state = d.get("state")
+    state = state if state in ("ok", "none", "invalid") else "unknown"
+    rules = tuple(r for r in d.get("rules", []) if isinstance(r, str)) if isinstance(d.get("rules"), list) else ()
+    problem = d.get("problem") if isinstance(d.get("problem"), str) else None
+    return Policy(state=state, rules=rules, problem=problem)
 
 
 def _count(value: Any) -> int | None:
@@ -55,10 +73,12 @@ def audit_from_json(d: dict[str, Any]) -> AuditSummary:
     raw = d.get("approvals")
     approvals = {str(k): v for k, v in raw.items() if _count(v) is not None} if isinstance(raw, dict) else {}
     chain = d.get("chain_ok")
+    safe = d.get("safe_mode")
     return AuditSummary(tools=tool_counts, approvals=approvals,
                         denials=_count(d.get("denials")), egress_hosts=host_names,
                         limit_refusals=_count(d.get("limit_refusals")),
-                        chain_ok=chain if isinstance(chain, bool) else None)
+                        chain_ok=chain if isinstance(chain, bool) else None,
+                        safe_mode=safe if isinstance(safe, bool) else None)
 
 
 @dataclass(frozen=True)
@@ -96,6 +116,8 @@ class ServerStatus:
     server_up: bool
     ollama_reachable: bool | None  # None when no local model is configured
     models: tuple[ModelStatus, ...]
+    version: str | None = None  # the server's version string, when the server reports one
+    safe_mode: bool = False  # true while the owner's server-wide safe mode is on
 
 
 TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
@@ -186,6 +208,7 @@ def parse_plan_line(line: str) -> PlanStep:
 
 
     def audit_summary(self) -> AuditSummary: ...
+    def policy(self) -> Policy: ...
 
 
 class MockApi:
@@ -394,7 +417,11 @@ class MockApi:
 
     def audit_summary(self) -> AuditSummary:
         return AuditSummary(tools=(("fs.read", 3), ("fs.write", 1)), approvals={"asked": 2, "approved": 1, "denied": 1},
-                            denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True)
+                            denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True,
+                            safe_mode=False)
+
+    def policy(self) -> Policy:
+        return Policy("ok", ("Ask before any file is written.", "Refused for this user, always: net.fetch."))
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
@@ -495,8 +522,11 @@ class HttpApi:
                        for m in d.get("models", []) if isinstance(m, dict))
         ollama = d.get("ollama", {}) or {}
         reachable = ollama.get("reachable")
+        version = d.get("version")
         return ServerStatus(bool((d.get("server") or {}).get("up", True)),
-                            None if reachable is None else bool(reachable), models)
+                            None if reachable is None else bool(reachable), models,
+                            version=version if isinstance(version, str) else None,
+                            safe_mode=d.get("safe_mode") is True)
 
     # Background tasks and the kill switch, as documented in docs/API.md (PR #14).
     @staticmethod
@@ -625,6 +655,14 @@ class HttpApi:
     def audit_summary(self) -> AuditSummary:
         try:
             return audit_from_json(self._request("GET", "/audit/summary"))
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(SERVER_TOO_OLD, status=404) from exc
+            raise
+
+    def policy(self) -> Policy:
+        try:
+            return policy_from_json(self._request("GET", "/policy"))
         except ApiError as exc:
             if exc.status == 404:
                 raise ApiError(SERVER_TOO_OLD, status=404) from exc
