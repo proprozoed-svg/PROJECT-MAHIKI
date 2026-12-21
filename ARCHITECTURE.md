@@ -55,7 +55,7 @@ Rust version can replace one file without touching Core.
 - **Stable prefix**: the system prompt (rules plus specialist instructions) is identical for every task. History and skills go in the user message, so prompt caching keeps working.
 - **Skills on demand** (`mahiki/skills.py`): the index holds only name, description and triggers. A body is read only when a trigger appears in the goal, with at most 3 per task and 4000 chars each.
 
-## Memory (added in this round, not yet wired into Core)
+## Memory (wired into Core on claude/memory-core)
 
 - `mahiki/memory.py`: every entry keeps text, source, author, time and status.
 - **Write gate**: user and core writes are accepted at once. Anything from a web page or specialist is a candidate, and it is recalled only after your OK or the same fact from two different sources.

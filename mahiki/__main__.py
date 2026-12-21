@@ -5,10 +5,13 @@ import os
 import sys
 from pathlib import Path
 
+from .context import ChatSession
 from .core import Core
 from .gateway import ToolGateway
+from .memory import Memory
 from .models import build_models
 from .rules import load_rules
+from .skills import SkillRegistry
 from .store import TaskStore
 
 
@@ -21,6 +24,9 @@ def main() -> int:
         ToolGateway(home / "sandbox", audit_path=home / "audit.jsonl"),
         build_models(),
         rules=rules,
+        session=ChatSession(),
+        skills=SkillRegistry(home / "skills"),
+        memory=Memory(str(home / "memory.db")),
     )
     for task_id in core.recover():
         print(f"(task {task_id} was unfinished and is now marked interrupted)")
