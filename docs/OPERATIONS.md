@@ -3,9 +3,25 @@
 For the server PC that holds the data for the household. Plain steps, one job per step.
 
 Every command below is checked by `tests/test_operations_doc.py`: each one runs with `--help` and must parse.
-Things with no command yet are marked **Not built**. Those are real gaps, not steps you can skip.
+Things with no command on any PR are marked **Not built**. Those are real gaps, not steps you can skip. Commands that exist only on another PR are marked with that PR.
 
 Use `python3`. Run commands from the MAHIKI code folder unless a step says otherwise.
+
+## Stack map: which PR gives which command
+
+The commands in code blocks below come from PRs #12, #14 and #17 (one stack: #12, then #14, then #17). Each PR is listed with the branch it comes from. Until the stacks merge, a command from another PR does not exist on the branch you run.
+
+| PR | Branch | Base | Commands it provides |
+|---|---|---|---|
+| #12 | `claude/backend-users` | `claude/web-ui` | `adduser`, `reset-key`, `serve` (with TLS flags), `chat` |
+| #13 | `claude/backend-init` | `claude/backend-users` | `users`, `disable`, `enable`, `delete-user`, `rotate-admin-key`, `init`. Not in the stack below |
+| #14 | `claude/backend-users-tasks` | `claude/backend-users` | `kill`, `task`, `templates`, `new` |
+| #16 | `claude/project-thread-ehthjd` | `claude/backend-users-tasks` | `egress`, `list`, `skill`, `review`, `approve`, `audit` |
+| #17 | `claude/backup-export-task-queue` | `claude/backend-users-tasks` | `export`, `backup` (with `verify`, `--offsite`, `--encrypt`), `restore` (with `--check`), `schedule-backup` |
+
+The `backup` and `restore` commands in this guide need PR #17. PR #16's commands are not used here.
+
+
 
 ## 1. First install
 
@@ -162,19 +178,24 @@ python3 -m mahiki reset-key Asha
 
 This only works on the server PC, by design. Give the new key to the person in person.
 
-## 9. Disable or delete a user
+## 9. Disable, enable or delete a user
 
-**Not built:** there is no command to disable or delete a user. Do not delete a user's folder by hand. That is not tested, and the shared task database keeps rows for them.
+**Built on PR #13's branch (`claude/backend-init`), which lands when the stacks merge.** It is not in the stack this guide's commands come from, so none of these work on PR #17's branch yet. Once PR #13 is in:
 
-The closest step is to reset their key and not give them the new one. Their old key stops working at once, but their data stays on disk.
+- `users` lists everyone and whether each is disabled.
+- `disable NAME` stops that person logging in. Their sessions end at once. Their data is kept.
+- `enable NAME` lets a disabled person log in again.
+- `delete-user NAME` deletes the user and every file they have. It asks you to type the exact name again. This cannot be undone.
 
-Before any removal, take their data out if you still have their key:
+Before any `delete-user`, export their data while you still have their key (see the export command below). Do not delete a user's folder by hand. That is not tested, and the shared task database keeps rows for them.
+
+Until PR #13 is in, the closest step is to reset their key (section 8) and not give them the new one. Their old key stops working at once, but their data stays on disk.
+
+Export, which needs their key and never overwrites an existing file:
 
 ```
 python3 -m mahiki export --user Asha --out /mnt/exports/asha-export.zip
 ```
-
-The export asks for their key and never overwrites an existing file.
 
 ## 10. Kill switch
 
