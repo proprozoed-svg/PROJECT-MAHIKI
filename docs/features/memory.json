@@ -16,7 +16,13 @@
       "https://github.com/mem0ai/mem0"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M02",
@@ -36,7 +42,13 @@
       "https://arxiv.org/abs/2310.08560"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M03",
@@ -54,7 +66,13 @@
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M04",
@@ -72,7 +90,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M05",
@@ -91,7 +115,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: decay curve idea needs our own tuning; FSRS (M17) covers the review side."
+    "lead_reason": "Lead: decay curve idea needs our own tuning; FSRS (M17) covers the review side.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M06",
@@ -112,7 +142,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M07",
@@ -130,7 +166,13 @@
       "https://www.microsoft.com/en-us/research/blog/graphrag-new-tool-for-complex-data-discovery-now-on-github/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M08",
@@ -150,7 +192,13 @@
       "https://arxiv.org/abs/2404.16130"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M09",
@@ -168,7 +216,13 @@
       "https://github.com/khoj-ai/khoj"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M10",
@@ -186,7 +240,13 @@
       "https://github.com/asg017/sqlite-vec"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M100",
@@ -204,7 +264,13 @@
       "https://en.wikipedia.org/wiki/Differential_privacy"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M101",
@@ -223,7 +289,13 @@
       "https://gdpr-info.eu/art-12-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M102",
@@ -241,7 +313,13 @@
       "https://gdpr-info.eu/art-20-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M103",
@@ -259,7 +337,13 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M104",
@@ -278,7 +362,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: onboarding questions; Duolingo page had no questions."
+    "lead_reason": "Lead: onboarding questions; Duolingo page had no questions.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M105",
@@ -296,7 +386,13 @@
       "https://support.google.com/calendar/answer/37082"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M106",
@@ -314,7 +410,13 @@
       "https://support.google.com/maps/answer/6258979"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M107",
@@ -333,7 +435,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: location reminders; Google Keep page did not load."
+    "lead_reason": "Lead: location reminders; Google Keep page did not load.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M108",
@@ -351,7 +459,13 @@
       "https://gdpr-info.eu/art-9-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M109",
@@ -369,7 +483,13 @@
       "https://obsidian.md/sync"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M11",
@@ -388,7 +508,13 @@
       "https://ocrmypdf.readthedocs.io/en/latest/"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M110",
@@ -406,7 +532,13 @@
       "https://docs.python.org/3/library/csv.html"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M111",
@@ -425,7 +557,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: review queue is a UI item; no source read."
+    "lead_reason": "Lead: review queue is a UI item; no source read.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M112",
@@ -444,7 +582,13 @@
       "https://github.com/ggml-org/whisper.cpp"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M113",
@@ -463,7 +607,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: exam planner is a product item; no source read."
+    "lead_reason": "Lead: exam planner is a product item; no source read.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M114",
@@ -481,7 +631,13 @@
       "https://support.google.com/mail/answer/6579"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M115",
@@ -499,7 +655,13 @@
       "https://github.com/zotero/zotero"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M116",
@@ -518,7 +680,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: photo cleanup depends on the photo library source; not reached."
+    "lead_reason": "Lead: photo cleanup depends on the photo library source; not reached.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M117",
@@ -536,7 +704,13 @@
       "https://sqlite.org/fts5.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M118",
@@ -555,7 +729,13 @@
       "https://github.com/getzep/graphiti/blob/main/README.md"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M119",
@@ -573,7 +753,13 @@
       "https://sqlite.org/pragma.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M12",
@@ -591,7 +777,13 @@
       "https://developers.google.com/workspace/gmail/api/guides"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M120",
@@ -609,7 +801,13 @@
       "https://gdpr-info.eu/art-7-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M121",
@@ -627,7 +825,13 @@
       "https://gdpr-info.eu/art-13-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M122",
@@ -645,7 +849,13 @@
       "https://sqlite.org/wal.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M123",
@@ -664,7 +874,13 @@
       "https://docs.python.org/3/library/sqlite3.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M124",
@@ -682,7 +898,13 @@
       "https://sqlite.org/lang_vacuum.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M125",
@@ -701,7 +923,13 @@
       "https://sqlite.org/pragma.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M126",
@@ -719,7 +947,13 @@
       "https://sqlite.org/pragma.html"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M127",
@@ -737,7 +971,13 @@
       "https://sqlite.org/pragma.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M128",
@@ -755,7 +995,13 @@
       "https://github.com/asg017/sqlite-vec"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M129",
@@ -774,7 +1020,13 @@
       "https://github.com/asg017/sqlite-vec"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M13",
@@ -793,7 +1045,13 @@
       "https://github.com/mediar-ai/screenpipe"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later (opt-in only)",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M130",
@@ -811,7 +1069,13 @@
       "https://www.zetetic.net/sqlcipher/about/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M131",
@@ -829,7 +1093,13 @@
       "https://github.com/FiloSottile/age"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M132",
@@ -847,7 +1117,13 @@
       "https://pypi.org/project/keyring/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M133",
@@ -865,7 +1141,13 @@
       "https://specifications.freedesktop.org/basedir-spec/latest/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M134",
@@ -883,7 +1165,13 @@
       "https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M135",
@@ -901,7 +1189,13 @@
       "https://developer.apple.com/documentation/foundation/filemanager/urls(for:in:).md"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M136",
@@ -919,7 +1213,13 @@
       "https://specifications.freedesktop.org/basedir-spec/latest/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M137",
@@ -937,7 +1237,13 @@
       "https://sqlite.org/wal.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M138",
@@ -955,7 +1261,13 @@
       "https://sqlite.org/wal.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M139",
@@ -973,7 +1285,13 @@
       "https://pypi.org/project/keyring/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M14",
@@ -992,7 +1310,13 @@
       "https://techcrunch.com/2024/04/17/a16z-backed-rewind-pivots-to-build-ai-powered-pendant-to-record-your-conversations"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M140",
@@ -1010,7 +1334,13 @@
       "https://ollama.com/library/qwen2.5"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M141",
@@ -1028,7 +1358,13 @@
       "https://ollama.com/library/phi4-mini"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M142",
@@ -1046,7 +1382,13 @@
       "https://github.com/embeddings-benchmark/mteb"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M143",
@@ -1064,7 +1406,13 @@
       "https://github.com/beir-cellar/beir"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M144",
@@ -1082,7 +1430,13 @@
       "https://github.com/xiaowu0162/LongMemEval"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M145",
@@ -1101,7 +1455,13 @@
       "https://ollama.com/library/bge-m3"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M146",
@@ -1119,7 +1479,13 @@
       "https://sqlite.org/lang_vacuum.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M147",
@@ -1138,7 +1504,13 @@
       "https://sqlite.org/backup.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M148",
@@ -1156,7 +1528,13 @@
       "https://docs.python.org/3/library/sqlite3.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M149",
@@ -1174,7 +1552,13 @@
       "https://sqlite.org/pragma.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M15",
@@ -1192,7 +1576,13 @@
       "https://github.com/ggml-org/whisper.cpp"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M150",
@@ -1210,7 +1600,13 @@
       "https://sqlite.org/backup.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M151",
@@ -1228,7 +1624,13 @@
       "https://syncthing.net/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M152",
@@ -1247,7 +1649,13 @@
       "https://www.notion.com/help/export-your-content"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M153",
@@ -1265,7 +1673,13 @@
       "https://www.notion.com/help/notion-ai-security-practices"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M154",
@@ -1284,7 +1698,13 @@
       "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M155",
@@ -1302,7 +1722,13 @@
       "https://github.com/getzep/graphiti/blob/main/README.md"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M156",
@@ -1320,7 +1746,13 @@
       "https://support.google.com/calendar/answer/37118"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M157",
@@ -1338,7 +1770,13 @@
       "https://support.google.com/calendar/answer/37082"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M158",
@@ -1356,7 +1794,13 @@
       "https://gdpr-info.eu/art-7-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M159",
@@ -1374,7 +1818,13 @@
       "https://www.apple.com/ios/health/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M16",
@@ -1392,7 +1842,13 @@
       "https://techcrunch.com/2025/10/07/how-otter-ais-ceo-is-pushing-the-company-to-be-more-than-just-a-meeting-scribe"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M160",
@@ -1410,7 +1866,13 @@
       "https://support.google.com/maps/answer/6258979"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M161",
@@ -1428,7 +1890,13 @@
       "https://pypi.org/project/keyring/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M162",
@@ -1446,7 +1914,13 @@
       "https://github.com/ollama/ollama/blob/main/docs/api.md"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M163",
@@ -1464,7 +1938,13 @@
       "https://sqlite.org/stricttables.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M164",
@@ -1482,7 +1962,13 @@
       "https://sqlite.org/json1.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M165",
@@ -1500,7 +1986,13 @@
       "https://github.com/P-H-C/phc-winner-argon2"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M166",
@@ -1518,7 +2010,13 @@
       "https://www.sqlite.org/fts5.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M167",
@@ -1536,7 +2034,13 @@
       "https://sqlite.org/atomiccommit.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M168",
@@ -1554,7 +2058,13 @@
       "https://sqlite.org/lockingv3.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M169",
@@ -1572,7 +2082,13 @@
       "https://cryptography.io/en/latest/hazmat/primitives/aead/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M17",
@@ -1590,7 +2106,13 @@
       "https://github.com/open-spaced-repetition/fsrs4anki"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M170",
@@ -1608,7 +2130,13 @@
       "https://tesseract-ocr.github.io/tessdoc/Home.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M171",
@@ -1626,7 +2154,13 @@
       "https://docs.python.org/3/library/secrets.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M172",
@@ -1644,7 +2178,13 @@
       "https://docs.python.org/3/library/tempfile.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M173",
@@ -1662,7 +2202,13 @@
       "https://learn.microsoft.com/en-us/windows/win32/secauthz/access-control-lists"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M174",
@@ -1681,7 +2227,13 @@
       "https://docs.python.org/3/library/tempfile.html"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M175",
@@ -1699,7 +2251,13 @@
       "https://pypi.org/project/keyring/"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M176",
@@ -1718,7 +2276,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Pydantic docs did not load; library choice still open. STRICT tables (M163) cover the storage side."
+    "lead_reason": "Pydantic docs did not load; library choice still open. STRICT tables (M163) cover the storage side.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M177",
@@ -1736,7 +2300,13 @@
       "https://github.com/ollama/ollama"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M178",
@@ -1754,7 +2324,13 @@
       "https://github.com/ggml-org/llama.cpp"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M179",
@@ -1772,7 +2348,13 @@
       "https://huggingface.co/BAAI/bge-m3"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M18",
@@ -1791,7 +2373,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: flashcard generation from notes has no source read; FSRS (M17) is the verified scheduler."
+    "lead_reason": "Lead: flashcard generation from notes has no source read; FSRS (M17) is the verified scheduler.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M180",
@@ -1809,7 +2397,13 @@
       "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M181",
@@ -1827,7 +2421,13 @@
       "https://huggingface.co/BAAI/bge-reranker-v2-m3"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M182",
@@ -1846,7 +2446,13 @@
       "https://gdpr-info.eu/art-25-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M183",
@@ -1864,7 +2470,13 @@
       "https://gdpr-info.eu/art-15-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M184",
@@ -1882,7 +2494,13 @@
       "https://genai.owasp.org/llm-top-10/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M185",
@@ -1900,7 +2518,13 @@
       "https://genai.owasp.org/llm-top-10/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M186",
@@ -1918,7 +2542,13 @@
       "https://genai.owasp.org/llm-top-10/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M187",
@@ -1936,7 +2566,13 @@
       "https://genai.owasp.org/llm-top-10/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M188",
@@ -1954,7 +2590,13 @@
       "https://arxiv.org/abs/2501.13956"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M189",
@@ -1972,7 +2614,13 @@
       "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M19",
@@ -1991,7 +2639,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: study planner needs product choices; FSRS (M17) is the verified base."
+    "lead_reason": "Lead: study planner needs product choices; FSRS (M17) is the verified base.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M190",
@@ -2009,7 +2663,13 @@
       "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M191",
@@ -2027,7 +2687,13 @@
       "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M192",
@@ -2045,7 +2711,13 @@
       "https://cwe.mitre.org/data/definitions/22.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M193",
@@ -2063,7 +2735,13 @@
       "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M194",
@@ -2081,7 +2759,13 @@
       "https://genai.owasp.org/llmrisk/llm092025-misinformation/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M195",
@@ -2099,7 +2783,13 @@
       "https://arxiv.org/abs/2307.03172"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M196",
@@ -2117,7 +2807,13 @@
       "https://arxiv.org/abs/2306.05685"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M197",
@@ -2135,7 +2831,13 @@
       "https://docs.ragas.io/en/stable/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M198",
@@ -2153,7 +2855,13 @@
       "https://arxiv.org/abs/2005.11401"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M199",
@@ -2172,7 +2880,13 @@
       "https://sqlite.org/fts5.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M20",
@@ -2190,7 +2904,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M200",
@@ -2209,7 +2929,13 @@
       "https://huggingface.co/BAAI/bge-m3"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M201",
@@ -2227,7 +2953,13 @@
       "https://arxiv.org/abs/2305.14283"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M202",
@@ -2245,7 +2977,13 @@
       "https://arxiv.org/abs/2212.10496"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M203",
@@ -2264,7 +3002,13 @@
       "https://docs.ragas.io/en/stable/"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M204",
@@ -2282,7 +3026,13 @@
       "https://github.com/phiresky/ripgrep-all"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M205",
@@ -2300,7 +3050,13 @@
       "https://github.com/lancedb/lancedb"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M206",
@@ -2318,7 +3074,13 @@
       "https://github.com/facebookresearch/faiss"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M207",
@@ -2336,7 +3098,13 @@
       "https://github.com/ActivityWatch/activitywatch"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M208",
@@ -2354,7 +3122,13 @@
       "https://www.recoll.org/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M209",
@@ -2373,7 +3147,13 @@
       "https://cr.yp.to/proto/maildir.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M21",
@@ -2392,7 +3172,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: daily digest depends on which sources are enabled; design choice, not a source question."
+    "lead_reason": "Lead: daily digest depends on which sources are enabled; design choice, not a source question.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M210",
@@ -2410,7 +3196,13 @@
       "https://spec.matrix.org/latest/client-server-api/"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M211",
@@ -2428,7 +3220,13 @@
       "https://github.com/kuzudb/kuzu"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M212",
@@ -2446,7 +3244,13 @@
       "https://www.w3.org/TR/rdf12-primer/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M213",
@@ -2464,7 +3268,13 @@
       "https://learn.microsoft.com/en-us/windows/win32/search/-search-3x-wds-overview"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M214",
@@ -2482,7 +3292,13 @@
       "https://github.com/logseq/logseq"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M215",
@@ -2500,7 +3316,13 @@
       "https://github.com/pgvector/pgvector"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M216",
@@ -2518,7 +3340,13 @@
       "https://github.com/neo4j/neo4j"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M217",
@@ -2536,7 +3364,13 @@
       "https://github.com/ankitects/anki"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M218",
@@ -2554,7 +3388,13 @@
       "https://github.com/sqlcipher/sqlcipher"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M219",
@@ -2572,7 +3412,13 @@
       "https://github.com/BurntSushi/ripgrep"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M22",
@@ -2591,7 +3437,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: proactive recall needs a tuned trigger; no source for timing."
+    "lead_reason": "Lead: proactive recall needs a tuned trigger; no source for timing.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M220",
@@ -2609,7 +3461,13 @@
       "https://notmuchmail.org/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M221",
@@ -2627,7 +3485,13 @@
       "https://github.com/djcb/mu"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M222",
@@ -2645,7 +3509,13 @@
       "https://www.voidtools.com/"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M223",
@@ -2663,7 +3533,13 @@
       "https://github.com/blacksmithgu/obsidian-dataview"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M224",
@@ -2681,7 +3557,13 @@
       "https://github.com/kiwix/kiwix-tools"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M23",
@@ -2699,7 +3581,13 @@
       "https://github.com/moj-analytical-services/splink"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M24",
@@ -2717,7 +3605,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M25",
@@ -2735,7 +3629,13 @@
       "https://support.google.com/calendar/answer/37118"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M26",
@@ -2753,7 +3653,13 @@
       "https://github.com/khoj-ai/khoj"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M27",
@@ -2772,7 +3678,13 @@
       "https://www.notion.com/help/export-your-content"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M28",
@@ -2790,7 +3702,13 @@
       "https://www.zetetic.net/sqlcipher/about/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M29",
@@ -2808,7 +3726,13 @@
       "https://github.com/getzep/graphiti/blob/main/README.md"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M30",
@@ -2826,7 +3750,13 @@
       "https://arxiv.org/abs/2606.04329"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M31",
@@ -2845,7 +3775,13 @@
       "https://pypi.org/project/mem0ai/ (search result, not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M32",
@@ -2863,7 +3799,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M33",
@@ -2881,7 +3823,13 @@
       "https://github.com/mlfoundations/open_clip"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M34",
@@ -2899,7 +3847,13 @@
       "https://github.com/ggml-org/whisper.cpp"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now (opt-in only)",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M35",
@@ -2917,7 +3871,13 @@
       "https://readwise.io/read"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M36",
@@ -2935,7 +3895,13 @@
       "https://github.com/khoj-ai/khoj"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M37",
@@ -2954,7 +3920,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: map-reduce summaries are a general technique; no source read yet."
+    "lead_reason": "Lead: map-reduce summaries are a general technique; no source read yet.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M38",
@@ -2972,7 +3944,13 @@
       "https://www.morphllm.com/ollama-embedding-models (search result)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M39",
@@ -2991,7 +3969,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: timeline view; the Microsoft Recall support page was seen only in search, not opened."
+    "lead_reason": "Lead: timeline view; the Microsoft Recall support page was seen only in search, not opened.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M40",
@@ -3009,7 +3993,13 @@
       "https://syncthing.net/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M41",
@@ -3028,7 +4018,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: learned profile; OpenAI memory FAQ did not load."
+    "lead_reason": "Lead: learned profile; OpenAI memory FAQ did not load.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M42",
@@ -3046,7 +4042,13 @@
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M43",
@@ -3064,7 +4066,13 @@
       "https://www.apple.com/airtag/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M44",
@@ -3083,7 +4091,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Fiction (Jarvis total recall); not a build target. Kept for breadth only."
+    "lead_reason": "Fiction (Jarvis total recall); not a build target. Kept for breadth only.",
+    "mahiki_fit": {
+      "galaxy_j6": "no",
+      "mac_server": "no",
+      "phase": "not planned",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M45",
@@ -3102,7 +4116,13 @@
       "https://tesseract-ocr.github.io/tessdoc/Home.html"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M46",
@@ -3120,7 +4140,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M47",
@@ -3138,7 +4164,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M48",
@@ -3156,7 +4188,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M49",
@@ -3175,7 +4213,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: commitment extraction needs the mail API; Gmail API pages failed to load."
+    "lead_reason": "Lead: commitment extraction needs the mail API; Gmail API pages failed to load.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M50",
@@ -3194,7 +4238,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: attachment search needs the Gmail attachment API; not reached."
+    "lead_reason": "Lead: attachment search needs the Gmail attachment API; not reached.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M51",
@@ -3212,7 +4262,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M52",
@@ -3230,7 +4286,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M53",
@@ -3248,7 +4310,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M54",
@@ -3266,7 +4334,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M55",
@@ -3285,7 +4359,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: introduction edges are a design idea; no source needed for a yes or no."
+    "lead_reason": "Lead: introduction edges are a design idea; no source needed for a yes or no.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M56",
@@ -3303,7 +4383,13 @@
       "https://streaks.app/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M57",
@@ -3321,7 +4407,13 @@
       "https://www.apple.com/ios/health/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M58",
@@ -3339,7 +4431,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M59",
@@ -3358,7 +4456,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: waiting-for tracker; Gmail snooze docs not reached."
+    "lead_reason": "Lead: waiting-for tracker; Gmail snooze docs not reached.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M60",
@@ -3376,7 +4480,13 @@
       "https://developer.android.com/develop/ui/views/notifications"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M61",
@@ -3394,7 +4504,13 @@
       "https://dayoneapp.com/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M62",
@@ -3412,7 +4528,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M63",
@@ -3431,7 +4553,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: reflection summaries depend on journal design; no verified source yet."
+    "lead_reason": "Lead: reflection summaries depend on journal design; no verified source yet.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M64",
@@ -3449,7 +4577,13 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M65",
@@ -3467,7 +4601,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now (opt-in only)",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M66",
@@ -3485,7 +4625,13 @@
       "Product names from general knowledge (not opened)"
     ],
     "verification": "corrected",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M67",
@@ -3503,7 +4649,13 @@
       "https://dext.com/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M68",
@@ -3521,7 +4673,13 @@
       "https://www.rocketmoney.com/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M69",
@@ -3540,7 +4698,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: tax finder is a legal-sensitive feature; no source read; needs review before building."
+    "lead_reason": "Lead: tax finder is a legal-sensitive feature; no source read; needs review before building.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M70",
@@ -3558,7 +4722,13 @@
       "https://github.com/idealo/imagededup"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M71",
@@ -3576,7 +4746,13 @@
       "https://exiftool.org/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M72",
@@ -3595,7 +4771,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: face grouping is biometric; consent-first and off by default; not building now."
+    "lead_reason": "Lead: face grouping is biometric; consent-first and off by default; not building now.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later (opt-in only)",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M73",
@@ -3613,7 +4795,13 @@
       "https://www.notion.com/help/export-your-content"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M74",
@@ -3632,7 +4820,13 @@
       "https://support.google.com/accounts/answer/3024190"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M75",
@@ -3651,7 +4845,13 @@
       "https://community.obsidian.md/plugins/khoj"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M76",
@@ -3669,7 +4869,13 @@
       "https://docs.letta.com/guides/agents/architectures/sleeptime"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M77",
@@ -3687,7 +4893,13 @@
       "https://en.wikipedia.org/wiki/Forgetting_curve"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M78",
@@ -3705,7 +4917,13 @@
       "https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm.md"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M79",
@@ -3723,7 +4941,13 @@
       "Product features from general knowledge (not opened)"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M80",
@@ -3741,7 +4965,13 @@
       "https://gdpr-info.eu/art-7-gdpr/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M81",
@@ -3760,7 +4990,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: shared project memory needs the write-history design (M109) first."
+    "lead_reason": "Lead: shared project memory needs the write-history design (M109) first.",
+    "mahiki_fit": {
+      "galaxy_j6": "view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M82",
@@ -3779,7 +5015,13 @@
       "https://github.com/borgbackup/borg"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M83",
@@ -3797,7 +5039,13 @@
       "https://signal.org/docs/"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M84",
@@ -3815,7 +5063,13 @@
       "https://en.wikipedia.org/wiki/Shamir%27s_secret_sharing"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M85",
@@ -3833,7 +5087,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M86",
@@ -3851,7 +5111,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M87",
@@ -3870,7 +5136,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: what-if removal needs an eval harness first (M38, M97)."
+    "lead_reason": "Lead: what-if removal needs an eval harness first (M38, M97).",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M88",
@@ -3889,7 +5161,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: abstain threshold needs tuning on our own eval set (M38)."
+    "lead_reason": "Lead: abstain threshold needs tuning on our own eval set (M38).",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M89",
@@ -3907,7 +5185,13 @@
       "https://arxiv.org/abs/2606.04329"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M90",
@@ -3925,7 +5209,13 @@
       "https://arxiv.org/abs/2606.04329"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P1 core memory layer",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M91",
@@ -3944,7 +5234,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: correction memory is a product choice; no source."
+    "lead_reason": "Lead: correction memory is a product choice; no source.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M92",
@@ -3965,7 +5261,13 @@
       "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M93",
@@ -3983,7 +5285,13 @@
       "https://huggingface.co/BAAI/bge-reranker-v2-m3"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M94",
@@ -4002,7 +5310,13 @@
     ],
     "verification": "unverified",
     "tier": "lead",
-    "lead_reason": "Lead: LangChain splitter docs did not load; chunking advice unverified."
+    "lead_reason": "Lead: LangChain splitter docs did not load; chunking advice unverified.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M95",
@@ -4021,7 +5335,13 @@
       "https://github.com/getzep/graphiti"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M96",
@@ -4040,7 +5360,13 @@
       "https://ollama.com/library/phi4-mini"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M97",
@@ -4058,7 +5384,13 @@
       "https://github.com/xiaowu0162/LongMemEval"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M98",
@@ -4077,7 +5409,13 @@
     ],
     "verification": "not opened",
     "tier": "lead",
-    "lead_reason": "Lead: dashboard is a UI item; no source read."
+    "lead_reason": "Lead: dashboard is a UI item; no source read.",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build now",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   },
   {
     "id": "M99",
@@ -4096,6 +5434,12 @@
       "https://github.com/ggml-org/whisper.cpp"
     ],
     "verification": "opened",
-    "tier": "verified"
+    "tier": "verified",
+    "mahiki_fit": {
+      "galaxy_j6": "sync and view only",
+      "mac_server": "build later",
+      "phase": "P2 features",
+      "basis": "heuristic from local_doable, effort and risks; not reviewed per card"
+    }
   }
 ]
