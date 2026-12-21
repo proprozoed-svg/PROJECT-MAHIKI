@@ -5,20 +5,20 @@ done about it. Line numbers are from the branch at commit 2e1d2cdc and will drif
 
 ## Queue and worker
 
-1. **A timed-out step keeps running.** Python cannot stop a thread. When a step passes its time limit,
+1. **A timed-out step keeps running.** (Now only holds its own user's lane; other users are not blocked. See docs/review/queue_attack_plan.md.) Python cannot stop a thread. When a step passes its time limit,
    the task is marked failed (`mahiki/background.py:661-665`), but the helper thread keeps going. Its
    per-user lock is held until it really ends, so that user's later background steps wait. A write it
    has already passed the stop check for still lands.
 2. **Stops only take effect between actions.** `stop_owner` and `set_kill` change the database. A
    running step notices only at its next gateway check (`gateway.stop_check`, `background.py` `_run_step`).
    A single long action, such as a desktop command already started, runs to its own end.
-3. **Create and journal are two writes, not one.** `Service.create_task` writes the task row
+3. **Create and journal are two writes, not one.** (Still open: the kill check and the insert are now one transaction, but the journal line is still a separate write.) `Service.create_task` writes the task row
    (`mahiki/background.py:256`), then the journal line (`mahiki/service.py:246`). A crash between them
    leaves a task with no journal entry.
 4. **Lease renewal only while a step is being waited on.** The lease is renewed in the wait loop
    (`background.py:661-662`). If the server dies, its tasks stay "running" until a restart sees the
    lease has expired (30 s, `LEASE_S`). Recovery runs only in `serve` (`__main__.py`).
-5. **Cross-process kill is polled.** `kill on` from the command line writes the database. The running
+5. **Cross-process kill is polled.** (The worker now also stops apps it opened on every pass while the switch is on.) `kill on` from the command line writes the database. The running
    server sees it on its next tick (`TICK_S`, 0.5 s) or at the next stop check. Nothing wakes it sooner.
 6. **One database connection behind one lock.** Every store call in `BackgroundStore` serializes
    (`background.py`, `self._lock`). Fine for the self-test load; not measured beyond it.
@@ -84,6 +84,17 @@ done about it. Line numbers are from the branch at commit 2e1d2cdc and will drif
 24. **The repeat check covers plans, not retries.** `validate_new_task` refuses three identical steps in a row.
     Retries of one step are bounded by `max_retries`, and total successful steps by `max_steps`. A step that
     keeps failing in a new way is not detected as a loop.
+
+## Fixed in the attack-plan round (see docs/review/queue_attack_plan.md)
+
+- One approval opening an app twice after a journal error: fixed, `tests/test_attack_plan.py`, proof q1.
+- One user's slow step blocking all users: fixed, proof q2.
+- A stale worker advancing a task: fixed, proof q3.
+- Opened apps inheriting secrets: fixed (allow-listed environment, own folder); stopped on kill switch.
+- Approvals not showing the command, never expiring: fixed (argv shown and pinned; expiry).
+- Kill switch off over HTTP: refused with 403.
+- Create slipping in during a kill: fixed (one write transaction).
+- Journal writes without a lock: fixed (cross-process lock, ported from the backend branch).
 
 ## Tests and what they do not prove
 

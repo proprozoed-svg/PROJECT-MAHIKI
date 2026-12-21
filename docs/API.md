@@ -222,14 +222,23 @@ Response 200:
 
 ```json
 {"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
-              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+              "action": "shell.run {\"argv\": [\"ls\"]}", "expires_in": 287}]}
 ```
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in five
+minutes is denied by the server (journal event `approval_expired`, counted as a denial in the audit
+summary). An expired request can no longer be approved, so nothing runs. The owner can shorten the
+window with `MAHIKI_APPROVAL_NO_ANSWER_S` (the live tests use 2 seconds).
 
 ### `POST /approvals/{id}`
 
 Request: `{"decision": "approve"}` or `{"decision": "deny"}`
 
 Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+
+An approval with no answer is denied after `MAHIKI_APPROVAL_NO_ANSWER_S` seconds (default 300, 10 s to
+24 h). A late approve is refused and the task fails with "approval expired". Background tasks waiting for
+approval follow the same rule, and each expiry is journaled.
 
 ## Settings
 
@@ -306,7 +315,7 @@ Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 - Plans with three identical steps in a row are refused when the task is created.
 - `screen.focused_window`: tier 0, no arguments, returns `app`, `title`, `pid` of the foreground window, marked untrusted.
 - `screen.read_tree`: tier 0, `{"window": "Editor", "depth": 3, "max_nodes": 200}`, returns the accessibility tree of one window, marked untrusted. Off unless `desktop.json` sets `"accessibility": true`.
-- `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
+- `app.open`: tier 2, `{"name": "Calc"}` (no other keys; the approval shows the command from desktop.json). Needs its grant and the app in `app_scope`. Runs only when the
   server's desktop tools are switched from dry run to real. Each open is one journal line:
   `dry_run`, `opened` or `failed`. The server ships with no OS backend, so real opens are refused
   until one is added (see README).
@@ -327,8 +336,9 @@ The global switch. Needs the admin key in the `X-Admin-Key` header, the same key
 Without it, or with a wrong one, the answer is 403. Body: `{"engaged": true}` or `{"engaged": false}`.
 Signed-in users alone cannot turn it on, so one user cannot stop everyone else's tasks.
 
-Turning it on cancels every active task on the server and refuses new tasks with 409.
-The command line can do the same, and is local only:
+Turning it on cancels every active task on the server and refuses new tasks with 409. Turning it
+off over HTTP is refused with 403 ("only from the server's command line"). Only the local command line
+can turn it off:
 
 ```
 python -m mahiki kill on|off|status

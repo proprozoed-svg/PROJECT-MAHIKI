@@ -324,6 +324,8 @@ class Handler(BaseHTTPRequestHandler):
         engaged = body.get("engaged")
         if not isinstance(engaged, bool):
             raise ApiError(400, "engaged must be true or false")
+        if not engaged:  # turning the switch off is local only: docs/API.md and README say so
+            raise ApiError(403, "the kill switch can be turned off only from the server's command line")
         return 200, self.service.kill_set_global(engaged, "admin key")
 
 
