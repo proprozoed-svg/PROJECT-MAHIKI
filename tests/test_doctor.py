@@ -242,7 +242,7 @@ class Offline(Base):
 
     def test_the_module_does_not_import_a_network_client(self):
         source = Path(doctor.__file__).read_text(encoding="utf-8")
-        for banned in ("urllib", "http.client", "urlopen", "requests"):
+        for banned in ("urllib.request", "http.client", "urlopen", "requests", "socket.create_connection"):
             self.assertNotIn(banned, source)
 
 

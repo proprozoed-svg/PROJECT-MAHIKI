@@ -235,8 +235,24 @@ on any FAIL. It checks:
 - disk space
 - the databases (`PRAGMA integrity_check`, opened read-only) and the audit journals (hash chain)
 
-Pass `--host`, `--port` and `--accept-plain-http` to check the address you plan to use. Ollama is not
-probed here: `mahiki init` and `GET /api/v1/status` do that.
+Pass `--host`, `--port` and `--accept-plain-http` to check the address you plan to use.
+
+Ollama is not asked by default. `doctor --check-ollama` asks it once, on this machine only (the
+address must be loopback, such as `http://127.0.0.1:11434`; any other address is refused without
+being asked). It waits 3 seconds at most. It reports whether Ollama answers, and for each recommended
+model (`qwen3.5:9b`, `qwen2.5-coder:7b`, `phi4-mini`) whether it is pulled. Each missing model gets its
+exact `ollama pull` line. Nothing is pulled automatically.
+
+## First setup in plain questions: `init --guided`
+
+`python3 -m mahiki init --guided` asks for the data folder, whether you want an admin key file (and
+where), the first user's name, and how other computers will connect (only this computer, or other
+computers with a certificate you already have, or other computers with one you will make later). It
+creates the folder (private to you) and the admin key file (readable by you only, never overwritten),
+and it prints each key once. At the end it prints the exact environment lines and the serve command.
+
+`--dry-run` asks the same questions and prints what it would do. It creates nothing: no folder, no
+file, no database, and no key.
 
 ## Limits
 

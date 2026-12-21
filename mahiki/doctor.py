@@ -14,10 +14,10 @@ import ssl
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Callable, Mapping
 
 from .admin_key import NEVER, AdminKeys, read_admin_key_file
-from .api import is_loopback, parse_trusted_proxies
+from .api import is_loopback, parse_trusted_proxies, urlsplit
 from .journal import verify as verify_journal
 
 PASS, WARN, FAIL = "PASS", "WARN", "FAIL"
@@ -227,15 +227,46 @@ def _databases(home: Path) -> list[Check]:
     return out
 
 
+RECOMMENDED_MODELS = ("qwen3.5:9b", "qwen2.5-coder:7b", "phi4-mini")
+OLLAMA_TIMEOUT_S = 3.0
+
+
+def ollama_checks(env: Mapping[str, str], check: Callable[..., tuple[bool, set[str]]] | None = None) -> list[Check]:
+    """Ollama on THIS machine only, and which recommended models are pulled. Makes one request to
+    loopback with a 3 second timeout. Only runs when asked (`doctor --check-ollama`)."""
+    from .init_cmd import _with_tag, check_ollama
+
+    check = check or check_ollama
+    base = env.get("MAHIKI_LOCAL_URL") or "http://127.0.0.1:11434"
+    host = urlsplit(base).hostname or ""
+    if not is_loopback(host):
+        return [Check(FAIL, "Ollama", f"{base} is not this machine, and this check only looks here",
+                      "set MAHIKI_LOCAL_URL to http://127.0.0.1:11434 or another loopback address")]
+    running, installed = check(base, timeout=OLLAMA_TIMEOUT_S)
+    if not running:
+        return [Check(WARN, "Ollama", f"does not answer at {base}",
+                      "start it: open the Ollama app, or run: ollama serve")]
+    out = [Check(PASS, "Ollama", f"answers at {base}")]
+    for model in RECOMMENDED_MODELS:
+        if _with_tag(model) in installed:
+            out.append(Check(PASS, f"model {model}", "pulled"))
+        else:
+            out.append(Check(WARN, f"model {model}", "not pulled", f"ollama pull {model}"))
+    return out
+
+
 def run_checks(home: Path, env: Mapping[str, str], host: str = "127.0.0.1", port: int = 8765,
-               accept_plain: bool = False) -> list[Check]:
-    """All checks. Read-only and offline. Ollama is not probed here: `mahiki init` and the status
-    route do that."""
+               accept_plain: bool = False, check_ollama: bool = False,
+               ollama: Callable[..., tuple[bool, set[str]]] | None = None) -> list[Check]:
+    """All checks. Read-only and offline unless check_ollama is set, which asks loopback only."""
     tls = bool(env.get("MAHIKI_TLS_CERT") and env.get("MAHIKI_TLS_KEY"))
     checks = _python() + _data_folder(home) + _admin(home, env) + _tls(env)
     checks += _bind(host, port, tls, accept_plain) + _proxies(env) + _packages() + _disk(home)
     checks += _databases(home)
-    checks.append(Check(PASS, "Ollama", "not checked here (no network calls); mahiki init checks it"))
+    if check_ollama:
+        checks += ollama_checks(env, ollama)
+    else:
+        checks.append(Check(PASS, "Ollama", "not checked (add --check-ollama to ask this machine)"))
     return checks
 
 

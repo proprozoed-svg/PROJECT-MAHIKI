@@ -5,7 +5,8 @@
     python -m mahiki reset-key NAME          admin: new key for a lost key; ends their sessions
     python -m mahiki rotate-admin-key        admin: new admin key; the old one stops working at once
     python -m mahiki users                   list users and whether they are disabled
-    python -m mahiki doctor                  read-only check of this machine's setup: PASS, WARN, FAIL with fixes
+    python -m mahiki doctor [--check-ollama]  read-only check of this machine's setup: PASS, WARN, FAIL with fixes
+    python -m mahiki init --guided [--dry-run]  plain-question setup: folder, admin key file, first user, TLS
     python -m mahiki disable NAME            admin: user cannot log in; their sessions end now; data kept
     python -m mahiki enable NAME             admin: user can log in again
     python -m mahiki delete-user NAME [--finish]   admin: delete a user and their data (asks you to type the name)
@@ -55,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--host", default="127.0.0.1", help="the address you plan to serve on")
     doctor.add_argument("--port", type=int, default=8765, help="the port you plan to serve on")
     doctor.add_argument("--accept-plain-http", action="store_true", help="the plan accepts plain HTTP")
+    doctor.add_argument("--check-ollama", action="store_true",
+                        help="also ask Ollama on this machine (loopback only, 3 s) which models are pulled")
     for cmd, text in (("disable", "stop a user logging in; their sessions end now; data kept"),
                       ("enable", "let a disabled user log in again")):
         sub.add_parser(cmd, help=text).add_argument("name")
@@ -65,6 +68,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("rotate-admin-key", help="admin: new admin key; the old one stops working at once")
     init = sub.add_parser("init", help="first-run check: first user, Ollama, next steps")
     init.add_argument("--name", help="name for the first user (asked for if omitted)")
+    init.add_argument("--guided", action="store_true", help="walk through the setup in plain questions")
+    init.add_argument("--dry-run", action="store_true", help="with --guided: print what would happen, change nothing")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
     return parser
@@ -79,10 +84,17 @@ def main(argv: list[str] | None = None) -> int:
         from .doctor import render, run_checks
 
         checks = run_checks(default_home(), os.environ, host=args.host, port=args.port,
-                            accept_plain=args.accept_plain_http)
+                            accept_plain=args.accept_plain_http, check_ollama=args.check_ollama)
         text, code = render(checks)
         print(text)
         return code
+    if args.cmd == "init" and args.dry_run and not args.guided:
+        print("--dry-run works with --guided: mahiki init --guided --dry-run")
+        return 2
+    if args.cmd == "init" and args.guided:  # its own Service: a dry run creates nothing
+        from .guided import run_guided
+
+        return run_guided(default_home(), os.environ, dry_run=args.dry_run, name=args.name)
     service = Service(default_home(), build_models())
     try:
         return _run(service, args)
