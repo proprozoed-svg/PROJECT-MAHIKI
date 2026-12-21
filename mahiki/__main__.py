@@ -7,6 +7,11 @@
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
     python -m mahiki kill on|off|status      global background kill switch (local command line only)
+    python -m mahiki export --user NAME --out FILE.zip     one user's data (needs that user's key)
+    python -m mahiki backup --to FOLDER [--keep N] [--encrypt]   whole data folder, verified
+    python -m mahiki backup verify FILE_OR_FOLDER          check existing backups (writes nothing)
+    python -m mahiki restore FILE [--check|--overwrite]    restore; --check is a dry run; no overwrite by default
+    python -m mahiki schedule-backup --to FOLDER [--time HH:MM] [--every daily|weekly]   prints a scheduler entry
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
     python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
@@ -60,6 +65,28 @@ def build_parser() -> argparse.ArgumentParser:
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
+    sched = sub.add_parser("schedule-backup", help="print a cron, launchd and Task Scheduler entry (prints only)")
+    sched.add_argument("--to", required=True, help="folder the scheduled backups go into")
+    sched.add_argument("--keep", type=int, default=14, help="keep the newest N backups (default 14)")
+    sched.add_argument("--time", default="02:30", help="HH:MM, 24-hour clock (default 02:30)")
+    sched.add_argument("--every", choices=["daily", "weekly"], default="daily")
+    export = sub.add_parser("export", help="one user's data as a zip (needs that user's key)")
+    export.add_argument("--user", required=True)
+    export.add_argument("--out", required=True, help="new file to write; an existing file is never replaced")
+    backup = sub.add_parser("backup", help="back up the whole data folder; or: backup verify PATH")
+    backup.add_argument("words", nargs="*", help="'verify PATH' checks an existing backup file or folder")
+    backup.add_argument("--to", help="folder to write the backup into")
+    backup.add_argument("--keep", type=int, default=None, help="keep only the newest N backups in that folder")
+    backup.add_argument("--offsite", help="also copy the backup into this existing folder, e.g. a mounted drive; "
+                                          "the copy is checked by SHA-256 and verification")
+    backup.add_argument("--encrypt", action="store_true",
+                        help="encrypt with a passphrase (MAHIKI_BACKUP_PASSPHRASE or a prompt)")
+    restore = sub.add_parser("restore", help="restore a backup into the data folder")
+    restore.add_argument("archive")
+    restore.add_argument("--check", action="store_true",
+                         help="dry run: list what would change in the data folder; writes nothing")
+    restore.add_argument("--overwrite", action="store_true",
+                         help="allow replacing existing data; the old folder is moved aside, not deleted")
     return parser
 
 
@@ -68,6 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd is None:
         build_parser().print_help()
         return 0
+    if args.cmd == "schedule-backup":
+        return _run_schedule(args)
+    if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
+        return _run_backup(args)
     home = default_home()
     try:
         backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
@@ -87,7 +118,156 @@ def main(argv: list[str] | None = None) -> int:
         service.close()
 
 
+def _passphrase(confirm: bool) -> str:
+    given = os.environ.get("MAHIKI_BACKUP_PASSPHRASE")
+    if given:
+        return given
+    first = getpass.getpass("backup passphrase: ")
+    if confirm and getpass.getpass("repeat passphrase: ") != first:
+        from .backup import BackupError
+
+        raise BackupError("the two passphrases do not match")
+    return first
+
+
+def _encrypted_passphrase(paths: list[Path]) -> str | None:
+    """The env passphrase, or a prompt when an archive is encrypted and no env value is set."""
+    passphrase = os.environ.get("MAHIKI_BACKUP_PASSPHRASE")
+    if passphrase is None and any(_is_encrypted(p) for p in paths if p.is_file()):
+        passphrase = _passphrase(confirm=False)
+    return passphrase
+
+
+def _run_backup(args: argparse.Namespace) -> int:
+    from .backup import BackupError, RestoreRefused, apply_retention, create_backup, restore_backup
+    from .backup import plan_restore, verify_backups
+
+    home = default_home()
+    try:
+        if args.cmd == "backup":
+            if args.words:
+                if args.words[0] != "verify" or len(args.words) != 2:
+                    print("usage: python -m mahiki backup --to FOLDER [--keep N] [--encrypt]")
+                    print("       python -m mahiki backup verify FILE_OR_FOLDER")
+                    return 2
+                target = Path(args.words[1])
+                results = verify_backups(target, _encrypted_passphrase([target]))
+                for name, ok, message in results:
+                    print(f"{'OK  ' if ok else 'FAIL'} {name}" + ("" if ok else f": {message}"))
+                failed = sum(1 for _, ok, _ in results if not ok)
+                print(f"{len(results) - failed} of {len(results)} backup(s) verified.")
+                return 0 if failed == 0 else 1
+            if not args.to:
+                print("Give --to FOLDER to make a backup, or 'verify PATH' to check one.")
+                return 2
+            passphrase = _passphrase(confirm=True) if args.encrypt else None
+            notes: list[str] = []
+            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase, report=notes)
+            for note in notes:
+                print(f"Note: {note}")
+            print(f"Backup written and verified: {out}")
+            if args.offsite:
+                from .backup import copy_offsite
+
+                try:
+                    copy = copy_offsite(out, args.offsite, keep=args.keep, passphrase=passphrase, home=home)
+                except BackupError as exc:
+                    print(f"Offsite copy failed; the local backup is kept. {exc}")
+                    return 1
+                print(f"Offsite copy written and checked by SHA-256: {copy}")
+            return 0
+        archive = Path(args.archive)
+        passphrase = _encrypted_passphrase([archive])
+        if args.check:
+            plan = plan_restore(archive, home, passphrase=passphrase)
+            _print_plan(plan)
+            return 0
+        aside = restore_backup(archive, home, passphrase=passphrase, overwrite=args.overwrite)
+    except RestoreRefused as exc:
+        print(exc)
+        return 2
+    except BackupError as exc:
+        print(f"Backup problem: {exc}")
+        return 1
+    print(f"Restored into {home}.")
+    if aside is not None:
+        print(f"The old data folder was moved to {aside} (not deleted).")
+    return 0
+
+
+def _print_plan(plan: dict) -> None:
+    """Dry run output. Lists paths only, never file contents."""
+    limit = 20
+
+    def show(title: str, items: list[str]) -> None:
+        print(f"{title}: {len(items)}")
+        for item in items[:limit]:
+            print(f"    {item}")
+        if len(items) > limit:
+            print(f"    ... and {len(items) - limit} more")
+
+    print(f"Dry run for {plan['home']}. Nothing was written.")
+    show("Would add", plan["new"])
+    show("Would replace", plan["changed"])
+    show("Unchanged", plan["same"])
+    show("Only in the data folder (moved aside with --overwrite)", plan["only_in_home"])
+    if plan["home_has_data"]:
+        print("A real restore would be refused: the data folder has data. Add --overwrite to restore.")
+    else:
+        print("A real restore would go ahead: the data folder is empty or missing.")
+
+
+def _run_schedule(args: argparse.Namespace) -> int:
+    from .schedule import render_all
+
+    repo = Path(__file__).resolve().parents[1]
+    home = os.environ.get("MAHIKI_HOME")
+    try:
+        entries = render_all(sys.executable, repo, args.to, args.keep, args.time, args.every, home)
+    except ValueError as exc:
+        print(exc)
+        return 2
+    print("Copy one entry. Nothing was installed or run. Scheduled backups are not encrypted.")
+    for title, text in entries.items():
+        print(f"\n# {title}\n{text}")
+    return 0
+
+
+def _is_encrypted(path: Path) -> bool:
+    from .backup import MAGIC
+
+    try:
+        with path.open("rb") as fh:
+            return fh.read(len(MAGIC)) == MAGIC
+    except OSError:
+        return False
+
+
+def _run_export(service: Service, args: argparse.Namespace) -> int:
+    from .export import write_export
+
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)  # the key proves whose data this is
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user = service.users.get(session["user"]["id"])
+    try:
+        data, manifest = service.export_user(user)
+        path = write_export(args.out, data)
+    except FileExistsError as exc:
+        print(exc)
+        return 1
+    finally:
+        service.logout(session["token"])
+    print(f"Export written: {path} ({len(data)} bytes). Counts: {manifest['counts']}")
+    return 0
+
+
 def _run(service: Service, args: argparse.Namespace) -> int:
+    if args.cmd == "export":
+        return _run_export(service, args)
     if args.cmd == "adduser":
         created = service.create_user(args.name)
         print(f"Created user {created['user']['name']}.")

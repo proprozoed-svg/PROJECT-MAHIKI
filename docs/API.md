@@ -347,6 +347,23 @@ python -m mahiki kill on|off|status
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
 
+## Export
+
+### `GET /export`
+
+Signed in. Returns this user's data as one zip (`Content-Type: application/zip`, sent as an
+attachment named `mahiki-export.zip`).
+
+- Inside the zip: one folder with `manifest.json` (format, counts, SHA-256 and size of each file,
+  and a `not_included` list), `memory.json`, `conversations.json` (with turns), `settings.json`,
+  `tasks.json` (with plan steps), `background_tasks.json` (each with its log), `audit.jsonl` and
+  `journal.jsonl`.
+- Only the signed-in user's data. Login keys, key hashes and session tokens are never included.
+- Built under the user's lock, so the counts in the manifest match the files.
+- Over 128 MiB of data: 413, nothing is built.
+- Also available from the command line: `python -m mahiki export --user NAME --out FILE.zip`
+  (asks for that user's key; never replaces an existing file).
+
 ## Status codes used
 
 | Code | Meaning |
@@ -359,7 +376,7 @@ python -m mahiki kill on|off|status
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
-| 413 | body over 16 KB |
+| 413 | body over 16 KB, or an export over 128 MiB |
 
 ## Binding
 

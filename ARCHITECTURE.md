@@ -78,3 +78,11 @@ Rust version can replace one file without touching Core.
 - Memory with write gate and delete test (Phase 4).
 - Voice, vision, avatar, UI (Phases 6-8).
 - Network tools (tier 2) and any tier-3 handler. Both are denied with no implementation.
+
+## Optional dependency: cryptography
+
+- `mahiki/backup.py` uses AES-256-GCM from the `cryptography` package for `backup --encrypt`.
+  Reason: the standard library has no authenticated cipher, and writing one by hand is worse than a
+  well-known package. Key derivation (scrypt) is from the standard library.
+- It is optional. Without it, the server, the export and plain backups work, and `--encrypt` stops
+  with a message. Tests that need it are skipped when it is missing.
