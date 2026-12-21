@@ -293,7 +293,8 @@ class BackgroundStore:
             (task_id, self.clock(), event[:40], detail[:MAX_LOG_TEXT], task_id),
         )
 
-    def _update_if(self, task_id: str, expected: tuple[str, ...], owner: str | None = None, **fields: Any) -> bool:
+    def _update_if(self, task_id: str, expected: tuple[str, ...], owner: str | None = None,
+                   commit: bool = True, **fields: Any) -> bool:
         """Change a task only while it is still in one of the expected states."""
         allowed = {"state", "pos", "attempts", "steps_run", "active_s", "in_flight", "pending", "results",
                    "lease_owner", "lease_until", "approval_asked",
@@ -309,7 +310,8 @@ class BackgroundStore:
             args.append(owner)
         with self._lock:
             cur = self.db.execute(sql, args)
-            self.db.commit()
+            if commit:
+                self.db.commit()
             return cur.rowcount == 1
 
     def _row(self, task_id: str) -> dict[str, Any] | None:
@@ -497,12 +499,14 @@ class BackgroundStore:
             return dict(row) if row else None
 
     def mark_running(self, task_id: str, owner_id: str) -> bool:
-        ok = self._update_if(task_id, ("queued",), state="running", in_flight=1, lease_owner=owner_id,
-                             lease_until=self.clock() + LEASE_S)
-        if ok:
-            with self._lock:
+        # The state change and its "step_started" line commit together, so a kill that lands between them
+        # cannot leave a start line after the kill for a step that never ran.
+        with self._lock:
+            ok = self._update_if(task_id, ("queued",), commit=False, state="running", in_flight=1,
+                                 lease_owner=owner_id, lease_until=self.clock() + LEASE_S)
+            if ok:
                 self._log(task_id, "step_started")
-                self.db.commit()
+            self.db.commit()
         return ok
 
     def heartbeat(self, task_id: str, owner_id: str) -> None:
