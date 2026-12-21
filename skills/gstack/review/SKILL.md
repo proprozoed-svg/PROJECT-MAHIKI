@@ -2,7 +2,7 @@
 name: review
 preamble-tier: 2
 version: 1.0.0
-description: "Use when you review a diff before it lands: local changes, a branch or a PR. Use for: review my changes, look over my diff, review this pr. (gstack)"
+description: "Use when you review a diff before it lands: local changes, a branch or a PR. Use for: review my changes, look over my diff, review this pr. (gstack) Also covers code review, review PR N, a second opinion on a diff, and reviewing a module for edge cases."
 allowed-tools:
   - Bash
   - Read

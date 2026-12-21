@@ -1,6 +1,6 @@
 ---
 name: accessibility-engineering
-description: Audits existing interfaces for WCAG 2.2 AA conformance and remediates the violations found. Use when auditing a page or component for accessibility, running axe-core or pa11y, triaging a11y violations, or checking screen reader and contrast issues before shipping.
+description: Audits existing interfaces for WCAG 2.2 AA conformance and remediates the violations found. Use when auditing a page or component for accessibility, running axe-core or pa11y, triaging a11y violations, or checking screen reader and contrast issues before shipping. Also covers WCAG audits of screens, screen reader labels, contrast problems, and onboarding accessibility review.
 ---
 
 # Accessibility Engineering

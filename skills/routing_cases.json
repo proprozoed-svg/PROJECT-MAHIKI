@@ -1,0 +1,242 @@
+[
+ {
+  "prompt": "Review my last commit for Mahiki before I merge it, look for bugs",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "can you check this diff on the chat screen, anything risky?",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "Review PR 12 of the companion app and tell me what breaks",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "Look over the voice pipeline changes in this branch before it lands",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "give the memory module a code review, focus on edge cases",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "second pair of eyes on the model loader diff please",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "Write failing tests first for the reminder parser, then make them pass",
+  "expected": "superpowers/test-driven-development"
+ },
+ {
+  "prompt": "add pytest coverage for the intent classifier in Python",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "set up unit tests for the Rust gateway crate later, cargo test style",
+  "expected": "ecc/rust-testing"
+ },
+ {
+  "prompt": "I want a test-first approach for the tokenizer bug fix",
+  "expected": "superpowers/test-driven-development"
+ },
+ {
+  "prompt": "write pytest fixtures and parametrized tests for the memory store",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "the test suite is flaky on the phone emulator, make the tests reliable",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "design the home screen for Mahiki on a 5.4 inch phone, make it look polished",
+  "expected": "impeccable/impeccable"
+ },
+ {
+  "prompt": "critique this layout, the hierarchy feels off and the buttons look generic",
+  "expected": "impeccable/impeccable"
+ },
+ {
+  "prompt": "build a dark theme card layout for the settings page with clean tokens",
+  "expected": "uiux/design-system"
+ },
+ {
+  "prompt": "make the chat bubbles accessible with proper contrast and screen reader labels",
+  "expected": "addy/accessibility-engineering"
+ },
+ {
+  "prompt": "audit the onboarding screens for WCAG AA problems",
+  "expected": "addy/accessibility-engineering"
+ },
+ {
+  "prompt": "design a responsive page that works on an 11 inch iPad and a small phone",
+  "expected": "anthropic/frontend-design"
+ },
+ {
+  "prompt": "research how other offline LLM companion apps handle memory",
+  "expected": "ecc/deep-research"
+ },
+ {
+  "prompt": "find current benchmarks for small local models that fit 4 GB RAM",
+  "expected": "ecc/deep-research"
+ },
+ {
+  "prompt": "compare Ollama model options for a phone-sized device with sources",
+  "expected": "ecc/deep-research"
+ },
+ {
+  "prompt": "give me a literature style overview of on-device speech recognition papers",
+  "expected": "mattpocock/research"
+ },
+ {
+  "prompt": "what is the market like for offline AI assistant apps",
+  "expected": "ecc/market-research"
+ },
+ {
+  "prompt": "check Mahiki for hardcoded API keys and secrets before we publish",
+  "expected": "ecc/security-scan"
+ },
+ {
+  "prompt": "harden the local HTTP server so only the app can talk to it",
+  "expected": "addy/security-and-hardening"
+ },
+ {
+  "prompt": "review the agent for prompt injection risks from tool output",
+  "expected": "ecc/agent-security-hardening"
+ },
+ {
+  "prompt": "validate user input in the note import function for injection",
+  "expected": "addy/security-and-hardening"
+ },
+ {
+  "prompt": "is it safe to store the user's voice transcripts locally, any security gaps",
+  "expected": "addy/security-and-hardening"
+ },
+ {
+  "prompt": "write the README for the Mahiki project with setup steps",
+  "expected": "anthropic/doc-coauthoring"
+ },
+ {
+  "prompt": "record this architecture decision about using SQLite in an ADR",
+  "expected": "addy/documentation-and-adrs"
+ },
+ {
+  "prompt": "document the Mahiki memory format so another developer can read it",
+  "expected": "addy/documentation-and-adrs"
+ },
+ {
+  "prompt": "make a Word document of the project plan for my teacher",
+  "expected": "anthropic/docx"
+ },
+ {
+  "prompt": "turn these notes into a clear user guide",
+  "expected": "anthropic/doc-coauthoring"
+ },
+ {
+  "prompt": "write a plan for the next two weeks of Mahiki work with phases",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "I have a spec for the reminder feature, break it into ordered tasks",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "turn this vague idea for a voice-first mode into a precise spec",
+  "expected": "addy/spec-driven-development"
+ },
+ {
+  "prompt": "create a construction plan for migrating the chat store to a new schema",
+  "expected": "ecc/blueprint"
+ },
+ {
+  "prompt": "split this feature request into tracer-bullet tickets",
+  "expected": "mattpocock/to-tickets"
+ },
+ {
+  "prompt": "plan the Python package layout for Mahiki before we write code",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "the app crashes on launch with a null pointer, find the root cause",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "tests fail after the last change and I do not know why, diagnose it",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "the build broke after upgrading a dependency, work out what happened",
+  "expected": "addy/debugging-and-error-recovery"
+ },
+ {
+  "prompt": "something that worked yesterday now throws a timeout, track it down",
+  "expected": "addy/debugging-and-error-recovery"
+ },
+ {
+  "prompt": "the model reply is cut off halfway, why does this happen",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "why does the embedding lookup return the wrong row in this Python function",
+  "expected": "superpowers/systematic-debugging"
+ },
+ {
+  "prompt": "refactor this Python module to use dataclasses and type hints",
+  "expected": "ecc/python-patterns"
+ },
+ {
+  "prompt": "is this Python code idiomatic, review the style",
+  "expected": "ecc/python-patterns"
+ },
+ {
+  "prompt": "write a Python script that loads a local GGUF model and streams tokens",
+  "expected": "ecc/python-patterns"
+ },
+ {
+  "prompt": "set up the Rust gateway project layout for Mahiki later",
+  "expected": "ecc/rust-patterns"
+ },
+ {
+  "prompt": "handle errors idiomatically in the Rust side of the gateway",
+  "expected": "ecc/rust-patterns"
+ },
+ {
+  "prompt": "transcribe this voice note on the device into text",
+  "expected": "openmontage/speech-to-text"
+ },
+ {
+  "prompt": "make Mahiki read the reply out loud with a natural voice",
+  "expected": "openmontage/elevenlabs"
+ },
+ {
+  "prompt": "convert a text reply into spoken audio with Azure voices",
+  "expected": "openmontage/azure-text-to-speech"
+ },
+ {
+  "prompt": "open the calculator on my laptop and type a sum for me",
+  "expected": "none"
+ },
+ {
+  "prompt": "take a screenshot of my desktop and click the save button in that app",
+  "expected": "none"
+ },
+ {
+  "prompt": "move the mouse to the Settings window and toggle dark mode",
+  "expected": "none"
+ },
+ {
+  "prompt": "review this pull request for missing null checks and error handling",
+  "expected": "gstack/review"
+ },
+ {
+  "prompt": "unit test the reminder scheduler in Python with mocks for the clock",
+  "expected": "ecc/python-testing"
+ },
+ {
+  "prompt": "plan the voice mode work for Mahiki into phases",
+  "expected": "superpowers/writing-plans"
+ },
+ {
+  "prompt": "debug why the Python worker hangs on shutdown",
+  "expected": "superpowers/systematic-debugging"
+ }
+]
