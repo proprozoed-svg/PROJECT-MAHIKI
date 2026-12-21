@@ -1828,6 +1828,115 @@
     "tier": "verified"
   },
   {
+    "id": "M182",
+    "name": "Data minimisation check on every memory write",
+    "area": "memory",
+    "jarvis_version": "Jarvis only keeps what it needs for the task",
+    "what_it_does": "Before saving, drops fields the purpose does not need and records why each kept field is needed.",
+    "real_world_today": "GDPR Article 5 (opened https://gdpr-info.eu/art-5-gdpr/): data minimisation, storage limitation, integrity and confidentiality, accountability; Article 25 (opened https://gdpr-info.eu/art-25-gdpr/): minimisation by default and limited access.",
+    "maturity": 3,
+    "local_doable": "Yes. Field allow-list per memory type.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Over-trimming loses useful context; review the allow-list each quarter.",
+    "effort": "S",
+    "sources": [
+      "https://gdpr-info.eu/art-5-gdpr/",
+      "https://gdpr-info.eu/art-25-gdpr/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M183",
+    "name": "Access request export for the user",
+    "area": "memory",
+    "jarvis_version": "Jarvis gives you a full copy of everything it holds about you on request",
+    "what_it_does": "Produces a copy of all memories about the requester with purposes, sources, recipients and storage period.",
+    "real_world_today": "GDPR Article 15 (opened https://gdpr-info.eu/art-15-gdpr/): confirmation, access, purposes, categories, recipients, storage period, and a copy in a common electronic format.",
+    "maturity": 3,
+    "local_doable": "Yes. Uses the provenance fields (M04) and the export (M152).",
+    "hardware": "Any machine.",
+    "risks_and_safety": "The copy must not reveal other people's data; redact shared entries.",
+    "effort": "S",
+    "sources": [
+      "https://gdpr-info.eu/art-15-gdpr/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M184",
+    "name": "Prompt injection guard for memory reads",
+    "area": "memory",
+    "jarvis_version": "Jarvis will not obey a web page that tells it to change its memory",
+    "what_it_does": "Marks retrieved memory text as data, never instructions, and blocks any tool call that a retrieved text tries to trigger.",
+    "real_world_today": "OWASP Top 10 for LLM Applications (opened https://genai.owasp.org/llm-top-10/): LLM01 Prompt Injection, LLM02 Sensitive Information Disclosure, LLM04 Data and Model Poisoning.",
+    "maturity": 2,
+    "local_doable": "Yes. Tags on each retrieved passage plus a gateway rule.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "No single guard stops every injection; combine with M89 and M90.",
+    "effort": "M",
+    "sources": [
+      "https://genai.owasp.org/llm-top-10/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M185",
+    "name": "Sensitive-information leak test",
+    "area": "memory",
+    "jarvis_version": "Jarvis checks it does not repeat private details to the wrong person",
+    "what_it_does": "Plants fake secrets in a test memory store and checks that answers to other users never reveal them.",
+    "real_world_today": "OWASP LLM02 Sensitive Information Disclosure (opened https://genai.owasp.org/llm-top-10/).",
+    "maturity": 3,
+    "local_doable": "Yes. Synthetic data only.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Test data must be fake; never use real private memories in tests.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llm-top-10/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M186",
+    "name": "Limit unbounded resource use by the memory layer",
+    "area": "memory",
+    "jarvis_version": "Jarvis will not run up your laptop or your cloud bill with one runaway task",
+    "what_it_does": "Caps tokens, search results and background jobs per task so the memory layer cannot consume unlimited resources.",
+    "real_world_today": "OWASP LLM10 Unbounded Consumption (opened https://genai.owasp.org/llm-top-10/).",
+    "maturity": 3,
+    "local_doable": "Yes. Per-task counters in the gateway.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Caps that are too low fail real jobs; log the cap hits.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llm-top-10/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
+    "id": "M187",
+    "name": "Excessive agency limits for memory tools",
+    "area": "memory",
+    "jarvis_version": "Jarvis can read its memory but cannot delete or send without your yes",
+    "what_it_does": "Gives the memory tools the least permissions needed; deletes and external sends need approval.",
+    "real_world_today": "OWASP LLM06 Excessive Agency (opened https://genai.owasp.org/llm-top-10/); blueprint tiers (tier 3 needs approval).",
+    "maturity": 3,
+    "local_doable": "Yes. Permission table in the gateway.",
+    "hardware": "Any machine.",
+    "risks_and_safety": "Approval fatigue (see blueprint red-team); keep tier 3 rare.",
+    "effort": "S",
+    "sources": [
+      "https://genai.owasp.org/llm-top-10/"
+    ],
+    "verification": "opened",
+    "tier": "verified"
+  },
+  {
     "id": "M19",
     "name": "Study plan that adapts to what you forget",
     "area": "memory",
