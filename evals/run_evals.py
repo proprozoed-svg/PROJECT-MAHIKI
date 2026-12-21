@@ -5,6 +5,8 @@ Run on your Mac, with Ollama running and the models pulled (see scripts/check_mo
     python3 evals/run_evals.py              # all cases, real local models
     python3 evals/run_evals.py --show       # also print each answer for you to read
     python3 evals/run_evals.py --only recall-exam-date
+    python3 evals/run_evals.py --all        # cases.json plus the 5 held-out cases
+    python3 evals/run_evals.py --heldout    # held-out only; do not tune prompts on these
 
 Exit code 0 means every case passed its plain checks. Still read the answers with --show:
 the word checks catch many misses but not every bad answer.
@@ -28,10 +30,20 @@ from mahiki.memory import Memory  # noqa: E402
 from mahiki.store import TaskStore  # noqa: E402
 
 CASES = Path(__file__).with_name("cases.json")
+HELDOUT = Path(__file__).with_name("heldout.json")
 
 
-def load_cases(only: str | None = None) -> list[dict]:
-    cases = json.loads(CASES.read_text(encoding="utf-8"))["cases"]
+def load_cases(only: str | None = None, heldout: bool = False, all_sets: bool = False) -> list[dict]:
+    """Default: cases.json only. --heldout: held-out set only. --all: both sets."""
+    if heldout:
+        files = [HELDOUT]
+    elif all_sets:
+        files = [CASES, HELDOUT]
+    else:
+        files = [CASES]
+    cases = []
+    for path in files:
+        cases += json.loads(path.read_text(encoding="utf-8"))["cases"]
     return [c for c in cases if only is None or c["id"] == only]
 
 
@@ -68,12 +80,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--show", action="store_true", help="print each answer")
     parser.add_argument("--only", help="run one case by id")
+    parser.add_argument("--heldout", action="store_true", help="run only the held-out set (evals/heldout.json)")
+    parser.add_argument("--all", dest="all_sets", action="store_true", help="run cases.json and the held-out set")
     args = parser.parse_args()
 
     from mahiki.models import build_models
 
     models = build_models()
-    cases = load_cases(args.only)
+    cases = load_cases(args.only, heldout=args.heldout, all_sets=args.all_sets)
     failed = 0
     for case in cases:
         result = run_case(case, models)
