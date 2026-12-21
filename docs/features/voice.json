@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 103,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run.",
+  "count": 104,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0).",
   "cards": [
     {
       "id": "VC-01",
@@ -854,6 +854,90 @@
       "license": ""
     },
     {
+      "id": "VC-139",
+      "name": "Comparison: voice stack components (license, size, languages, download)",
+      "area": "comparison",
+      "jarvis_version": "Every piece of the voice stack works offline and we know what we can ship.",
+      "what_it_does": "Side-by-side table of license, commercial use, model sizes, Hindi support, CPU or GPU need and download source for the planned voice stack. Each cell cites a page we opened; blank cells say what was not checked.",
+      "real_world_today": "See comparison rows.",
+      "maturity": 4,
+      "local_doable": "Yes for the components marked CPU.",
+      "hardware": "See rows.",
+      "risks_and_safety": "Licenses conflict in places (Silero badge; openWakeWord models non-commercial). Do not ship before a legal read.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp",
+        "https://pypi.org/project/silero-vad/",
+        "https://github.com/dscripka/openWakeWord",
+        "https://huggingface.co/hexgrad/Kokoro-82M and https://kokoro-82m.pages.dev/",
+        "https://developer.apple.com/documentation/avfaudio/avspeechsynthesisvoice.md",
+        "https://github.com/DanielSWolf/rhubarb-lip-sync"
+      ],
+      "verified": "opened each page listed in the rows; blanks not checked",
+      "comparison": [
+        {
+          "component": "whisper.cpp (STT)",
+          "license": "MIT (README)",
+          "commercial_use": "Yes under MIT",
+          "model_sizes": "tiny ~75 MiB disk / ~273 MB mem; base ~142 MiB / ~388 MB; small ~466 MiB / ~852 MB; medium ~1.5 GiB / ~2.1 GB; large ~2.9 GiB / ~3.9 GB",
+          "languages_incl_hindi": "Not read on README this round; Hindi not confirmed here",
+          "cpu_or_gpu": "Runs on CPU; iOS and Android listed as supported; GPU path not read",
+          "download_source": "github.com/ggml-org/whisper.cpp (model download step not read)",
+          "page_opened": "https://github.com/ggml-org/whisper.cpp"
+        },
+        {
+          "component": "Silero VAD",
+          "license": "MIT per PyPI, but a badge on the page reads CC BY-NC 4.0 (conflict; check LICENSE file)",
+          "commercial_use": "Likely yes if MIT; resolve the badge conflict first",
+          "model_sizes": "About 2 MB JIT model (PyPI)",
+          "languages_incl_hindi": "Not stated on PyPI page (VAD is speech/non-speech)",
+          "cpu_or_gpu": "CPU: modern x86 with AVX/AVX2/AVX-512/AMX; 1 GB+ RAM; 8 kHz and 16 kHz only",
+          "download_source": "pypi.org/project/silero-vad (pip install silero-vad)",
+          "page_opened": "https://pypi.org/project/silero-vad/"
+        },
+        {
+          "component": "openWakeWord",
+          "license": "Code Apache-2.0; pre-trained models CC BY-NC-SA 4.0 (README)",
+          "commercial_use": "Code yes; pre-trained models no (non-commercial)",
+          "model_sizes": "Not stated on README",
+          "languages_incl_hindi": "Not stated; README focuses on broadly used English-style words; Hindi not checked",
+          "cpu_or_gpu": "CPU: one Raspberry Pi 3 core runs 15-20 models in real time (README)",
+          "download_source": "github.com/dscripka/openWakeWord (model download path not read)",
+          "page_opened": "https://github.com/dscripka/openWakeWord"
+        },
+        {
+          "component": "Kokoro (TTS)",
+          "license": "Apache-2.0 (HF model card)",
+          "commercial_use": "Yes under Apache-2.0 (espeak-ng dependency is GPL, per its page)",
+          "model_sizes": "82M parameters",
+          "languages_incl_hindi": "Release table: 8 languages; language table lists American and British English, Spanish, French, Italian, Japanese, Mandarin; Hindi only in a voice overview line (unclear)",
+          "cpu_or_gpu": "CPU/GPU requirement not stated on pages opened",
+          "download_source": "huggingface.co/hexgrad/Kokoro-82M",
+          "page_opened": "https://huggingface.co/hexgrad/Kokoro-82M and https://kokoro-82m.pages.dev/"
+        },
+        {
+          "component": "macOS built-in voices (AVSpeechSynthesizer)",
+          "license": "Not stated on the Apple page; OS feature under Apple's terms",
+          "commercial_use": "Not stated on the page",
+          "model_sizes": "Not stated; voices are on-device (speechVoices() retrieves all voices available on device)",
+          "languages_incl_hindi": "Not checked; call AVSpeechSynthesisVoice.speechVoices() on a Mac to see if hi-IN is installed",
+          "cpu_or_gpu": "Not stated",
+          "download_source": "Built into macOS 10.14+ (no download); API in AVFAudio",
+          "page_opened": "https://developer.apple.com/documentation/avfaudio/avspeechsynthesisvoice.md"
+        },
+        {
+          "component": "Rhubarb Lip Sync (lip sync from audio)",
+          "license": "Not named on page (LICENSE.md linked; text not shown)",
+          "commercial_use": "Not stated; read LICENSE.md before use",
+          "model_sizes": "Not stated",
+          "languages_incl_hindi": "PocketSphinx recognizer is English only; phonetic recognizer is language-independent (use it for non-English)",
+          "cpu_or_gpu": "Not stated; creates worker threads per CPU core",
+          "download_source": "github.com/DanielSWolf/rhubarb-lip-sync (releases page not opened); input WAV or OGG; Windows, macOS, Linux",
+          "page_opened": "https://github.com/DanielSWolf/rhubarb-lip-sync"
+        }
+      ]
+    },
+    {
       "id": "VC-14",
       "name": "Barge-in (interrupt the assistant)",
       "area": "voice",
@@ -980,7 +1064,7 @@
       "area": "personality",
       "jarvis_version": "Talks in Hinglish naturally when you do.",
       "what_it_does": "Persona and TTS handle mixed Hindi and English text with correct pronunciation.",
-      "real_world_today": "svara-TTS (HF blog): 19 Indic languages including Hindi and Indian English; model listed as 3B; no license named on the blog (each dataset's terms apply). Kokoro Hindi support unclear. Pocket TTS covers 6 languages, no Hindi.",
+      "real_world_today": "svara-TTS (HF blog and model card): 19 Indic languages including Hindi and Indian English; model listed as 3B; license Apache-2.0 per its HF model card (VC-106). Kokoro Hindi support unclear (not in its language table). Pocket TTS covers 6 languages, no Hindi.",
       "maturity": 2,
       "local_doable": "Unclear. svara is 3B: needs a GPU or a heavy CPU run; test first.",
       "hardware": "Any.",
@@ -990,7 +1074,8 @@
         "https://huggingface.co/blog/kenpath/svara-tts-open-multilingual-speech-for-india",
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
-      "verified": "opened svara blog and HF pages"
+      "verified": "opened svara blog and HF model card; Kokoro and Pocket TTS pages opened",
+      "license": "svara-TTS: Apache-2.0 (HF model card)"
     },
     {
       "id": "VC-34",
