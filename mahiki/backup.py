@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import calendar
+import contextlib
 import hashlib
 import hmac
 import io
@@ -60,7 +61,13 @@ MAX_MANIFEST_BYTES = 64 * 1024 ** 2
 MAX_MEMBERS = 10_000  # files in one backup; checked before anything is written
 CHUNK = 1 << 20
 _DRIVE = re.compile(r"^[A-Za-z]:")
-SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".partial", ".head")
+def _is_internal(name: str) -> bool:
+    """Files MAHIKI itself makes and does not back up as files: SQLite's sidecars next to a .db (the
+    .db is copied with SQLite's backup API instead), and the .head of each journal (rebuilt from the
+    journal). A user's own file named draft.tmp, plan.head or travel-journal IS backed up."""
+    if re.search(r"\.db-(journal|wal|shm)$", name):
+        return True
+    return name in {journal + ".head" for journal in JOURNALS}
 
 
 _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
@@ -331,8 +338,8 @@ def record_reset(user_id: str, name: str, key_hash: str, when: float) -> None:
         fh.write(line + "\n")
 
 
-def _archive_created(raw: bytes) -> str:
-    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+def _archive_created(raw) -> str:
+    with zipfile.ZipFile(raw if isinstance(raw, Path) else io.BytesIO(raw)) as zf:
         return str(json.loads(zf.read("manifest.json")).get("created_utc", ""))
 
 
@@ -430,9 +437,9 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 continue
             if name == KEY_NAME and here == home:
                 continue  # the signing key stays out of every backup
-            if name.endswith(SKIP_SUFFIXES):
+            if _is_internal(name):
                 if report is not None and not name.endswith(".head"):
-                    report.append(f"not copied (temporary or journal-sidecar name): {rel}")
+                    report.append(f"not copied (SQLite sidecar file, the database is copied instead): {rel}")
                 continue
             if src.stat().st_nlink > 1:
                 if report is not None:
@@ -466,9 +473,9 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 is_journal = name in JOURNALS
                 live_head = _read_live_head(src) if is_journal else None  # read the head first
                 data = src.read_bytes()
-                cut = data.rfind(b"\n") + 1  # drop a line still being written
-                data = data[:cut]
                 if is_journal:
+                    cut = data.rfind(b"\n") + 1  # drop a line still being written (journals only)
+                    data = data[:cut]
                     _check_live_journal(src, data, live_head)  # refuse a journal that lost lines
                 dst.write_bytes(data)
                 head = _head_for(data, name) if is_journal else None  # matches the cut, as journal.py writes it
@@ -689,6 +696,33 @@ def _extract_checked(raw: bytes, root: Path, key: bytes | None = None) -> Path:
     return data
 
 
+@contextlib.contextmanager
+def plain_archive(path: Path, passphrase: str | None):
+    """Yield a path to the PLAIN zip. Encrypted input is decrypted to a temp file, one chunk at a time,
+    and that file is removed when the block ends. Plain input is yielded as it is."""
+    if not path.is_file():
+        raise BackupError(f"no backup file at {path}")
+    with open(path, "rb") as fh:
+        head = fh.read(len(MAGIC2))
+    if head.startswith(MAGIC2) or head.startswith(MAGIC):
+        if not passphrase:
+            raise BackupError("this backup is encrypted: give the passphrase")
+        with tempfile.TemporaryDirectory(prefix="mahiki-plain-") as work:
+            plain = Path(work) / "archive.zip"
+            with open(path, "rb") as enc, open(plain, "xb") as out:
+                if head.startswith(MAGIC2):
+                    decrypt_stream(enc, out, passphrase)
+                else:  # v1 is read whole, as it always was
+                    out.write(_decrypt_v1(enc.read(), passphrase))
+            yield plain
+        return
+    if path.name.endswith(ENCRYPTED_SUFFIX):
+        raise BackupError("this file is named as encrypted but is not; refusing it")
+    if passphrase:
+        raise BackupError("a passphrase was given, but this backup is not encrypted; refusing it")
+    yield path
+
+
 def _read_archive(path: Path, passphrase: str | None) -> bytes:
     if not path.is_file():
         raise BackupError(f"no backup file at {path}")
@@ -857,31 +891,37 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
     except LockHeld as exc:
         raise RestoreRefused(f"{exc}. Stop the server first; nothing was changed.") from None
     try:
-        if _has_data(home) and not overwrite:
-            raise RestoreRefused(f"{home} already has data; restore refuses to overwrite it (use --overwrite)")
-        raw = _read_archive(Path(archive), passphrase)
-        parent = home.parent
-        parent.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix=".mahiki-restore-", dir=parent))
-        try:
-            used = _restore_key(home, key)
-            data = _extract(raw, staging, key=used)  # verified before `home` is touched
-            aside = None
-            if home.exists():
-                if _has_data(home):
-                    aside = home.with_name(f"{home.name}.replaced-{_stamp(clock)}")
-                    write_marker(home, str(aside))  # a crash from here on is reported at the next start
-                    os.replace(home, aside)
-                else:
-                    home.rmdir()
-            os.replace(data, home)
-            reapply_resets(home, _archive_created(raw))  # still under the marker: a crash here is refused next start
-            clear_marker(home)
-            return aside
-        finally:
-            shutil.rmtree(staging, ignore_errors=True)
+        with plain_archive(Path(archive), passphrase) as plain:
+            return _restore_plain(plain, home, overwrite, clock, key)
     finally:
         lock.release()
+
+
+def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | None) -> Path | None:
+    from .serverlock import clear_marker, write_marker
+
+    if _has_data(home) and not overwrite:
+        raise RestoreRefused(f"{home} already has data; restore refuses to overwrite it (use --overwrite)")
+    parent = home.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".mahiki-restore-", dir=parent))
+    try:
+        used = _restore_key(home, key)
+        data = _extract(raw, staging, key=used)  # verified before `home` is touched
+        aside = None
+        if home.exists():
+            if _has_data(home):
+                aside = home.with_name(f"{home.name}.replaced-{_stamp(clock)}")
+                write_marker(home, str(aside))  # a crash from here on is reported at the next start
+                os.replace(home, aside)
+            else:
+                home.rmdir()
+        os.replace(data, home)
+        reapply_resets(home, _archive_created(raw))  # still under the marker: a crash here is refused next start
+        clear_marker(home)
+        return aside
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 # --- check, verify, plan ----------------------------------------------------
@@ -901,8 +941,11 @@ def _sha256_stream(fh) -> str:
 def plan_restore(archive: str | Path, home: str | Path, passphrase: str | None = None,
                  key: bytes | None = None) -> dict[str, Any]:
     """What a restore would do, without writing to `home`. The archive is still fully verified."""
-    home = Path(home)
-    raw = _read_archive(Path(archive), passphrase)
+    with plain_archive(Path(archive), passphrase) as plain:
+        return _plan_plain(plain, Path(home), key)
+
+
+def _plan_plain(raw: Path, home: Path, key: bytes | None) -> dict[str, Any]:
     in_home = {p.relative_to(home).as_posix(): p for p in home.rglob("*") if p.is_file()} if home.is_dir() else {}
     new, changed, same = [], [], []
     with tempfile.TemporaryDirectory(prefix="mahiki-restore-check-") as tmp:
@@ -941,9 +984,9 @@ def verify_backups(path: str | Path, passphrase: str | None = None,
     results: list[tuple[str, bool, str]] = []
     for target in targets:
         try:
-            raw = _read_archive(target, passphrase)
-            with tempfile.TemporaryDirectory(prefix="mahiki-verify-") as tmp:
-                _extract(raw, Path(tmp), key if key is not None else load_key(home))
+            with plain_archive(target, passphrase) as raw:
+                with tempfile.TemporaryDirectory(prefix="mahiki-verify-") as tmp:
+                    _extract(raw, Path(tmp), key if key is not None else load_key(home))
             results.append((target.name, True, "ok"))
         except BackupError as exc:
             results.append((target.name, False, str(exc)))

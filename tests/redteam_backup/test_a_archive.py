@@ -245,7 +245,7 @@ def test_a22_encrypted_tamper_refused(tmp, where):
     res = B.verify_backups(arc, "correct horse battery")
     proof(f"encrypted backup, {where} tampered -> {res}")
     # v2 refuses a truncated file as "damaged or changed"; v1 says "passphrase". Either is a refusal.
-    assert res[0][1] is False and ("passphrase" in res[0][2] or "damaged" in res[0][2])
+    assert res[0][1] is False and any(w in res[0][2] for w in ("passphrase", "damaged", "cut short"))
 
 
 def test_a23_sqlite_trigger_in_restored_users_db_refused(tmp):

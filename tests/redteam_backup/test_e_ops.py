@@ -116,7 +116,6 @@ def test_n05_user_file_named_db_breaks_everyones_backup(tmp):
     assert r.returncode == 0
 
 
-@pytest.mark.xfail(strict=True, reason="known: user files named like MAHIKI internals are not copied (reported in notes)")
 def test_n06_user_files_silently_dropped_by_suffix(tmp):
     """NEW: SKIP_SUFFIXES also drops a user's own files: draft.tmp, plan.head, upload.partial, notes-journal."""
     home = tmp / "home"; uid, _ = make_home(home)
