@@ -26,7 +26,7 @@ A voice call is used only for three urgent events. Nothing else calls:
 | `credit_low` | Trigger exists (`NotifyService.urgent`). **Nothing calls it yet**: the code has no credit-balance source |
 
 Two switches must both be on: the contact's calls (`notify contact --calls on`) and a call sender in `notify.json`.
-Calls go out at most `limits.calls_per_user_per_hour` per user (default 3), and they wait for quiet hours like texts do.
+Calls go out at most `limits.calls_per_user_per_hour` per user (default 3). **Urgent calls ignore quiet hours by default.** To make a contact's calls wait for quiet hours too, run `notify contact --user NAME --calls-respect-quiet on`.
 
 Two call senders exist, and both are off until enabled:
 

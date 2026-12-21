@@ -135,6 +135,29 @@ class UrgentEvents(unittest.TestCase):
             clock.now += 3600
             self.assertEqual(notify.flush()["sent"], 1)
 
+    def test_urgent_calls_ignore_quiet_hours_by_default(self) -> None:
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = FakeNotifier(channel="call")
+            night = dt.datetime(2026, 12, 21, 23, 0, tzinfo=dt.timezone.utc).timestamp()
+            _, _, notify, _ = env(tmp, calls=calls, clock=Clock(night))
+            notify.contacts.set(OWNER, Contact(phone=PHONE, enabled=True, call_enabled=True,
+                                               quiet_start="22:00", quiet_end="07:00"))
+            notify.urgent(OWNER, "kill_switch", "night")
+            self.assertEqual(notify.flush()["sent"], 1)
+
+    def test_calls_respect_quiet_when_the_switch_is_on(self) -> None:
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = FakeNotifier(channel="call")
+            night = dt.datetime(2026, 12, 21, 23, 0, tzinfo=dt.timezone.utc).timestamp()
+            _, _, notify, _ = env(tmp, calls=calls, clock=Clock(night))
+            notify.contacts.set(OWNER, Contact(phone=PHONE, enabled=True, call_enabled=True,
+                                               quiet_start="22:00", quiet_end="07:00", calls_respect_quiet=True))
+            notify.urgent(OWNER, "kill_switch", "night")
+            self.assertEqual(notify.flush()["deferred"], 1)
+            self.assertEqual(calls.sent, [])
+
     def test_credit_low_has_a_trigger_but_nothing_calls_it_yet(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             _, _, notify, _ = env(tmp, calls=FakeNotifier(channel="call"))

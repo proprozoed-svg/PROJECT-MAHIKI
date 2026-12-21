@@ -76,6 +76,7 @@ class Contact:
     utc_offset_min: int = 0  # fixed offset of the user's local time, for example 330 for India
     enabled: bool = False
     call_enabled: bool = False  # urgent voice calls only; off by default
+    calls_respect_quiet: bool = False  # False: urgent calls ignore quiet hours (the default)
 
     def check(self) -> None:
         if self.phone and not valid_phone(self.phone):
@@ -312,7 +313,8 @@ class NotifyService:
                 self._close_row(row["id"], "failed", "alerts are off for this user")
                 counts["failed"] += 1
                 continue
-            until = quiet_until(contact, now)
+            calls_bypass = row["channel"] == "call" and not contact.calls_respect_quiet
+            until = None if calls_bypass else quiet_until(contact, now)
             if until is not None:
                 self._reschedule(row["id"], until)
                 counts["deferred"] += 1

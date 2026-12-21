@@ -76,6 +76,8 @@ def build_parser() -> argparse.ArgumentParser:
     ncon.add_argument("--offset-min", type=int, help="the user's UTC offset in minutes, for example 330 for India")
     ncon.add_argument("--language", choices=["en", "hi"], help="text language: en or hi")
     ncon.add_argument("--calls", choices=["on", "off"], help="urgent voice calls for this user (off by default)")
+    ncon.add_argument("--calls-respect-quiet", choices=["on", "off"],
+                      help="on: urgent calls also wait for quiet hours (default off: calls ignore quiet hours)")
     onoff = ncon.add_mutually_exclusive_group()
     onoff.add_argument("--on", action="store_true", help="turn alerts on")
     onoff.add_argument("--off", action="store_true", help="turn alerts off")
@@ -263,6 +265,8 @@ def _notify(service: Service, args: argparse.Namespace) -> int:
             current.language = args.language
         if args.calls is not None:
             current.call_enabled = args.calls == "on"
+        if args.calls_respect_quiet is not None:
+            current.calls_respect_quiet = args.calls_respect_quiet == "on"
         if args.on or args.off:
             current.enabled = bool(args.on)
         try:
