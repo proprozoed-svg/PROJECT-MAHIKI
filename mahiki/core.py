@@ -15,7 +15,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest, ToolRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, NeedsApproval, ToolGateway
-from .memory import Memory
+from .memory import Memory, MemoryFull
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -85,7 +85,10 @@ class Core:
             return None
         match = self.REMEMBER.match(text)
         if match:
-            entry = self.memory.write(match.group(1), source="user", author="user")
+            try:
+                entry = self.memory.write(match.group(1), source="user", author="user")
+            except MemoryFull as exc:
+                return Reply("", "memory", "rejected", str(exc))
             return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
         match = self.FORGET.match(text)
         if match:

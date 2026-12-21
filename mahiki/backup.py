@@ -51,7 +51,7 @@ MAX_RESTORE_BYTES = 2 * 1024 ** 3  # total data a restore will write
 MAX_MANIFEST_BYTES = 64 * 1024 ** 2
 CHUNK = 1 << 20
 _DRIVE = re.compile(r"^[A-Za-z]:")
-SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".partial")
+SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".partial", ".head")
 
 
 def safe_rel(name: str) -> bool:
@@ -147,12 +147,28 @@ def _snapshot(home: Path, out: Path, skip: Path | None) -> dict[str, dict[str, A
             elif name.endswith(".jsonl"):
                 data = src.read_bytes()
                 cut = data.rfind(b"\n") + 1  # drop a line still being written
-                dst.write_bytes(data[:cut])
+                data = data[:cut]
+                dst.write_bytes(data)
+                head = _head_for(data)  # the live .head may be ahead of this cut: write one that matches
+                if head is not None:
+                    head_dst = dst.with_name(dst.name + ".head")
+                    head_dst.write_text(json.dumps(head), encoding="utf-8")
+                    head_body = head_dst.read_bytes()
+                    entries[rel + ".head"] = {"sha256": hashlib.sha256(head_body).hexdigest(),
+                                              "bytes": len(head_body)}
             else:
                 shutil.copyfile(src, dst)
             body = dst.read_bytes()
             entries[rel] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
     return entries
+
+
+def _head_for(data: bytes) -> dict[str, Any] | None:
+    """The head (last seq and its hash) that matches a journal's whole lines, as journal.py writes it."""
+    lines = [line for line in data.decode("utf-8").splitlines() if line]
+    if not lines:
+        return None
+    return {"seq": json.loads(lines[-1])["seq"], "hash": hashlib.sha256(lines[-1].encode("utf-8")).hexdigest()}
 
 
 def _manifest(entries: dict[str, dict[str, Any]], clock) -> dict[str, Any]:

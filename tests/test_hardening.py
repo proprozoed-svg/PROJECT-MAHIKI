@@ -46,12 +46,12 @@ class LoginLimits(unittest.TestCase):
         self.assertEqual(statuses, [401] * MAX_FAILS)
         self.assertEqual(self.wrong(), 429)
 
-    def test_lockout_blocks_the_right_key_too(self):
+    def test_lockout_refuses_wrong_keys_but_not_the_right_key(self):
+        # Changed in PR #14 review: a lock only refuses guesses, so the owner's correct key always gets in.
         for _ in range(MAX_FAILS):
             self.wrong()
-        with self.assertRaises(ApiError) as err:
-            self.svc.login("Asha", self.made["key"])
-        self.assertEqual(err.exception.status, 429)
+        self.assertEqual(self.wrong(), 429)
+        self.assertEqual(self.svc.login("Asha", self.made["key"])["user"]["name"], "Asha")
 
     def test_lockout_lifts_after_fifteen_minutes(self):
         for _ in range(MAX_FAILS):

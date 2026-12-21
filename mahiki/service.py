@@ -21,6 +21,7 @@ from typing import Any
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .export import ExportTooLarge, build_user_export
+from .perms import restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
@@ -46,6 +47,7 @@ class Service:
     def __init__(self, root: str | Path, models, clock=time.time) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
+        restrict_process()  # files created from here on are owner-only
         self.models = models
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
@@ -53,6 +55,10 @@ class Service:
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces)  # recovers tasks left by a restart
+        # Fix anything another account could read or write, and remember what was fixed for the log.
+        self.startup_report = secure_tree(root)
+        if self.startup_report["fixed"]:
+            self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
 
     # --- users and sessions ----------------------------------------------
 
@@ -68,10 +74,10 @@ class Service:
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
-    def login(self, name: object, key: object) -> dict[str, Any]:
+    def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
         with self._users_lock:
             try:
-                token, user = self.users.login(name, key)
+                token, user = self.users.login(name, key, source)
             except LockedOut:
                 self.auth_journal.append(_anon(name), "login_locked", reason="too many attempts")
                 raise ApiError(429, "too many attempts; wait and try again") from None
@@ -227,7 +233,8 @@ class Service:
             fields = validate_new_task(body)
             task_id = self.background.create(user.id, fields)
         except TaskError as exc:
-            raise ApiError(409 if "kill switch" in str(exc) else 400, str(exc)) from None
+            conflict = "kill switch" in str(exc) or "too many" in str(exc)
+            raise ApiError(409 if conflict else 400, str(exc)) from None
         with self.workspaces.locked(user.id) as ws:
             ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
         return self.background.get(user.id, task_id)

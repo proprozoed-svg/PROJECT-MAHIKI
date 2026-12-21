@@ -41,8 +41,9 @@ ignoring case and extra spaces.
 
 Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
 the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
-or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
-minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
+or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
+lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right
+key is always accepted, even from a locked address. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -60,8 +61,10 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
-Response 429 when the name is locked: 5 wrong logins within 10 minutes lock it for 15 minutes.
-The lock also applies to names that do not exist, and it blocks the right key too.
+Locks, counted only on wrong keys: 5 wrong logins for one name within 10 minutes lock that name
+for 15 minutes, and 20 wrong logins from one source address within 10 minutes lock that address
+for 15 minutes, across all names. A locked name or address gets `429` for a wrong key.
+**A correct key always logs in**, even while locked, so nobody can lock the owner out by guessing.
 
 Sessions end after 30 minutes without a request (`expires_in` is 1800 seconds, and each request
 resets it). They also end 12 hours after login, whatever the activity. Tokens live in server
@@ -337,10 +340,10 @@ attachment named `mahiki-export.zip`).
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
-| 409 | name taken, or the kill switch is on (for new tasks) |
+| 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
 | 413 | body over 16 KB, or an export over 128 MiB |
 
 ## Binding

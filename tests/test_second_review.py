@@ -160,14 +160,26 @@ class AdminLimits(unittest.TestCase):
         conn.close()
         return status
 
-    def test_five_wrong_admin_keys_lock_the_route_even_for_the_right_key(self):
+    def test_five_wrong_admin_keys_lock_wrong_guesses_but_not_the_right_key(self):
+        # Changed in PR #14 review: the lock refuses guesses only, so the right key always works.
         for i in range(5):
             self.assertEqual(self.post(f"Wrong{i}", "adm_wrong_key_xxxxxxxxxxx"), 403)
-        self.assertEqual(self.post("Locked", LONG_KEY), 429)
+        self.assertEqual(self.post("Guess", "adm_wrong_key_xxxxxxxxxxx"), 429)
+        self.assertEqual(self.post("Owner", LONG_KEY), 201)
 
     def test_the_lock_lifts_after_fifteen_minutes(self):
         self.now[0] += ADMIN_LOCK_S + 1
         self.assertEqual(self.post("Back", LONG_KEY), 201)
+
+    def test_admin_gate_locks_one_address_and_not_another(self):
+        now = [0.0]
+        gate = AdminGate(clock=lambda: now[0])
+        for _ in range(5):
+            gate.failed("10.0.0.5")
+        self.assertTrue(gate.locked("10.0.0.5"))
+        self.assertFalse(gate.locked("10.0.0.9"))
+        gate.succeeded("10.0.0.5")
+        self.assertFalse(gate.locked("10.0.0.5"))
 
     def test_admin_gate_counts_failures_only_within_its_window(self):
         now = [0.0]
