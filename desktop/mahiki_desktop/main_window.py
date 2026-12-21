@@ -13,6 +13,8 @@ from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_
 from .store import load_settings, save_settings, save_user
 from .urls import check_url
 from .views.welcome import WelcomeDialog
+from .views.voice_view import VoiceView
+from .voice import FakeSpeechBackend, NoSpeechBackend
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .views.chat import ChatView
@@ -23,7 +25,7 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Models", "Settings")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Models", "Settings", "Voice")
 POLL_MS = 5000
 
 
@@ -76,7 +78,10 @@ class MainWindow(QMainWindow):
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
-        for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view):
+        self.voice_backend = FakeSpeechBackend() if mock else NoSpeechBackend()
+        self.voice_view = VoiceView(self.voice_backend)
+        for widget in (self.chat, self.plan, self.memory, self.approvals, self.models_view, self.settings_view,
+                       self.voice_view):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
