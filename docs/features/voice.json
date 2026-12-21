@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 226,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed.",
+  "count": 235,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages. Pass 7: MLX Whisper from PyPI (MIT). Routing and permissions from Microsoft Learn, PipeWire docs, Apple docs. Core ML from whisper.cpp README. openwakeword-train repo not read (rate limit). Pass 8: Piper Hindi (2 voices), espeak-ng Hindi, XTTS v2 (16 languages, Hindi unconfirmed), Apple speaker-match details, Android Auto voice actions. openwakeword-train repo and Porcupine README were rate-limited (not read). Common Voice unreadable. Bluetooth and some car cards are search-result only and marked so. Pass 9: Bluetooth SIG pages opened (quality claim not confirmed). Android Auto voice actions confirmed (onPlayFromSearch). Google Home dev page opened. Emotion models: audeering (CC-BY-NC-SA, research only) and Dpngtm (MIT, 7 classes). Alexa voice-profile page failed (client error, not read). Pass 10: avatars (UniVRM MIT, Rive MIT, Live2D license unread), SillyTavern AGPL-3.0, Demucs MIT and archived, yt-dlp Unlicense, Google Voice Access, pyannote PyPI license unnamed. Pass 11: Live Transcribe (sound labels, name vibration, ASL, dual screen, privacy), LibriSpeech CC BY 4.0, alarms not verified (AlarmManager fetch returned index only).",
   "cards": [
     {
       "id": "VC-01",
@@ -3223,6 +3223,168 @@
         "https://pypi.org/project/pyannote.audio/"
       ],
       "verified": "opened PyPI page",
+      "license": ""
+    },
+    {
+      "id": "VC-270",
+      "name": "Live captions with sound labels",
+      "area": "accessibility",
+      "jarvis_version": "Shows 'doorbell' or 'laughing' on screen for a hard-of-hearing user.",
+      "what_it_does": "Shows speech and labels sounds such as laughing, doorbell and music as text.",
+      "real_world_today": "Google Live Transcribe help (opened): sound labels like Laughing, Doorbell, Music.",
+      "maturity": 4,
+      "local_doable": "Partly; sound labels need a model (not checked).",
+      "hardware": "Phone.",
+      "risks_and_safety": "Label errors.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-271",
+      "name": "Name-trigger vibration",
+      "area": "accessibility",
+      "jarvis_version": "Buzzes when someone says your name.",
+      "what_it_does": "Vibrates when a specified name is spoken.",
+      "real_world_today": "Google Live Transcribe help (opened): vibrates when a specified name is spoken.",
+      "maturity": 4,
+      "local_doable": "Yes on phone.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Misses if name is said softly.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-272",
+      "name": "Sign-language to text on phone",
+      "area": "accessibility",
+      "jarvis_version": "Reads a sign language speaker on the phone.",
+      "what_it_does": "Front camera translates ASL into English text.",
+      "real_world_today": "Google Live Transcribe help (opened): ASL via front camera to English text.",
+      "maturity": 4,
+      "local_doable": "Partly (camera model on phone).",
+      "hardware": "Phone with front camera.",
+      "risks_and_safety": "Camera privacy; ASL only per page.",
+      "effort": "M",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-273",
+      "name": "Dual-screen captions for conversations",
+      "area": "accessibility",
+      "jarvis_version": "Shows captions on the outer screen for the other person.",
+      "what_it_does": "Dual Screen mode shows captions on the outer screen.",
+      "real_world_today": "Google Live Transcribe help (opened): Dual Screen mode for conversation partners.",
+      "maturity": 4,
+      "local_doable": "Yes on foldables.",
+      "hardware": "Foldable phone.",
+      "risks_and_safety": "Device-specific.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-274",
+      "name": "Caption history auto-delete",
+      "area": "privacy",
+      "jarvis_version": "Captions do not stay forever.",
+      "what_it_does": "Encrypted transcripts deleted after 3 days; after 24 hours if history is off.",
+      "real_world_today": "Google Live Transcribe help (opened): encrypted; deleted after three days; 24 hours if history off; no HIPAA representation.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Not HIPAA compliant per Google.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-275",
+      "name": "Offline captions by Android version",
+      "area": "accessibility",
+      "jarvis_version": "Captions without internet.",
+      "what_it_does": "English offline on Android 8 to 11; multiple offline languages on Android 12+ Pixel and select devices.",
+      "real_world_today": "Google Live Transcribe help (opened): offline language download rules by Android version.",
+      "maturity": 4,
+      "local_doable": "Yes for offline languages.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Offline languages limited by device.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/9158064"
+      ],
+      "verified": "opened Google help page",
+      "license": ""
+    },
+    {
+      "id": "VC-276",
+      "name": "LibriSpeech training data",
+      "area": "privacy",
+      "jarvis_version": "Trains on public speech data legally.",
+      "what_it_does": "1,000 hours of read English speech.",
+      "real_world_today": "OpenSLR LibriSpeech page (opened): CC BY 4.0; about 1000 hours of English read speech.",
+      "maturity": 4,
+      "local_doable": "Yes (data, not model).",
+      "hardware": "Any.",
+      "risks_and_safety": "Attribution required under CC BY 4.0.",
+      "effort": "S",
+      "sources": [
+        "https://www.openslr.org/12/"
+      ],
+      "verified": "opened OpenSLR page",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "VC-277",
+      "name": "Attribution for open speech datasets",
+      "area": "privacy",
+      "jarvis_version": "Credits the dataset in the product.",
+      "what_it_does": "CC BY 4.0 datasets need credit.",
+      "real_world_today": "CC BY 4.0 name on OpenSLR page (opened); attribution duty is the CC BY term.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Forgetting credit breaks the license.",
+      "effort": "S",
+      "sources": [
+        "https://www.openslr.org/12/"
+      ],
+      "verified": "opened OpenSLR page",
+      "license": "CC-BY-4.0"
+    },
+    {
+      "id": "VC-278",
+      "name": "Alarms and timers on Android",
+      "area": "devices",
+      "jarvis_version": "Wakes you exactly at the set time.",
+      "what_it_does": "Exact vs inexact alarms via AlarmManager.",
+      "real_world_today": "Android AlarmManager reference: the fetch returned only the index page; exact-alarm behaviour not verified.",
+      "maturity": 0,
+      "local_doable": "Unknown.",
+      "hardware": "Phone.",
+      "risks_and_safety": "Battery and Doze rules not verified here.",
+      "effort": "S",
+      "sources": [
+        "https://developer.android.com/reference/android/app/AlarmManager"
+      ],
+      "verified": "not verified: fetch returned index only",
       "license": ""
     },
     {
