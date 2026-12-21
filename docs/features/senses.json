@@ -654,15 +654,17 @@
       "area": "audio and speech",
       "jarvis_version": "JARVIS knows the room is loud and lowers its voice",
       "what_it_does": "Measures room noise level and classifies it (quiet, talk, music) to adjust speech volume and alerts.",
-      "real_world_today": "Adaptive volume in phones and noise-aware assistants.",
+      "real_world_today": "Sound level meter practice (IOA guide): calibrate with an acoustic calibrator at 1 kHz before and after measuring; A-weighting definition not on the page.",
       "maturity": 4,
-      "local_doable": "Yes. Loudness calculation on CPU, optional sound classifier (SNS-021).",
+      "local_doable": "Yes for a calibrated mic; a laptop mic is not calibrated.",
       "hardware": "Mac mic",
       "risks_and_safety": "Mic audio not stored; compute level only.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge, no page opened",
-      "status": "lead"
+      "sources": [
+        "https://www.ioa.org.uk/sites/default/files/A%20Guide%20to%20Sound%20Level%20Meters.pdf"
+      ],
+      "verification": "partial: IOA guide opened; A-weighting not confirmed",
+      "status": "partial"
     },
     {
       "id": "SNS-037",
@@ -1193,15 +1195,17 @@
       "area": "pets and plants",
       "jarvis_version": "JARVIS tells you the dog is barking",
       "what_it_does": "Detects barking or meowing and alerts the owner.",
-      "real_world_today": "Smart cameras with pet sound alerts.",
+      "real_world_today": "Dog vocalization study (PMC11680081): barking vs howling classified at about 90% with mel spectrogram or MFCC CNNs; howling was harder.",
       "maturity": 3,
-      "local_doable": "Yes with sound classifier (SNS-021).",
+      "local_doable": "Yes on Mac with a small CNN; 90% in the study is not a field accuracy.",
       "hardware": "Mac mic",
       "risks_and_safety": "Audio of neighbours; keep local.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11680081/"
+      ],
+      "verification": "opened: PMC dog vocalization paper",
+      "status": "verified"
     },
     {
       "id": "SNS-068",
@@ -1577,15 +1581,17 @@
       "area": "audio",
       "jarvis_version": "JARVIS hears you across the room",
       "what_it_does": "Combines several mics to focus on one direction and cut noise.",
-      "real_world_today": "Smart speakers and conference mics use beamforming.",
+      "real_world_today": "Delay-and-sum beamforming: align mic signals by delay, then average; sound from the target direction adds up. Only partly suppresses noise (Aalto speech processing book).",
       "maturity": 4,
-      "local_doable": "Yes with a multi-mic device; Mac built-in mic is single.",
+      "local_doable": "Yes with a multi-mic array; a single Mac mic cannot beamform.",
       "hardware": "Multi-mic array",
       "risks_and_safety": "Mic array records more; tell people.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://speechprocessingbook.aalto.fi/Enhancement/Multi-channel_speech_enhancement_and_beamforming.html"
+      ],
+      "verification": "opened: Aalto speech processing book",
+      "status": "verified"
     },
     {
       "id": "SNS-092",
@@ -1643,15 +1649,17 @@
       "area": "location",
       "jarvis_version": "JARVIS knows which floor you are on",
       "what_it_does": "Uses GPS plus Wi-Fi and cell positioning; indoor accuracy is worse.",
-      "real_world_today": "Phones use hybrid positioning.",
+      "real_world_today": "Smartphone GPS study (Merry and Bettinger, PLoS ONE 2019): iPhone 6 on campus, RMSE about 9.9 m GPS-only; buildings and trees add error, open sky is best.",
       "maturity": 4,
-      "local_doable": "Yes for coarse location; indoor needs beacons.",
+      "local_doable": "Yes for coarse location; not for room-level positioning.",
       "hardware": "Phone or GPS dongle",
       "risks_and_safety": "Location is sensitive; store only labels.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6638960/"
+      ],
+      "verification": "opened: PLoS ONE 2019 study (PMC)",
+      "status": "verified"
     },
     {
       "id": "SNS-096",
@@ -1929,15 +1937,17 @@
       "area": "calibration",
       "jarvis_version": "JARVIS stamps every event right",
       "what_it_does": "Logs events with monotonic time and corrects clock drift.",
-      "real_world_today": "OS time APIs.",
+      "real_world_today": "NIST: NTP over WAN is about 1 ms; delay asymmetry is usually the dominant error, not clock drift.",
       "maturity": 4,
-      "local_doable": "Yes.",
+      "local_doable": "Yes via Mac network time.",
       "hardware": "Mac",
       "risks_and_safety": "Wrong timestamps mislead searches.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://www.nist.gov/publications/practical-limitations-ntp-time-transfer"
+      ],
+      "verification": "opened: NIST NTP limitations page",
+      "status": "verified"
     },
     {
       "id": "SNS-114",
@@ -2544,6 +2554,24 @@
       ],
       "verification": "opened: FLIR ADAS dataset page",
       "status": "verified"
+    },
+    {
+      "id": "SNS-144",
+      "name": "Sound level calibration before use",
+      "area": "audio",
+      "jarvis_version": "JARVIS only reports loudness if the mic is calibrated",
+      "what_it_does": "Loudness readings need an acoustic calibrator at 1 kHz before and after measuring; uncalibrated laptop mics give only relative levels.",
+      "real_world_today": "IOA sound level meter guide.",
+      "maturity": 4,
+      "local_doable": "Yes for relative levels; absolute dB needs a calibrated mic.",
+      "hardware": "Calibrated mic (optional)",
+      "risks_and_safety": "Misleading dB numbers if skipped.",
+      "effort": "S",
+      "sources": [
+        "https://www.ioa.org.uk/sites/default/files/A%20Guide%20to%20Sound%20Level%20Meters.pdf"
+      ],
+      "verification": "partial: IOA guide opened; A-weighting not confirmed",
+      "status": "partial"
     }
   ],
   "status_key": {
