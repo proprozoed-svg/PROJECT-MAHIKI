@@ -15,7 +15,7 @@ Source: `docs/features/voice.json` (282 cards). Card ids in brackets. Fit and li
 | VAD | Silero VAD [VC-04, VC-167] | Energy threshold with push-to-talk [VC-152] | MIT per LICENSE file; 2 MB model; 8 or 16 kHz [VC-188] |
 | STT (Mac) | whisper.cpp small, int8/quantized; Core ML encoder on Apple silicon [VC-06, VC-186, VC-203] | faster-whisper int8 on CPU [VC-185] | MIT; small model 852 MB memory [VC-06]; Core ML more than 3x faster on ANE [VC-203] |
 | STT (J6, offline) | whisper.cpp tiny or base on Android [VC-101] or Vosk small English/Hindi [VC-38, VC-93] | Stream to Mac | tiny ~273 MB, base ~388 MB memory [VC-101]; Vosk models ~50 MB [VC-38] |
-| Turn detection | Silence-based end of turn, tuned [VC-15, VC-074] plus push-to-talk option [VC-152] | Semantic turn model [VC-322] | LiveKit turn models have a separate license; read it before use |
+| Turn detection | Silence-based end of turn, tuned [VC-15, VC-74] plus push-to-talk option [VC-152] | Semantic turn model [VC-322] | LiveKit turn models have a separate license; read it before use |
 | LLM | Local model on Mac (see project research note on model picks) | Smaller model on Mac | No LLM card in the set; RAM must come from the research note, not measured here |
 | TTS | Kokoro 82M, Apache-2.0, Hindi voices graded C [VC-10, VC-192] | Pocket TTS, CPU, cc-by-4.0 [VC-104]; macOS built-in voices [VC-139] | Kokoro is small and CPU-friendly; Hindi quality is low (grade C) |
 | Barge-in | Echo cancel plus VAD stops playback [VC-14, VC-92, VC-29, VC-239] | Push-to-talk stop [VC-42, VC-80] | WebRTC APM does echo cancel [VC-29]; stop word must not be the only stop [VC-42] |
