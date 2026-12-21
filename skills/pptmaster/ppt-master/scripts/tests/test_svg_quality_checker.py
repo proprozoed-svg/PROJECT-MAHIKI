@@ -1,0 +1,1191 @@
+#!/usr/bin/env python3
+"""Focused regression tests for SVG text and module-bound checks."""
+
+from __future__ import annotations
+
+import io
+import json
+import shlex
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from pptx_to_svg.preset_authoring import render_preset_shape_fragment  # noqa: E402
+from svg_quality import checker as checker_module  # noqa: E402
+from svg_quality.checker import SVGQualityChecker  # noqa: E402
+from svg_quality.cli import main as check_main  # noqa: E402
+from svg_to_pptx.pptx_package.cli import main as export_main  # noqa: E402
+
+
+SVG_NS = 'http://www.w3.org/2000/svg'
+
+
+def _parse_svg(
+    body: str,
+    root_attributes: str = '',
+    view_box: str = '0 0 1000 1000',
+) -> ET.Element:
+    return ET.fromstring(
+        f'<svg xmlns="{SVG_NS}" viewBox="{view_box}" '
+        f'{root_attributes}>{body}</svg>'
+    )
+
+
+def _empty_result() -> dict:
+    return {'errors': [], 'warnings': []}
+
+
+class ReleaseQualityReceiptTests(unittest.TestCase):
+    def _run_checker(self, project: Path | str, *flags: str, expected_exit: int = 0) -> str:
+        argv = ['svg_quality_checker.py', str(project), *flags]
+        log = io.StringIO()
+        with patch.object(sys, 'argv', argv), redirect_stdout(log), self.assertRaises(SystemExit) as result:
+            check_main()
+        self.assertEqual(result.exception.code, expected_exit, log.getvalue())
+        return log.getvalue()
+
+    def _check(self, project: Path, *flags: str, expected_exit: int = 0) -> dict:
+        log = self._run_checker(project, *flags, '--stage', 'final', '--json', expected_exit=expected_exit)
+        self.assertIn('[SUMMARY]', log)
+        self.assertIn('[REPORT]', log)
+        report = project / 'validation' / 'svg_quality_report.json'
+        return json.loads(report.read_text(encoding='utf-8'))
+
+    def test_compact_receipt_writes_exportable_report_and_keeps_early_separate(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="deck's receipt ") as tmp:
+            project = Path(tmp)
+            page = project / 'svg_output' / '01.svg'
+            page.parent.mkdir()
+            page.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" '
+                'lang="en-US" data-pptx-page-role="cover" font-family="Arial">'
+                '<g id="heading" data-pptx-bounds="0 0 300 100" fill="#123456">'
+                '<text x="10" y="60" font-size="24" fill="#123456">Text</text></g></svg>',
+                encoding='utf-8',
+            )
+            flags = ('--quick-generate', '--canonical-authoring', '--receipt', 'json')
+            log = self._run_checker(project, *flags)
+            self.assertEqual(len(log.splitlines()), 1)
+            receipt = json.loads(log)
+            report = project / 'validation' / 'svg_quality_report.json'
+            self.assertEqual(Path(receipt['report_path']), report.resolve())
+            payload = json.loads(report.read_text(encoding='utf-8'))
+            self.assertTrue(payload['source_fingerprint'])
+            self.assertEqual(receipt['stage'], 'final')
+            self.assertEqual(receipt['status'], 'passed')
+            self.assertIs(receipt['ok'], True)
+            self.assertEqual(receipt['files_checked'], 1)
+            self.assertEqual(receipt['blocking_count'], 0)
+            self.assertEqual(receipt['blocking'], [])
+            self.assertNotIn('files', receipt)
+            self.assertNotIn('diagnostics', receipt)
+            self.assertEqual(receipt['carriers']['pages'], 1)
+            self.assertEqual(receipt['warning_count'], payload['categories']['introduced']['count'])
+            self.assertIsInstance(receipt['warning_summary'], list)
+            self.assertEqual(
+                sum(item['count'] for item in receipt['warning_summary']),
+                receipt['warning_count'],
+            )
+            self.assertTrue(
+                all(
+                    {'rule', 'repair_kind', 'count', 'files', 'sample'} <= set(item)
+                    for item in receipt['warning_summary']
+                )
+            )
+            self.assertGreater(receipt['mechanical_auto_count'], 0)
+            command = shlex.split(receipt['mechanical_fix_cmd'])
+            self.assertEqual(command[2:], [str(project), *flags, '--fix-mechanical'])
+            code, log = self._export(project, project / 'deck.pptx', '--quick-generate')
+            self.assertEqual(code, 0, log)
+            self.assertIn('quality_gate=passed', log)
+
+            page.write_text('<svg>', encoding='utf-8')
+            failed = json.loads(self._run_checker(project, *flags, '--json', '--stage', 'early', expected_exit=1))
+            self.assertEqual(failed['stage'], 'early')
+            self.assertIs(failed['ok'], False)
+            self.assertEqual(failed['status'], 'failed')
+            early = report.with_name('svg_quality_early_report.json')
+            self.assertEqual(Path(failed['report_path']), early.resolve())
+            self.assertEqual(json.loads(report.read_text(encoding='utf-8')), payload)
+            self.assertEqual(failed['mechanical_auto_count'], 0)
+            self.assertIsNone(failed['mechanical_fix_cmd'])
+            self.assertGreater(failed['blocking_count'], 0)
+            self.assertEqual(sum(item['count'] for item in failed['blocking']), failed['blocking_count'])
+            self.assertEqual(failed['blocking'][0]['file'], '01.svg')
+            self.assertTrue(all(failed['blocking'][0][key] for key in ('rule', 'message', 'fix_hint')))
+            self.assertEqual(json.loads(early.read_text(encoding='utf-8'))['stage'], 'early')
+
+    @staticmethod
+    def _warning_project(project: Path, *, declare_mode: bool) -> None:
+        page = project / 'svg_output' / '01.svg'
+        page.parent.mkdir(parents=True)
+        page.write_text(
+            f'<svg xmlns="{SVG_NS}" viewBox="0 0 1280 720" lang="en-US">'
+            '<g id="module" data-pptx-bounds="10 10 120 100">'
+            '<rect x="10" y="10" width="120" height="100" fill="#112233"/></g></svg>',
+            encoding='utf-8',
+        )
+        structure = '## pptx_structure\n- mode: flat\n' if declare_mode else ''
+        (project / 'spec_lock.md').write_text(
+            '<!-- ppt-master-schema: spec-lock/v1 -->\n## canvas\n- viewBox: 0 0 1280 720\n'
+            f'{structure}## typography\n- title: 36\n- body: 20\n- font_family: Arial\n'
+            '## colors\n- accent: #112233\n',
+            encoding='utf-8',
+        )
+
+    def test_compact_receipt_counts_project_and_page_warnings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self._warning_project(project, declare_mode=False)
+            receipt = json.loads(self._run_checker(project, '--receipt', 'json'))
+            report = json.loads(Path(receipt['report_path']).read_text(encoding='utf-8'))
+            introduced = report['categories']['introduced']
+            issue = next(item for item in introduced['issues'] if item.get('scope') == 'pptx_structure')
+            self.assertIn('pptx_structure.mode', issue['message'])
+            self.assertTrue(receipt['ok'])
+            summary = receipt['warning_summary']
+            self.assertEqual(receipt['warning_count'], introduced['count'])
+            self.assertEqual(sum(item['count'] for item in summary), receipt['warning_count'])
+            structure = next(item for item in summary if item['rule'] == 'pptx_structure')
+            self.assertEqual(structure['count'], 1)
+            self.assertEqual(structure['files'], [])
+            self.assertEqual(structure['sample'], issue['message'])
+            role = next(item for item in summary if item['rule'] == 'page_role')
+            self.assertEqual(role['files'], ['01.svg'])
+
+    def test_compact_receipt_all_distinguishes_same_named_pages(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ('alpha', 'bravo'):
+                self._warning_project(root / name, declare_mode=True)
+            with patch('svg_quality.cli._default_json_report_path', return_value=root / 'report.json'):
+                receipt = json.loads(self._run_checker('--all', tmp, '--receipt', 'json'))
+            summary = receipt['warning_summary']
+            self.assertEqual(sum(item['count'] for item in summary), receipt['warning_count'])
+            role = next(item for item in summary if item['rule'] == 'page_role')
+            self.assertEqual(role['count'], 2)
+            self.assertEqual(role['files'], ['alpha/01.svg', 'bravo/01.svg'])
+
+    def test_compact_receipt_reports_input_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / 'svg_output').mkdir()
+            for stage in ('early', 'final'):
+                log = self._run_checker(project, '--stage', stage, '--receipt=json', expected_exit=1)
+                receipt = json.loads(log)
+                self.assertEqual(receipt['files_checked'], 0)
+                self.assertEqual(receipt['blocking'][0]['rule'], 'input')
+                self.assertTrue(Path(receipt['report_path']).is_file())
+
+    def test_json_output_overrides_text_mode_but_keeps_the_machine_gate_report(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self._script_assets(project, quick=True)
+            gate = project / 'validation' / 'svg_quality_report.json'
+            custom = project / 'other' / 'report.json'
+            flags = ('--quick-generate', '--canonical-authoring', '--json-output', str(custom))
+            legacy = self._run_checker(project, *flags, '--receipt', 'text', '--json')
+            self.assertIn('[SUMMARY]', legacy)
+            self.assertTrue(custom.is_file())
+            self.assertFalse(gate.exists())
+            receipt = json.loads(self._run_checker(project, *flags, '--receipt', 'json'))
+            self.assertEqual(Path(receipt['report_path']), gate.resolve())
+            self.assertEqual(custom.read_bytes(), gate.read_bytes())
+
+    @staticmethod
+    def _export(project: Path, output: Path, *flags: str) -> tuple[int, str]:
+        log = io.StringIO()
+        with redirect_stdout(log), redirect_stderr(log):
+            code = export_main([str(project), *flags, '-o', str(output)])
+        return code, log.getvalue()
+
+    @staticmethod
+    def _script_assets(project: Path, *, quick: bool = False) -> None:
+        from PIL import Image
+
+        images = project / 'images'
+        images.mkdir()
+        for name in ('map.png', 'detail.jpg'):
+            Image.new('RGB', (100, 100)).save(images / name)
+        (images / 'land.svg').write_text(
+            f'<svg xmlns="{SVG_NS}" viewBox="0 0 100 100"><path d="M0 0L100 100L0 100Z"/></svg>',
+            encoding='utf-8',
+        )
+        page = project / 'svg_output' / '01.svg'
+        page.parent.mkdir()
+        page.write_text(
+            f'<svg xmlns="{SVG_NS}" viewBox="0 0 1280 720" lang="en-US" '
+            'data-pptx-page-role="cover">'
+            '<g id="maps" data-pptx-bounds="50 50 700 100">'
+            '<image x="50" y="50" width="100" height="100" href="../images/map.png" '
+            'preserveAspectRatio="xMidYMid slice"/>'
+            '<image x="250" y="50" width="100" height="100" href="../images/detail.jpg"/>'
+            '<image x="450" y="50" width="100" height="100" href="../images/land.svg"/>'
+            '<svg x="650" y="50" width="100" height="100" viewBox="0.25 0.25 0.5 0.5" '
+            'preserveAspectRatio="none" overflow="hidden">'
+            '<image x="0" y="0" width="1" height="1" href="../images/land.svg" '
+            'preserveAspectRatio="none"/></svg></g></svg>',
+            encoding='utf-8',
+        )
+        if quick:
+            return
+        (project / 'design_spec.md').write_text(
+            '<!-- ppt-master-schema: design-spec/v1 -->\n## VIII. Image Resource List\n'
+            '| Filename | Type | Acquire Via | Status | Crop Policy |\n|---|---|---|---|---|\n'
+            '| map.png | Map | script | Rendered | adaptive |\n'
+            '| detail.jpg | Map | script | Rendered | adaptive |\n'
+            '| land.svg | Map | script | Rendered | no-crop |\n'
+            '| pending.svg | Map | script | Needs-Manual | no-crop |\n'
+            '## IX. Content Outline\n### Slide 01\n'
+            '- Audience move: Locate sites\n- Relationships: none\n',
+            encoding='utf-8',
+        )
+        (project / 'spec_lock.md').write_text(
+            '<!-- ppt-master-schema: spec-lock/v1 -->\n## canvas\n- viewBox: 0 0 1280 720\n'
+            '## communication\n- audience: Readers\n- objective: Locate sites\n'
+            '- core_message: Locations\n## pptx_structure\n- mode: flat\n'
+            '## typography\n- title: 36\n- body: 20\n- font_family: Arial\n'
+            '## colors\n- accent: #112233\n## images\n'
+            '- map: images/map.png | source=script | crop=adaptive\n'
+            '- detail: images/detail.jpg | source=script | crop=adaptive\n'
+            '- land: images/land.svg | source=script | crop=no-crop\n'
+            '- pending: images/pending.svg | source=script | crop=no-crop\n',
+            encoding='utf-8',
+        )
+
+    def test_script_images_export_without_ai_or_web_manifests(self) -> None:
+        for flags in ([], ['--quick-generate']):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
+                project = Path(tmp)
+                self._script_assets(project, quick=bool(flags))
+                self._check(project, *flags, '--canonical-authoring')
+                output = project / 'release.pptx'
+                code, log = self._export(project, output, *flags)
+                self.assertEqual(code, 0, log)
+                with ZipFile(output) as package:
+                    media = {
+                        Path(f).suffix for f in package.namelist() if f.startswith('ppt/media/')
+                    }
+                    self.assertEqual(media, {'.png', '.jpg', '.svg'})
+
+    def test_script_images_reject_nonterminal_and_wrong_terminal_statuses(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self._script_assets(project)
+            spec = project / 'design_spec.md'
+            original = spec.read_text(encoding='utf-8')
+            for status, expected in (
+                ('Pending', 'planned_image_not_terminal'),
+                ('Failed', 'planned_image_not_terminal'),
+                ('Generated', 'planned_image_status_mismatch'),
+                ('Sourced', 'planned_image_status_mismatch'),
+                ('Existing', 'planned_image_status_mismatch'),
+                ('Placeholder', 'planned_image_status_mismatch'),
+                ('Other', 'planned_image_invalid_status'),
+            ):
+                with self.subTest(status=status):
+                    spec.write_text(original.replace('Rendered', status, 1), encoding='utf-8')
+                    report = self._check(project, expected_exit=1)
+                    issues = report['project_issues']['illustration']
+                    self.assertEqual([issue['kind'] for issue in issues], [expected])
+
+    def test_script_images_require_matching_lock_files_and_unstretched_details(self) -> None:
+        for name, before, after, expected in (
+            ('spec_lock.md', 'source=script', 'source=user', 'locked_image_source_mismatch'),
+            ('spec_lock.md', 'crop=adaptive', 'crop=no-crop', 'locked_image_crop_mismatch'),
+            ('spec_lock.md', '- pending:', 'pending:', 'planned_image_missing_lock'),
+            ('design_spec.md', 'Needs-Manual', 'Rendered', 'locked_image_file_missing'),
+            ('svg_output/01.svg', '0.5 0.5', '0.4 0.5', 'no_crop_image_fit_mismatch'),
+        ):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as tmp:
+                project = Path(tmp)
+                self._script_assets(project)
+                path = project / name
+                original = path.read_text(encoding='utf-8')
+                path.write_text(original.replace(before, after, 1), encoding='utf-8')
+                report = self._check(project, expected_exit=1)
+                issues = report['project_issues']['illustration']
+                self.assertIn(expected, [issue['kind'] for issue in issues])
+
+    def test_script_images_keep_explicit_web_attribution(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self._script_assets(project)
+            item = {
+                'filename': 'map.png', 'license_tier': 'attribution-required',
+                'author': 'Atlas', 'license_name': 'CC BY 4.0',
+                'attribution_text': 'Atlas CC BY 4.0',
+            }
+            manifest = project / 'images' / 'image_sources.json'
+            manifest.write_text(json.dumps({'items': [item]}), encoding='utf-8')
+            report = self._check(project, expected_exit=1)
+            errors = report['files'][0]['errors']
+            self.assertTrue(any('Missing image-specific inline attribution' in e for e in errors))
+            page = project / 'svg_output' / '01.svg'
+            credit = '<text x="50" y="220" font-size="20">Atlas CC BY 4.0</text>'
+            original = page.read_text(encoding='utf-8')
+            page.write_text(original.replace('</g>', f'</g>{credit}'), encoding='utf-8')
+            self._check(project)
+
+    def test_default_and_quick_exports_require_a_canonical_final_receipt(self) -> None:
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" lang="en-US"{role}>'
+            '<g id="module"{bounds}><rect x="50" y="50" width="100" height="100" fill="#112233"/></g>'
+            '</svg>'
+        )
+        for flags in ([], ['--quick-generate']):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as tmp:
+                project = Path(tmp)
+                page = project / 'svg_output' / '01.svg'
+                page.parent.mkdir()
+                page.write_text(svg.format(role='', bounds=''), encoding='utf-8')
+                if not flags:
+                    (project / 'spec_lock.md').write_text(
+                        '<!-- ppt-master-schema: spec-lock/v1 -->\n# Execution Lock\n'
+                        '\n## canvas\n- viewBox: 0 0 1280 720\n'
+                        '\n## pptx_structure\n- mode: flat\n'
+                        '\n## typography\n- title: 36\n- body: 20\n- font_family: Arial\n'
+                        '\n## colors\n- accent: #112233\n', encoding='utf-8',
+                    )
+                report = project / 'validation' / 'svg_quality_report.json'
+                output = project / 'release.pptx'
+                receipt = self._check(project, *flags)
+                self.assertIs(receipt['canonical_authoring'], False)
+                self.assertEqual(receipt['categories']['blocking']['count'], 0)
+                legacy = receipt.copy()
+                del legacy['canonical_authoring']
+                for case, replacement in (
+                    ('checker', None),
+                    ('legacy', legacy),
+                    ('non-boolean', {**receipt, 'canonical_authoring': 1}),
+                ):
+                    with self.subTest(receipt=case):
+                        if replacement is not None:
+                            report.write_text(json.dumps(replacement), encoding='utf-8')
+                        code, log = self._export(project, output, *flags)
+                        self.assertNotEqual(code, 0)
+                        self.assertIn('non-canonical', log)
+                        recheck = ' '.join([*flags, '--canonical-authoring', '--stage', 'final', '--receipt', 'json'])
+                        self.assertIn(recheck, log)
+                        self.assertFalse(output.exists())
+
+                page.write_text(svg.format(
+                    role=' data-pptx-page-role="cover"', bounds=' data-pptx-bounds="50 50 100 100"',
+                ), encoding='utf-8')
+                receipt = self._check(project, *flags, '--canonical-authoring')
+                self.assertIs(receipt['canonical_authoring'], True)
+                code, log = self._export(project, output, *flags)
+                self.assertEqual(code, 0, log)
+                self.assertIn('quality_gate=passed', log)
+                self.assertTrue(output.is_file())
+
+
+class LeadingInlineRunParagraphTests(unittest.TestCase):
+    def test_first_line_opening_with_an_inline_run_is_a_paragraph(self) -> None:
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+            '<text x="460" y="318" font-size="18">'
+            '<tspan font-weight="bold">Trigger</tspan> — already chronically absent'
+            '<tspan x="460" dy="26"><tspan font-weight="bold">Action</tspan> — case review</tspan>'
+            '<tspan x="460" dy="26"><tspan font-weight="bold">Owner</tspan> — coordinator</tspan>'
+            '</text></svg>'
+        )
+        root = ET.fromstring(svg)
+        text_el = next(iter(root))
+        classified = checker_module._classify_paragraph_block(text_el, preserve_line_breaks=True)
+        self.assertIsNotNone(classified)
+        _base, _extras, _breaks, line_groups, synthetic_first = classified
+        self.assertEqual(len(line_groups), 3)
+        self.assertIsNotNone(synthetic_first)
+
+
+class TextPictureFillReferenceTests(unittest.TestCase):
+    def test_text_picture_fill_pattern_image_counts_as_a_rendered_reference(self) -> None:
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+            '<defs>'
+            '<pattern id="titleTexture" data-pptx-text-image-fill="stretch" '
+            'patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" '
+            'width="1" height="1">'
+            '<image href="../images/title_fill.png" x="0" y="0" width="1" height="1" '
+            'preserveAspectRatio="none"/></pattern>'
+            '<pattern id="unused" data-pptx-text-image-fill="stretch" '
+            'patternUnits="objectBoundingBox" width="1" height="1">'
+            '<image href="../images/unused.png" width="1" height="1"/></pattern>'
+            '</defs>'
+            '<text x="80" y="200" font-size="96" fill="url(#titleTexture)">Title</text>'
+            '</svg>'
+        )
+        root = ET.fromstring(svg)
+        images = SVGQualityChecker._text_image_fill_images(root)
+        self.assertEqual(
+            [image.get('href') for image in images],
+            ['../images/title_fill.png'],
+        )
+        # The generic visible-image scan still ignores <defs>, so the
+        # pattern image is a placement only through the text fill path.
+        _root, _parents, visible = SVGQualityChecker._visible_image_elements(root)
+        self.assertEqual(visible, [])
+
+
+class SVGQualityCheckerBoundsTests(unittest.TestCase):
+    def test_roleless_root_group_bounds_follow_the_authoring_context(self) -> None:
+        atom = render_preset_shape_fragment(
+            'rect', (50, 50, 20, 20), element_id='atom',
+            style={'fill': '#000000', 'stroke': 'none'},
+        )
+        root = _parse_svg(
+            '<g id="module"><rect width="20" height="20"/></g>'
+            '<g id="hidden" display="none"><rect width="20" height="20"/></g>' + atom,
+            view_box='0 0 1280 720',
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / '01.svg'
+            ET.ElementTree(root).write(page, encoding='utf-8')
+            for canonical, quick in ((False, False), (False, True), (True, False), (True, True)):
+                with self.subTest(canonical=canonical, quick=quick):
+                    checker = SVGQualityChecker(canonical_authoring=canonical, quick_generate=quick)
+                    result = checker.check_file(str(page))
+                    bucket = 'errors' if canonical else 'warnings'
+                    findings = [msg for msg in result[bucket] if 'without explicit data-pptx-bounds' in msg]
+                    self.assertEqual(len(findings), 1, result)
+                    self.assertIn('1 visible root-level <g>', findings[0])
+                    self.assertIn('<g id="module">', findings[0])
+                    self.assertEqual(findings[0].startswith('Reference SVG:'), not canonical)
+                    other = 'warnings' if canonical else 'errors'
+                    self.assertFalse(any('without explicit data-pptx-bounds' in msg for msg in result[other]))
+
+    @staticmethod
+    def _text_bounds(root: ET.Element, *, include_headroom: bool = False) -> tuple:
+        text = root.find(f'.//{{{SVG_NS}}}text')
+        parents = {id(child): parent for parent in root.iter() for child in parent}
+        sizes = checker_module._resolve_project_font_sizes(root)
+        spacings = checker_module._resolve_project_letter_spacings(root, sizes)
+        return SVGQualityChecker._estimated_text_bounds(
+            text, parents, sizes, spacings, include_headroom=include_headroom,
+        )
+
+    def test_inline_dx_triggers_module_and_canvas_overflow_for_each_anchor(self) -> None:
+        for anchor, x in (('start', 1200), ('middle', 1200), ('end', 100)):
+            with self.subTest(anchor=anchor):
+                root = _parse_svg(
+                    '<g id="title" data-pptx-bounds="80 70 1190 80">'
+                    f'<text x="{x}" y="110" text-anchor="{anchor}" font-size="24">'
+                    'A<tspan dx="400">B</tspan></text></g>',
+                    'font-family="Arial"', view_box='0 0 1280 720',
+                )
+                result = _empty_result()
+                SVGQualityChecker()._check_text_bounds(root, result)
+                self.assertTrue(any('root viewBox on the horizontal axis' in error
+                                    for error in result['errors']), result)
+                self.assertFalse(any('Cannot verify' in warning for warning in result['warnings']), result)
+                root.find(f'.//{{{SVG_NS}}}text').set('x', '600')
+                root.find(f'{{{SVG_NS}}}g').set('data-pptx-bounds', '580 70 90 80')
+                module_result = _empty_result()
+                SVGQualityChecker()._check_text_bounds(root, module_result)
+                self.assertTrue(any('data-pptx-bounds on the horizontal axis' in error
+                                    for error in module_result['errors']), module_result)
+
+    def test_inline_dx_uses_signed_advances_and_preserves_anchor(self) -> None:
+        for anchor in ('start', 'middle', 'end'):
+            for headroom in (False, True):
+                with self.subTest(anchor=anchor, headroom=headroom):
+                    template = (
+                        f'<text x="600" y="110" text-anchor="{anchor}" font-size="24">'
+                        'A<tspan dx="{dx}">B</tspan></text>'
+                    )
+                    bounds = {}
+                    for dx in (0, 400, -400):
+                        root = _parse_svg(template.format(dx=dx), 'font-family="Arial"')
+                        bounds[dx] = self._text_bounds(root, include_headroom=headroom)
+                        self.assertIsNotNone(bounds[dx])
+                    left0, _top, right0, _bottom = bounds[0]
+                    left, _top, right, _bottom = bounds[400]
+                    self.assertAlmostEqual((right - left) - (right0 - left0), 400)
+                    if anchor == 'start':
+                        self.assertAlmostEqual(left, 600)
+                    elif anchor == 'middle':
+                        self.assertAlmostEqual((left + right) / 2, 600)
+                    else:
+                        self.assertAlmostEqual(right, 600)
+                    single = _parse_svg(
+                        f'<text x="600" y="110" text-anchor="{anchor}" font-size="24">A</text>',
+                        'font-family="Arial"',
+                    )
+                    self.assertEqual(bounds[-400], self._text_bounds(single, include_headroom=headroom))
+
+    def test_end_anchor_negative_dx_has_no_false_overflow(self) -> None:
+        root = _parse_svg(
+            '<g id="title" data-pptx-bounds="1100 70 180 80">'
+            '<text x="1270" y="110" text-anchor="end" font-size="24">'
+            'ABCD<tspan dx="-20">EFGH</tspan></text></g>',
+            'font-family="Arial"', view_box='0 0 1280 720',
+        )
+        result = _empty_result()
+        SVGQualityChecker()._check_text_bounds(root, result)
+        self.assertEqual(result, _empty_result())
+
+    def test_inline_dx_measures_cjk_links_empty_spans_and_line_start(self) -> None:
+        for content in (
+            '中<tspan dx="400">文</tspan>',
+            'A<a href="https://example.com"><tspan dx="400">B</tspan></a>',
+            '<tspan dx="400">B</tspan>',
+            '<tspan dx="400"/><tspan>B</tspan>',
+            '<tspan dx="250">A<tspan dx="150">B</tspan>C</tspan>D',
+        ):
+            with self.subTest(content=content):
+                root = _parse_svg(
+                    f'<text x="1200" y="110" font-size="24">{content}</text>',
+                    'font-family="Arial"', view_box='0 0 1280 720',
+                )
+                bounds = self._text_bounds(root)
+                self.assertIsNotNone(bounds)
+                self.assertGreater(bounds[2], 1600)
+                result = _empty_result()
+                SVGQualityChecker()._check_text_bounds(root, result)
+                self.assertTrue(any('root viewBox' in error for error in result['errors']), result)
+
+    def test_non_scalar_and_percentage_dx_remain_unmeasurable(self) -> None:
+        for dx in ('20%', '10 20', '10,20', 'calc(20 + 30)'):
+            with self.subTest(dx=dx):
+                root = _parse_svg(
+                    f'<text x="1200" y="110" font-size="24">A<tspan dx="{dx}">B</tspan></text>',
+                    'font-family="Arial"', view_box='0 0 1280 720',
+                )
+                self.assertIsNone(self._text_bounds(root))
+                result = _empty_result()
+                SVGQualityChecker()._check_text_bounds(root, result)
+                self.assertTrue(any('Cannot verify root viewBox bounds' in warning
+                                    for warning in result['warnings']), result)
+
+    def test_positioned_lines_count_starter_and_inline_dx_once(self) -> None:
+        root = _parse_svg(
+            '<text x="100" y="110" font-size="24">'
+            '<tspan x="100" dx="10">A</tspan><tspan dx="400">B</tspan>'
+            '<tspan x="100" dx="-5" dy="30">C</tspan><tspan dx="-20">D</tspan></text>',
+            'font-family="Arial"',
+        )
+        parents = {id(child): parent for parent in root.iter() for child in parent}
+        sizes = checker_module._resolve_project_font_sizes(root)
+        spacings = checker_module._resolve_project_letter_spacings(root, sizes)
+        lines = SVGQualityChecker._resolved_text_lines(root[0], parents, sizes, spacings)
+        self.assertIsNotNone(lines)
+        self.assertEqual([(line[1], line[2]) for line in lines], [(110, 110), (95, 140)])
+        self.assertEqual([
+            [run['_inline_dx'] for run in line[3] if '_inline_dx' in run] for line in lines
+        ], [[400], [-20]])
+
+    def test_leading_direct_text_and_positioned_tspans_are_estimable(self) -> None:
+        root = _parse_svg(
+            '<g id="module" data-pptx-bounds="0 0 1000 1000">'
+            '<text id="mixed" x="10" y="30" font-size="20">'
+            'Leading <tspan font-weight="700">bold</tspan>'
+            '<tspan x="10" dy="28">Second line</tspan>'
+            '</text></g>'
+        )
+        text_element = root.find(f'.//{{{SVG_NS}}}text')
+        self.assertIsNotNone(text_element)
+        parent_by_id = {
+            id(child): parent
+            for parent in root.iter()
+            for child in list(parent)
+        }
+        font_sizes = checker_module._resolve_project_font_sizes(root)
+        letter_spacings = checker_module._resolve_project_letter_spacings(
+            root,
+            font_sizes,
+        )
+
+        lines = SVGQualityChecker._positioned_text_lines(
+            text_element,
+            parent_by_id,
+            font_sizes,
+            letter_spacings,
+        )
+
+        self.assertIsNotNone(lines)
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(
+            [''.join(run['text'] for run in line[3]) for line in lines],
+            ['Leading bold', 'Second line'],
+        )
+        result = _empty_result()
+        SVGQualityChecker()._check_text_bounds(root, result)
+        self.assertFalse(
+            any('Cannot verify' in warning for warning in result['warnings'])
+        )
+
+    def test_existing_all_tspan_and_inline_single_line_forms_still_resolve(self) -> None:
+        cases = {
+            'all_tspan': (
+                '<text x="10" y="30" font-size="20">'
+                '<tspan x="10">First</tspan>'
+                '<tspan x="10" dy="28">Second</tspan>'
+                '</text>',
+                2,
+            ),
+            'single_inline': (
+                '<text x="10" y="30" font-size="20">'
+                'First <tspan font-weight="700">line</tspan>'
+                '</text>',
+                1,
+            ),
+        }
+        for name, (text_svg, expected_lines) in cases.items():
+            with self.subTest(name=name):
+                root = _parse_svg(
+                    '<g id="module" data-pptx-bounds="0 0 1000 1000">'
+                    f'{text_svg}</g>'
+                )
+                text_element = root.find(f'.//{{{SVG_NS}}}text')
+                parent_by_id = {
+                    id(child): parent
+                    for parent in root.iter()
+                    for child in list(parent)
+                }
+                font_sizes = checker_module._resolve_project_font_sizes(root)
+                letter_spacings = checker_module._resolve_project_letter_spacings(
+                    root,
+                    font_sizes,
+                )
+                bounds = SVGQualityChecker._estimated_text_bounds(
+                    text_element,
+                    parent_by_id,
+                    font_sizes,
+                    letter_spacings,
+                )
+                self.assertIsNotNone(bounds)
+                if expected_lines == 2:
+                    lines = SVGQualityChecker._positioned_text_lines(
+                        text_element,
+                        parent_by_id,
+                        font_sizes,
+                        letter_spacings,
+                    )
+                    self.assertEqual(len(lines), expected_lines)
+                else:
+                    runs = SVGQualityChecker._resolved_single_line_text_runs(
+                        text_element,
+                        parent_by_id,
+                        font_sizes,
+                        letter_spacings,
+                    )
+                    self.assertIsNotNone(runs)
+
+    def test_module_bounds_use_headroom_but_page_bounds_do_not(self) -> None:
+        root = _parse_svg(
+            '<g id="module" data-pptx-bounds="0 0 100 100">'
+            '<text id="text" x="0" y="20" font-size="12">Text</text>'
+            '</g>'
+        )
+        include_headroom_calls = []
+
+        def estimated_bounds(*_args, include_headroom=True, **_kwargs):
+            include_headroom_calls.append(include_headroom)
+            right = 106.0 if include_headroom else 100.0
+            return (0.0, 0.0, right, 20.0)
+
+        result = _empty_result()
+        checker = SVGQualityChecker()
+        with patch.object(
+            checker,
+            '_estimated_text_bounds',
+            side_effect=estimated_bounds,
+        ):
+            checker._check_text_bounds(root, result)
+
+        self.assertEqual(include_headroom_calls, [True, False])
+        self.assertTrue(
+            any('data-pptx-bounds' in error for error in result['errors'])
+        )
+        self.assertFalse(
+            any('root viewBox' in error for error in result['errors'])
+        )
+
+    def test_horizontal_overflow_reports_per_cluster_width_and_capacity(
+        self,
+    ) -> None:
+        cjk_text = '天地玄黄宇宙洪荒日月盈昃辰宿列张寒来暑往秋收冬藏'
+        module_root = _parse_svg(
+            '<g id="module" data-pptx-bounds="0 0 540 100">'
+            f'<text x="0" y="30" font-size="24">{cjk_text}</text>'
+            '</g>'
+        )
+        module_result = _empty_result()
+        SVGQualityChecker()._check_text_bounds(module_root, module_result)
+        module_error = next(
+            error
+            for error in module_result['errors']
+            if 'data-pptx-bounds on the horizontal axis' in error
+        )
+        self.assertTrue(
+            module_error.endswith(
+                '≈25.4 px per CJK char at 24px incl. headroom; '
+                '≈21 chars fit in 540 px'
+            ),
+            module_error,
+        )
+
+        page_root = _parse_svg(
+            '<g id="module" data-pptx-bounds="0 0 1000 100">'
+            f'<text x="0" y="30" font-size="24">{cjk_text}</text>'
+            '</g>',
+            view_box='0 0 540 100',
+        )
+        page_result = _empty_result()
+        SVGQualityChecker()._check_text_bounds(page_root, page_result)
+        page_error = next(
+            error
+            for error in page_result['errors']
+            if 'exceeds the root viewBox on the horizontal axis' in error
+        )
+        self.assertTrue(
+            page_error.endswith(
+                '≈24.0 px per CJK char at 24px without headroom; '
+                '≈22 chars fit in 540 px'
+            ),
+            page_error,
+        )
+
+    def test_root_module_overlap_allows_layered_graphics_and_blocks_text_collisions(self) -> None:
+        graphic_cases = (
+            (
+                'separated_circles_overlapping_bounds',
+                _parse_svg(
+                    '<g id="circle-a" data-pptx-bounds="100 100 200 200">'
+                    '<circle cx="200" cy="200" r="100" fill="#2563EB"/>'
+                    '<text x="200" y="206" text-anchor="middle" font-size="18">A</text>'
+                    '</g>'
+                    '<g id="circle-b" data-pptx-bounds="250 250 200 200">'
+                    '<circle cx="350" cy="350" r="100" fill="#10B981"/>'
+                    '<text x="350" y="356" text-anchor="middle" font-size="18">B</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'multiline_staggered_magazine_no_false_collision',
+                _parse_svg(
+                    '<g id="lead" data-pptx-bounds="90 70 300 90">'
+                    '<text x="100" y="100" font-size="20">ABCDEFGHIJKLMN'
+                    '<tspan x="100" dy="30">A</tspan></text>'
+                    '</g>'
+                    '<g id="note" data-pptx-bounds="180 105 180 40">'
+                    '<text x="185" y="130" font-size="20">ABCDEFG</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'rotated_text_empty_aabb_corner_no_false_collision',
+                _parse_svg(
+                    '<g id="diag" data-pptx-bounds="100 100 220 220">'
+                    '<text x="120" y="140" font-size="20" '
+                    'transform="rotate(45 120 140)">DIAGONAL TITLE TEXT</text>'
+                    '</g>'
+                    '<g id="corner" data-pptx-bounds="220 105 140 40">'
+                    '<text x="230" y="130" font-size="18">SAFE CORNER</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'invisible_fill_opacity_zero_skipped',
+                _parse_svg(
+                    '<g id="ghost" data-pptx-bounds="100 100 300 80">'
+                    '<text x="120" y="150" font-size="24" fill-opacity="0">Ghost</text>'
+                    '</g>'
+                    '<g id="real" data-pptx-bounds="100 100 300 80">'
+                    '<text x="120" y="150" font-size="24">Visible</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'overlap_at_tolerance',
+                _parse_svg(
+                    '<g id="first" data-pptx-bounds="0 0 100 100"/>'
+                    '<g id="second" data-pptx-bounds="99 0 100 100"/>'
+                ),
+                False,
+            ),
+            (
+                'static_page_frame',
+                _parse_svg(
+                    '<g id="background" data-pptx-role="background" '
+                    'data-pptx-bounds="0 0 1000 1000"/>'
+                    '<g id="content" data-pptx-bounds="100 100 200 200"/>'
+                ),
+                False,
+            ),
+            (
+                'off_canvas_morph_staging',
+                _parse_svg(
+                    '<g id="morph-a" data-pptx-morph-staging="true" '
+                    'data-pptx-bounds="1100 0 100 100"/>'
+                    '<g id="morph-b" data-pptx-morph-staging="true" '
+                    'data-pptx-bounds="1100 0 100 100"/>'
+                ),
+                False,
+            ),
+        )
+        checker = SVGQualityChecker()
+        for name, root, expects_info_note in graphic_cases:
+            with self.subTest(name=name):
+                result = _empty_result()
+                checker._check_module_bounds_contract(root, result)
+                checker._check_text_bounds(root, result)
+                self.assertEqual(result['errors'], [])
+                self.assertEqual(result['warnings'], [])
+                self.assertEqual(
+                    bool(result.get('info', {}).get('overlapping_root_bounds')),
+                    expects_info_note,
+                )
+
+        text_collision_cases = (
+            (
+                'ordinary_modules_text_collision',
+                _parse_svg(
+                    '<g id="first" data-pptx-bounds="100 100 300 120">'
+                    '<text x="120" y="150" font-size="24">Primary Headline</text>'
+                    '</g>'
+                    '<g id="second" data-pptx-bounds="120 110 300 120">'
+                    '<text x="140" y="152" font-size="24">Colliding Copy</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'background_watermark_text_exempt',
+                _parse_svg(
+                    '<g id="bg" data-pptx-role="background" data-pptx-bounds="0 0 1000 1000">'
+                    '<text x="120" y="180" font-size="96">01</text>'
+                    '</g>'
+                    '<g id="title" data-pptx-bounds="100 100 400 120">'
+                    '<text x="120" y="150" font-size="28">Foreground Title</text>'
+                    '</g>'
+                ),
+                False,
+            ),
+            (
+                'structured_slots_exempt',
+                _parse_svg(
+                    '<g id="picture" data-pptx-placeholder="picture" '
+                    'data-pptx-bounds="0 0 500 500">'
+                    '<text x="120" y="150" font-size="24">Caption</text>'
+                    '</g>'
+                    '<g id="title" data-pptx-placeholder="title" '
+                    'data-pptx-bounds="100 100 300 100">'
+                    '<text x="120" y="150" font-size="24">Title</text>'
+                    '</g>',
+                    'data-pptx-master="master" '
+                    'data-pptx-master-name="Master" '
+                    'data-pptx-layout="layout" '
+                    'data-pptx-layout-name="Layout"',
+                ),
+                False,
+            ),
+            (
+                'same_group_severe_text_collision',
+                _parse_svg(
+                    '<g id="card" data-pptx-bounds="100 100 400 140">'
+                    '<text x="120" y="150" font-size="24">Primary Headline</text>'
+                    '<text x="140" y="154" font-size="24">Crashing Subtitle</text>'
+                    '</g>'
+                ),
+                True,
+            ),
+            (
+                'root_level_text_collision',
+                _parse_svg(
+                    '<text x="120" y="150" font-size="24">Root One</text>'
+                    '<text x="130" y="152" font-size="24">Root Two</text>'
+                ),
+                True,
+            ),
+            (
+                'structured_ordinary_modules_text_collision',
+                _parse_svg(
+                    '<g id="first" data-pptx-bounds="100 100 300 120">'
+                    '<text x="120" y="150" font-size="24">Primary Headline</text>'
+                    '</g>'
+                    '<g id="second" data-pptx-bounds="120 110 300 120">'
+                    '<text x="140" y="152" font-size="24">Colliding Copy</text>'
+                    '</g>',
+                    'data-pptx-master="master" '
+                    'data-pptx-master-name="Master" '
+                    'data-pptx-layout="layout" '
+                    'data-pptx-layout-name="Layout"',
+                ),
+                True,
+            ),
+        )
+        for name, root, expects_collision_error in text_collision_cases:
+            with self.subTest(name=name):
+                result = _empty_result()
+                checker._check_module_bounds_contract(root, result)
+                checker._check_text_bounds(root, result)
+                collision_errors = [
+                    error
+                    for error in result['errors']
+                    if 'separate colliding text' in error
+                ]
+                self.assertEqual(bool(collision_errors), expects_collision_error)
+
+        # Roundtrip: editing one text onto an untouched text must report collision,
+        # while two untouched colliding texts must stay quiet.
+        rt_root = _parse_svg(
+            '<g id="a" data-pptx-bounds="100 100 300 120">'
+            '<text id="t1" x="120" y="150" font-size="24">Edited Title</text>'
+            '</g>'
+            '<g id="b" data-pptx-bounds="100 100 300 120">'
+            '<text id="t2" x="130" y="152" font-size="24">Untouched Copy</text>'
+            '</g>'
+        )
+        t1 = next(el for el in rt_root.iter() if el.get('id') == 't1')
+        res_one_edited = _empty_result()
+        checker._check_text_bounds(rt_root, res_one_edited, included_text_ids={id(t1)})
+        self.assertTrue(
+            any('separate colliding text' in err for err in res_one_edited['errors']),
+            res_one_edited,
+        )
+        res_none_edited = _empty_result()
+        checker._check_text_bounds(rt_root, res_none_edited, included_text_ids=set())
+        self.assertFalse(
+            any('separate colliding text' in err for err in res_none_edited['errors']),
+            res_none_edited,
+        )
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+class NoCropStretchMeasurementTests(unittest.TestCase):
+    def test_no_crop_requires_complete_transformed_meet(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'images').mkdir()
+            (root / 'svg_output').mkdir()
+            Image.new('RGB', (200, 100)).save(root / 'images' / 'hero.png')
+            page = root / 'svg_output' / '01.svg'
+            rows = [{'Filename': 'hero.png', 'Pages': 'P01', 'Crop Policy': 'no-crop',
+                     'Acquire Via': 'user', 'Status': 'Existing'}]
+            lock = {'hero.png': [{'path': 'images/hero.png', 'source': 'user', 'crop': 'no-crop'}]}
+            for transform, y, valid in (
+                ('translate(1500 0)', 0, False), ('scale(2 1)', 0, False),
+                ('translate(20 0)', -26, False), ('translate(20 0)', -25, True),
+                ('translate(200 50) rotate(90)', 0, True),
+            ):
+                with self.subTest(transform=transform, y=y):
+                    page.write_text(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+                        f'<g transform="{transform}"><image href="../images/hero.png" x="0" y="{y}" '
+                        'width="100" height="100" preserveAspectRatio="xMidYMid meet"/></g>'
+                        '<image x="500" y="300" href="../images/hero.png" width="100" height="100" '
+                        'preserveAspectRatio="xMidYMid slice"/></svg>', encoding='utf-8',
+                    )
+                    checker = SVGQualityChecker()
+                    checker._illustration_issues = []
+                    checker._check_planned_image_closure(
+                        rows, root, lock, None, *checker._load_project_svg_image_references(root),
+                    )
+                    codes = [code for _, code, _ in checker._illustration_issues]
+                    self.assertEqual('no_crop_image_fit_mismatch' in codes, not valid, codes)
+
+    def test_nested_crop_frame_geometry_and_measured_deviation(self) -> None:
+        root = ET.fromstring(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+            '<svg x="140" y="60" width="180" height="180" '
+            'viewBox="0.6 0.3 0.24 0.16" preserveAspectRatio="none" '
+            'overflow="hidden">'
+            '<image href="../images/tree.jpg" x="0" y="0" width="1" height="1" '
+            'preserveAspectRatio="none"/></svg>'
+            '<image href="../images/tree.jpg" x="0" y="0" width="405" '
+            'height="720" preserveAspectRatio="none"/>'
+            '</svg>'
+        )
+        parent_by_id = {
+            id(child): parent for parent in root.iter() for child in list(parent)
+        }
+        images = list(root.iter('{http://www.w3.org/2000/svg}image'))
+        nested = SVGQualityChecker._image_frame_geometry(images[0], root, parent_by_id)
+        plain = SVGQualityChecker._image_frame_geometry(images[1], root, parent_by_id)
+        self.assertEqual(nested, (180.0, 180.0, 0.24, 0.16))
+        self.assertEqual(plain, (405.0, 720.0, 1.0, 1.0))
+        # A 900x1600 source: the 0.24x0.16 crop is 216x256 px, so a square
+        # frame distorts it, while the plain 405x720 frame keeps 9:16 exactly.
+        self.assertGreater(
+            SVGQualityChecker._stretch_deviation(nested, (900, 1600)), 0.1
+        )
+        self.assertAlmostEqual(
+            SVGQualityChecker._stretch_deviation(plain, (900, 1600)), 0.0
+        )
+        self.assertIsNone(SVGQualityChecker._stretch_deviation(nested, None))
+
+
+class ForbiddenAttributeTests(unittest.TestCase):
+    def _errors(self, body: str) -> list[str]:
+        from svg_quality.svg_contracts import check_forbidden_elements
+
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>'
+        result = {"errors": [], "warnings": []}
+        check_forbidden_elements(svg, ET.fromstring(svg), result)
+        return result["errors"]
+
+    def test_text_and_data_attributes_are_not_forbidden_attributes(self) -> None:
+        for body in ('<g data-class="content"/>', "<text>class=Customer</text>",
+                     "<text>onload=initialize</text>", "<text>@import url(theme.css);</text>"):
+            with self.subTest(body=body):
+                self.assertEqual(self._errors(body), [])
+
+    def test_real_class_and_event_attributes_still_fail(self) -> None:
+        self.assertTrue(self._errors('<g class="a"/>'))
+        self.assertTrue(self._errors('<rect onclick="x()"/>'))
+        self.assertTrue(self._errors("<style>@import url(theme.css);</style>"))
+
+
+class ImagePatternSuggestionContractTests(unittest.TestCase):
+    def test_empty_image_pattern_is_allowed_while_crop_policy_remains_required(self) -> None:
+        checker = SVGQualityChecker()
+        checker._illustration_issues = []
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / 'images').mkdir()
+            (root / 'images' / 'hero.png').write_bytes(b'\x89PNG\r\n\x1a\n')
+            rows = [
+                {
+                    'Filename': 'hero.png',
+                    'Pages': 'P01',
+                    'Image pattern': '',
+                    'Crop Policy': 'adaptive',
+                    'Acquire Via': 'user',
+                    'Status': 'Existing',
+                },
+            ]
+            lock = {
+                'hero.png': [{
+                    'path': 'images/hero.png',
+                    'source': 'user',
+                    'crop': 'adaptive',
+                    'legacy': 'false',
+                }],
+            }
+            svg_file = root / 'svg_output' / '01.svg'
+            hero_resolved = (root / 'images' / 'hero.png').resolve()
+            checker._check_planned_image_closure(
+                rows,
+                root,
+                lock,
+                None,
+                {svg_file: {'hero.png': {hero_resolved}}},
+                {},
+                {'hero.png': [(svg_file, 'xMidYMid slice', ())]},
+            )
+            codes = [code for _sev, code, _msg in checker._illustration_issues]
+            self.assertEqual(codes, [], checker._illustration_issues)
+
+            checker._illustration_issues = []
+            bad_rows = [{**rows[0], 'Crop Policy': ''}]
+            checker._check_planned_image_closure(
+                bad_rows,
+                root,
+                lock,
+                None,
+                {svg_file: {'hero.png': {hero_resolved}}},
+                {},
+                {'hero.png': [(svg_file, 'xMidYMid slice', ())]},
+            )
+            bad_codes = [code for _sev, code, _msg in checker._illustration_issues]
+            self.assertIn('planned_image_invalid_crop_policy', bad_codes)
+
+
+class AggregatedProjectErrorSummaryTests(unittest.TestCase):
+    def test_project_level_errors_do_not_inflate_files_with_errors(self) -> None:
+        import io
+        from contextlib import redirect_stdout
+
+        checker = SVGQualityChecker()
+        checker.summary['total'] = 12
+        checker.summary['passed'] = 10
+        checker.summary['warnings'] = 2
+        checker.summary['errors'] = 0
+        checker._animation_issues = [('error', f'anim err {i}') for i in range(24)]
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            checker.print_summary()
+        output = buf.getvalue()
+
+        self.assertEqual(checker.summary['errors'], 24)
+        self.assertEqual(checker.summary['file_errors'], 0)
+        self.assertEqual(checker.summary['project_errors'], 24)
+        self.assertIn('Files with errors: 0 (0%) | Project-level errors: 24', output)
+        self.assertNotIn('With errors: 24 (100', output)
+
+    def test_redundant_and_non_ppt_safe_font_stack_warnings(self) -> None:
+        from svg_to_pptx.drawingml.utils import redundant_font_stack_faces
+
+        self.assertEqual(
+            redundant_font_stack_faces('Microsoft YaHei, Segoe UI'),
+            {},
+        )
+        self.assertEqual(
+            redundant_font_stack_faces('PingFang SC, Inter, Microsoft YaHei, Source Han Sans CN, sans-serif'),
+            {'ea': ['PingFang SC', 'Microsoft YaHei', 'Source Han Sans CN']},
+        )
+        self.assertEqual(
+            redundant_font_stack_faces('Inter, Arial, sans-serif'),
+            {'latin': ['Inter', 'Arial']},
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_svg = Path(tmp) / '01_bad_font.svg'
+            bad_svg.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" '
+                'data-pptx-page-role="content" '
+                'font-family="PingFang SC, Inter, Microsoft YaHei, Source Han Sans CN, sans-serif">'
+                '<g id="title" data-pptx-bounds="60 60 300 40">'
+                '<text x="60" y="90" font-size="24" fill="#1E293B">测试标题</text>'
+                '</g></svg>',
+                encoding='utf-8',
+            )
+            res = SVGQualityChecker().check_file(str(bad_svg))
+            self.assertEqual(res['errors'], [], res)
+            self.assertTrue(
+                any('non-PPT-safe typeface' in w and 'unexpected line wraps' in w for w in res['warnings']),
+                res['warnings'],
+            )
+            self.assertTrue(
+                any('redundant same-script fallback' in w for w in res['warnings']),
+                res['warnings'],
+            )
+
+            good_svg = Path(tmp) / '02_good_font.svg'
+            good_svg.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" '
+                'data-pptx-page-role="content" '
+                'font-family="Microsoft YaHei, Segoe UI">'
+                '<g id="title" data-pptx-bounds="60 60 300 40">'
+                '<text x="60" y="90" font-size="24" fill="#1E293B">测试标题</text>'
+                '</g></svg>',
+                encoding='utf-8',
+            )
+            good_res = SVGQualityChecker().check_file(str(good_svg))
+            self.assertEqual(good_res['errors'], [], good_res)
+            self.assertFalse(
+                any('Font stack' in w for w in good_res['warnings']),
+                good_res['warnings'],
+            )

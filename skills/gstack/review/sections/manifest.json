@@ -1,0 +1,38 @@
+{
+  "$schema": "https://gstack.dev/schemas/section-manifest.json",
+  "skill": "review",
+  "version": 1,
+  "note": "PASSIVE registry (v2 plan T9 / CM2). Fields are IDs, file paths, human titles, and human-readable trigger text ONLY. The skeleton's decision-tree prose is the ONLY place that decides WHEN to read a section; required section reads are checked by test/carve-section-loading.test.ts (case carve-section-loading-review). No machine predicate here — see docs/designs/v2_PLAN.md:663.",
+  "sections": [
+    {
+      "id": "plan-completion",
+      "file": "plan-completion.md",
+      "title": "Plan completion audit",
+      "trigger": "leaving Step 1.5"
+    },
+    {
+      "id": "full-workflow",
+      "file": "full-workflow.md",
+      "title": "Interactive workflow",
+      "trigger": "full"
+    },
+    {
+      "id": "review-army",
+      "file": "review-army.md",
+      "title": "Review Army",
+      "trigger": "4.5"
+    },
+    {
+      "id": "edge-case-audit",
+      "file": "edge-case-audit.md",
+      "title": "Edge-case audit",
+      "trigger": "4.8 non-inline"
+    },
+    {
+      "id": "shared-code-reuse",
+      "file": "shared-code-reuse.md",
+      "title": "Shared-code skip reuse",
+      "trigger": "5.0"
+    }
+  ]
+}
