@@ -906,15 +906,15 @@
       "area": "medical imaging",
       "jarvis_version": "JARVIS: is this mole dangerous?",
       "what_it_does": "Classifies a skin photo for lesion risk.",
-      "real_world_today": "Dermatology AI apps exist and are regulated in some places.",
+      "real_world_today": "DermaSensor: FDA-cleared AI optical probe for skin lesions, marketed to primary care for patients 40+ (STAT, Jan 2024); exact clearance scope paywalled.",
       "maturity": 2,
       "local_doable": "Not recommended. Diagnosis needs a regulated device.",
       "hardware": "Any",
       "risks_and_safety": "Missed cancers; refuse diagnosis, point to a doctor.",
       "effort": "M",
       "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "verification": "partial: STAT article opened (paywalled); scope not fully read",
+      "status": "partial"
     },
     {
       "id": "SNS-051",
@@ -1383,15 +1383,17 @@
       "area": "robotics perception",
       "jarvis_version": "JARVIS maps the house as a robot vacuum does",
       "what_it_does": "Builds a map of a space while tracking the camera's position.",
-      "real_world_today": "Robot vacuums and AR SLAM.",
+      "real_world_today": "ORB-SLAM3 (open source): visual, visual-inertial and multi-map SLAM with monocular, stereo and RGB-D; stereo-inertial 3.6 cm on EuRoC (paper).",
       "maturity": 4,
-      "local_doable": "Yes with a camera on a moving device.",
+      "local_doable": "Yes on Mac with a camera; heavy build, and the license must be checked before shipping.",
       "hardware": "Robot or camera",
       "risks_and_safety": "Maps show private layout.",
       "effort": "L",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://arxiv.org/abs/2007.11898"
+      ],
+      "verification": "opened: ORB-SLAM3 arXiv abstract",
+      "status": "verified"
     },
     {
       "id": "SNS-079",
@@ -1447,15 +1449,17 @@
       "area": "accessibility",
       "jarvis_version": "JARVIS flashes the screen when the doorbell rings",
       "what_it_does": "Detects alarm and doorbell sounds and shows a visual alert.",
-      "real_world_today": "Phone sound alerts for deaf users.",
+      "real_world_today": "Google Sound Notifications on Android: smoke and fire alarms, sirens, baby crying, dog barking, knocking, doorbells, appliance beeps, phones and running water. Audio stays on-device; alerts can vibrate or flash the camera light.",
       "maturity": 4,
-      "local_doable": "Yes with sound classifier (SNS-021).",
+      "local_doable": "Yes on Mac: same sound list with a small classifier (SNS-021) plus a visual alert.",
       "hardware": "Mac mic",
-      "risks_and_safety": "Not a certified alarm; false negatives.",
+      "risks_and_safety": "Not a certified alarm; misses sounds. Google's app shows a Feedback option, so mirror it.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/10092548"
+      ],
+      "verification": "opened: Google Sound Notifications support page",
+      "status": "verified"
     },
     {
       "id": "SNS-085",
@@ -1463,15 +1467,17 @@
       "area": "wearables",
       "jarvis_version": "JARVIS notices you are stressed",
       "what_it_does": "Estimates stress from heart rate variability on a wearable.",
-      "real_world_today": "Wearable stress scores in fitness apps.",
+      "real_world_today": "Review: HRV is the most useful metric for stress and anxiety; average heart rate is less accurate. Apple Watch HRV matched a chest strap in one study; samples were small.",
       "maturity": 2,
-      "local_doable": "Partly; needs wearable data.",
+      "local_doable": "Partly; needs wearable data. Not a medical measure.",
       "hardware": "Watch or ring",
       "risks_and_safety": "Not a medical measure; do not diagnose.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8156923"
+      ],
+      "verification": "opened: PMC stress and HRV review",
+      "status": "verified"
     },
     {
       "id": "SNS-086",
@@ -1597,15 +1603,17 @@
       "area": "environment",
       "jarvis_version": "JARVIS keeps the room comfortable",
       "what_it_does": "Reads temperature and humidity to trigger fans or heating.",
-      "real_world_today": "Matter and Zigbee sensors in home automation.",
+      "real_world_today": "Sensirion SHT4x: SHT45 at ±0.1 °C and ±1 %RH; SHT40 and SHT41 ±0.2 °C and ±1.8 %RH; recommended range 5 to 60 °C, 20 to 80 %RH.",
       "maturity": 4,
-      "local_doable": "Yes via Home Assistant.",
+      "local_doable": "Yes via a Matter or I2C sensor; accuracy depends on the variant.",
       "hardware": "Smart sensor",
       "risks_and_safety": "Low risk.",
       "effort": "S",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://sensirion.com/resource/datasheet/sht4x"
+      ],
+      "verification": "opened: Sensirion SHT4x datasheet page",
+      "status": "verified"
     },
     {
       "id": "SNS-094",
@@ -1683,8 +1691,10 @@
       "hardware": "Mac",
       "risks_and_safety": "Blur may miss; keep raw only when needed.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
+      "sources": [
+        "https://www.edpb.europa.eu/documents/195_en"
+      ],
+      "verification": "unverified: EDPB guideline page opened but the text was not read; blur claim stays lead",
       "status": "lead"
     },
     {
@@ -1875,15 +1885,17 @@
       "area": "sensor fusion",
       "jarvis_version": "JARVIS knows you are cooking",
       "what_it_does": "Classifies activity (cooking, walking, sleeping) from camera, mic or watch data.",
-      "real_world_today": "Phone and watch activity recognition.",
+      "real_world_today": "UCI HAR dataset: 30 volunteers, six activities (walking, upstairs, downstairs, sitting, standing, lying), phone accelerometer and gyroscope at the waist; CC BY 4.0.",
       "maturity": 3,
-      "local_doable": "Partly with fused features; accuracy varies.",
+      "local_doable": "Yes: train a small classifier on phone or watch data; the dataset is a starting point.",
       "hardware": "Mac with sensors",
       "risks_and_safety": "Surveillance of household members; need consent.",
       "effort": "M",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://archive.ics.uci.edu/dataset/240/humanactivityrecognitionusingsmartphones"
+      ],
+      "verification": "opened: UCI dataset page",
+      "status": "verified"
     },
     {
       "id": "SNS-112",
@@ -1985,19 +1997,21 @@
     },
     {
       "id": "SNS-083",
-      "name": "Tactile sensing for robot hands",
+      "name": "Tactile slip detection for robot grippers",
       "area": "robotics perception",
       "jarvis_version": "JARVIS feels the cup slipping",
       "what_it_does": "Measures touch and slip from fingertip sensors.",
-      "real_world_today": "Research robot hands.",
+      "real_world_today": "GelSight improved sensor (arXiv 1708.00922): slip detection from membrane motion and shear; tested on 37 everyday objects with a robot arm; no accuracy figure in the abstract.",
       "maturity": 2,
-      "local_doable": "No without sensors.",
+      "local_doable": "No without the sensor hardware.",
       "hardware": "Tactile sensors",
       "risks_and_safety": "Low.",
       "effort": "L",
-      "sources": [],
-      "verification": "unverified: general knowledge",
-      "status": "lead"
+      "sources": [
+        "https://arxiv.org/abs/1708.00922"
+      ],
+      "verification": "opened: GelSight arXiv abstract",
+      "status": "verified"
     },
     {
       "id": "SNS-100",
@@ -2429,6 +2443,60 @@
         "https://open-meteo.com/en/terms"
       ],
       "verification": "opened: Open-Meteo terms",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-139",
+      "name": "Sound alerts that stay on the device",
+      "area": "privacy",
+      "jarvis_version": "JARVIS hears the doorbell and never uploads the audio",
+      "what_it_does": "Sound alerts run on the phone and only notify, with no audio sent to the cloud unless the user allows it.",
+      "real_world_today": "Google Sound Notifications: audio stays on-device.",
+      "maturity": 4,
+      "local_doable": "Yes on Mac with a local classifier.",
+      "hardware": "Mac mic",
+      "risks_and_safety": "Easy to forget the mic is on; show an indicator.",
+      "effort": "S",
+      "sources": [
+        "https://support.google.com/accessibility/android/answer/10092548"
+      ],
+      "verification": "opened: Google Sound Notifications support page",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-140",
+      "name": "Sensor accuracy tiers for temperature and humidity",
+      "area": "calibration",
+      "jarvis_version": "JARVIS knows which thermometer to trust",
+      "what_it_does": "The same family of sensors differs in accuracy: the SHT45 is ±0.1 °C and ±1 %RH, the SHT40 ±1.8 %RH.",
+      "real_world_today": "Sensirion SHT4x datasheet.",
+      "maturity": 4,
+      "local_doable": "Yes; pick the tier for the job.",
+      "hardware": "I2C sensor",
+      "risks_and_safety": "Cheap variants read wrong; calibrate against a reference.",
+      "effort": "S",
+      "sources": [
+        "https://sensirion.com/resource/datasheet/sht4x"
+      ],
+      "verification": "opened: Sensirion SHT4x datasheet",
+      "status": "verified"
+    },
+    {
+      "id": "SNS-141",
+      "name": "Wearable HRV validity check",
+      "area": "wearables",
+      "jarvis_version": "JARVIS trusts the watch only where it has been checked",
+      "what_it_does": "HRV from watches matched a chest strap in one study, but samples were small and mostly young adults; treat the output as a trend.",
+      "real_world_today": "Review of HRV and stress (PMC).",
+      "maturity": 4,
+      "local_doable": "Partly; check data quality before using it.",
+      "hardware": "Watch or chest strap",
+      "risks_and_safety": "Not a medical result; do not diagnose.",
+      "effort": "S",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8156923"
+      ],
+      "verification": "opened: PMC stress and HRV review",
       "status": "verified"
     }
   ],
