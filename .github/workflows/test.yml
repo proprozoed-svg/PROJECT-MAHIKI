@@ -9,7 +9,12 @@ on:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    name: unit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,3 +25,71 @@ jobs:
         run: python -m pip install tzdata
       - name: Run tests
         run: python -m unittest
+
+  desktop-build:
+    name: desktop tests and build (${{ matrix.os }})
+    needs: unit
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libgl1
+      - name: Desktop tests (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m pip install -r desktop/requirements.txt
+          cd desktop
+          python -m unittest discover -s tests -t .
+      - name: Build desktop app
+        if: runner.os != 'Windows'
+        run: sh packaging/build_desktop.sh
+      - name: Build desktop app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\packaging\build_desktop.ps1
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahiki-desktop-${{ runner.os }}
+          path: dist/Mahiki
+          if-no-files-found: error
+
+  backend-build:
+    name: backend build and health check (${{ matrix.os }})
+    needs: unit
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build backend (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: sh packaging/build.sh
+      - name: Build backend (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\packaging\build.ps1
+      - name: Start packaged server, check health, stop
+        run: python packaging/smoke_backend.py ${{ runner.os == 'Windows' && 'dist/mahiki.exe' || 'dist/mahiki' }}
+      - name: Upload backend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahiki-backend-${{ runner.os }}
+          path: dist/mahiki*
+          if-no-files-found: error
