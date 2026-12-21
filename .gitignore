@@ -7,3 +7,4 @@ sandbox/
 dist/
 build/
 .build-venv/
+.build-venv-desktop/
