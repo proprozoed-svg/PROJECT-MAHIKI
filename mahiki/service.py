@@ -20,6 +20,7 @@ from typing import Any
 
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
+from .export import ExportTooLarge, build_user_export
 from .history import ConversationLimit
 from .journal import Journal
 from .status import build_status
@@ -260,6 +261,16 @@ class Service:
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def export_user(self, user: User) -> tuple[bytes, dict[str, Any]]:
+        """This user's data as one zip. Only this user's rows and files are read; see export.py."""
+        try:
+            data, manifest = build_user_export(user.id, self.workspaces, self.background)
+        except ExportTooLarge as exc:
+            raise ApiError(413, str(exc)) from None
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "export_created", reason=f"{len(data)} bytes")
+        return data, manifest
 
     def close(self) -> None:
         self.worker.stop()

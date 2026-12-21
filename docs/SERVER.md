@@ -72,6 +72,29 @@ every request gets the same `403`. The key must be at least 20 characters, or th
 start. Five wrong keys within 10 minutes lock this route for 15 minutes, for every caller. Users can
 always be made on the machine with `adduser`.
 
+## Backup and restore
+
+Run these on the machine that holds the data. They do not need the server to be off.
+
+```
+python -m mahiki backup --to /path/to/backups --keep 14
+python -m mahiki backup --to /path/to/backups --encrypt   # passphrase from MAHIKI_BACKUP_PASSPHRASE or a prompt
+python -m mahiki restore /path/to/backups/mahiki-backup-YYYYMMDD-HHMMSS.zip
+python -m mahiki restore FILE --overwrite                  # only when the data folder already has data
+```
+
+- A backup copies each database with SQLite's backup API, so it is consistent while the server
+  writes. Each backup is extracted into a temp folder and checked (database integrity, journal hash
+  chains, every file against the manifest) before it is kept. A failed check keeps nothing.
+- `--keep N` keeps the newest N backups with this file name pattern. Other files in the folder are
+  never touched.
+- Restore checks the archive first. It refuses to overwrite data unless `--overwrite` is given, and
+  then moves the old folder aside (named `...replaced-<time>`); it never deletes it.
+- Encryption: scrypt and AES-256-GCM, with the optional `cryptography` package (`pip install
+  cryptography`). Without it, `--encrypt` says so and stops. A lost passphrase means lost backups.
+- Backups contain everything in the data folder, including key hashes (not keys). Store them as
+  you would the data itself. Use `--encrypt` for copies that leave the machine.
+
 ## Limits
 
 - Self-signed certificates only. Each app must be given the certificate file to trust.

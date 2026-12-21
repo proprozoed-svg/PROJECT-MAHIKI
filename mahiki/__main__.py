@@ -7,6 +7,9 @@
     python -m mahiki serve --host ADDR --accept-plain-http   (plain HTTP on a network: loud warning)
     python -m mahiki chat --user NAME        terminal chat; key from MAHIKI_KEY or a prompt
     python -m mahiki kill on|off|status      global background kill switch (local command line only)
+    python -m mahiki export --user NAME --out FILE.zip     one user's data (needs that user's key)
+    python -m mahiki backup --to FOLDER [--keep N] [--encrypt]   whole data folder, verified
+    python -m mahiki restore FILE [--overwrite]            restore a backup; refuses to overwrite by default
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -44,6 +47,18 @@ def build_parser() -> argparse.ArgumentParser:
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
+    export = sub.add_parser("export", help="one user's data as a zip (needs that user's key)")
+    export.add_argument("--user", required=True)
+    export.add_argument("--out", required=True, help="new file to write; an existing file is never replaced")
+    backup = sub.add_parser("backup", help="back up the whole data folder to a new verified zip")
+    backup.add_argument("--to", required=True, help="folder to write the backup into")
+    backup.add_argument("--keep", type=int, default=None, help="keep only the newest N backups in that folder")
+    backup.add_argument("--encrypt", action="store_true",
+                        help="encrypt with a passphrase (MAHIKI_BACKUP_PASSPHRASE or a prompt)")
+    restore = sub.add_parser("restore", help="restore a backup into the data folder")
+    restore.add_argument("archive")
+    restore.add_argument("--overwrite", action="store_true",
+                         help="allow replacing existing data; the old folder is moved aside, not deleted")
     return parser
 
 
@@ -52,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd is None:
         build_parser().print_help()
         return 0
+    if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
+        return _run_backup(args)
     service = Service(default_home(), build_models())
     try:
         return _run(service, args)
@@ -62,7 +79,75 @@ def main(argv: list[str] | None = None) -> int:
         service.close()
 
 
+def _passphrase(confirm: bool) -> str:
+    given = os.environ.get("MAHIKI_BACKUP_PASSPHRASE")
+    if given:
+        return given
+    first = getpass.getpass("backup passphrase: ")
+    if confirm and getpass.getpass("repeat passphrase: ") != first:
+        from .backup import BackupError
+
+        raise BackupError("the two passphrases do not match")
+    return first
+
+
+def _run_backup(args: argparse.Namespace) -> int:
+    from .backup import RestoreRefused, BackupError, create_backup, restore_backup
+
+    home = default_home()
+    try:
+        if args.cmd == "backup":
+            passphrase = _passphrase(confirm=True) if args.encrypt else None
+            out = create_backup(home, args.to, keep=args.keep, passphrase=passphrase)
+            print(f"Backup written and verified: {out}")
+            return 0
+        passphrase = os.environ.get("MAHIKI_BACKUP_PASSPHRASE")
+        if passphrase is None and _is_encrypted(Path(args.archive)):
+            passphrase = _passphrase(confirm=False)
+        aside = restore_backup(args.archive, home, passphrase=passphrase, overwrite=args.overwrite)
+    except RestoreRefused as exc:
+        print(exc)
+        return 2
+    except BackupError as exc:
+        print(f"Backup problem: {exc}")
+        return 1
+    print(f"Restored into {home}.")
+    if aside is not None:
+        print(f"The old data folder was moved to {aside} (not deleted).")
+    return 0
+
+
+def _is_encrypted(path: Path) -> bool:
+    from .backup import MAGIC
+
+    try:
+        with path.open("rb") as fh:
+            return fh.read(len(MAGIC)) == MAGIC
+    except OSError:
+        return False
+
+
+def _run_export(service: Service, args: argparse.Namespace) -> int:
+    from .export import write_export
+
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    session = service.login(args.user, key)  # the key proves whose data this is
+    user = service.users.get(session["user"]["id"])
+    try:
+        data, manifest = service.export_user(user)
+        path = write_export(args.out, data)
+    except FileExistsError as exc:
+        print(exc)
+        return 1
+    finally:
+        service.logout(session["token"])
+    print(f"Export written: {path} ({len(data)} bytes). Counts: {manifest['counts']}")
+    return 0
+
+
 def _run(service: Service, args: argparse.Namespace) -> int:
+    if args.cmd == "export":
+        return _run_export(service, args)
     if args.cmd == "adduser":
         created = service.create_user(args.name)
         print(f"Created user {created['user']['name']}.")

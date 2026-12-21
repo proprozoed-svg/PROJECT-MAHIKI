@@ -99,7 +99,14 @@ Things this round does not do, and what would be needed.
   whole file can hide them. Needs a signature or an off-machine copy of the last hash.
 - **Conversation encryption.** Chat history is plain text in each user's `conversations.db`. Needs
   encryption at rest with a key the user holds.
-- **Conversation search and export.** Not built. History is listed and opened by id only.
+- **Conversation search.** Not built. History is listed and opened by id only. Per-user export
+  exists (`GET /export`, `python -m mahiki export`).
+- **Backup limits.** Backups copy each file at its own moment, so they are not one atomic
+  snapshot across files. A backup is not kept off the machine: no scheduling, no offsite copy, no
+  deduplication. Without `--encrypt`, the backup holds the data in plain text. Encryption needs the
+  optional `cryptography` package. Restore does not stop a running server first.
+- **Export scope.** The export leaves out sandbox files, the skills folder and login keys. It is
+  capped at 128 MiB of data.
 - **Redaction is pattern-based.** It catches key-shaped tokens, and words such as password, pin,
   code, otp, cvv, token or key followed by "is", "=" or ":". Other secrets are stored as typed. A
   plain word like "code" in ordinary text is also redacted, so some normal text is over-redacted.

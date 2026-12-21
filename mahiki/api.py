@@ -29,6 +29,15 @@ from urllib.parse import urlsplit
 from .service import ApiError, Service
 
 API = "/api/v1"
+
+
+class RawBody:
+    """A handler result sent as-is (used by the export download), not as JSON."""
+
+    def __init__(self, body: bytes, content_type: str, filename: str) -> None:
+        self.body = body
+        self.content_type = content_type
+        self.filename = filename
 MAX_BODY = 16 * 1024
 LOOPBACK_NAMES = {"127.0.0.1", "localhost", "::1"}
 HEX32 = r"([0-9a-f]{32})"
@@ -64,6 +73,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
+    ("GET", API + "/export", "export", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
@@ -107,6 +117,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_raw(self, status: int, raw: "RawBody") -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", raw.content_type)
+        self.send_header("Content-Length", str(len(raw.body)))
+        self.send_header("Content-Disposition", f'attachment; filename="{raw.filename}"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(raw.body)
 
     def _send_error(self, status: int, message: str) -> None:
         self.close_connection = True
@@ -170,7 +190,10 @@ class Handler(BaseHTTPRequestHandler):
                 if user is None:
                     return self._send_error(401, "log in first")
             status, payload = getattr(self, "_h_" + name)(user, body, found)
-            self._send_json(status, payload)
+            if isinstance(payload, RawBody):
+                self._send_raw(status, payload)
+            else:
+                self._send_json(status, payload)
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
         except Exception:  # never leak internals; the message says only what kind of failure it was
@@ -192,6 +215,10 @@ class Handler(BaseHTTPRequestHandler):
         self._dispatch("PATCH")
 
     # --- handlers: each returns (status, payload) -----------------------
+
+    def _h_export(self, user, body, found):
+        data, _manifest = self.service.export_user(user)
+        return 200, RawBody(data, "application/zip", "mahiki-export.zip")
 
     def _h_index(self, user, body, found):
         return 200, {"server": "mahiki", "api": "v1", "docs": "docs/API.md"}
