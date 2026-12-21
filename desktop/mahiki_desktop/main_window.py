@@ -81,10 +81,9 @@ class MainWindow(QMainWindow):
         self.timer.timeout.connect(self.refresh_approvals)
 
         self._add_shortcuts()
-        if self.settings.user_name:
-            self._enter_app()
-        else:
-            self.root.setCurrentIndex(0)
+        # Always start on sign-in: the key is never saved, so a saved name alone cannot log in.
+        self.sign_in.prefill(self.settings.user_name)
+        self.root.setCurrentIndex(0)
 
     # --- navigation -------------------------------------------------------
     def _add_shortcuts(self) -> None:
@@ -113,17 +112,35 @@ class MainWindow(QMainWindow):
         self.refresh_approvals()
 
     # --- sign in and settings --------------------------------------------
-    def _signed_in(self, name: str) -> None:
-        save_user(self.qs, name)
+    def _signed_in(self, name: str, key: str) -> None:
+        self.statusBar().showMessage("Signing in...")
+        self.sign_in.set_busy(True)
+        self.runner.submit(lambda: self.api.login(name, key),
+                           lambda ok: self._login_done(name, ok),
+                           self._login_failed)
+
+    def _login_done(self, name: str, ok: bool) -> None:
+        self.sign_in.set_busy(False)
+        if not ok:
+            self.sign_in.show_error("That name and key do not match. Check the key and try again.")
+            self.statusBar().showMessage("Sign-in refused", 5000)
+            return
+        save_user(self.qs, name)  # the name only; the key is never saved
         self.settings.user_name = name
-        self.api = build_api(self.settings, self.mock)
+        self.statusBar().showMessage("Signed in", 3000)
         self._enter_app()
+
+    def _login_failed(self, message: str) -> None:
+        self.sign_in.set_busy(False)
+        self.sign_in.show_error(f"Could not sign in: {message}")
+        self.statusBar().showMessage("Sign-in failed", 5000)
 
     def _sign_out(self) -> None:
         save_user(self.qs, "")
         self.settings.user_name = ""
         self.timer.stop()
-        self.sign_in.name.clear()
+        self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
+        self.sign_in.prefill("")
         self.root.setCurrentIndex(0)
 
     def _save_settings(self, new: Settings) -> None:
@@ -131,7 +148,7 @@ class MainWindow(QMainWindow):
         self.settings = new
         save_settings(self.qs, new)
         if not self.mock:
-            self.api = build_api(new, False)
+            self.api = build_api(new, False)  # a new server address needs a new login
         self.statusBar().showMessage("Settings saved", 4000)
 
     # --- chat, plan, approvals, memory ----------------------------------

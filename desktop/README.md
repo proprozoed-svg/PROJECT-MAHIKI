@@ -4,7 +4,7 @@ Native desktop frontend (PySide6 / Qt) for Windows, Linux and macOS. Talks to th
 
 ## Screens
 
-- **Sign in**: type your name. Each user has their own name.
+- **Sign in**: type your name and the key your admin gave you when your account was made. The key is never saved.
 - **Chat**: send a message; Enter sends, Shift+Enter adds a line.
 - **Plan**: the tracked steps of the latest task.
 - **Memory**: what Mahiki remembers, with Forget per fact.
@@ -55,7 +55,7 @@ The PyInstaller spec file is not written yet. See NOT_BUILT.
 Things this slice does not do yet:
 
 - **Real backend route check.** `HttpApi` uses the routes that `mahiki/web.py` serves today. The backend API doc (`docs/API.md`) is not in the repo yet, so routes and fields may change. Tests run against a stub server, not the real one.
-- **Sign-in by name on the server.** The name is sent as an `X-Mahiki-User` header and stored on this computer. The server does not check it yet.
+- **Login route.** `HttpApi.login` posts name and key to `/api/login`, a placeholder until `docs/API.md` (on the backend branch `claude/backend-users`) confirms the route and token format. The key is sent once, never saved and never logged. The token lives in memory only, and sign-out clears it. Only the name is saved on this computer.
 - **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
 - **Real-OS testing.** Tests run on Linux with Qt's offscreen platform. Windows and macOS windows were not opened.
 - **Model quality.** The mock backend is scripted. Its replies prove the screens work, not the model.

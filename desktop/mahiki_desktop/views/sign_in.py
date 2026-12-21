@@ -2,20 +2,20 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 NAME_MAX = 40
 
 
 class SignInView(QWidget):
-    signed_in = Signal(str)
+    signed_in = Signal(str, str)  # name, key. The key is passed on once and never saved.
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("signIn")
         title = QLabel("Sign in to Mahiki")
         title.setProperty("role", "title")
-        hint = QLabel("Type the name you want Mahiki to use for you. Up to 40 letters or numbers.")
+        hint = QLabel("Type your name and the key your admin gave you when your account was made.")
         hint.setProperty("role", "muted")
         hint.setWordWrap(True)
 
@@ -23,6 +23,11 @@ class SignInView(QWidget):
         self.name.setPlaceholderText("Your name")
         self.name.setAccessibleName("Your name")
         self.name.setMaxLength(NAME_MAX)
+        self.key = QLineEdit()
+        self.key.setPlaceholderText("Key")
+        self.key.setAccessibleName("Key")
+        self.key.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
+        self.key.setMaxLength(256)
         self.error = QLabel("")
         self.error.setProperty("role", "warn")
 
@@ -30,19 +35,19 @@ class SignInView(QWidget):
         self.button.setProperty("role", "primary")
         self.button.setDefault(True)
         self.button.clicked.connect(self._submit)
-        self.name.returnPressed.connect(self._submit)
-
-        row = QHBoxLayout()
-        row.addWidget(self.name, 1)
-        row.addWidget(self.button)
+        self.name.returnPressed.connect(self.key.setFocus)
+        self.key.returnPressed.connect(self._submit)
 
         card = QWidget()
-        card.setMaximumWidth(520)
+        card.setMaximumWidth(420)
         col = QVBoxLayout(card)
+        col.setSpacing(10)
         col.addWidget(title)
         col.addWidget(hint)
-        col.addLayout(row)
+        col.addWidget(self.name)
+        col.addWidget(self.key)
         col.addWidget(self.error)
+        col.addWidget(self.button)
 
         outer = QVBoxLayout(self)
         outer.addStretch(1)
@@ -50,13 +55,34 @@ class SignInView(QWidget):
         outer.addStretch(1)
         self.name.setFocus()
 
+    def prefill(self, name: str) -> None:
+        self.name.setText(name)
+        self.key.clear()
+        self.error.setText("")
+        (self.key if name else self.name).setFocus()
+
+    def show_error(self, message: str) -> None:
+        self.error.setText(message)
+        self.key.clear()
+
+    def set_busy(self, busy: bool) -> None:
+        self.button.setEnabled(not busy)
+        self.button.setText("Signing in..." if busy else "Continue")
+        self.name.setEnabled(not busy)
+        self.key.setEnabled(not busy)
+
     def _submit(self) -> None:
         name = self.name.text().strip()
         if not name:
             self.error.setText("Please type a name first.")
             return
+        key = self.key.text()
+        if not key:
+            self.error.setText("Please type the key your admin gave you.")
+            return
         if not all(ch.isalnum() or ch in " ._-" for ch in name):
             self.error.setText("Use letters, numbers, spaces, dots, dashes or underscores.")
             return
         self.error.setText("")
-        self.signed_in.emit(name)
+        self.signed_in.emit(name, key)
+        self.key.clear()  # do not keep the key on screen after it is sent

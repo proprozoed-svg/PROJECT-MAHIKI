@@ -53,6 +53,7 @@ class Approval:
 
 
 class MahikiApi(Protocol):
+    def login(self, name: str, key: str) -> bool: ...
     def chat(self, message: str) -> Reply: ...
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
@@ -85,6 +86,9 @@ class MockApi:
         self._next_approval = 1
         self._plans: dict[str, list[PlanStep]] = {}
         self._task_counter = 0
+
+    def login(self, name: str, key: str) -> bool:
+        return bool(name.strip()) and bool(key)  # the mock accepts any key; the real server checks it
 
     def chat(self, message: str) -> Reply:
         text = message.strip()
@@ -138,13 +142,31 @@ class HttpApi:
         self.base_url = base_url.rstrip("/")
         self.user_name = user_name
         self.timeout = timeout
-        self._lock = threading.Lock()
+        self._token = ""  # kept in memory only; never written to settings or logs
 
     def _headers(self) -> dict[str, str]:
         headers = {"X-Requested-With": "mahiki"}
-        if self.user_name:
-            headers["X-Mahiki-User"] = self.user_name  # sign-in by name; the backend may ignore it
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
         return headers
+
+    def login(self, name: str, key: str) -> bool:
+        """Sends the name and key once. Returns False if the server refuses them.
+
+        PLACEHOLDER route: /api/login until docs/API.md confirms it. The key is only in the body.
+        """
+        try:
+            d = self._request("POST", "/api/login", {"name": name, "key": key})
+        except ApiError as exc:
+            if "answered 401" in str(exc) or "answered 403" in str(exc):
+                return False
+            raise
+        token = str(d.get("token", ""))
+        if not token:
+            return False
+        self._token = token
+        self.user_name = name
+        return True
 
     def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
