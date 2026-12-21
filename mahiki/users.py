@@ -149,6 +149,11 @@ class Users:
         row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
         return User(row["id"], row["name"]) if row else None
 
+    def all(self) -> list[User]:
+        """Every user, for the owner's doctor command. Names only; no keys."""
+        return [User(id=r[0], name=r[1]) for r in
+                self.db.execute("SELECT id, name FROM users ORDER BY name_key").fetchall()]
+
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None

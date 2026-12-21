@@ -127,6 +127,8 @@ class Workspace:
             remote_gate=self.remote_gate,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
+        from .credit import Credit  # the money check at start: a mismatch freezes spending until the owner clears it
+        Credit(folder).startup_check()
 
     def close(self) -> None:
         self.memory.close()

@@ -82,6 +82,24 @@ class CreditApiTests(unittest.TestCase):
         self.assertTrue(body["low"])
         self.assertTrue(body["chain_ok"])
 
+    def test_a_tampered_ledger_is_caught_when_the_server_starts(self):
+        import sqlite3
+        from mahiki import credit as credit_mod
+        dee, _ = self.svc.users.create("Dee")  # its own user: the shared fixtures must stay intact
+        folder = self.svc.workspaces.root / dee.id
+        Credit(folder).topup(10000)
+        conn = sqlite3.connect(folder / credit_mod.DB_FILE)
+        conn.execute("UPDATE ledger SET amount = amount + 99999 WHERE seq = 1")
+        conn.commit()
+        conn.close()
+        fresh = Service(self.tmp.name, ScriptedModel(_model))  # a restart: workspaces open again
+        try:
+            with fresh.workspaces.locked(dee.id):
+                pass
+            self.assertIsNotNone(Credit(folder).frozen())
+        finally:
+            fresh.close()
+
     def test_audit_summary_carries_the_balance_for_the_owner_only(self):
         ben_summary = self.svc.audit_summary(self.ben)
         self.assertEqual(ben_summary["credit"]["balance_paise"], 1000)

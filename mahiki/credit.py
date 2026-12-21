@@ -1,13 +1,24 @@
-"""Prepaid credit for one user: a balance the owner tops up for money they have set aside.
+"""Prepaid credit for one user. Money is integer paise (INR). Mahiki never sees card or bank details.
 
-- Money is integer paise (INR). Mahiki never sees card numbers or bank details.
-- The ledger is append-only and hash-chained (SQLite, one table). The balance is the sum of the entries
-  and is never stored on its own. verify() finds an edited, reordered or deleted entry.
-- Entries: topup (+), hold (-, money set aside for one payment), release (+, hold cancelled), expire (+, hold
-  timed out), spend (0, the hold became a payment), refund (+, a spent hold returned by the owner).
-- The owner sets the rules in credit.json. A missing or invalid file means zero caps: nothing can be spent.
-- A payment goes through a rail adapter. Only FakeRail is built. Real rails (UPI, cash on delivery) are NOT built.
-- Every write opens one BEGIN IMMEDIATE transaction, so two spends at the same time cannot both pass.
+Money rules (the point of this module: no money is lost):
+- The ledger is append-only and hash-chained. Its entries move money: topup (+), debit (-, a spend
+  confirmed at its actual cost), refund (+, a confirmed refund), event (0, a state change for the record).
+- "balance" shown to the owner is available = ledger total minus active holds. Holds never debit the ledger.
+- A spend places a hold first. The hold is released in full when the payment fails, is cancelled, or times
+  out, and the difference is released when the real cost is lower than the hold. Only a confirmed payment
+  debits the ledger.
+- A top-up is written as a payment intent before any gateway call, and applied exactly once, in the same
+  transaction that marks it confirmed. A restart finds the intent and finishes it.
+- Every state change is a compare-and-set inside BEGIN IMMEDIATE, so a retry or a duplicate never applies twice.
+- Balance never expires. Only holds expire, and an expired hold returns to the balance in full.
+- The invariant (top-ups - confirmed spends + confirmed refunds == available + active holds) is checked at
+  start, in the daily report and in doctor. A mismatch freezes spending until the owner clears it.
+
+Payment kinds:
+- spend: pay a merchant from the balance through the gateway ("gateway"), or cash on delivery ("cod").
+  COD is an order held against the balance until the owner confirms delivery (debit) or cancels (release).
+- fund: add to the balance through upi, card, netbanking or wallet (gateway), or manual (the owner confirms
+  money set aside outside Mahiki).
 """
 from __future__ import annotations
 
@@ -19,30 +30,66 @@ import re
 import sqlite3
 import time
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
+from .payments import GatewayTimeout, RailError, UnverifiedGateway, ONLINE_METHODS
+
 CURRENCY = "INR"
 DB_FILE = "credit.db"
 RULES_FILE = "credit.json"
-HOLD_TTL_S = 900  # a hold that is not finished in 15 minutes is released by the next write
-MAX_TOPUP_PAISE = 10_000_000_00  # Rs 1 crore in one top-up: a sanity limit, not a rule
+FREEZE_FILE = "credit_frozen.json"
+REPORT_DIR = "reports"
+HOLD_TTL_S = 900  # a hold not submitted within 15 minutes is released in full
+SUBMIT_WINDOW_S = 86400  # a submitted payment is checked by reconciliation for a day, then it is stuck
+REFUND_WINDOW_S = 3 * 86400
+MAX_AMOUNT_PAISE = 10_000_000_00  # Rs 1 crore per payment: a sanity limit, not a rule
 MAX_NOTE = 80
 MERCHANT_RE = re.compile(r"^[A-Za-z0-9 .,&'()/-]{1,40}$")
+IDEM_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+RUPEES_RE = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,2})?$")  # plain digits only: no sign, no exponent, no NaN
 GENESIS = "0" * 64
+OFFLINE = ("cod", "manual")
+SPEND_METHODS = ("gateway", "cod")
+FUND_METHODS = (*ONLINE_METHODS, "manual")
+ACTIVE = ("held", "submitted")
+TERMINAL = ("failed", "expired", "refunded")
+# Allowed state changes. Anything else is a bug, and it raises instead of applying.
+ALLOWED = {
+    "created": {"submitted", "failed"},
+    "held": {"submitted", "failed", "expired"},
+    "submitted": {"confirmed", "failed"},
+    "confirmed": {"refunded"},
+}
+SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS ledger (
+        seq INTEGER PRIMARY KEY, ts REAL NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL,
+        ref TEXT NOT NULL, note TEXT NOT NULL, prev TEXT NOT NULL, digest TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS payments (
+        id TEXT PRIMARY KEY, idem TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, method TEXT NOT NULL,
+        amount INTEGER NOT NULL, merchant TEXT NOT NULL, state TEXT NOT NULL, gateway_ref TEXT NOT NULL,
+        created REAL NOT NULL, updated REAL NOT NULL, deadline REAL NOT NULL, day TEXT NOT NULL,
+        cost INTEGER NOT NULL, refund_state TEXT NOT NULL, refund_idem TEXT NOT NULL,
+        refund_deadline REAL NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL)""",
+]
 
 
 class CreditError(ValueError):
     """A refused or invalid credit action. The message is safe to show."""
 
 
+class CrashInjected(RuntimeError):
+    """Raised by a test hook to simulate the process dying at a named point."""
+
+
 @dataclass(frozen=True)
 class Rules:
-    order_cap: int = 0  # paise per payment
-    daily_cap: int = 0  # paise set aside per UTC day
-    auto_approve: int = 0  # paise a payment may cost without the phone tap
+    order_cap: int = 0  # paise per spend
+    daily_cap: int = 0  # paise set aside for spends per UTC day
+    auto_approve: int = 0  # paise a spend may cost without the phone tap
     low_balance: int = 0  # paise; below this the balance is flagged low
 
     def as_dict(self) -> dict[str, int]:
@@ -63,14 +110,16 @@ def load_rules(folder: str | Path) -> Rules:
 
 
 def save_rules(folder: str | Path, rules: Rules) -> None:
-    path = Path(folder) / RULES_FILE
+    _atomic_write(Path(folder) / RULES_FILE, json.dumps(rules.as_dict(), indent=2))
+
+
+def _atomic_write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(rules.as_dict(), indent=2), encoding="utf-8")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    with open(tmp, "rb+") as fh:
+        os.fsync(fh.fileno())
     os.replace(tmp, path)
-
-
-RUPEES_RE = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,2})?$")  # plain digits only: no sign, no exponent, no NaN
 
 
 def paise_from_rupees(text: str) -> int:
@@ -89,42 +138,8 @@ def rupees(paise: int) -> str:
     return f"{sign}Rs {p // 100:,}.{p % 100:02d}"
 
 
-# --- rails -------------------------------------------------------------------
-
-class RailError(CreditError):
-    """The payment rail refused or failed. The hold is released, so the balance is not lost."""
-
-
-class FakeRail:
-    """Test rail. It records charges in memory and never moves money."""
-
-    name = "fake"
-
-    def __init__(self, fail: bool = False) -> None:
-        self.fail = fail
-        self.charges: list[tuple[str, int, str]] = []
-
-    def charge(self, ref: str, amount: int, merchant: str) -> str:
-        if self.fail:
-            raise RailError("the payment rail is not available")
-        self.charges.append((ref, amount, merchant))
-        return f"fake-{ref}"
-
-
-# --- the ledger ----------------------------------------------------------------
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS ledger (
-    seq INTEGER PRIMARY KEY,
-    ts REAL NOT NULL,
-    kind TEXT NOT NULL,
-    amount INTEGER NOT NULL,
-    ref TEXT NOT NULL,
-    note TEXT NOT NULL,
-    prev TEXT NOT NULL,
-    digest TEXT NOT NULL
-);
-"""
+def _day(ts: float) -> str:
+    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
 
 
 def _digest(prev: str, seq: int, ts: float, kind: str, amount: int, ref: str, note: str) -> str:
@@ -133,24 +148,27 @@ def _digest(prev: str, seq: int, ts: float, kind: str, amount: int, ref: str, no
     return hashlib.sha256((prev + "|" + body).encode("utf-8")).hexdigest()
 
 
-def _utc_day(ts: float) -> str:
-    return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%d")
-
-
 class Credit:
-    def __init__(self, folder: str | Path, rail: Any = None, clock: Callable[[], float] = time.time) -> None:
+    def __init__(self, folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time,
+                 synchronous: str = "FULL") -> None:
         self.folder = Path(folder)
-        self.rail = rail or FakeRail()
-        self.clock = clock
         self.folder.mkdir(parents=True, exist_ok=True)
+        # No real gateway is built. Without one passed in, every online payment is refused, its hold is
+        # returned, and nothing is ever confirmed by accident. Tests pass a FakeGateway explicitly.
+        self.gateway = gateway if gateway is not None else UnverifiedGateway("payment gateway")
+        self.clock = clock
+        self.synchronous = synchronous  # FULL in the server. Tests may use OFF for speed.
+        self.faults: Callable[[str], None] | None = None  # test hook: may raise CrashInjected at a named point
         with self._tx() as conn:
-            conn.execute(SCHEMA.strip())
+            for stmt in SCHEMA:
+                conn.execute(stmt)
 
-    # -- plumbing
+    # -- plumbing --------------------------------------------------------------
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.folder / DB_FILE, timeout=30, isolation_level=None)
         conn.row_factory = sqlite3.Row
+        conn.execute(f"PRAGMA synchronous={self.synchronous}")
         return conn
 
     class _Tx:
@@ -172,142 +190,431 @@ class Credit:
     def _tx(self) -> "Credit._Tx":
         return Credit._Tx(self)
 
-    def _append(self, conn: sqlite3.Connection, kind: str, amount: int, ref: str, note: str) -> dict[str, Any]:
+    def _hit(self, point: str) -> None:
+        if self.faults is not None:
+            self.faults(point)
+
+    def _now(self) -> float:
+        return round(self.clock(), 3)
+
+    def _append(self, conn: sqlite3.Connection, kind: str, amount: int, ref: str, note: str) -> None:
         last = conn.execute("SELECT seq, digest FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
         seq = (last["seq"] if last else 0) + 1
         prev = last["digest"] if last else GENESIS
-        ts = round(self.clock(), 3)
+        ts = self._now()
         note = note[:MAX_NOTE]
         digest = _digest(prev, seq, ts, kind, amount, ref, note)
         conn.execute("INSERT INTO ledger (seq, ts, kind, amount, ref, note, prev, digest) VALUES (?,?,?,?,?,?,?,?)",
                      (seq, ts, kind, amount, ref, note, prev, digest))
-        return {"seq": seq, "ts": ts, "kind": kind, "amount": amount, "ref": ref, "note": note}
 
-    def _entries(self, conn: sqlite3.Connection) -> list[sqlite3.Row]:
-        return conn.execute("SELECT * FROM ledger ORDER BY seq").fetchall()
-
-    def _states(self, conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
-        """Each hold's status: open, spent, released, expired or refunded, from the entries that follow it."""
-        holds: dict[str, dict[str, Any]] = {}
-        for row in self._entries(conn):
-            if row["kind"] == "hold":
-                holds[row["ref"]] = {"amount": -row["amount"], "ts": row["ts"], "status": "open"}
-            elif row["kind"] in ("spend", "release", "expire", "refund") and row["ref"] in holds:
-                status = {"spend": "spent", "release": "released", "expire": "expired",
-                          "refund": "refunded"}[row["kind"]]
-                holds[row["ref"]]["status"] = status
-        return holds
-
-    def _sweep(self, conn: sqlite3.Connection) -> None:
-        now = self.clock()
-        for ref, hold in self._states(conn).items():
-            if hold["status"] == "open" and now - hold["ts"] > HOLD_TTL_S:
-                self._append(conn, "expire", hold["amount"], ref, "hold timed out")
-
-    def _balance(self, conn: sqlite3.Connection) -> int:
+    def _ledger_total(self, conn: sqlite3.Connection) -> int:
         return int(conn.execute("SELECT COALESCE(SUM(amount), 0) FROM ledger").fetchone()[0])
 
-    # -- owner actions
+    def _active_holds(self, conn: sqlite3.Connection) -> int:
+        return int(conn.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE kind='spend' AND state IN ('held','submitted')"
+        ).fetchone()[0])
+
+    def _row(self, conn: sqlite3.Connection, pid: str) -> sqlite3.Row | None:
+        return conn.execute("SELECT * FROM payments WHERE id=?", (pid,)).fetchone()
+
+    def _move(self, conn: sqlite3.Connection, pid: str, frm: tuple[str, ...], to: str, reason: str,
+              **cols: Any) -> bool:
+        """Compare-and-set one state change, with its event. Returns False when the state is not one of frm."""
+        row = self._row(conn, pid)
+        if row is None:
+            raise CreditError("no such payment")
+        if row["state"] not in frm:
+            return False
+        if to not in ALLOWED.get(row["state"], ()):
+            raise CreditError(f"illegal change {row['state']} -> {to}")
+        sets = {"state": to, "updated": self._now(), "reason": reason[:MAX_NOTE], **cols}
+        clause = ", ".join(f"{k}=?" for k in sets)
+        conn.execute(f"UPDATE payments SET {clause} WHERE id=? AND state=?", (*sets.values(), pid, row["state"]))
+        self._append(conn, "event", 0, pid, f"{row['state']}->{to}: {reason}")
+        return True
+
+    def _public(self, row: sqlite3.Row) -> dict[str, Any]:
+        return {"id": row["id"], "kind": row["kind"], "method": row["method"], "amount": row["amount"],
+                "merchant": row["merchant"], "state": row["state"], "cost": row["cost"],
+                "refund_state": row["refund_state"], "reason": row["reason"], "deadline": row["deadline"]}
+
+    def _check_not_frozen(self) -> None:
+        if (self.folder / FREEZE_FILE).exists():
+            raise CreditError("spending is frozen: the balance check failed. The owner must review it first")
+
+    # -- owner: top-ups and rules ---------------------------------------------
 
     def topup(self, amount: int, note: str = "") -> dict[str, Any]:
-        """Owner command line only. Records money the owner has set aside for this user."""
-        if not isinstance(amount, int) or isinstance(amount, bool) or not 0 < amount <= MAX_TOPUP_PAISE:
+        """Owner command line only. Money the owner set aside outside Mahiki. Written in one transaction.
+        If the write fails, the error is raised. It is never reported as recorded."""
+        if not isinstance(amount, int) or isinstance(amount, bool) or not 0 < amount <= MAX_AMOUNT_PAISE:
             raise CreditError("top-up must be a positive amount, at most Rs 1 crore")
-        with self._tx() as conn:
-            self._sweep(conn)
-            entry = self._append(conn, "topup", amount, uuid.uuid4().hex[:12], note)
-            entry["balance"] = self._balance(conn)
-        return entry
-
-    def refund(self, ref: str, note: str = "") -> dict[str, Any]:
-        """Owner command line only. Returns a spent payment to the balance."""
-        with self._tx() as conn:
-            hold = self._states(conn).get(ref)
-            if hold is None or hold["status"] != "spent":
-                raise CreditError("only a spent payment can be refunded")
-            entry = self._append(conn, "refund", hold["amount"], ref, note or "refund")
-            entry["balance"] = self._balance(conn)
-        return entry
-
-    # -- payments (called by the payment tool, through the gateway)
-
-    def hold(self, amount: int, merchant: str, rules: Rules | None = None) -> str:
-        """Set money aside for one payment. Refuses over the balance and over the caps."""
-        rules = rules if rules is not None else load_rules(self.folder)
-        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
-            raise CreditError("amount must be a positive number of paise")
-        if rules.order_cap <= 0 or rules.daily_cap <= 0:
-            raise CreditError("no spending rules are set for this user (owner sets them)")
-        if amount > rules.order_cap:
-            raise CreditError(f"over the per-order cap of {rupees(rules.order_cap)}")
-        with self._tx() as conn:
-            self._sweep(conn)
-            today = _utc_day(self.clock())
-            spent_today = sum(h["amount"] for h in self._states(conn).values()
-                              if h["status"] in ("open", "spent") and _utc_day(h["ts"]) == today)
-            if spent_today + amount > rules.daily_cap:
-                raise CreditError(f"over the daily cap of {rupees(rules.daily_cap)} for today")
-            balance = self._balance(conn)
-            if amount > balance:
-                raise CreditError(f"over the balance: {rupees(balance)} available")
-            ref = uuid.uuid4().hex[:12]
-            self._append(conn, "hold", -amount, ref, f"hold for {merchant}")
-        return ref
-
-    def _finish(self, ref: str, kind: str, note: str) -> None:
-        with self._tx() as conn:
-            hold = self._states(conn).get(ref)
-            if hold is None or hold["status"] != "open":
-                raise CreditError("this hold is no longer open")
-            self._append(conn, kind, hold["amount"] if kind == "release" else 0, ref, note)
-
-    def pay(self, amount: int, merchant: str, note: str = "") -> dict[str, Any]:
-        """Place a hold, send the payment through the rail, then spend the hold, or release it if the rail fails."""
-        if not isinstance(merchant, str) or not MERCHANT_RE.match(merchant):
-            raise CreditError("merchant must be 1 to 40 plain characters")
-        ref = self.hold(amount, merchant)
         try:
-            receipt = self.rail.charge(ref, amount, merchant)
-        except Exception as exc:
-            self._finish(ref, "release", "payment failed, hold released")
-            if isinstance(exc, CreditError):
-                raise
-            raise RailError("the payment failed") from None
-        self._finish(ref, "spend", f"paid {merchant}")
-        return {"ref": ref, "status": "spent", "amount": amount, "receipt": receipt}
+            with self._tx() as conn:
+                self._append(conn, "topup", amount, f"owner-{uuid.uuid4().hex[:12]}", note or "owner top-up")
+        except sqlite3.Error as exc:
+            raise CreditError(f"top-up NOT recorded ({type(exc).__name__}). Nothing was added. Try again.") from None
+        return {"amount": amount, "balance": self.balance()}
 
-    def release(self, ref: str) -> None:
-        self._finish(ref, "release", "hold released")
+    # -- payments -----------------------------------------------------------------
 
-    # -- reading
+    def create(self, kind: str, method: str, amount: int, merchant: str, idem: str, note: str = "") -> dict[str, Any]:
+        """Start one payment. The idem key makes a retry return the same payment, never a second one.
+        A spend places its hold here, before anything is paid."""
+        if kind not in ("spend", "fund"):
+            raise CreditError("kind must be spend or fund")
+        if method not in (SPEND_METHODS if kind == "spend" else FUND_METHODS):
+            raise CreditError(f"{method} is not a {kind} method")
+        if not isinstance(amount, int) or isinstance(amount, bool) or not 0 < amount <= MAX_AMOUNT_PAISE:
+            raise CreditError("amount must be a positive number of paise")
+        if kind == "spend" and (not isinstance(merchant, str) or not MERCHANT_RE.match(merchant)):
+            raise CreditError("merchant must be 1 to 40 plain characters")
+        if not isinstance(idem, str) or not IDEM_RE.match(idem):
+            raise CreditError("idempotency key must be 8 to 64 letters, digits, - or _")
+        merchant = merchant if isinstance(merchant, str) and merchant else kind
+        self._check_not_frozen()
+        now = self._now()
+        with self._tx() as conn:
+            row = conn.execute("SELECT * FROM payments WHERE idem=?", (idem,)).fetchone()
+            if row is not None:
+                if (row["kind"], row["method"], row["amount"], row["merchant"]) != (kind, method, amount, merchant):
+                    raise CreditError("this key was already used for a different payment")
+                return self._public(row)
+            if kind == "spend":
+                rules = load_rules(self.folder)
+                if rules.order_cap <= 0 or rules.daily_cap <= 0:
+                    raise CreditError("no spending rules are set for this user (the owner sets them)")
+                if amount > rules.order_cap:
+                    raise CreditError(f"over the per-order cap of {rupees(rules.order_cap)}")
+                today = _day(now)
+                spent_today = int(conn.execute(
+                    "SELECT COALESCE(SUM(amount),0) FROM payments WHERE kind='spend' AND day=? "
+                    "AND state IN ('held','submitted','confirmed')", (today,)).fetchone()[0])
+                if spent_today + amount > rules.daily_cap:
+                    raise CreditError(f"over the daily cap of {rupees(rules.daily_cap)} for today")
+                available = self._ledger_total(conn) - self._active_holds(conn)
+                if amount > available:
+                    raise CreditError(f"over the available balance: {rupees(available)}")
+                state, deadline = "held", now + HOLD_TTL_S
+            else:
+                state, deadline = "created", now + HOLD_TTL_S
+            pid = uuid.uuid4().hex[:16]
+            conn.execute(
+                "INSERT INTO payments (id, idem, kind, method, amount, merchant, state, gateway_ref, created, "
+                "updated, deadline, day, cost, refund_state, refund_idem, refund_deadline, reason, note) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (pid, idem, kind, method, amount, merchant, state, "", now, now, deadline, _day(now), 0, "", "", 0,
+                 "", note[:MAX_NOTE]))
+            self._append(conn, "event", 0, pid, f"created {kind} {method}; hold placed" if kind == "spend"
+                         else f"created {kind} {method}")
+            out = self._public(self._row(conn, pid))
+        self._hit("create:committed")
+        return out
+
+    def submit(self, pid: str) -> dict[str, Any]:
+        """Send a payment to the gateway (or record it for the owner). Safe to call twice: the second call does nothing."""
+        self._check_not_frozen()
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            if row["state"] in ("submitted", "confirmed", "refunded", "failed", "expired"):
+                return self._public(row)  # double submit: nothing new is sent
+            if row["state"] == "held" and row["deadline"] < self._now():
+                raise CreditError("this hold has timed out; reconciliation releases it")
+            if row["state"] not in ("created", "held"):
+                raise CreditError(f"cannot submit a payment that is {row['state']}")
+            ref = f"{row['method']}-{row['idem']}" if row["method"] in OFFLINE else ""
+            self._move(conn, pid, ("created", "held"), "submitted",
+                       "awaiting the owner" if row["method"] in OFFLINE else "sent to the gateway",
+                       deadline=self._now() + SUBMIT_WINDOW_S, gateway_ref=ref)
+            row = self._row(conn, pid)
+        self._hit("submit:marked")  # crash here: the payment is marked submitted, the gateway may not know yet
+        if row["method"] in OFFLINE:
+            return self._public(row)
+        try:
+            ref = self.gateway.submit(row["idem"], row["amount"], row["merchant"], row["method"])
+        except GatewayTimeout:
+            return self._public(self._get(pid))  # no answer: stays submitted; reconcile asks the gateway
+        except RailError as exc:
+            with self._tx() as conn:
+                self._move(conn, pid, ("submitted",), "failed", f"gateway refused: {exc}")
+            return self._public(self._get(pid))
+        with self._tx() as conn:
+            conn.execute("UPDATE payments SET gateway_ref=? WHERE id=? AND state='submitted'", (ref, pid))
+        self._hit("submit:gateway_answered")
+        return self._public(self._get(pid))
+
+    def get(self, pid: str) -> dict[str, Any]:
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            return self._public(row)
+
+    def _get(self, pid: str) -> sqlite3.Row:
+        with self._tx() as conn:
+            return self._row(conn, pid)
+
+    def confirm(self, pid: str, cost: int | None = None) -> dict[str, Any]:
+        """Money is final. A fund adds its amount to the balance. A spend debits its actual cost; any difference
+        from the hold is released back to the balance by the same change."""
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            if row["state"] == "confirmed" or row["state"] == "refunded":
+                return self._public(row)  # confirming twice applies once
+            if row["state"] != "submitted":
+                raise CreditError(f"cannot confirm a payment that is {row['state']}")
+            self._hit("confirm:before")
+            if row["kind"] == "fund":
+                self._append(conn, "topup", row["amount"], pid, f"{row['method']} top-up confirmed")
+                self._move(conn, pid, ("submitted",), "confirmed", "top-up confirmed", cost=row["amount"])
+            else:
+                actual = row["amount"] if cost is None else cost
+                if not isinstance(actual, int) or isinstance(actual, bool) or not 0 < actual <= row["amount"]:
+                    raise CreditError("the actual cost must be positive and no more than the hold")
+                self._append(conn, "debit", -actual, pid, f"paid {row['merchant']}")
+                left = row["amount"] - actual
+                note = f"confirmed at {actual}; {left} paise returned" if left else "confirmed"
+                self._move(conn, pid, ("submitted",), "confirmed", note, cost=actual)
+            self._hit("confirm:committed")
+            return self._public(self._row(conn, pid))
+
+    def fail(self, pid: str, reason: str) -> dict[str, Any]:
+        """Owner or reconciliation: the payment will not happen. Its hold returns to the balance in full."""
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            if row["state"] in ("failed", "expired", "confirmed", "refunded"):
+                return self._public(row)
+            self._move(conn, pid, ("created", "held", "submitted"), "failed", reason)
+            return self._public(self._row(conn, pid))
+
+    def cancel(self, pid: str) -> dict[str, Any]:
+        """Owner command. Cancels an open cash-on-delivery order or a manual top-up before it is confirmed.
+        A cancelled cash-on-delivery order returns its hold to the balance."""
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            if row["method"] not in OFFLINE or row["state"] not in ("created", "held", "submitted"):
+                raise CreditError("only an open cash-on-delivery order or manual top-up can be cancelled here")
+            self._move(conn, pid, ("created", "held", "submitted"), "failed", "cancelled by the owner")
+            return self._public(self._row(conn, pid))
+
+    def refund(self, pid: str) -> dict[str, Any]:
+        """Owner command. Starts a refund of a confirmed gateway spend. The refund is recorded first, then sent.
+        It returns to the balance only when the gateway confirms it."""
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                raise CreditError("no such payment")
+            if row["state"] != "confirmed" or row["kind"] != "spend":
+                raise CreditError("only a confirmed payment can be refunded")
+            if row["method"] != "gateway":
+                raise CreditError("a cash-on-delivery payment is refunded by hand: use refund-manual")
+            if row["refund_state"]:
+                raise CreditError("this payment already has a refund in progress or done")
+            refund_idem = "rf" + hashlib.sha256(row["idem"].encode()).hexdigest()[:30]
+            conn.execute("UPDATE payments SET refund_state='requested', refund_idem=?, refund_deadline=? WHERE id=?",
+                         (refund_idem, self._now() + REFUND_WINDOW_S, pid))
+            self._append(conn, "event", 0, pid, "refund requested")
+        self._hit("refund:requested")
+        try:
+            self.gateway.refund(row["idem"], row["cost"], refund_idem)
+        except GatewayTimeout:
+            pass  # reconciliation asks the gateway
+        except RailError as exc:
+            with self._tx() as conn:
+                conn.execute("UPDATE payments SET refund_state='failed' WHERE id=?", (pid,))
+                self._append(conn, "event", 0, pid, f"refund refused: {exc}"[:MAX_NOTE])
+        return self._public(self._get(pid))
+
+    def refund_manual(self, pid: str) -> dict[str, Any]:
+        """Owner command for a cash-on-delivery order that was handed back by hand. Credits the balance once."""
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None or row["state"] != "confirmed" or row["kind"] != "spend" or row["method"] != "cod":
+                raise CreditError("only a confirmed cash-on-delivery payment can be refunded by hand")
+            self._append(conn, "refund", row["cost"], pid, "cash refund confirmed by the owner")
+            self._move(conn, pid, ("confirmed",), "refunded", "cash refund confirmed by the owner",
+                       refund_state="confirmed")
+            return self._public(self._row(conn, pid))
+
+    # -- reconciliation ------------------------------------------------------------
+
+    def reconcile(self) -> dict[str, Any]:
+        """Check every open payment against its source of truth and fix the ledger. Safe to run at any time,
+        as often as you like. Never guesses: an unclear gateway answer leaves the payment stuck, not released."""
+        actions: Counter = Counter()
+        now = self._now()
+        with self._tx() as conn:
+            pids = [r["id"] for r in conn.execute(
+                "SELECT id FROM payments WHERE state IN ('created','held','submitted') "
+                "OR (state='confirmed' AND refund_state IN ('requested','failed'))")]
+        for pid in pids:
+            actions[self._reconcile_one(pid, now)] += 1
+        return {"checked": len(pids), "actions": dict(actions), "stuck": self.stuck()}
+
+    def _reconcile_one(self, pid: str, now: float) -> str:
+        with self._tx() as conn:
+            row = self._row(conn, pid)
+            if row is None:
+                return "gone"
+            state, method, kind = row["state"], row["method"], row["kind"]
+            if state == "held" and row["deadline"] < now:
+                self._move(conn, pid, ("held",), "expired", "hold timed out; returned to the balance in full")
+                return "released"
+            if state == "created" and row["deadline"] < now:
+                self._move(conn, pid, ("created",), "failed", "not submitted in time")
+                return "failed"
+            if state == "confirmed" and row["refund_state"] == "failed":
+                return "stuck"
+        if state == "submitted" and method in OFFLINE:
+            with self._tx() as conn:
+                row = self._row(conn, pid)
+                return "stuck" if row["deadline"] < now else "waiting"
+        if state == "submitted":
+            try:
+                status = self.gateway.status(row["idem"])
+            except RailError:
+                status = "unknown"
+            if status == "succeeded":
+                self.confirm(pid)
+                return "confirmed"
+            if status == "failed":
+                self.fail(pid, "gateway reports the payment failed")
+                return "failed"
+            return "stuck" if row["deadline"] < now else "waiting"
+        if state == "confirmed" and row["refund_state"] == "requested":
+            try:
+                status = self.gateway.refund_status(row["refund_idem"])
+            except RailError:
+                status = "unknown"
+            if status == "succeeded":
+                with self._tx() as conn:
+                    row = self._row(conn, pid)
+                    if row["state"] == "confirmed" and row["refund_state"] == "requested":
+                        self._append(conn, "refund", row["cost"], pid, "refund confirmed by the gateway")
+                        self._move(conn, pid, ("confirmed",), "refunded", "refund confirmed",
+                                   refund_state="confirmed")
+                return "refunded"
+            if status == "failed":
+                with self._tx() as conn:
+                    conn.execute("UPDATE payments SET refund_state='failed' WHERE id=?", (pid,))
+                    self._append(conn, "event", 0, pid, "gateway refused the refund")
+                return "stuck"
+            return "stuck" if row["refund_deadline"] < now else "waiting"
+        return "waiting"
+
+    def stuck(self) -> list[dict[str, Any]]:
+        """Payments that need the owner: the gateway has no clear answer past the window, or a refund never arrived."""
+        now = self._now()
+        out = []
+        with self._tx() as conn:
+            for row in conn.execute("SELECT * FROM payments WHERE state='submitted' AND deadline < ?", (now,)):
+                why = ("awaiting the owner's confirmation" if row["method"] in OFFLINE
+                       else "the gateway has no clear answer past the window")
+                out.append({**self._public(row), "why": why})
+            for row in conn.execute("SELECT * FROM payments WHERE refund_state IN ('requested','failed')"):
+                if row["refund_state"] == "failed" or row["refund_deadline"] < now:
+                    out.append({**self._public(row), "why": "refund has not arrived"})
+        return out
+
+    # -- invariant and freeze ----------------------------------------------------------
+
+    def audit(self) -> dict[str, Any]:
+        """The money check. Returns ok and the problems found. On a mismatch it freezes spending."""
+        problems: list[str] = []
+        with self._tx() as conn:
+            topups = self._sum(conn, "topup")
+            debits = -self._sum(conn, "debit")
+            refunds = self._sum(conn, "refund")
+            ledger = self._ledger_total(conn)
+            active = self._active_holds(conn)
+            available = ledger - active
+            if topups - debits + refunds != available + active:
+                problems.append("top-ups - spends + refunds does not equal available + holds")
+            if ledger != topups - debits + refunds:
+                problems.append("ledger total does not match its entries")
+            for row in conn.execute("SELECT * FROM payments WHERE state='confirmed' AND kind='fund'"):
+                if conn.execute("SELECT COUNT(*) FROM ledger WHERE kind='topup' AND ref=?",
+                                (row["id"],)).fetchone()[0] != 1:
+                    problems.append(f"confirmed top-up {row['id']} is not applied exactly once")
+            for row in conn.execute("SELECT * FROM payments WHERE state IN ('confirmed','refunded') AND kind='spend' "
+                                    "AND method='gateway'"):
+                if conn.execute("SELECT COUNT(*) FROM ledger WHERE kind='debit' AND ref=?",
+                                (row["id"],)).fetchone()[0] != 1:
+                    problems.append(f"confirmed spend {row['id']} is not debited exactly once")
+            for row in conn.execute("SELECT * FROM payments WHERE state='refunded' AND kind='spend'"):
+                if conn.execute("SELECT COUNT(*) FROM ledger WHERE kind='refund' AND ref=?",
+                                (row["id"],)).fetchone()[0] != 1:
+                    problems.append(f"refunded spend {row['id']} is not credited exactly once")
+            for row in conn.execute("SELECT * FROM payments WHERE state IN ('failed','expired')"):
+                if conn.execute("SELECT COUNT(*) FROM ledger WHERE ref=? AND kind IN ('debit','topup','refund')",
+                                (row["id"],)).fetchone()[0]:
+                    problems.append(f"{row['state']} payment {row['id']} moved money")
+        chain_ok, _ = self.verify()
+        if not chain_ok:
+            problems.append("ledger chain is broken")
+        result = {"ok": not problems, "problems": problems, "topups": topups, "spends": debits,
+                  "refunds": refunds, "ledger": ledger, "active_holds": active, "available": available}
+        if problems:
+            _atomic_write(self.folder / FREEZE_FILE, json.dumps({"at": self._now(), "problems": problems}, indent=2))
+        return result
+
+    def _sum(self, conn: sqlite3.Connection, kind: str) -> int:
+        return int(conn.execute("SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE kind=?", (kind,)).fetchone()[0])
+
+    def frozen(self) -> dict[str, Any] | None:
+        path = self.folder / FREEZE_FILE
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def unfreeze(self) -> bool:
+        """Owner command. Only after the problems are understood. Runs the check again first."""
+        if not self.audit()["ok"]:
+            return False
+        (self.folder / FREEZE_FILE).unlink(missing_ok=True)
+        return True
+
+    def startup_check(self) -> dict[str, Any]:
+        return self.audit()
+
+    # -- reading ---------------------------------------------------------------------
 
     def balance(self) -> int:
+        """Available to spend: the ledger total minus active holds."""
         with self._tx() as conn:
-            self._sweep(conn)
-            return self._balance(conn)
+            return self._ledger_total(conn) - self._active_holds(conn)
 
     def view(self, rules: Rules | None = None, recent: int = 20) -> dict[str, Any]:
         rules = rules if rules is not None else load_rules(self.folder)
         with self._tx() as conn:
-            self._sweep(conn)
-            balance = self._balance(conn)
-            holds = self._states(conn)
-            today = _utc_day(self.clock())
-            entries = [dict(row) for row in self._entries(conn)[-recent:]] if recent > 0 else []
-        open_paise = sum(h["amount"] for h in holds.values() if h["status"] == "open")
-        spent_today = sum(h["amount"] for h in holds.values()
-                          if h["status"] in ("open", "spent") and _utc_day(h["ts"]) == today)
-        ok, _ = self.verify()
+            ledger = self._ledger_total(conn)
+            holds = self._active_holds(conn)
+            entries = [dict(r) for r in conn.execute("SELECT * FROM ledger ORDER BY seq DESC LIMIT ?",
+                                                     (max(recent, 0),))]
+            payments = [self._public(r) for r in conn.execute(
+                "SELECT * FROM payments ORDER BY created DESC LIMIT ?", (max(recent, 0),))]
+        available = ledger - holds
+        audit = self.audit()
         return {
             "currency": CURRENCY,
-            "balance_paise": balance,
-            "holds_open_paise": open_paise,
-            "spent_today_paise": spent_today,
+            "balance_paise": available,
+            "holds_open_paise": holds,
             "rules": rules.as_dict(),
-            "low": bool(rules.low_balance) and balance < rules.low_balance,
-            "chain_ok": ok,
+            "low": bool(rules.low_balance) and available < rules.low_balance,
+            "frozen": self.frozen() is not None,
+            "invariant_ok": audit["ok"],
+            "chain_ok": not any("chain" in p for p in audit["problems"]),
+            "stuck": len(self.stuck()),
             "entries": [{"seq": e["seq"], "ts": e["ts"], "kind": e["kind"], "amount_paise": e["amount"],
-                         "ref": e["ref"], "note": e["note"]} for e in entries],
+                         "ref": e["ref"], "note": e["note"]} for e in reversed(entries)],
+            "payments": payments,
         }
 
     def verify(self) -> tuple[bool, int]:
@@ -325,10 +632,32 @@ class Credit:
         finally:
             conn.close()
 
+    def report(self, day: str | None = None) -> str:
+        """The daily reconciliation report. Written to reports/<day>.txt and returned."""
+        day = day or _day(self._now())
+        rec = self.reconcile()
+        audit = self.audit()
+        lines = [f"Credit report for {day} (UTC)", ""]
+        lines.append(f"Available balance: {rupees(self.balance())}")
+        lines.append(f"On hold: {rupees(audit['active_holds'])}")
+        lines.append(f"Money check: {'OK' if audit['ok'] else 'FAILED: spending is frozen'}")
+        for problem in audit["problems"]:
+            lines.append(f"  - {problem}")
+        lines.append(f"Reconciliation checked {rec['checked']} payments: " +
+                     (", ".join(f"{k} {v}" for k, v in sorted(rec["actions"].items())) or "nothing open"))
+        lines.append("")
+        lines.append(f"Stuck payments: {len(rec['stuck'])}")
+        for item in rec["stuck"]:
+            lines.append(f"  {item['id']}  {item['kind']} {item['method']} {rupees(item['amount'])}  "
+                         f"{item['state']}  {item['why']}")
+        text = "\n".join(lines) + "\n"
+        _atomic_write(self.folder / REPORT_DIR / f"{day}.txt", text)
+        return text
+
 
 def auto_ok(folder: str | Path, tool: str, args: Any) -> bool:
-    """Gateway hook: may this payment skip the phone tap? Only for small payments under the owner's limit.
-    The payment handler still checks every cap, so this never widens what can be spent."""
+    """Gateway hook: may this spend skip the phone tap? Only for a small spend under the owner's limit.
+    The payment handler still checks every cap and the balance, so this never widens what can be spent."""
     if tool != "payment.intent" or not isinstance(args, dict):
         return False
     amount = args.get("amount_paise")
@@ -338,13 +667,22 @@ def auto_ok(folder: str | Path, tool: str, args: Any) -> bool:
     return rules.auto_approve > 0 and amount <= rules.auto_approve
 
 
-def payment_handler(folder: str | Path, rail: Any = None, clock: Callable[[], float] = time.time):
-    """The payment.intent tool: validated arguments, then Credit.pay. Tier 3 in the gateway."""
-    credit = Credit(folder, rail=rail, clock=clock)
+def payment_handler(folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time):
+    """The payment.intent tool. Tier 3 in the gateway. Needs an idem_key, so a retried call never pays twice."""
+    credit = Credit(folder, gateway=gateway, clock=clock)
 
     def handle(args: dict[str, Any]) -> dict[str, Any]:
-        if not isinstance(args, dict) or set(args) - {"amount_paise", "merchant", "note"}:
+        if not isinstance(args, dict) or set(args) - {"amount_paise", "merchant", "idem_key", "note"}:
             raise CreditError("unknown or bad arguments")
-        return credit.pay(args.get("amount_paise"), args.get("merchant"), str(args.get("note", ""))[:MAX_NOTE])
+        if not isinstance(args.get("idem_key"), str):
+            raise CreditError("idem_key is required")
+        payment = credit.create("spend", "gateway", args.get("amount_paise"), args.get("merchant"),
+                                args["idem_key"], str(args.get("note", "")))
+        if payment["state"] == "held":
+            payment = credit.submit(payment["id"])
+        if payment["state"] == "submitted":
+            credit.reconcile()  # the gateway may already have an answer
+            payment = credit.get(payment["id"])
+        return {"id": payment["id"], "state": payment["state"], "amount": payment["amount"]}
 
     return handle

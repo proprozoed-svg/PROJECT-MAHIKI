@@ -67,7 +67,13 @@ def build_parser() -> argparse.ArgumentParser:
     add_p.add_argument("--user", required=True)
     add_p.add_argument("--amount", required=True)
     add_p.add_argument("--note", default="")
-    for name in ("balance", "history"):
+    fund_p = credit_sub.add_parser("fund", help="start a top-up by payment method (upi, card, netbanking, wallet, manual)")
+    fund_p.add_argument("--user", required=True)
+    fund_p.add_argument("--method", required=True, choices=["upi", "card", "netbanking", "wallet", "manual"])
+    fund_p.add_argument("--amount", required=True)
+    fund_p.add_argument("--idem", required=True, help="idempotency key: a retry with the same key never pays twice")
+    fund_p.add_argument("--note", default="")
+    for name in ("balance", "history", "stuck", "report", "reconcile", "unfreeze", "verify"):
         p = credit_sub.add_parser(name)
         p.add_argument("--user", required=True)
         if name == "history":
@@ -76,12 +82,15 @@ def build_parser() -> argparse.ArgumentParser:
     rules_p.add_argument("--user", required=True)
     for flag in ("order-cap", "daily-cap", "auto-approve", "low-balance"):
         rules_p.add_argument(f"--{flag}", default=None)
-    refund_p = credit_sub.add_parser("refund", help="return one spent payment to the balance")
-    refund_p.add_argument("--user", required=True)
-    refund_p.add_argument("--ref", required=True)
-    refund_p.add_argument("--note", default="")
-    verify_p = credit_sub.add_parser("verify", help="check the ledger chain")
-    verify_p.add_argument("--user", required=True)
+    for name in ("confirm", "cancel", "fail", "refund", "refund-manual"):
+        p = credit_sub.add_parser(name)
+        p.add_argument("--user", required=True)
+        p.add_argument("--id", required=True)
+        if name == "confirm":
+            p.add_argument("--cost", default=None, help="rupees actually paid, for cash on delivery")
+        if name == "fail":
+            p.add_argument("--reason", required=True)
+    sub.add_parser("doctor", help="read-only health check: money checks, stuck payments, switches")
     cloud = sub.add_parser("cloud", help="owner: cloud model fallback for one user (off by default)")
     cloud.add_argument("state", choices=["on", "off", "status"])
     cloud.add_argument("--user", required=True)
@@ -165,6 +174,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "credit":
         return _credit_command(service, args)
+    if args.cmd == "doctor":
+        return _doctor(service)
     if args.cmd == "cloud":
         from .remote import cloud_enabled, set_cloud
         user = service.users.find_by_name(args.user)
@@ -299,9 +310,9 @@ def _chat(service: Service, name: str) -> int:
 
 
 def _credit_command(service: Service, args: argparse.Namespace) -> int:
-    """Owner-only credit commands. Money is recorded here; Mahiki never holds card or bank details."""
-    from .credit import CreditError, Rules, load_rules, paise_from_rupees, rupees, save_rules
-    from .credit import Credit as Ledger
+    """Owner-only credit commands. Money is recorded here; Mahiki never holds card or bank details.
+    No real payment gateway is built, so online payments are refused until one is added (docs/CREDIT.md)."""
+    from .credit import CreditError, Credit as Ledger, Rules, load_rules, paise_from_rupees, rupees, save_rules
     user = service.users.find_by_name(args.user)
     if user is None:
         print("No such user.")
@@ -310,17 +321,28 @@ def _credit_command(service: Service, args: argparse.Namespace) -> int:
     ledger = Ledger(folder)
     try:
         if args.action == "add":
-            entry = ledger.topup(paise_from_rupees(args.amount), args.note)
-            print(f"Recorded {rupees(entry['amount'])}. Balance {rupees(entry['balance'])}.")
+            out = ledger.topup(paise_from_rupees(args.amount), args.note)
+            print(f"Recorded {rupees(out['amount'])}. Balance {rupees(out['balance'])}.")
+        elif args.action == "fund":
+            pay = ledger.create("fund", args.method, paise_from_rupees(args.amount), "top-up", args.idem, args.note)
+            pay = ledger.submit(pay["id"])
+            print(f"Top-up {pay['id']}: {pay['state']}. Method {args.method}.")
+            if pay["state"] == "submitted" and args.method in ("upi", "card", "netbanking", "wallet"):
+                print("No real gateway is built: this will not complete until one is added and verified.")
         elif args.action == "balance":
             view = ledger.view()
-            print(f"Balance {rupees(view['balance_paise'])}" + (" (LOW)" if view["low"] else "") +
-                  f". On hold {rupees(view['holds_open_paise'])}. Spent today {rupees(view['spent_today_paise'])}.")
-            if not view["chain_ok"]:
-                print("WARNING: the ledger failed its check. Do not trust these numbers.")
+            print(f"Available {rupees(view['balance_paise'])}" + (" (LOW)" if view["low"] else "") +
+                  f". On hold {rupees(view['holds_open_paise'])}.")
+            if view["frozen"]:
+                print("SPENDING IS FROZEN: the money check failed. See `credit report`.")
         elif args.action == "history":
-            for e in ledger.view(recent=args.limit)["entries"]:
-                print(f"{e['seq']:>5}  {e['kind']:<8} {rupees(e['amount_paise']):>14}  {e['ref']}  {e['note']}")
+            view = ledger.view(recent=args.limit)
+            print("Ledger:")
+            for e in view["entries"]:
+                print(f"  {e['seq']:>5}  {e['kind']:<8} {rupees(e['amount_paise']):>14}  {e['note']}")
+            print("Payments:")
+            for p in view["payments"]:
+                print(f"  {p['id']}  {p['kind']:<5} {p['method']:<9} {rupees(p['amount']):>14}  {p['state']}  {p['reason']}")
         elif args.action == "rules":
             current = load_rules(folder)
             values = {"order_cap": args.order_cap, "daily_cap": args.daily_cap,
@@ -331,17 +353,74 @@ def _credit_command(service: Service, args: argparse.Namespace) -> int:
                 current = load_rules(folder)
             for key, value in current.as_dict().items():
                 print(f"{key.replace('_', ' ')}: {rupees(value)}")
+        elif args.action == "confirm":
+            cost = paise_from_rupees(args.cost) if args.cost else None
+            out = ledger.confirm(args.id, cost=cost)
+            print(f"{out['id']}: {out['state']}. {out['reason']}")
+        elif args.action == "cancel":
+            out = ledger.cancel(args.id)
+            print(f"{out['id']}: {out['state']}. Balance {rupees(ledger.balance())}.")
+        elif args.action == "fail":
+            out = ledger.fail(args.id, args.reason)
+            print(f"{out['id']}: {out['state']}. Balance {rupees(ledger.balance())}.")
         elif args.action == "refund":
-            entry = ledger.refund(args.ref, args.note)
-            print(f"Refunded {rupees(entry['amount'])}. Balance {rupees(entry['balance'])}.")
+            out = ledger.refund(args.id)
+            print(f"{out['id']}: refund {out['refund_state']}. It returns to the balance once the gateway confirms.")
+        elif args.action == "refund-manual":
+            out = ledger.refund_manual(args.id)
+            print(f"{out['id']}: refunded by hand. Balance {rupees(ledger.balance())}.")
+        elif args.action == "reconcile":
+            rec = ledger.reconcile()
+            print(f"Checked {rec['checked']}. " + (", ".join(f"{k} {v}" for k, v in sorted(rec["actions"].items()))
+                                                 or "nothing open") + f". Stuck: {len(rec['stuck'])}.")
+        elif args.action == "stuck":
+            items = ledger.stuck()
+            if not items:
+                print("No stuck payments.")
+            for item in items:
+                print(f"{item['id']}  {item['kind']} {item['method']} {rupees(item['amount'])}  {item['state']}  {item['why']}")
+        elif args.action == "report":
+            print(ledger.report(), end="")
+        elif args.action == "unfreeze":
+            if ledger.unfreeze():
+                print("Spending unfrozen: the money check passes.")
+            else:
+                print("Not unfrozen: the money check still fails. Read `credit report` first.")
+                return 1
         elif args.action == "verify":
-            ok, last = ledger.verify()
-            print("Ledger intact." if ok else f"Ledger FAILED at entry {last + 1}.")
-            return 0 if ok else 1
+            audit = ledger.audit()
+            print("Money check OK." if audit["ok"] else "Money check FAILED:\n  " + "\n  ".join(audit["problems"]))
+            return 0 if audit["ok"] else 1
     except CreditError as exc:
         print(str(exc))
         return 1
     return 0
+
+
+def _doctor(service: Service) -> int:
+    """Read-only health check for the server: each user's money check, stuck payments, freezes, and safety switches."""
+    from . import __version__
+    from .credit import Credit as Ledger
+    problems = 0
+    status = service.status()
+    print(f"Server version {__version__}. Kill switch {'ON' if service.kill_status()['engaged'] else 'off'}. "
+          f"Safe mode {'ON' if service.safe_mode_status()['engaged'] else 'off'}.")
+    for user in service.users.all():
+        folder = service.workspaces.root / user.id
+        ledger = Ledger(folder)
+        audit = ledger.audit()
+        stuck = ledger.stuck()
+        line = f"{user.name}: available {audit['available'] / 100:.2f} INR, stuck {len(stuck)}, money check " + \
+               ("OK" if audit["ok"] else "FAILED (spending frozen)")
+        print(line)
+        for item in stuck:
+            print(f"  stuck {item['id']} {item['kind']} {item['method']} {item['state']}: {item['why']}")
+        if not audit["ok"]:
+            problems += 1
+            for p in audit["problems"]:
+                print(f"  problem: {p}")
+    print("Doctor: " + ("all money checks pass." if problems == 0 else f"{problems} user(s) need the owner."))
+    return 0 if problems == 0 else 1
 
 
 def _owner_command(service: Service, args: argparse.Namespace) -> int:
