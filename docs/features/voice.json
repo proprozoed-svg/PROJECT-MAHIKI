@@ -1,8 +1,8 @@
 {
   "area": "voice, conversation and personality",
   "generated": "2026-12-21",
-  "count": 134,
-  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169.",
+  "count": 157,
+  "notes": "Each card's 'verified' says what was checked. Pass 4 dropped the last 13 speculation cards. Vosk Hindi/English test was NOT run: alphacephei.com is blocked from this sandbox, so no model size, speed or word-error results exist yet. Hindi TTS (svara-TTS-v1) is Apache-2.0 per its HF model card, with use limits (no impersonation, disclose synthetic speech). Vosk test blocked: alphacephei.com not reachable from sandbox; not run. Comparison table added as VC-139 (cells tied to opened pages). VC-33 now matches VC-106 (svara-TTS Apache-2.0). Pass 5: Kokoro Hindi confirmed (VOICES.md); Silero license MIT per LICENSE file; Whisper Hindi confirmed in tokenizer list; Rhubarb LICENSE.md not readable here. 30 new cards VC-140 to VC-169. Pass 6: Rhubarb license still unread (one retry). MLX Whisper blocked by robots rules (not worked around). 7 speculation cards dropped. 30 cards VC-170 to VC-199 from opened pages.",
   "cards": [
     {
       "id": "VC-01",
@@ -927,7 +927,7 @@
         },
         {
           "component": "Rhubarb Lip Sync (lip sync from audio)",
-          "license": "Not read: LICENSE.md fetch failed twice (raw and blob URLs). Read it before use.",
+          "license": "Not read. Second try: GitHub license API reports LICENSE.md with spdx_id NOASSERTION; file starts \"# License\" but its text was not returned (one retry only).",
           "commercial_use": "Unknown until LICENSE.md is read",
           "model_sizes": "Not stated",
           "languages_incl_hindi": "PocketSphinx recognizer is English only; phonetic recognizer is language-independent (use it for non-English)",
@@ -1006,22 +1006,6 @@
         "https://github.com/alphacep/vosk-api"
       ],
       "verified": "partly: Vosk README opened",
-      "license": ""
-    },
-    {
-      "id": "VC-143",
-      "name": "Approval by voice on the approvals screen",
-      "area": "desktop",
-      "jarvis_version": "Says 'approve' and the pending action is confirmed.",
-      "what_it_does": "Reads the pending action aloud, then waits for approve or reject.",
-      "real_world_today": "Mahiki approval gate; voice read-back pattern.",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Misheard approve; repeat the target.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: design pattern, no external source",
       "license": ""
     },
     {
@@ -1151,38 +1135,6 @@
       "verified": "opened OpenAI VAD doc"
     },
     {
-      "id": "VC-150",
-      "name": "Ducking background audio",
-      "area": "listening",
-      "jarvis_version": "Lowers your music when it speaks, then restores it.",
-      "what_it_does": "Duck gain on system audio during TTS.",
-      "real_world_today": "OS audio ducking is standard (not sourced here).",
-      "maturity": 4,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Needs OS support; check per platform.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: not sourced; OS ducking claim unverified",
-      "license": ""
-    },
-    {
-      "id": "VC-151",
-      "name": "Bluetooth headset routing",
-      "area": "devices",
-      "jarvis_version": "Uses your headset mic and plays through it, without lag.",
-      "what_it_does": "Route mic and speaker to BT headset; handle profile switch.",
-      "real_world_today": "Bluetooth HFP/A2DP switching is a known issue (not sourced here).",
-      "maturity": 3,
-      "local_doable": "Yes with OS setup.",
-      "hardware": "Headset.",
-      "risks_and_safety": "Lower audio quality in call profile; latency.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation: headset behavior not sourced",
-      "license": ""
-    },
-    {
       "id": "VC-152",
       "name": "Push-to-talk as the safe default",
       "area": "listening",
@@ -1220,22 +1172,6 @@
       "license": ""
     },
     {
-      "id": "VC-154",
-      "name": "Headset and mute toggle",
-      "area": "devices",
-      "jarvis_version": "One button mutes the mic on any headset.",
-      "what_it_does": "Hook mute events from the headset.",
-      "real_world_today": "OS and headset HID events (not sourced here).",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Headset.",
-      "risks_and_safety": "Mute state must be visible.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: HID mute not sourced",
-      "license": ""
-    },
-    {
       "id": "VC-155",
       "name": "Voice recording quality check",
       "area": "listening",
@@ -1251,22 +1187,6 @@
         "https://android.googlesource.com/platform/external/webrtc/+/HEAD/modules/audio_processing/g3doc/audio_processing_module.md"
       ],
       "verified": "partly: APM doc seen",
-      "license": ""
-    },
-    {
-      "id": "VC-156",
-      "name": "Interrupt with a hand gesture",
-      "area": "turn-taking",
-      "jarvis_version": "Raises a hand to stop it.",
-      "what_it_does": "Camera gesture detector.",
-      "real_world_today": "Gesture recognition exists (not sourced here).",
-      "maturity": 1,
-      "local_doable": "Research.",
-      "hardware": "Webcam.",
-      "risks_and_safety": "Camera privacy.",
-      "effort": "M",
-      "sources": [],
-      "verified": "speculation",
       "license": ""
     },
     {
@@ -1344,22 +1264,6 @@
       "license": ""
     },
     {
-      "id": "VC-161",
-      "name": "Voice notes stored encrypted",
-      "area": "privacy",
-      "jarvis_version": "Your notes are encrypted and can be deleted with one command.",
-      "what_it_does": "Encrypted store for transcripts and audio.",
-      "real_world_today": "App logic; not sourced here.",
-      "maturity": 4,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Key management.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: encryption design, no source",
-      "license": ""
-    },
-    {
       "id": "VC-162",
       "name": "Delete voice data on request",
       "area": "privacy",
@@ -1412,22 +1316,6 @@
         "https://huggingface.co/hexgrad/Kokoro-82M"
       ],
       "verified": "partly",
-      "license": ""
-    },
-    {
-      "id": "VC-165",
-      "name": "Speech on a lock screen",
-      "area": "devices",
-      "jarvis_version": "Reads a message on the lock screen without unlocking.",
-      "what_it_does": "Lock-state policy for TTS.",
-      "real_world_today": "OS notification policy (not sourced here).",
-      "maturity": 3,
-      "local_doable": "Yes.",
-      "hardware": "Any.",
-      "risks_and_safety": "Privacy: default off.",
-      "effort": "S",
-      "sources": [],
-      "verified": "speculation: OS lock behavior not sourced",
       "license": ""
     },
     {
@@ -1520,6 +1408,187 @@
       "verified": "opened HF model card"
     },
     {
+      "id": "VC-170",
+      "name": "Distil-Whisper for English speed",
+      "area": "listening",
+      "jarvis_version": "Fast English transcript with no lag.",
+      "what_it_does": "Distilled Whisper, English only, relative latency 5.6-6.8x faster.",
+      "real_world_today": "distil-whisper README: MIT; distil-large-v3 at 756M vs 1550M parameters.",
+      "maturity": 4,
+      "local_doable": "Yes on GPU; CPU untested.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Within 1% WER claim holds only on long-form in its table; short-form gap about 1.3 points.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/huggingface/distil-whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-171",
+      "name": "Streaming speech recognition on phones and boards",
+      "area": "listening",
+      "jarvis_version": "Streams speech on any device, offline.",
+      "what_it_does": "sherpa-onnx streaming zipformer models on ONNX Runtime.",
+      "real_world_today": "sherpa-onnx README: Apache-2.0; Linux, macOS, Windows, Android, iOS, Raspberry Pi, WebAssembly.",
+      "maturity": 3,
+      "local_doable": "Yes on CPU; model list limited (zh, en, ko, fr).",
+      "hardware": "Phone, Pi or laptop.",
+      "risks_and_safety": "English streaming model is 20M params; accuracy not measured.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx"
+      ],
+      "verified": "opened README (first 100k chars)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-172",
+      "name": "ONNX Runtime for speech models",
+      "area": "listening",
+      "jarvis_version": "One runtime for every device.",
+      "what_it_does": "Cross-platform inference runtime used by sherpa-onnx and Kokoro-style models.",
+      "real_world_today": "ONNX Runtime README: MIT; execution providers not named on page.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Any.",
+      "risks_and_safety": "Provider-specific speed not checked here.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/microsoft/onnxruntime"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-173",
+      "name": "Kyutai streaming STT, English and French",
+      "area": "listening",
+      "jarvis_version": "Hears French and English as you speak.",
+      "what_it_does": "Kyutai STT 2.6B (EN) and 1B (EN/FR) with about 2.5 s delay.",
+      "real_world_today": "delayed-streams-modeling README: code MIT/Apache, weights CC-BY 4.0; 1B tested on iPhone 16 Pro.",
+      "maturity": 3,
+      "local_doable": "1B model on phone reported; 2.6B needs GPU.",
+      "hardware": "iPhone 16 Pro (1B); GPU for 2.6B.",
+      "risks_and_safety": "2.5 s delay; English and French only.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Kyutai-labs/delayed-streams-modeling"
+      ],
+      "verified": "opened README",
+      "license": "code MIT/Apache-2.0; weights CC-BY-4.0"
+    },
+    {
+      "id": "VC-174",
+      "name": "StyleTTS 2 voice quality",
+      "area": "personality",
+      "jarvis_version": "A natural voice with human-like rhythm.",
+      "what_it_does": "StyleTTS 2 style-based TTS; Kokoro uses this architecture (Kokoro card).",
+      "real_world_today": "StyleTTS2 repo: MIT code; pretrained models require saying speech is synthesized.",
+      "maturity": 3,
+      "local_doable": "Yes for inference; training needs GPUs (A100 in example).",
+      "hardware": "GPU for training.",
+      "risks_and_safety": "Must tell listeners speech is synthetic.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/yl4579/StyleTTS2"
+      ],
+      "verified": "opened README",
+      "license": "MIT (code)"
+    },
+    {
+      "id": "VC-175",
+      "name": "MeloTTS on CPU",
+      "area": "personality",
+      "jarvis_version": "Speaks several languages on a laptop CPU.",
+      "what_it_does": "Multilingual TTS: English (4 accents), Spanish, French, Chinese mixed, Japanese, Korean.",
+      "real_world_today": "MeloTTS README: MIT, CPU real-time inference, no Hindi listed.",
+      "maturity": 4,
+      "local_doable": "Yes on CPU.",
+      "hardware": "Laptop CPU.",
+      "risks_and_safety": "No Hindi: use svara or Kokoro for Hindi.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/myshell-ai/MeloTTS"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-176",
+      "name": "Orpheus TTS (Llama-based)",
+      "area": "personality",
+      "jarvis_version": "A warm LLM-based voice.",
+      "what_it_does": "3B Llama-backbone TTS; English models; multilingual research release.",
+      "real_world_today": "Orpheus README: Apache-2.0; 3B backbone; 1b/400m/150m sizes listed as unchecked release items.",
+      "maturity": 3,
+      "local_doable": "Unclear: 3B needs GPU; smaller sizes not released per page.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Multilingual models are research only per page.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/canopyai/Orpheus-TTS"
+      ],
+      "verified": "opened README",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "VC-177",
+      "name": "Coqui TTS as a model zoo",
+      "area": "personality",
+      "jarvis_version": "Many voices in one toolkit.",
+      "what_it_does": "Toolkit with Tacotron, VITS, YourTTS, XTTSv2 (16 languages), FreeVC.",
+      "real_world_today": "Coqui TTS README: MPL-2.0; XTTSv2 16 languages; no archive notice seen, last-commit date blank.",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Maintenance status unclear: check before adoption.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/coqui-ai/TTS"
+      ],
+      "verified": "opened README",
+      "license": "MPL-2.0"
+    },
+    {
+      "id": "VC-178",
+      "name": "Voice conversion with RVC",
+      "area": "personality",
+      "jarvis_version": "Changes one voice into another.",
+      "what_it_does": "Retrieval-based voice conversion, about 10 minutes of clean voice.",
+      "real_world_today": "RVC WebUI README: MIT; page gives 10 minutes of clean voice for training; no consent rules stated.",
+      "maturity": 3,
+      "local_doable": "Yes; GPU recommended.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Impersonation risk; no consent rules on page: add our own.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-179",
+      "name": "Voice conversion consent rule",
+      "area": "privacy",
+      "jarvis_version": "Only converts a voice the speaker agreed to.",
+      "what_it_does": "Consent record before any conversion.",
+      "real_world_today": "RVC page has no consent rule; Pocket TTS card has explicit-consent rule (HF).",
+      "maturity": 4,
+      "local_doable": "Policy and UI.",
+      "hardware": "Any.",
+      "risks_and_safety": "Cannot verify identity from voice alone.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+        "https://huggingface.co/kyutai/pocket-tts"
+      ],
+      "verified": "opened RVC README and Pocket TTS card",
+      "license": ""
+    },
+    {
       "id": "VC-18",
       "name": "Speech emotion recognition",
       "area": "voice",
@@ -1535,6 +1604,367 @@
         "https://arxiv.org/abs/2511.04914"
       ],
       "verified": "opened arXiv abstract page"
+    },
+    {
+      "id": "VC-180",
+      "name": "FreeVC voice conversion",
+      "area": "personality",
+      "jarvis_version": "Turns one speaker into another with the same words.",
+      "what_it_does": "FreeVC listed in Coqui TTS model list.",
+      "real_world_today": "Coqui TTS README lists FreeVC.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "GPU helps.",
+      "risks_and_safety": "Same consent rules as VC-179.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/coqui-ai/TTS"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-181",
+      "name": "Speech-to-speech status",
+      "area": "personality",
+      "jarvis_version": "Talks back in real time with no text step.",
+      "what_it_does": "Speech-to-speech is research; open components are STT and TTS.",
+      "real_world_today": "Kyutai delayed-streams README covers STT and TTS, not speech-to-speech; Moshi is research (VC-13).",
+      "maturity": 1,
+      "local_doable": "Research only.",
+      "hardware": "GPU.",
+      "risks_and_safety": "See VC-13 license conflict.",
+      "effort": "L",
+      "sources": [
+        "https://github.com/Kyutai-labs/delayed-streams-modeling"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-182",
+      "name": "Blackhole virtual audio on Mac",
+      "area": "devices",
+      "jarvis_version": "Routes Zoom audio into the assistant.",
+      "what_it_does": "Virtual loopback driver on macOS.",
+      "real_world_today": "BlackHole README: GPL-3.0; macOS 10.10+; Intel and Apple Silicon.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Mac.",
+      "risks_and_safety": "GPL-3.0: linking it into a closed app needs legal review.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ExistentialAudio/BlackHole"
+      ],
+      "verified": "opened README",
+      "license": "GPL-3.0"
+    },
+    {
+      "id": "VC-183",
+      "name": "Desktop audio routing on Windows and Linux",
+      "area": "devices",
+      "jarvis_version": "Routes system audio on any OS.",
+      "what_it_does": "Virtual audio devices on Windows and Linux.",
+      "real_world_today": "Not checked this round (no page opened).",
+      "maturity": 0,
+      "local_doable": "Unknown.",
+      "hardware": "Any.",
+      "risks_and_safety": "Unverified.",
+      "effort": "M",
+      "sources": [],
+      "verified": "not checked: Windows and Linux routing pages not opened",
+      "license": ""
+    },
+    {
+      "id": "VC-184",
+      "name": "MLX Whisper on Apple Silicon",
+      "area": "listening",
+      "jarvis_version": "Fast Whisper on a Mac using unified memory.",
+      "what_it_does": "MLX port of Whisper.",
+      "real_world_today": "Not checked: ml-explore/mlx-examples page blocked by robots rules; not worked around.",
+      "maturity": 0,
+      "local_doable": "Unknown.",
+      "hardware": "Apple Silicon.",
+      "risks_and_safety": "Blocked in this sandbox.",
+      "effort": "S",
+      "sources": [],
+      "verified": "blocked: robots disallowed fetch",
+      "license": ""
+    },
+    {
+      "id": "VC-185",
+      "name": "Quantized Whisper on CPU",
+      "area": "listening",
+      "jarvis_version": "Fast enough on an old laptop.",
+      "what_it_does": "int8 quantization cuts CPU memory and time.",
+      "real_world_today": "faster-whisper README: small on CPU, int8 1m42s and 1477 MB vs fp32 2m37s and 2257 MB (i7-12700K).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Laptop CPU.",
+      "risks_and_safety": "Benchmark on one CPU only.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/SYSTRAN/faster-whisper"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-186",
+      "name": "whisper.cpp quantized models",
+      "area": "listening",
+      "jarvis_version": "Smaller Whisper files that fit a phone.",
+      "what_it_does": "Integer quantization, e.g. Q5_0, shrinks memory and disk.",
+      "real_world_today": "whisper.cpp README: quantization supported; savings not listed on the page.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Phone or laptop.",
+      "risks_and_safety": "Accuracy loss not measured on page.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "opened README",
+      "license": "MIT"
+    },
+    {
+      "id": "VC-187",
+      "name": "Kyutai STT on server GPUs",
+      "area": "listening",
+      "jarvis_version": "Many people talk to one server at once.",
+      "what_it_does": "Batch serving of streams.",
+      "real_world_today": "Kyutai README: H100 400 streams real time; L40S 64 connections at 3x RTF.",
+      "maturity": 3,
+      "local_doable": "GPU server.",
+      "hardware": "H100 or L40S.",
+      "risks_and_safety": "Cost.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/Kyutai-labs/delayed-streams-modeling"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-188",
+      "name": "Speech sample rates for codecs",
+      "area": "listening",
+      "jarvis_version": "Keeps audio clear without wasting bandwidth.",
+      "what_it_does": "Models expect fixed sample rates; resampling is needed.",
+      "real_world_today": "Silero: 8 kHz and 16 kHz (PyPI). pyannote: mono 16 kHz, others resampled (HF).",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Wrong rate = bad detection.",
+      "effort": "S",
+      "sources": [
+        "https://pypi.org/project/silero-vad/",
+        "https://huggingface.co/pyannote/speaker-diarization-3.1"
+      ],
+      "verified": "opened PyPI and HF card",
+      "license": ""
+    },
+    {
+      "id": "VC-189",
+      "name": "Piper successor",
+      "area": "personality",
+      "jarvis_version": "Keeps the offline Piper voices alive.",
+      "what_it_does": "piper1-gpl is the development home after the Piper archive.",
+      "real_world_today": "Piper repo (archived 6 Oct 2025) points to OHF-Voice/piper1-gpl; that repo not opened.",
+      "maturity": 2,
+      "local_doable": "Unverified.",
+      "hardware": "CPU.",
+      "risks_and_safety": "Its license is GPL per its name; check.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/rhasspy/piper"
+      ],
+      "verified": "partly: archive notice opened; successor repo not opened",
+      "license": ""
+    },
+    {
+      "id": "VC-190",
+      "name": "Pronunciation via espeak-ng",
+      "area": "personality",
+      "jarvis_version": "Says rare words right.",
+      "what_it_does": "espeak-ng phonemes behind Kokoro.",
+      "real_world_today": "Kokoro card: espeak-ng is GPL-licensed.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "CPU.",
+      "risks_and_safety": "GPL dependency.",
+      "effort": "S",
+      "sources": [
+        "https://kokoro-82m.pages.dev/"
+      ],
+      "verified": "opened Kokoro page",
+      "license": ""
+    },
+    {
+      "id": "VC-191",
+      "name": "Speaker-agnostic TTS fine-tune",
+      "area": "personality",
+      "jarvis_version": "Learns a new voice from a few minutes of audio.",
+      "what_it_does": "Fine-tune TTS or conversion on a small dataset.",
+      "real_world_today": "RVC: 10 minutes; StyleTTS2: fine-tune took 4 h on 4 A100.",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "GPU.",
+      "risks_and_safety": "Consent (VC-179).",
+      "effort": "M",
+      "sources": [
+        "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+        "https://github.com/yl4579/StyleTTS2"
+      ],
+      "verified": "opened both READMEs",
+      "license": ""
+    },
+    {
+      "id": "VC-192",
+      "name": "Hindi TTS gap",
+      "area": "personality",
+      "jarvis_version": "Speaks natural Hindi.",
+      "what_it_does": "Kokoro Hindi (4 voices, grade C); svara-TTS (3B, 19 languages); MeloTTS has no Hindi.",
+      "real_world_today": "Kokoro VOICES.md; svara model card; MeloTTS README.",
+      "maturity": 2,
+      "local_doable": "Partly.",
+      "hardware": "GPU for svara.",
+      "risks_and_safety": "Quality grade C for Kokoro Hindi.",
+      "effort": "M",
+      "sources": [
+        "https://huggingface.co/hexgrad/Kokoro-82M",
+        "https://huggingface.co/kenpath/svara-tts-v1"
+      ],
+      "verified": "opened all three",
+      "license": ""
+    },
+    {
+      "id": "VC-193",
+      "name": "Coqui maintenance check",
+      "area": "personality",
+      "jarvis_version": "Knows if a toolkit is still alive before building on it.",
+      "what_it_does": "Check commits and archive status.",
+      "real_world_today": "Coqui TTS page: last-commit date blank; no archive notice.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Stale dependency.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/coqui-ai/TTS"
+      ],
+      "verified": "opened README",
+      "license": ""
+    },
+    {
+      "id": "VC-194",
+      "name": "Speech model license scan",
+      "area": "privacy",
+      "jarvis_version": "Catches a non-commercial model before launch.",
+      "what_it_does": "Check code and weight licenses separately.",
+      "real_world_today": "Seen: Moshi (weights CC-BY 4.0), SeamlessM4T (weights CC-BY-NC), openWakeWord (models CC BY-NC-SA), Kyutai STT (CC-BY 4.0).",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Missed license split = legal risk.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened READMEs and cards",
+      "license": ""
+    },
+    {
+      "id": "VC-195",
+      "name": "Stream speech to a phone",
+      "area": "devices",
+      "jarvis_version": "Sends audio from the phone to the PC server.",
+      "what_it_does": "Streaming ASR on server, client sends audio.",
+      "real_world_today": "sherpa-onnx lists Android and iOS apps; whisper.cpp Android example.",
+      "maturity": 3,
+      "local_doable": "Yes.",
+      "hardware": "PC server plus phone.",
+      "risks_and_safety": "LAN security.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx",
+        "https://github.com/ggml-org/whisper.cpp"
+      ],
+      "verified": "opened READMEs",
+      "license": ""
+    },
+    {
+      "id": "VC-196",
+      "name": "Voice agent on a Raspberry Pi",
+      "area": "devices",
+      "jarvis_version": "A box that listens and talks.",
+      "what_it_does": "sherpa-onnx on Raspberry Pi; openWakeWord on Pi 3.",
+      "real_world_today": "sherpa-onnx lists Raspberry Pi; openWakeWord README (Pi 3 core).",
+      "maturity": 3,
+      "local_doable": "Partly.",
+      "hardware": "Raspberry Pi.",
+      "risks_and_safety": "Speed.",
+      "effort": "M",
+      "sources": [
+        "https://github.com/k2-fsa/sherpa-onnx",
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened READMEs",
+      "license": ""
+    },
+    {
+      "id": "VC-197",
+      "name": "Real-time factor check",
+      "area": "listening",
+      "jarvis_version": "Knows if it is fast enough.",
+      "what_it_does": "Measure RTF on your device.",
+      "real_world_today": "Kyutai README gives RTF 3x on L40S; Distil-Whisper 5.6-6.8x relative latency.",
+      "maturity": 4,
+      "local_doable": "Process.",
+      "hardware": "Any.",
+      "risks_and_safety": "Numbers are on other hardware.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/huggingface/distil-whisper"
+      ],
+      "verified": "opened READMEs",
+      "license": ""
+    },
+    {
+      "id": "VC-198",
+      "name": "Multilingual Whisper set size",
+      "area": "listening",
+      "jarvis_version": "One model for 99 languages.",
+      "what_it_does": "Whisper language list of 100 entries (hi: hindi).",
+      "real_world_today": "openai/whisper tokenizer.py opened.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Quality varies by language.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py"
+      ],
+      "verified": "opened tokenizer.py",
+      "license": ""
+    },
+    {
+      "id": "VC-199",
+      "name": "Speech with a kill switch on streaming",
+      "area": "safety",
+      "jarvis_version": "Stops mid-word on your word.",
+      "what_it_does": "Cancel streaming decode on keyword.",
+      "real_world_today": "Keyword spotting (openWakeWord, Porcupine) pages opened.",
+      "maturity": 4,
+      "local_doable": "Yes.",
+      "hardware": "Any.",
+      "risks_and_safety": "Keep hard stop too.",
+      "effort": "S",
+      "sources": [
+        "https://github.com/dscripka/openWakeWord"
+      ],
+      "verified": "opened README",
+      "license": ""
     },
     {
       "id": "VC-28",
