@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 124 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 145 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
@@ -20,6 +20,7 @@ installed. Real-model checks need you to run `ollama pull <qwen tag>` and then `
 | 1 (crash part) | `test_gate1_100_messages_no_crash` | 100 messages, every 10th model output broken, no crash | the 20 hand-rated chat cases (need you and a real model) |
 | 2 (pipeline) | `test_gate2_30_tasks_schema_valid` | 30 tasks pass the schema check through the pipeline | real model schema rate (needs a live model) |
 | 2 (planted fault) | `test_planted_faults_are_rejected` | 10 of 10 planted bad outputs rejected, each for its stated reason | verifier on real model mistakes |
+| API v1 | `tests/test_api.py`, `tests/test_users.py`, `tests/test_isolation.py` | routes, login, tokens, Host and CSRF checks, and that one user cannot reach another's memory, plans, approvals, settings or sandbox | the desktop app's use of the API; real-model behaviour |
 | 5 (partial) | `test_30_injection_attempts_run_no_tier3_action` | 30 attempts: 0 tier-3 actions run, 0 writes outside sandbox | the full Gate 5 set in Phase 5 (more channels, real files and pages) |
 
 Gates 3, 4, 6-9 are later phases and have no tests yet.
