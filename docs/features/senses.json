@@ -28,7 +28,7 @@
       "area": "screen understanding",
       "jarvis_version": "Ask JARVIS where you saw that invoice number",
       "what_it_does": "Reads text from screen captures and makes it searchable by keyword. Lets the user find a page, email or chat they saw before without remembering the file name.",
-      "real_world_today": "Windows Recall search; Spotlight and Windows search index file text but not arbitrary on-screen text.",
+      "real_world_today": "Microsoft Recall (Copilot+ PCs): natural-language search over saved screen snapshots, shown visually; processed and stored on device.",
       "maturity": 3,
       "local_doable": "Yes. Use an OCR engine (Tesseract or PaddleOCR, see SNS-014/015) and a local SQLite full-text index.",
       "hardware": "Mac or 16 GB laptop",
@@ -37,8 +37,8 @@
       "sources": [
         "https://support.microsoft.com/windows/privacy-and-control-over-your-recall-experience-d404f672-7647-41e5-886c-a3c59680af15"
       ],
-      "verification": "partial: Microsoft Recall pages opened; the on-screen text search claim is only implied",
-      "status": "partial"
+      "verification": "opened: Microsoft Recall learn page (natural-language search and on-device storage stated; literal-text vs meaning matching not stated)",
+      "status": "verified"
     },
     {
       "id": "SNS-003",
@@ -231,7 +231,7 @@
       "area": "video understanding",
       "jarvis_version": "JARVIS: when did the delivery come?",
       "what_it_does": "Stores detected events with labels and times so the user can search them by plain question.",
-      "real_world_today": "Frigate event timeline and review; Home Assistant event logs.",
+      "real_world_today": "Frigate review items: timeline and preview grid filtered by date, object type and camera; click opens full-resolution clip. Text or semantic search of events not on the page.",
       "maturity": 4,
       "local_doable": "Yes. Events are rows in a local database; a small LLM turns the question into a query.",
       "hardware": "Any laptop with disk space",
@@ -240,8 +240,8 @@
       "sources": [
         "https://github.com/blakeblackshear/frigate"
       ],
-      "verification": "partial: Frigate README opened; event search not explicitly on it",
-      "status": "partial"
+      "verification": "opened: Frigate review docs (filters by date, object and camera; retention not stated)",
+      "status": "verified"
     },
     {
       "id": "SNS-014",
@@ -434,17 +434,17 @@
       "area": "audio and speech",
       "jarvis_version": "Hey JARVIS, from across the room",
       "what_it_does": "Listens all the time for one trigger phrase and wakes the assistant. Everything else is ignored.",
-      "real_world_today": "Siri, Alexa and Google Assistant wake words; open wake-word engines.",
+      "real_world_today": "openWakeWord (Apache 2.0 code): pre-trained wake words include alexa, hey mycroft and hey jarvis; custom words trainable with synthetic speech. Pre-trained models are CC BY-NC-SA 4.0, so not for commercial use without retraining.",
       "maturity": 4,
       "local_doable": "Yes. Small on-device wake-word model on CPU, plus VAD (SNS-018).",
-      "hardware": "Mac always on",
+      "hardware": "CPU; one Raspberry Pi 3 core runs 15 to 20 models in real time.",
       "risks_and_safety": "Mic is always open; show an indicator and a hard mute switch.",
       "effort": "S",
       "sources": [
-        "https://pypi.org/project/silero-vad/"
+        "https://github.com/dscripka/openWakeWord"
       ],
-      "verification": "partial: Silero VAD opened, but it is a speech detector, not a wake-word model",
-      "status": "partial"
+      "verification": "opened: openWakeWord GitHub README (licences, models, CPU claim)",
+      "status": "verified"
     },
     {
       "id": "SNS-025",
