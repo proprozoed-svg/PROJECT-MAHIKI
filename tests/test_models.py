@@ -171,21 +171,67 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(Sick.checks, 1, "health result is cached within the TTL")
 
 
+class FallbackTakeoverTests(unittest.TestCase):
+    """The offline fallback takes over chat when the main model is down, and the open breaker stops retries."""
+
+    def test_fallback_answers_when_main_is_down(self):
+        main, fallback = Flaky("main"), Flaky("fallback", fail=False)
+        m = RoutedModel([("local-main", main), ("local-fallback", fallback)], clock=FakeClock())
+        self.assertEqual(m.complete("s", "u", 10), "fallback-ok")
+        self.assertEqual(m.last_route, "local-fallback")
+
+    def test_main_is_skipped_after_breaker_opens(self):
+        clock = FakeClock()
+        main, fallback = Flaky("main"), Flaky("fallback", fail=False)
+        m = RoutedModel([("local-main", main), ("local-fallback", fallback)], failure_threshold=2, clock=clock, health_ttl_s=0)
+        m.complete("s", "u", 10)
+        m.complete("s", "u", 10)
+        self.assertEqual(m.route_states()["local-main"], "open")
+        calls = main.calls
+        self.assertEqual(m.complete("s", "u", 10), "fallback-ok")
+        self.assertEqual(main.calls, calls)
+        clock.now = 31  # cool-down over: main gets one trial call
+        m.complete("s", "u", 10)
+        self.assertEqual(main.calls, calls + 1)
+
+    def test_main_is_used_again_once_it_recovers(self):
+        clock = FakeClock()
+        main, fallback = Flaky("main"), Flaky("fallback", fail=False)
+        m = RoutedModel([("local-main", main), ("local-fallback", fallback)], failure_threshold=1, reset_after_s=10, clock=clock, health_ttl_s=0)
+        m.complete("s", "u", 10)
+        main.fail = False
+        clock.now = 11
+        self.assertEqual(m.complete("s", "u", 10), "main-ok")
+        self.assertEqual(m.route_states()["local-main"], "closed")
+
+
 class BuildModelTests(unittest.TestCase):
     def test_cloud_is_off_by_default_even_with_a_key(self):
         models = build_models({"ANTHROPIC_API_KEY": "sk-test"})
-        for role in ("study", "coder"):
-            self.assertEqual([n for n, _, _ in models[role].routes], ["local-main", "local-small"])
+        self.assertEqual([n for n, _, _ in models["study"].routes], ["local-main", "local-fallback", "local-small"])
+        self.assertEqual([n for n, _, _ in models["coder"].routes], ["local-main", "local-small"])
 
     def test_cloud_only_when_explicitly_enabled(self):
         models = build_models({"ANTHROPIC_API_KEY": "sk-test", "MAHIKI_ENABLE_CLOUD": "1"})
         self.assertEqual([n for n, _, _ in models["coder"].routes], ["local-main", "local-small", "cloud"])
+        self.assertEqual(models["study"].routes[-1][0], "cloud")
+
+    def test_fallback_model_is_swappable_and_can_be_turned_off(self):
+        fallback = build_models({"MAHIKI_FALLBACK_MODEL": "my-tiny"})["study"].routes[1]
+        self.assertEqual((fallback[0], fallback[1].model), ("local-fallback", "my-tiny"))
+        off = build_models({"MAHIKI_FALLBACK_MODEL": ""})["study"]
+        self.assertNotIn("local-fallback", [n for n, _, _ in off.routes])
+        self.assertEqual(build_models({})["study"].routes[1][1].model, "LiquidAI/lfm2.5-2.6b")
+
+    def test_coder_never_gets_the_chat_fallback(self):
+        self.assertNotIn("local-fallback", [n for n, _, _ in build_models({})["coder"].routes])
 
     def test_role_defaults_are_the_researched_models(self):
         models = build_models({})
         self.assertEqual(models["study"].routes[0][1].model, "qwen3.5:9b")
         self.assertEqual(models["coder"].routes[0][1].model, "qwen2.5-coder:7b")
         self.assertEqual(models["coder"].routes[1][1].model, "phi4-mini")
+        self.assertEqual(models["study"].routes[2][1].model, "phi4-mini")
         self.assertEqual(models["study"].routes[0][1].base_url, "http://localhost:11434")
 
     def test_env_vars_override_defaults(self):
