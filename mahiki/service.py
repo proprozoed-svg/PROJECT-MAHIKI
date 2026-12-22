@@ -56,6 +56,7 @@ class Service:
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
+        self.ban_store = root / "bans.json"  # intrusion bans survive a restart
         # Owner's alert hook for intrusion events: called with (kind, fields). Set by the app or the
         # notify system. None means events are only journaled.
         self.on_alert: Callable[[dict[str, Any]], None] | None = None

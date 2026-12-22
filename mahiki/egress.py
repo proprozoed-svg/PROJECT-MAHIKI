@@ -85,6 +85,12 @@ _SITE_LOCAL = ipaddress.ip_network("fec0::/10")
 _SIX_TO_FOUR = ipaddress.ip_network("2002::/16")
 
 
+def clean_text(text: str) -> str:
+    """Remove format and control characters (bidi overrides, zero-width marks, escapes). Keeps line breaks and tabs."""
+    import unicodedata
+    return "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cn"))
+
+
 def _label(raw: str) -> str:
     """The host as it may appear in the audit log. Raw text from a refused URL is never written as is."""
     if not raw:
@@ -307,7 +313,7 @@ class EgressPolicy:
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
         status, data = self.request(url, "GET", None, {}, record, open_web=True)
-        return {"status": status, "body": data.decode("utf-8", errors="replace")}
+        return {"status": status, "body": clean_text(data.decode("utf-8", errors="replace"))}
 
     def fetch(self, args: Any, record: Record) -> dict[str, Any]:
         """The net.fetch tool: validate the arguments, scrub the body, then request."""

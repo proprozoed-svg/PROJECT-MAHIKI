@@ -92,3 +92,42 @@ class GateApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StrengthRoundTwoTests(unittest.TestCase):
+    """Weak shapes from the red-team round: general rules, not a list of values."""
+
+    def test_common_shapes_are_refused(self):
+        for weak in ("Password12345678", "Mahiki2026Mahiki", "Aa1Aa1Aa1Aa1Aa1Aa1",
+                     "Qwertyuiop123456", "Abcdefgh12345678", "Tr0ub4dor&Tr0ub4dor"):
+            with self.assertRaises(entry_gate.WeakPassphrase, msg=weak) as ctx:
+                entry_gate.check_strength(weak)
+            self.assertNotIn(weak, str(ctx.exception))
+
+    def test_non_ascii_is_refused_at_start(self):
+        with self.assertRaises(entry_gate.WeakPassphrase):
+            entry_gate.check_strength("परिवार-Gate-2026-strong!")
+
+    def test_a_long_random_mixed_value_passes(self):
+        entry_gate.check_strength("v7#Lq2!mZp9@Ksr4&Tb1")
+
+
+class EntryLimiterTests(unittest.TestCase):
+    def test_twenty_wrong_guesses_lock_that_address_and_alert_once(self):
+        now = [0.0]
+        limiter = entry_gate.EntryLimiter(clock=lambda: now[0])
+        events = []
+        for _ in range(entry_gate.EntryLimiter.PER_ADDRESS):
+            events += limiter.failed("203.0.113.9")
+        self.assertTrue(limiter.locked("203.0.113.9"))
+        self.assertEqual([e[0] for e in events], ["entry_locked"])
+        self.assertFalse(limiter.locked("198.51.100.1"))
+        now[0] += entry_gate.EntryLimiter.LOCK_S + 1
+        self.assertFalse(limiter.locked("203.0.113.9"))
+
+    def test_global_spike_is_raised_once(self):
+        limiter = entry_gate.EntryLimiter(clock=lambda: 0.0)
+        spikes = []
+        for i in range(entry_gate.EntryLimiter.GLOBAL + 5):
+            spikes += [e for e in limiter.failed(f"10.1.{i // 250}.{i % 250}") if e[0] == "entry_spike"]
+        self.assertEqual(len(spikes), 1)

@@ -18,9 +18,13 @@ make guessing and scanning slow, to refuse the source for a while, and to tell t
 """
 from __future__ import annotations
 
+import ipaddress
+import json
+import os
 import threading
 import time
 from collections import deque
+from pathlib import Path
 from typing import Any, Callable
 
 RATE_LIMIT = 600  # requests per address per RATE_WINDOW_S
@@ -29,7 +33,7 @@ PROBE_LIMIT = 40  # refused requests per address per PROBE_WINDOW_S
 PROBE_WINDOW_S = 300.0
 BAN_STEPS_S = (15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60)
 STRIKE_RESET_S = 24 * 60 * 60
-PROBE_STATUSES = frozenset({401, 403, 404, 405})
+PROBE_STATUSES = frozenset({401, 403, 404, 405, 429})  # 429 counts too: lock answers must not be free guesses
 MAX_TRACKED = 10_000
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
 
@@ -51,17 +55,31 @@ class Guard:
     """Per-address rate limits, probe counts and escalating bans. Thread safe; all state in memory."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic, on_event: EventHook | None = None,
-                 exempt: frozenset[str] = LOOPBACK) -> None:
+                 exempt: frozenset[str] = LOOPBACK, store: str | Path | None = None) -> None:
         self.clock = clock
         self.on_event = on_event
         self.exempt = exempt  # addresses never banned or rate limited (the server's own machine, by default)
         self._lock = threading.Lock()
         self._recs: dict[str, _Record] = {}
+        self.store = Path(store) if store else None  # bans survive a restart when a store is given
+        self._load()
+
+    @staticmethod
+    def key_for(address: str) -> str:
+        """IPv6 is counted per /64: one home network is one key, not 2^64 addresses."""
+        try:
+            addr = ipaddress.ip_address(address)
+        except ValueError:
+            return address
+        if addr.version == 6:
+            return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+        return address
 
     # --- queries ---------------------------------------------------------
 
     def banned_for(self, address: str) -> float:
         """Seconds left on the ban for this address, 0.0 when it is not banned."""
+        address = self.key_for(address)
         with self._lock:
             rec = self._recs.get(address)
             if rec is None:
@@ -72,17 +90,18 @@ class Guard:
         """Call once per request before anything else. Returns None to serve it, or a refusal reason."""
         if address in self.exempt:
             return None
+        key = self.key_for(address)
         event = None
         with self._lock:
             now = self.clock()
-            rec = self._record(address, now)
+            rec = self._record(key, now)
             if rec.banned_until > now:
                 return "temporarily blocked"
             _trim(rec.requests, now - RATE_WINDOW_S)
             rec.requests.append(now)
             if len(rec.requests) <= RATE_LIMIT:
                 return None
-            event = self._ban(address, rec, now, "rate limit")
+            event = self._ban(key, rec, now, "rate limit")
         self._emit(event)
         return "too many requests from this address; slow down"
 
@@ -90,26 +109,31 @@ class Guard:
         """Call after an answer. Counts refused requests; too many is an intrusion and bans the address."""
         if address in self.exempt or status not in PROBE_STATUSES:
             return
+        key = self.key_for(address)
         event = None
         with self._lock:
             now = self.clock()
-            rec = self._record(address, now)
+            rec = self._record(key, now)
+            if rec.banned_until > now:
+                return  # refusals during a ban do not extend it; the ban runs its course
             _trim(rec.probes, now - PROBE_WINDOW_S)
             rec.probes.append(now)
             if len(rec.probes) > PROBE_LIMIT:
-                event = self._ban(address, rec, now, "too many refused requests")
+                event = self._ban(key, rec, now, "too many refused requests")
         self._emit(event)
 
     def unban(self, address: str) -> bool:
         """Lift a ban now. The strike count is kept, so the next offence is still escalated."""
+        key = self.key_for(address)
         with self._lock:
-            rec = self._recs.get(address)
+            rec = self._recs.get(key)
             if rec is None or rec.banned_until <= self.clock():
                 return False
             rec.banned_until = 0.0
             rec.probes.clear()
             rec.requests.clear()
-        self._emit(("unbanned", {"address": address, "by": "owner"}))
+            self._save()
+        self._emit(("unbanned", {"address": key, "by": "owner"}))
         return True
 
     def bans(self) -> list[dict[str, Any]]:
@@ -127,19 +151,61 @@ class Guard:
         rec = self._recs.get(address)
         if rec is None:
             if len(self._recs) >= MAX_TRACKED:
-                self._forget_quiet(now)
+                self._make_room(now)
             rec = self._recs.setdefault(address, _Record())
         return rec
 
-    def _forget_quiet(self, now: float) -> None:
-        for address in [a for a, r in self._recs.items()
-                        if r.banned_until <= now and not r.requests and not r.probes]:
-            del self._recs[address]
-            if len(self._recs) < MAX_TRACKED * 0.9:
-                return
-        if len(self._recs) >= MAX_TRACKED:  # all busy: drop the one with the oldest strike
-            oldest = min(self._recs, key=lambda a: self._recs[a].last_strike)
-            del self._recs[oldest]
+    def _make_room(self, now: float) -> None:
+        """Constant work per new address: look at the oldest 64 records only. Prefer a quiet record with no
+        strikes; else any quiet one; a record with an active ban is kept if at all possible."""
+        victim = None
+        for count, (address, rec) in enumerate(self._recs.items()):
+            if rec.banned_until <= now and rec.strikes == 0:
+                victim = address
+                break
+            if victim is None and rec.banned_until <= now:
+                victim = address
+            if count >= 63:
+                break
+        if victim is None:
+            victim = next(iter(self._recs))  # every record is banned: drop the oldest
+        del self._recs[victim]
+
+    def _load(self) -> None:
+        if self.store is None or not self.store.is_file():
+            return
+        try:
+            data = json.loads(self.store.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        wall = time.time()
+        now = self.clock()
+        for item in data if isinstance(data, list) else []:
+            try:
+                rec = _Record()
+                left = max(0.0, float(item["until_wall"]) - wall)
+                rec.banned_until = now + left
+                rec.strikes = int(item["strikes"])
+                rec.last_strike = now - max(0.0, wall - float(item["strike_wall"]))
+                self._recs[str(item["address"])[:64]] = rec
+            except (KeyError, TypeError, ValueError):
+                continue
+
+    def _save(self) -> None:
+        if self.store is None:
+            return
+        wall = time.time()
+        now = self.clock()
+        out = [{"address": a, "strikes": r.strikes, "until_wall": wall + (r.banned_until - now),
+                "strike_wall": wall - (now - r.last_strike)}
+               for a, r in self._recs.items() if r.strikes]
+        tmp = self.store.with_suffix(".tmp")
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(out[:MAX_TRACKED], fh)
+            os.replace(tmp, self.store)
+        except OSError:
+            pass  # persistence is best effort; the ban is still active in memory
 
     def _ban(self, address: str, rec: _Record, now: float, reason: str) -> tuple[str, dict[str, Any]]:
         if rec.last_strike and now - rec.last_strike > STRIKE_RESET_S:
@@ -150,6 +216,7 @@ class Guard:
         rec.banned_until = now + BAN_STEPS_S[step]
         rec.probes.clear()
         rec.requests.clear()
+        self._save()
         return "banned", {"address": address, "reason": reason, "seconds": BAN_STEPS_S[step],
                           "strikes": rec.strikes}
 

@@ -24,6 +24,14 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+def _mixed_scripts(name: str) -> bool:
+    """True when letters come from more than one writing system (Latin with Cyrillic, say). Such names
+    look the same as a plain name on screen, so they are refused."""
+    import unicodedata
+    scripts = {unicodedata.name(ch, "?").split(" ")[0] for ch in name if ch.isalpha()}
+    return len(scripts) > 1
+
+
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
 TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
 IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
@@ -65,7 +73,7 @@ def normalize_name(raw: object) -> str:
     if not isinstance(raw, str):
         raise UserError("name must be text")
     name = " ".join(unicodedata.normalize("NFC", raw).split())
-    if not NAME_RE.fullmatch(name):
+    if not NAME_RE.fullmatch(name) or _mixed_scripts(name):
         raise UserError("name must be 1 to 40 letters, digits, spaces, . ' - or _, starting with a letter or digit")
     return name
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shlex
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -47,6 +48,7 @@ def run_command(run: str, sandbox: Path) -> tuple[bool, str]:
             [sys.executable, "-I", "-m", "py_compile", str(target)],
             capture_output=True,
             text=True,
+            env={k: v for k, v in os.environ.items() if not k.startswith("MAHIKI_")},
             timeout=COMMAND_TIMEOUT_S,
             cwd=str(sandbox),
         )

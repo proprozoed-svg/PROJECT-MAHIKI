@@ -128,3 +128,35 @@ class BrowseGatewayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BrowsePolicyTests(unittest.TestCase):
+    """web.browse is covered by the owner's net.fetch deny and by tier-2 asks."""
+
+    class Journal:
+        def append(self, *a, **k):
+            return {}
+
+    def engine(self, policy_text):
+        from mahiki.policy import PolicyEngine
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        Path(tmp.name, "policy.json").write_text(policy_text, encoding="utf-8")
+        return PolicyEngine(tmp.name, self.Journal(), "u1")
+
+    def test_net_fetch_deny_also_refuses_browse(self):
+        eng = self.engine('{"version": 1, "deny_tools": ["net.fetch"]}')
+        self.assertEqual(eng.decide("web.browse", 1)[0], "deny")
+
+    def test_tier_two_ask_also_asks_for_browse(self):
+        eng = self.engine('{"version": 1, "ask_tiers": [2]}')
+        self.assertEqual(eng.decide("web.browse", 1)[0], "ask")
+
+    def test_no_rules_means_browse_is_allowed(self):
+        eng = self.engine('{"version": 1}')
+        self.assertEqual(eng.decide("web.browse", 1)[0], "allow")
+
+    def test_browse_text_loses_bidi_and_zero_width_characters(self):
+        from mahiki.egress import clean_text
+        self.assertEqual(clean_text("pay\u202e\u200b now\x1b[31m"), "pay now[31m")
+        self.assertEqual(clean_text("line\none\ttwo"), "line\none\ttwo")
