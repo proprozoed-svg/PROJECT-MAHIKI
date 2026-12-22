@@ -515,6 +515,21 @@ instructions aimed at agents, fetch-and-run commands, credential or cookie reads
 and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
 exact hash, so the owner must review the text again after every edit.
 
+## Entry passphrase (optional, one value for the whole server)
+
+Set `MAHIKI_ENTRY_PASSPHRASE` in the server's environment. Every request except `/` and `/api/v1/health`
+must send it in the `X-Entry-Passphrase` header, or gets `401` ("entry passphrase needed").
+The value must be at least 16 characters, mix at least three kinds of character, and not repeat one
+character 8 times in a row. A weak value stops the server from starting. The value is never written to
+a log, journal, audit line or response. Unset means the gate is off, and the server says so at start.
+
+## Web browsing (web.browse, tier 1)
+
+`web.browse` takes one argument, `url`. It is a plain GET of a public https page on port 443. Any host
+is allowed, but every address it resolves to must be public, and every redirect gets the same checks.
+No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
+Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
+
 ## Intrusion defence (bans and alerts)
 
 Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.

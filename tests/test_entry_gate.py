@@ -1,0 +1,94 @@
+"""Entry passphrase: strength rules, never echoed, required on every route except health and index."""
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+
+from mahiki import entry_gate
+from mahiki.adapters import ScriptedModel
+from mahiki.api import make_server
+from mahiki.service import Service
+from tests.support import good_responder
+
+STRONG = "Test-Gate-2026-Strong!"  # a test value only, never a real one
+
+
+class StrengthTests(unittest.TestCase):
+    def test_strong_value_passes(self):
+        entry_gate.check_strength(STRONG)
+
+    def test_short_or_simple_values_are_refused_and_never_echoed(self):
+        for weak in ("short1A!", "alllowercaseonlyvalue", "aaaaaaaaaaaaaaaaaaaaaa", "ABCDEFGHIJKLMNOPQ"):
+            with self.assertRaises(entry_gate.WeakPassphrase) as ctx:
+                entry_gate.check_strength(weak)
+            self.assertNotIn(weak, str(ctx.exception))
+
+    def test_unset_means_off(self):
+        self.assertIsNone(entry_gate.load({}))
+        self.assertIsNone(entry_gate.load({entry_gate.ENV_NAME: ""}))
+
+    def test_env_value_is_loaded_when_strong(self):
+        self.assertEqual(entry_gate.load({entry_gate.ENV_NAME: STRONG}), STRONG)
+
+    def test_weak_env_value_refuses_and_the_message_hides_it(self):
+        with self.assertRaises(entry_gate.WeakPassphrase) as ctx:
+            entry_gate.load({entry_gate.ENV_NAME: "password"})
+        self.assertNotIn("password", str(ctx.exception))
+
+
+class GateApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.svc = Service(cls.tmp.name, ScriptedModel(good_responder))
+        cls.server = make_server(cls.svc, port=0, entry_passphrase=STRONG)
+        cls.port = cls.server.server_address[1]
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.svc.close()
+        cls.tmp.cleanup()
+
+    def send(self, method, path, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request(method, path, headers={"X-Requested-With": "mahiki", **(headers or {})})
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        return resp.status, (json.loads(data) if data else None)
+
+    def test_health_is_open_and_other_routes_need_the_passphrase(self):
+        self.assertEqual(self.send("GET", "/api/v1/health")[0], 200)
+        status, body = self.send("POST", "/api/v1/login", headers={"Content-Type": "application/json"})
+        self.assertEqual(status, 401)
+        self.assertEqual(body["error"], "entry passphrase needed")
+
+    def test_wrong_passphrase_is_refused_without_echo(self):
+        status, body = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": "guess"})
+        self.assertEqual(status, 401)
+        self.assertNotIn("guess", json.dumps(body))
+
+    def test_right_passphrase_gets_past_the_gate(self):
+        status, _ = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG})
+        self.assertEqual(status, 401)  # past the gate, now needs a user token: "log in first"
+        status, body = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG})
+        self.assertEqual(body.get("error"), "log in first")
+
+    def test_the_value_is_never_written_to_the_journal(self):
+        self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": "guess"})
+        import pathlib
+        for path in pathlib.Path(self.tmp.name).rglob("*"):
+            if path.is_file():
+                self.assertNotIn(STRONG, path.read_bytes().decode("utf-8", errors="ignore"), path.name)
+
+    def test_weak_value_refuses_to_build_a_server(self):
+        with self.assertRaises(entry_gate.WeakPassphrase):
+            make_server(self.svc, port=0, entry_passphrase="weak")
+
+
+if __name__ == "__main__":
+    unittest.main()
