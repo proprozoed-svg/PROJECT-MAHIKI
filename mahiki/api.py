@@ -836,11 +836,15 @@ class _Server(ThreadingHTTPServer):
         return len(times) == UNFINISHED and time.monotonic() - times[0] <= UNFINISHED_S
 
     def _gives_way(self, pool: list[dict[str, Any]]) -> dict[str, Any]:
-        """First the oldest connection of an address that keeps opening connections without ever sending a whole request.
+        """First the oldest one that got its answer and is only held open for a next request: its app just connects again.
+        Then the oldest connection of an address that keeps opening connections without ever sending a whole request.
         That bans nobody: it counts only while the server is full, so the owner's key still works from there.
         Then the oldest connection of the address with the most unread requests, so a few flooding addresses push out each
         other and not a visitor with one. Without such a crowd it is the oldest of all: a home where many phones share
         an address must not lose to a flood from many addresses with one connection each."""
+        answered = [e for e in pool if e.get("whole")]
+        if answered:
+            return min(answered, key=lambda e: e["since"])
         waiting = Counter(e["key"] for e in pool)
         known = {key for key in waiting if self._never_finishes(key)}
         if known:
