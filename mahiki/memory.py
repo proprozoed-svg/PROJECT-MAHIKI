@@ -76,6 +76,20 @@ class Entry:
         )
 
 
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def plain(text: str, limit: int = 300) -> str:
+    """One line of plain text for a prompt or a reply: no newlines, no control codes, no double quotes.
+
+    Stored facts come from users, web pages and specialists, so they must not start a new prompt section,
+    print terminal codes, or fake the end of a note that quotes them.
+    """
+    cleaned = CONTROL.sub(" ", str(text))
+    cleaned = " ".join(cleaned.split()).replace('"', "'")
+    return cleaned[:limit]
+
+
 def _norm(text: str) -> str:
     return " ".join(WORD.findall(text.lower()))
 

@@ -16,7 +16,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import UNSURE_BELOW_DEFAULT, Entry, Memory
+from .memory import UNSURE_BELOW_DEFAULT, Entry, Memory, plain
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -80,13 +80,14 @@ class Core:
             self.last_unsure = [h for h in hits if h.unsure(self.unsure_below)]
             if sure:
                 lines = [
-                    f"- {h.text} (source: {h.source}, saved {_day(h.created)}, confidence {h.confidence:.0%})"
+                    f"- {plain(h.text)} (source: {plain(h.source)}, saved {_day(h.created)}, confidence {h.confidence:.0%})"
                     for h in sure
                 ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             if self.last_unsure:
                 lines = [
-                    f"- {h.text} (source: {h.source}, confidence {h.confidence:.0%})" for h in self.last_unsure
+                    f"- {plain(h.text)} (source: {plain(h.source)}, confidence {h.confidence:.0%})"
+                    for h in self.last_unsure
                 ]
                 parts.append(
                     "Unsure facts (below the confidence bar): do not state these as fact. "
@@ -264,15 +265,16 @@ class Core:
         return errors
 
     def _with_unsure_note(self, words: str) -> str:
-        """Local, no model call: when a low-confidence fact was in play, say so and show where it came from."""
+        """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact."""
         if not self.last_unsure:
             return words
         lines = [
-            f"Not sure about this part. I only have \"{h.text}\" (from {h.source}, confidence {h.confidence:.0%}, "
-            f"below my {self.unsure_below:.0%} bar). Please check it before you rely on it."
+            f"Not sure about this part. I only have \"{plain(h.text)}\" (from {plain(h.source)}, "
+            f"confidence {h.confidence:.0%}, below my {self.unsure_below:.0%} bar). "
+            "Please check it before you rely on it."
             for h in self.last_unsure
         ]
-        return "\n".join(part for part in [words, *lines] if part)
+        return "\n".join(part for part in [*lines, words] if part)
 
     @staticmethod
     def _words(name: str, result: SpecialistResult | None, verdict: Verdict) -> str:
