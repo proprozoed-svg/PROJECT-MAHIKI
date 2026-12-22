@@ -6,6 +6,7 @@ writes through the gateway, the evaluator decides pass or fail, and Core writes 
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -15,13 +16,20 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import Memory
+from .memory import Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
 
 CODE_WORDS = re.compile(r"\b(code|function|python|script|program|class|bug|fix)\b", re.IGNORECASE)
 CODER_OUTPUT = "solution.py"
+
+
+def _day(created: float) -> str:
+    """Date only, for prompts. Full provenance comes from 'why did you remember'."""
+    if not created:
+        return "on an unknown date"
+    return time.strftime("%Y-%m-%d", time.gmtime(created))
 
 
 @dataclass(frozen=True)
@@ -54,14 +62,20 @@ class Core:
         self.rules = rules  # loaded once per session; put first in every prompt
         self.session = session
         self.skills = skills
+        self.last_recalled: list = []  # facts used for the previous answer, for 'why did you remember'
 
     def _extra(self, text: str) -> str:
         """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
         parts = []
         if self.memory is not None:
             hits = self.memory.recall(text)
+            self.last_recalled = hits
             if hits:
-                lines = [f"- {h.text} (source: {h.source})" for h in hits]
+                lines = [
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, saved {_day(h.created)},"
+                    f" confidence {h.confidence:.0%})"
+                    for h in hits
+                ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
@@ -81,6 +95,33 @@ class Core:
             return None
         entry = self.memory.write(match.group(1), source="user", author="user")
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
+
+    # Only the explicit question about memory. Any other sentence goes to the model as usual.
+    WHY = re.compile(
+        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this|it))"
+        r"\s*(?:(?:that|this|it)\s*)?(?:#(\d+))?\s*[?.!]*$",
+        re.IGNORECASE,
+    )
+
+    def _why_command(self, text: str) -> Reply | None:
+        """'why did you remember ...' shows where each stored fact came from. Nothing is sent to a model."""
+        match = self.WHY.match(text.strip())
+        if not match or self.memory is None:
+            return None
+        digits = match.group(1)
+        if digits is not None:
+            entry_id = parse_entry_id(digits)
+            entry = self.memory.provenance(entry_id) if entry_id is not None else None
+            lines = [entry.why()] if entry else [f"There is no stored fact #{digits[:20]}."]
+        elif self.last_recalled:
+            # Read each fact again: one deleted since the last answer must not be explained.
+            current = [self.memory.provenance(h.id) for h in self.last_recalled]
+            lines = [e.why() for e in current if e is not None]
+            if not lines:
+                lines = ["The fact I used for my last answer was deleted since."]
+        else:
+            lines = ["I did not use any stored fact for my last answer."]
+        return Reply("", "memory", "done", "\n".join(lines))
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
@@ -125,6 +166,9 @@ class Core:
         saved = self._remember_command(text)
         if saved is not None:
             return saved
+        explained = self._why_command(text)
+        if explained is not None:
+            return explained
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
