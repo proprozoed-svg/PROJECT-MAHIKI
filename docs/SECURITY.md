@@ -17,7 +17,9 @@
   or device, turning an account on, and turning the kill switch or safe mode off. Turning things off never waits for a log.
   When an action has run and only its second line fails, the caller still gets the result, so nobody pays twice.
 - **Texts and calls:** hard hourly limits per user, per phone number and in total. A text that may have arrived is tried
-  three times at most, so in the worst case the same text comes three times. Attack alerts have their own small limit and go first. If the alert log fails its check, the
+  three times at most, an attack alert five times over 19 hours, so in the worst case the same text comes that often. An
+  alert that is given up is reported on the console, in the login log and in `/status`. Attack alerts have their own
+  small limit and go first. If the alert log fails its check, the
   sender pauses, and the server's console, the login log and `/status` say so.
 - **Registered devices:** a stranger's bans and wrong passphrases on the same network do not lock them out. Without a
   login they have the same request and guess limits as an address, counted per device.

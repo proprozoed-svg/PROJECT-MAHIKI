@@ -13,6 +13,8 @@ import sys
 from .core import DEFAULT_TTL, Bridge
 from .server import build_server
 
+MIN_TOKEN = 32  # wrong tokens do not lock anyone out, so the token must be too long to guess
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mahiki_bridge")
@@ -28,8 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     token = os.environ.get("MAHIKI_BRIDGE_TOKEN", "")
-    if len(token) < 16:
-        print("Set MAHIKI_BRIDGE_TOKEN to a secret of at least 16 characters.", file=sys.stderr)
+    if len(token) < MIN_TOKEN:
+        print(f"Set MAHIKI_BRIDGE_TOKEN to a random secret of at least {MIN_TOKEN} characters. To make one:\n"
+              "  python3 -c 'import secrets;print(secrets.token_urlsafe(32))'", file=sys.stderr)
         return 2
     if args.host not in ("127.0.0.1", "localhost", "::1") and not args.accept_plain_http:
         print("Refusing to start: the bridge speaks plain HTTP, so on a shared network others could read the "

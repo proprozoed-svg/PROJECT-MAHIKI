@@ -420,6 +420,31 @@ and an error would invite a second payment. Y03 is the one place that does not f
 Severities are my judgement. During this round Y06, Y15, Z02 and Z05 were lowered after checking what an attacker really gains.
 Y03 was shown on the gateway and approval queue with a failing hook; `workspace.py` wires that hook to the journal write.
 
+## Round 13 (`af0914bf`, PR #34 and the agent bridge)
+
+Verdict: no High open, 2 Medium and 5 Low. Not cleared yet, but all 17 failures of round 12 are fixed.
+173 attacks: 164 pass, 2 accepted (S04, S05), 7 not safe. 18 are new (group N, `atk_round13.py`): 11 pass, 7 fail.
+Other suites on the same commit: 1,510 unit tests run, none failed (5 skipped, 1 expected failure); bridge 49 pass; egress 72 of 72;
+queue attacks 52 of 53 (#24, known).
+
+The backend's change to Z06, Z09 and Z10 was read line by line. It is fair: Z10 now also tries the family token and is stricter than before.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| N18 | Medium | `reset_key` changes the key and then opens the user's own journal (`approvals_for`). If that journal is damaged this raises, so the new key is never shown and `stop_owner` is never reached: background tasks armed with the old key are not stopped | Stop the tasks and revoke approvals first, each guarded, and always return the new key |
+| N06 | Medium | With 5xx now counted as "may have been sent", all 3 tries are used within minutes. A gateway that is down with 503 for half an hour loses an attack alert for good. This follows from the fix I suggested for Y14 | Keep the limit of 3 but spread unsure tries out, for example 5 minutes, 1 hour, 6 hours |
+| N10 | Low | `AdminKeys.rotate` replaces the key, then writes the `ROTATED_MARK` file. If the disk is full there, the key has changed and is never shown. A full disk in `approvals_for` does the same to `reset_key` | Write the mark before the swap; the second part goes with N18 |
+| N02 | Low | Delete a log and `home.id`, and have an empty folder at the old place after a move: nothing is noticed. The known limit says every account must change too; it need not | Treat an old folder with no `users.db` as gone |
+| N14 | Low | "Only members can change a task" is passed by joining first, which any agent may do for any task | Only the family token, or a member, adds members; or say so in the README |
+| N15 | Low | One agent can fill all 5,000 task places. The owner then gets 507, and no route removes a task | A limit for each agent, and a delete route for the family token |
+| N17 | Low | 100 wrong tokens a minute from one address keep the family token out. On 127.0.0.1, or behind a local tunnel, everybody shares that address | Slow down wrong tokens but still accept the right family token, and refuse a weak one at start |
+
+N15 was run with the limit lowered to 60, because 5,000 requests take about 4 minutes. A run with the real limit gave the same answer.
+
+Held up: records that follow a moved folder through a power cut at every step (N01), another home's id (N03), honest copies, moves
+and linked parent folders (N04), gateways that cut, stall or answer nonsense (N05), a process killed while sending (N07), slow or
+greedy link hiding (N08, N09), stopping things with a damaged log (N11), agent tokens on every route (N13), and a connection flood (N16).
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -433,7 +458,7 @@ Y03 was shown on the gateway and approval queue with a failing hook; `workspace.
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 and 12 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 13 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.

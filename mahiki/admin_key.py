@@ -45,8 +45,15 @@ class AdminKeys:
         key = "adm_" + secrets.token_urlsafe(32)
         tmp = self.path.with_name(ADMIN_FILE + ".tmp")
         tmp.write_text(json.dumps({"digest": digest(key).hex()}), encoding="utf-8")
-        os.replace(tmp, self.path)
-        (self.path.parent / ROTATED_MARK).write_text("rotated\n", encoding="utf-8")
+        mark = self.path.parent / ROTATED_MARK
+        first = not mark.exists()
+        try:
+            mark.write_text("rotated\n", encoding="utf-8")
+            os.replace(tmp, self.path)  # last: until here the old key works, and after it nothing can fail
+        except OSError:
+            if first:  # the mark without a stored key would refuse the old key too
+                mark.unlink(missing_ok=True)
+            raise
         return key
 
 
