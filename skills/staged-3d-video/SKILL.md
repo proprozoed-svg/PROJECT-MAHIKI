@@ -28,8 +28,9 @@ One-shot prompts give generic output. This skill forces a pipeline. Each stage w
 
 ## Run it
 ```bash
-python3 scripts/pipeline.py SPEC.json OUT_DIR [--palette palette.json] [--no-frames]
+python3 scripts/pipeline.py SPEC.json OUT_DIR [--palette palette.json] [--no-frames] [--fps 60|120]
 ```
+- Frame rate: spec `fps` (default 60). `--fps 120` builds a 120 fps version. Timing is in seconds, so the same clip plays at the right speed at either rate. Devices with a 120 Hz screen can use the 120 build.
 - Spec format: see `examples/hero_spec.json`.
 - Exit 0 = all gates pass. Exit 2 = something failed; nothing is built.
 - Stage 3 colours come from `DEFAULT_PALETTE` in `scripts/pipeline.py`. It matches the user's standing prefs: dark bg, blue headings, purple definitions, red underlined key lines, green examples, orange formulas. Pass `--palette` for a project palette.
@@ -50,16 +51,26 @@ python3 scripts/pipeline.py SPEC.json OUT_DIR [--palette palette.json] [--no-fra
 
 A stage is done when its artifact has been looked at, not just written. If a gate fails, fix the spec and re-run the whole pipeline.
 
-## Real 3D: what needs software you install
-- **Blender 3.6+ (or 4.x)** with its Python API (`bpy`). `blender_build.py` is written from `04_plan.json`. Run it as: `blender -b -P blender_build.py -- plan.json frames/`. **It has been syntax-checked only. It has not been run, because Blender is not installed in the environment this was built in.**
-- **ffmpeg** to encode the PNG frames: the command is in `04_plan.json` under `encode`.
+## Real 3D: Blender (bpy)
+- Stage 10 writes `blender_build.py`: `scripts/blender_template.py` with this run's plan and layout embedded, so the script is self-contained.
+- Run headless (Blender 3.6+, tested on 5.3.1):
+  `blender -b -P blender_build.py -- --out frames/ [--frames N] [--scale PCT] [--samples N]`
+  or with the pip module: `python3 blender_build.py -- --out frames/` (`pip install bpy`, Python 3.13 wheel tested).
+- What it builds: stage 1 boxes become empties at the layout position, stage 2 shapes become boxes, the phone with a screen face, a floor ellipse, extruded text, a card with a label. Stage 3 colours become Principled materials (sRGB hex converted to linear, view transform "Standard" so hex values stay faithful). Lights are the 3-point rig from the plan (rim colour from the palette). A top-to-bottom world gradient is the background. Camera distance comes from the lens and frame width, with a track-to tilt. Keyframes come from the motion list in seconds.
+- Motion: rotation (turntable), slide-in on the card, and fade-in on text (Cycles has no opacity, so it fades emission).
+- Frames: `frames/f_0001.png` ... Encode with the command in `04_plan.json` (`ffmpeg -framerate <fps> ...`).
+- Timing: 60 fps is the default. A 120 fps build doubles the frame count, so render time doubles.
+- ffmpeg is needed for the encode step.
 - Reference gathering needs you (or the user) to supply images. The skill does not fetch them.
 
 ## Proxy video (runs anywhere)
 The pipeline draws a 2D proxy: the stage-1 boxes melt into the stage-3 colored shapes over half the clip, then hold. It shows the pipeline works end to end. It is **not** a 3D render. Do not call it one.
 
 ## NOT_BUILT (say so plainly)
-- No real 3D render happens here. Blender is needed.
+- Full-quality render (1920x1080, 128 samples) is slow on CPU. Test renders use half size and fewer samples. GPU rendering is not set up.
+- Thirds shift is off by default (layout from stage 1 wins). Set `apply_thirds` in the plan to use it.
+- Bezier easing is Blender's default curve, not the exact easeInOutCubic maths.
+- Key red underlined lines are not drawn in 3D yet.
 - No texture images, HDRIs or photo references are generated. Gather them yourself.
 - No audio, voice-over or music.
 - No automatic check of whether the image looks good to a human. The gates check rules, not taste. Look at the stills.

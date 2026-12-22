@@ -1,0 +1,173 @@
+{
+  "title": "Mahiki hero shot",
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "duration_s": 4,
+  "elements": [
+    {
+      "id": "bg",
+      "kind": "background",
+      "place": "full",
+      "box": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "shape": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "floor",
+      "kind": "floor",
+      "place": "bottom-center",
+      "size": [
+        0.6,
+        0.18
+      ],
+      "rect": [
+        0.2,
+        0.8,
+        0.6,
+        0.1
+      ],
+      "box": [
+        0.2,
+        0.8,
+        0.6,
+        0.1
+      ],
+      "shape": [
+        0.23,
+        0.8200000000000001,
+        0.54,
+        0.06
+      ]
+    },
+    {
+      "id": "phone",
+      "kind": "phone",
+      "place": "center",
+      "size": [
+        0.2,
+        0.6
+      ],
+      "role": "object",
+      "box": [
+        0.4,
+        0.2,
+        0.2,
+        0.6
+      ],
+      "shape": [
+        0.42211538461538467,
+        0.2,
+        0.15576923076923077,
+        0.6
+      ]
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "place": "top-center",
+      "size": [
+        0.5,
+        0.12
+      ],
+      "text": "Mahiki",
+      "role": "heading",
+      "box": [
+        0.25,
+        0.06,
+        0.5,
+        0.12
+      ],
+      "shape": [
+        0.25,
+        0.06,
+        0.5,
+        0.12
+      ]
+    },
+    {
+      "id": "def",
+      "kind": "text",
+      "place": "bottom-center",
+      "size": [
+        0.5,
+        0.07
+      ],
+      "text": "Your companion, on your device",
+      "role": "definition",
+      "rect": [
+        0.25,
+        0.9,
+        0.5,
+        0.07
+      ],
+      "box": [
+        0.25,
+        0.9,
+        0.5,
+        0.07
+      ],
+      "shape": [
+        0.25,
+        0.9,
+        0.5,
+        0.07
+      ]
+    },
+    {
+      "id": "card",
+      "kind": "card",
+      "place": "center-right",
+      "size": [
+        0.22,
+        0.14
+      ],
+      "role": "example",
+      "text": "Reminder sent",
+      "box": [
+        0.72,
+        0.43,
+        0.22,
+        0.14
+      ],
+      "shape": [
+        0.72,
+        0.43,
+        0.22,
+        0.14
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "name": "hero",
+      "start_s": 0,
+      "end_s": 4,
+      "framing": "medium",
+      "lens_mm": 50,
+      "camera_target": "phone",
+      "camera": {
+        "lens_mm": 50,
+        "sensor_mm": 36,
+        "distance_m": 4.938,
+        "tilt_deg": 10,
+        "apply_thirds": false,
+        "subject_on_thirds_xy": [
+          0.667,
+          0.667
+        ]
+      }
+    }
+  ]
+}
