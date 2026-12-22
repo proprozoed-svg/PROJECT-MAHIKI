@@ -219,5 +219,72 @@ class CorrectionCoreTests(unittest.TestCase):
         self.assertEqual(self.memory.history(1), [])
 
 
+class CorrectionRound2Tests(unittest.TestCase):
+    def setUp(self):
+        self.m = Memory()
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_wording_marked_wrong_cannot_be_promoted_by_other_sources(self):  # A05
+        e = self.m.write("Rent is 9000 rupees", "user", "user")
+        self.m.contradict(e.id)
+        self.m.write("Rent is 9000 rupees", "web:site-a", "web")
+        self.m.write("Rent is 9000 rupees", "specialist:rent", "specialist")
+        self.assertEqual(self.m.recall("rent 9000"), [])
+        self.assertEqual(
+            [x.status for x in self.m.candidates() if _strict_eq(x.text, "Rent is 9000 rupees")], ["candidate"] * 2
+        )
+
+    def test_correcting_a_saved_twice_fact_marks_the_copy_too(self):  # B05
+        a = self.m.write("Exam is on March 3", "user", "user")
+        b = self.m.write("Exam is on March 3", "user", "user")
+        self.m.correct(a.id, "Exam is on March 5")
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 5"])
+        self.assertEqual(self.m.provenance(b.id).status, STATUS_CONTRADICTED)
+
+    def test_undo_of_first_correction_leaves_only_one_wording_in_use(self):  # U04
+        e1 = self.m.write("Exam is on March 3", "user", "user")
+        e2 = self.m.correct(e1.id, "Exam is on March 5")
+        self.m.correct(e2.id, "Exam is on March 7")
+        self.m.undo(e1.id)
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 3"])
+
+    def test_undo_then_undo_leaves_only_one_wording_in_use(self):  # U05
+        e1 = self.m.write("Exam is on March 3", "user", "user")
+        e2 = self.m.correct(e1.id, "Exam is on March 5")
+        self.m.correct(e2.id, "Exam is on March 7")
+        self.m.undo(e1.id)
+        self.m.undo(e2.id)
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 5"])
+
+    def test_forget_removes_every_wording_of_the_chain(self):  # U06
+        e1 = self.m.write("Old wording of the fact", "user", "user")
+        e2 = self.m.correct(e1.id, "New wording of the fact")
+        self.assertTrue(self.m.forget(e2.id))
+        self.assertEqual(self.m.count(), 0)
+        self.assertEqual(self.m.db.execute("SELECT COUNT(*) FROM memory_history").fetchone()[0], 0)
+
+    def test_orphan_journal_rows_are_removed_on_open(self):  # M12
+        import os, tempfile
+        with tempfile.TemporaryDirectory() as t:
+            path = os.path.join(t, "memory.db")
+            m = Memory(path)
+            e = m.write("Some fact here", "user", "user")
+            m.correct(e.id, "Some other fact here")
+            m.close()
+            db = sqlite3.connect(path)
+            db.execute("DELETE FROM memory WHERE id = ?", (e.id,))  # orphan the journal rows
+            db.commit()
+            db.close()
+            m = Memory(path)
+            self.assertEqual(m.db.execute("SELECT COUNT(*) FROM memory_history").fetchone()[0], 0)
+            m.close()
+
+
+def _strict_eq(a, b):
+    return " ".join(a.casefold().split()) == " ".join(b.casefold().split())
+
+
 if __name__ == "__main__":
     unittest.main()
