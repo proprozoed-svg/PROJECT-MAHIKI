@@ -113,3 +113,18 @@ not stored in either. The code path has no timing or random part: Core never pas
 The probe now looks for the words "real PIN", and G11 for "95000 rupees". After that, 11 full runs on a clean checkout: 0 open each time.
 
 Still to check: the merge of PR #41 on top (see round 4).
+
+# Round 6, the Y03 Low (commit `3adb566c`)
+
+Y03 is the other security check's name for "random commands leave two wordings of one fact in use". It was three real failing seeds, not
+one: 5019, 9463 and 5794, all at 40 steps. The earlier note that 9463 does not fail is wrong. There are two causes, both Low. No held
+health or money fact gets in use without a yes.
+
+| Id | Seeds | Cause |
+|---|---|---|
+| G18 | 5019, 9463 | The same fact is saved twice, corrected, and corrected again. Undoing the other saved copy only checked its direct replacement, which was already retired, so the old wording came back beside the newest one. |
+| G19 | 5794 | One fact has two corrections. A "no" to the first wording deletes the only link between them, so a later "yes" and "undo" leave both in use. |
+
+`docs/review/consent_round6_fix.patch` fixes both (`undo()` and `discard()` in `mahiki/memory.py`). It applies to `3adb566c` and `e11a1cd8`.
+With it: 2,600 random sequences of 40 commands gave no failure (the three seeds included), the consent, correction and provenance probes
+and the 51 gate probes show 0 open, and 199 unit tests pass. The patch has no new unit tests; probes G18 and G19 cover it.

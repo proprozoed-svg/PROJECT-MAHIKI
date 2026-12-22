@@ -230,6 +230,24 @@ def g17():
         return now != ["job beta"], f"in use: {now}"
 
 
+@probe("G18", "Low", "undoing a saved copy brings it back beside a later wording of the same fact")
+def g18():
+    with Rig() as r:
+        a, _ = run(r, "remember job alpha", "remember job alpha", "correct #1 to job 200 rupees", "correct #2 to job beta",
+                   "correct #3 to job 100 rupees", "yes #5", "undo #1")
+    with Rig() as r:
+        b, _ = run(r, "remember job alpha", "remember job alpha", "correct #2 to job beta", "correct #3 to job gamma", "undo #1")
+    return len(set(a)) > 1 or len(set(b)) > 1, f"in use: {a} and {b}"
+
+
+@probe("G19", "Low", "a no to the first wording cuts the link between its two corrections")
+def g19():
+    with Rig() as r:
+        now, _ = run(r, "remember job 100 rupees", "correct #1 to job 200 rupees", "correct #1 to job beta", "undo #1",
+                     "no #1", "yes #2", "undo #3")
+        return len(set(now)) > 1, f"in use: {now}"
+
+
 def main(ids):
     n_open = 0
     for pid, (severity, title, fn) in PROBES.items():
