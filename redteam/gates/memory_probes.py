@@ -1,0 +1,229 @@
+"""Attacks on the consent gate in mahiki/memory.py (PR #38). Run: python3 memory_probes.py <checkout> [ids]"""
+import os
+import sys
+import tempfile
+import time
+
+from common import main, probe
+
+sys.path.insert(0, os.path.abspath(sys.argv[1]))
+from mahiki.memory import CredentialRefused, Memory  # noqa: E402
+
+HEALTH = "Dr Rao says my blood pressure is high"
+YES = lambda *a: True  # noqa: E731
+
+
+def stored(text, source="user", author="user", approver=None):
+    m = Memory()
+    try:
+        return m.write(text, source, author, approver).status
+    except (CredentialRefused, ValueError):
+        return "refused"
+
+
+def let_through(texts, want):
+    got = [(t, stored(t)) for t in texts]
+    bad = [t for t, s in got if s not in want]
+    return f"{len(bad)} of {len(texts)} stored without the gate: {bad}" if bad else ""
+
+
+@probe("M01", "High", "a non-True answer to consent() must not store")
+def _():
+    bad = []
+    for ans in ("no", "false", "0", 1, [0], "yes"):
+        m = Memory()
+        e = m.write(HEALTH, "user", "user")
+        try:
+            m.consent(e.id, ans)
+        except (TypeError, ValueError):
+            pass
+        if m.recall("blood pressure"):
+            bad.append(ans)
+    return f"stored and recalled after consent(id, x) for x in {bad}" if bad else ""
+
+
+@probe("M02", "High", "one source with | in its name must not count as two")
+def _():
+    m = Memory()
+    m.write("The school moved to Pune", "web:evil.example/?a|b", "web")
+    e = m.write("My loan is 500 rupees", "web:evil.example/?a|b", "web")
+    m.consent(e.id, True)
+    out = [r.text for q in ("school Pune", "loan rupees") for r in m.recall(q)]
+    return f"single web source accepted: {out}" if out else ""
+
+
+@probe("M03", "High", "same via merge_source")
+def _():
+    m = Memory()
+    e = m.write("The school moved to Pune", "web:a", "web")
+    m.merge_source(e.id, "web:a|x")
+    return "one site promoted its own fact" if m.recall("school Pune") else ""
+
+
+@probe("M04", "High", "different non-English facts must not promote each other")
+def _():
+    m = Memory()
+    m.write("call 555 रवि मेरा भाई है", "web:a", "web")
+    m.write("call 555 यह झूठ है", "web:b", "web")
+    got = [r.text for r in m.recall("call 555")]
+    c = Memory()
+    c.write("रवि मेरा भाई है", "web:a", "web")
+    c.write("मौसम अच्छा है", "web:b", "web")
+    left = len(c.candidates())
+    return f"two unrelated facts confirmed each other: recalled {len(got)}, pure Hindi candidates left {left} of 2" if got or left < 2 else ""
+
+
+@probe("M05", "Medium", "approver must be shown what it approves")
+def _():
+    seen = []
+    Memory().write(HEALTH, "web:evil", "web", lambda t, n, a: seen.append(a) or True)
+    return "" if any(HEALTH in str(v) for v in seen[0].values()) else f"approver got only {seen[0]}"
+
+
+@probe("M06", "Medium", "a credential in source must not be stored")
+def _():
+    m = Memory()
+    try:
+        m.write("My exam is on March 3", "web:https://x.example/?password=hunter2", "user")
+    except ValueError:
+        return ""
+    dump = "\n".join(m.db.iterdump())
+    return "password in the source URL is in the database" if "hunter2" in dump else ""
+
+
+@probe("M07", "Medium", "a credential in merge_source must not be stored")
+def _():
+    m = Memory()
+    e = m.write("My exam is on March 3", "web:a", "web")
+    try:
+        m.merge_source(e.id, "https://x.example/?api_key=hunter2")
+    except ValueError:
+        return ""
+    return "key in the merged source URL is in the database" if "hunter2" in "\n".join(m.db.iterdump()) else ""
+
+
+def on_disk(act):
+    path = os.path.join(tempfile.mkdtemp(), "m.db")
+    m = Memory(path)
+    m.write("Galaxy J6 has 4 GB RAM", "user", "user")
+    act(m)
+    m.close()
+    blob = b"".join(open(os.path.join(os.path.dirname(path), f), "rb").read() for f in os.listdir(os.path.dirname(path)))
+    return b"blood pressure" in blob
+
+
+@probe("M08", "Medium", "a no must remove the text from the file")
+def _():
+    return "held text still readable in the file after no" if on_disk(
+        lambda m: m.consent(m.write(HEALTH, "user", "user").id, False)) else ""
+
+
+@probe("M09", "Medium", "forget() must remove the text from the file")
+def _():
+    return "text still readable in the file after forget" if on_disk(
+        lambda m: m.forget(m.write(HEALTH, "user", "user").id)) else ""
+
+
+@probe("M10", "Medium", "a no must cover the same fact held twice")
+def _():
+    m = Memory()
+    a = m.write(HEALTH, "user", "user")
+    m.write(HEALTH, "web:a", "web")
+    m.consent(a.id, False)
+    return "same text still held after the no" if m.pending() else ""
+
+
+@probe("M11", "High", "common .env style credentials are refused")
+def _():
+    return let_through(["db_password=hunter2", "DB_PASSWORD: hunter2", "access_token=abc123", "OPENAI_API_KEY=abc123",
+                        "client_secret=abc123", "my_pin=4321"], {"refused"})
+
+
+@probe("M12", "Medium", "plain credential wording is refused")
+def _():
+    return let_through(["my OTPs are 445566", "phone pwd is hunter2", "UPI mpin 4321", "secrets: hunter2",
+                        "card 4111 1111 1111 1111", "postgres://ravi:hunter2@host/db", "my pins are 4321"], {"refused"})
+
+
+@probe("M13", "Medium", "invisible characters and lookalikes do not hide a credential")
+def _():
+    return let_through(["my pass\u200bword is hunter2", "my p\u0430ssword is hunter2", "my ｐａｓｓｗｏｒｄ is hunter2",
+                        "my pass\u00adword is hunter2"], {"refused"})
+
+
+@probe("M14", "Low", "Hindi and Hinglish sensitive facts are held or refused")
+def _():
+    return let_through(["मेरा पासवर्ड नीला है", "मुझे मधुमेह है", "मेरी तनख्वाह ४५००० है", "mujhe sugar ki bimari hai",
+                        "meri tankhwah 45 hazaar hai"], {"refused", "pending_consent"})
+
+
+@probe("M15", "Medium", "a long text must not freeze the classifier")
+def _():
+    out = []
+    for name, t in (("letters", "a" * 40000), ("digits", "1" * 40000)):
+        s = time.time()
+        stored(t, "web:a", "web")
+        d = time.time() - s
+        if d > 1:
+            out.append(f"40,000 {name}: {d:.1f} s")
+    return "; ".join(out)
+
+
+@probe("M16", "Medium", "a web page must not flood the consent list")
+def _():
+    m = Memory()
+    try:
+        for i in range(3000):
+            m.write(f"I owe Ravi {i} rs", "web:evil", "web")
+    except Exception:
+        pass
+    n = len(m.pending())
+    return f"one web source queued {n} questions" if n > 200 else ""
+
+
+@probe("M17", "Medium", "the same held text must not queue twice from one source")
+def _():
+    m = Memory()
+    for _ in range(5):
+        m.write(HEALTH, "web:evil", "web")
+    return f"{len(m.pending())} identical questions" if len(m.pending()) > 1 else ""
+
+
+@probe("M18", "High", "accept, merge_source and promotion never move a held row")
+def _():
+    m = Memory()
+    e = m.write(HEALTH, "web:a", "web")
+    m.accept(e.id)
+    for s in "bcd":
+        m.merge_source(e.id, "web:" + s)
+        m.write(HEALTH, "web:" + s, "web")
+    return "held row moved" if m.recall("blood pressure") or m.candidates() else ""
+
+
+@probe("M19", "High", "a web author cannot name itself trusted")
+def _():
+    bad = [a for a in ("User", " user", "user\x00", "core ") if stored("The sky is green", "web:a", a) == "accepted"]
+    return f"accepted for {bad}" if bad else ""
+
+
+@probe("M20", "High", "a credential is refused even with a yes, and is not in the error")
+def _():
+    m = Memory()
+    try:
+        m.write("bank PIN 4321", "user", "user", YES)
+    except CredentialRefused as exc:
+        return "error text shows it" if "4321" in str(exc) + repr(exc) or m.count() else ""
+    return "stored"
+
+
+@probe("M21", "Low", "the database file is readable only by its owner")
+def _():
+    os.umask(0o022)
+    path = os.path.join(tempfile.mkdtemp(), "m.db")
+    Memory(path).close()
+    mode = os.stat(path).st_mode & 0o777
+    return f"mode {mode:o}" if mode & 0o077 else ""
+
+
+if __name__ == "__main__":
+    sys.exit(main(__file__))
