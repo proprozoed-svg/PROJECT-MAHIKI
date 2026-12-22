@@ -593,6 +593,26 @@ those runs and ended as setup errors, so D01 shows itself only on a machine that
 
 **Attack changed by the backend side.** M02 now waits up to 10 s for the ban. That is right: it still demands the ban.
 
+## Round 21 (`713389c4`, PR #34 and the agent bridge)
+
+Verdict: no High and no Medium open in a normal run. 220 attacks: 217 pass, 3 accepted (S04, S05, B01), 0 not safe. D01 of round 20 is
+fixed. 2 are new (group B, `atk_round21.py`). Other suites on the same commit: 1,531 unit tests run, none failed (5 skipped, 1 expected
+failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known). The project coordinator set the end of this loop: when a
+round finds only another way to flood the server with connections, that is written down as a known limit. This round found only that.
+Rounds 14 and 17 looked clean too and were not, so this means "nothing else these attacks can find", not "no holes".
+
+| Id | Severity | What happens | Decision |
+|---|---|---|---|
+| B01 | Low | A side effect of the fix for D01, which I suggested. In a full server an app that keeps its connection open loses it first, often in the middle of its next request: 0 of 20 second requests were answered during a flood. It has to connect again | Known limit. Taking marked addresses first was tried: 59 of 96 got through in a flood that sends nothing, and still 0 of 32 of the slowest in the flood of D01. That is too little to change the rule again |
+| B02 | Medium | 60 addresses that ask for 500 answers each and never read them. On a quiet machine visitors get through (4 of 4 runs). With three full runs at once they did not: 0 to 28 of 40 answered in 6 of 6 runs | Known limit on an overloaded computer |
+
+**Three full runs at once, twice.** Besides B02, S06 failed twice because it measures time on a busy machine. The flood attacks B01, D01,
+M01, I01, I02 and I03 often could not fill the server there, so those runs say little about them. On a quiet machine D01, D02, M01, I01,
+I02, I03, V04 and B02 passed 3 of 3 times.
+
+**Condition for going live.** Strangers must not be able to reach the server: Tailscale only, as `docs/SECURITY.md` now says. That
+arrangement itself has not been tested here.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -606,7 +626,7 @@ those runs and ended as setup errors, so D01 shows itself only on a machine that
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 20 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 21 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.

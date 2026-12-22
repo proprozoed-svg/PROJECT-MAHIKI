@@ -82,4 +82,10 @@ above. The old files stay on disk as evidence.
   A flood from so many addresses that each stays below 20 a minute (more than a thousand of them), or one on an
   overloaded computer, can still cut off slow visitors. So can any flood for a home where many slow phones try again at
   once without a pause: its own losses count against it. Only a proxy or VPN in front stops that.
+  During a flood, an app that keeps its connection open also loses it, often in the middle of its next request, and has to
+  connect again. Clients that ask for many answers and never read them can do the same harm on an overloaded computer.
+- **Condition for going live:** because of the limit above, strangers must not be able to reach the server at all. Serve
+  only on the computer's Tailscale address (`--host 100.x.y.z`), with only the family's devices in that tailnet. Do not
+  forward a port on the router and do not turn on Tailscale Funnel. On a Wi-Fi address, every device on that Wi-Fi can
+  reach the server. This arrangement has not been tested yet.
 - More limits: docs/KNOWN_WEAKNESSES.md.

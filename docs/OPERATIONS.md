@@ -58,6 +58,7 @@ Make a certificate once (openssl command in docs/SERVER.md). Put the server's LA
 python3 -m mahiki serve --host 192.168.1.20 --tls-cert /srv/mahiki/mahiki-cert.pem --tls-key /srv/mahiki/mahiki-key.pem
 ```
 
+- Before the family uses it for real, serve on the Tailscale address, not on a Wi-Fi one like in these examples ("Condition for going live" in docs/SECURITY.md).
 - Without `--host`, the server listens on `127.0.0.1` only (this PC). That is the safe default.
 - A network address without TLS is refused. `--accept-plain-http` overrides that. Do not use it for real data.
 - Each phone or computer must be given `mahiki-cert.pem` to trust.
