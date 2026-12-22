@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import hmac
+import itertools
 import ipaddress
 import json
 import os
@@ -33,6 +34,8 @@ from .audit_summary import route_contract
 from . import entry_gate
 from .defence import Guard
 from .service import ApiError, Service
+from .journal import JournalBroken
+from .chainlog import ChainBroken
 
 API = "/api/v1"
 MAX_BODY = 16 * 1024
@@ -102,14 +105,19 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
 
     def handle(self) -> None:
-        """One request per connection, and the whole request must finish within REQUEST_DEADLINE_S (a slow
-        drip of headers or body used to hold the thread past any limit). The clock stops once the request is read."""
+        """One request per connection. A connection that sends no request line within IDLE_REQUEST_S is closed,
+        so idle sockets cannot hold the connection slots. The whole request must then finish within 3 x the read
+        timeout (a slow drip of headers or body used to hold the thread past any limit)."""
+        self._idle = threading.Timer(IDLE_REQUEST_S, self._expire)
+        self._idle.daemon = True
+        self._idle.start()
         self._deadline = threading.Timer(3 * self.timeout, self._expire)  # 30 s in production
         self._deadline.daemon = True
         self._deadline.start()
         try:
             super().handle()
         finally:
+            self._cancel_idle()
             self._cancel_deadline()
 
     def _expire(self) -> None:
@@ -122,6 +130,12 @@ class Handler(BaseHTTPRequestHandler):
             timer.cancel()
             self._deadline = None
 
+    def _cancel_idle(self) -> None:
+        timer = getattr(self, "_idle", None)
+        if timer is not None:
+            timer.cancel()
+            self._idle = None
+
     def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
         """Errors the base class answers itself (unknown method, bad request line) are counted too."""
         self.close_connection = True
@@ -132,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         """Every request is rate limited here, before its method is looked at, so an unknown method is counted too."""
         if not super().parse_request():
             return False
+        self._cancel_idle()  # the request line and headers arrived in time
+        self.server.mark_parsed()  # type: ignore[attr-defined]  # no longer evictable
         self._src_ip = self._source()
         refusal = self.server.guard.admit(self._addr())  # type: ignore[attr-defined]
         if refusal is not None and not (self._admin_key_given() or self._signed_in()):
@@ -287,6 +303,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(status, payload)
         except ApiError as exc:
             self._send_error(exc.status, exc.message)
+        except (JournalBroken, ChainBroken):  # a log failed its check: refuse, never answer 500 (docs/SECURITY.md)
+            self._send_error(503, "paused: a log failed its check; the owner must recover it (see docs/SECURITY.md)")
         except Exception:  # never leak internals; the message says only what kind of failure it was
             self._send_error(500, "internal error")
 
@@ -565,7 +583,12 @@ class AdminGate:
 MAX_CONNECTIONS = 20  # open connections per address (loopback: 200, since a local proxy shares one address)
 MAX_CONNECTIONS_LOOPBACK = 200
 MAX_CONNECTIONS_TOTAL = 200  # all addresses together: many addresses cannot exhaust the threads either
+MAX_CONNECTIONS_OUTSIDE = 180  # of the total, 20 slots are kept for the owner's own machine (loopback)
+IDLE_REQUEST_S = 5.0  # a connection must send its request line and headers within this, or it is closed
 REQUEST_DEADLINE_S = 30.0  # the whole request, headers and body, must arrive within this
+
+
+_ENTRY_IDS = itertools.count(1)
 
 
 class _Server(ThreadingHTTPServer):
@@ -576,21 +599,64 @@ class _Server(ThreadingHTTPServer):
         self._conn_lock = threading.Lock()
         self._conns: dict[str, int] = {}
         self._total = 0
+        self._outside = 0  # connections from addresses other than loopback
+        self._waiting: dict[int, dict[str, Any]] = {}  # connections that have not yet sent a request line
+        self._local = threading.local()
+
+    def _release_locked(self, entry: dict[str, Any]) -> None:
+        if entry["released"]:
+            return
+        entry["released"] = True
+        self._waiting.pop(entry["id"], None)
+        self._total -= 1
+        if entry["outside"]:
+            self._outside -= 1
+        left = self._conns.get(entry["address"], 1) - 1
+        if left <= 0:
+            self._conns.pop(entry["address"], None)
+        else:
+            self._conns[entry["address"]] = left
 
     def process_request(self, request: Any, client_address: Any) -> None:
-        """One thread per connection, but never more than MAX_CONNECTIONS from one address: the extra are closed."""
+        """One thread per connection. When a cap is full, the arrival evicts the oldest connection from an outside
+        address that has not yet sent its request line (it is closed, not answered). A same-address cap evicts from
+        that address only. Loopback (the owner) keeps 20 slots: outside addresses stop at MAX_CONNECTIONS_OUTSIDE.
+        Nothing is evicted that has already sent a request (S07)."""
         address = client_address[0]
-        cap = MAX_CONNECTIONS_LOOPBACK if address in LOOPBACK_NAMES else MAX_CONNECTIONS
+        outside = address not in LOOPBACK_NAMES
+        cap = MAX_CONNECTIONS_LOOPBACK if not outside else MAX_CONNECTIONS
         with self._conn_lock:
-            if self._conns.get(address, 0) >= cap or self._total >= MAX_CONNECTIONS_TOTAL:
-                self.shutdown_request(request)
-                return
+            per_address_full = self._conns.get(address, 0) >= cap
+            total_full = self._total >= MAX_CONNECTIONS_TOTAL or (outside and self._outside >= MAX_CONNECTIONS_OUTSIDE)
+            if per_address_full or total_full:
+                pool = [e for e in self._waiting.values()
+                        if (e["address"] == address if per_address_full else e["outside"])]
+                if not pool:
+                    self.shutdown_request(request)
+                    return
+                victim = min(pool, key=lambda e: e["since"])
+                self._release_locked(victim)
+                with contextlib.suppress(OSError):
+                    victim["request"].shutdown(socket.SHUT_RDWR)
+            entry = {"id": next(_ENTRY_IDS), "address": address, "outside": outside,
+                     "since": time.monotonic(), "request": request, "released": False}
+            self._waiting[entry["id"]] = entry
             self._conns[address] = self._conns.get(address, 0) + 1
             self._total += 1
-        thread = threading.Thread(target=self._serve_one, args=(request, client_address, address), daemon=True)
+            if outside:
+                self._outside += 1
+        thread = threading.Thread(target=self._serve_one, args=(request, client_address, entry), daemon=True)
         thread.start()
 
-    def _serve_one(self, request: Any, client_address: Any, address: str) -> None:
+    def mark_parsed(self) -> None:
+        """Called by the handler once its request line is read: the connection is no longer evictable."""
+        entry = getattr(self._local, "entry", None)
+        if entry is not None:
+            with self._conn_lock:
+                self._waiting.pop(entry["id"], None)
+
+    def _serve_one(self, request: Any, client_address: Any, entry: dict[str, Any]) -> None:
+        self._local.entry = entry
         try:
             self.finish_request(request, client_address)
         except Exception:
@@ -598,12 +664,7 @@ class _Server(ThreadingHTTPServer):
         finally:
             self.shutdown_request(request)
             with self._conn_lock:
-                self._total -= 1
-                left = self._conns.get(address, 1) - 1
-                if left <= 0:
-                    self._conns.pop(address, None)
-                else:
-                    self._conns[address] = left
+                self._release_locked(entry)
 
 
 PLAIN_WARNING = (
