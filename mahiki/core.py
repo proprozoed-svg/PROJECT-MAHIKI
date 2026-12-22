@@ -16,13 +16,14 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import Memory, parse_entry_id, safe_field, safe_text
+from .memory import UNSURE_BELOW_DEFAULT, Entry, Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
 
 CODE_WORDS = re.compile(r"\b(code|function|python|script|program|class|bug|fix)\b", re.IGNORECASE)
 CODER_OUTPUT = "solution.py"
+MAX_FLAGGED = 10  # unsure facts remembered for follow-up answers in this session
 
 
 def _day(created: float) -> str:
@@ -53,8 +54,14 @@ class Core:
         session: ChatSession | None = None,
         skills: SkillRegistry | None = None,
         memory: Memory | None = None,
+        unsure_below: float = UNSURE_BELOW_DEFAULT,
     ) -> None:
+        if not 0.0 <= unsure_below <= 1.0:
+            raise ValueError(f"unsure_below must be from 0 to 1, got {unsure_below!r}")
         self.memory = memory
+        self.unsure_below = unsure_below  # config: recalled facts under this confidence are flagged, not stated
+        self.last_unsure: list[Entry] = []  # low-confidence facts used for the last answer, shown with their source
+        self.flagged_ids: list[int] = []  # unsure facts from earlier turns, by id; re-read before each use
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -67,17 +74,29 @@ class Core:
     def _extra(self, text: str) -> str:
         """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
         parts = []
+        self.last_unsure = []
         if self.memory is not None:
             hits = self.memory.recall(text)
             self.last_recalled = hits
-            if hits:
+            sure = [h for h in hits if not h.unsure(self.unsure_below)]
+            self.last_unsure = [h for h in hits if h.unsure(self.unsure_below)]
+            if sure:
                 lines = [
                     f"- {safe_text(h.text)} (source: {safe_field(h.source)}, saved {_day(h.created)},"
                     f" confidence {h.confidence:.0%})"
-                    for h in hits
+                    for h in sure
                 ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
-            else:
+            if self.last_unsure:
+                lines = [
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, confidence {h.confidence:.0%})"
+                    for h in self.last_unsure
+                ]
+                parts.append(
+                    "Unsure facts (below the confidence bar): do not state these as fact. "
+                    "Say you are not sure and name the source.\n" + "\n".join(lines)
+                )
+            if not sure:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
         if self.session is not None:
             parts.append(self.session.render())  # empty string when there is no history yet
@@ -213,6 +232,7 @@ class Core:
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
+        words = self._with_unsure_note(words)
         if self.session is not None:
             self.session.add("user", text)
             self.session.add("assistant", words)
@@ -252,6 +272,38 @@ class Core:
                 continue
             self.store.record_step(task_id, key, {"path": art.path})
         return errors
+
+    def _with_unsure_note(self, words: str) -> str:
+        """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact.
+
+        Facts from earlier turns are kept by id and re-read each time, so a deleted, raised or duplicate fact
+        never gets a stale note.
+        """
+        current = list(self.last_unsure)
+        current_ids = {h.id for h in current}
+        repeated: list[Entry] = []
+        kept: list[int] = []
+        if self.memory is not None:
+            for entry_id in self.flagged_ids:
+                if entry_id in current_ids:
+                    continue
+                fresh = self.memory.still_unsure(entry_id, self.unsure_below)
+                if fresh is None:
+                    continue
+                kept.append(entry_id)
+                if fresh.text.lower() in words.lower():
+                    repeated.append(fresh)
+        self.flagged_ids = (kept + [h.id for h in current])[-MAX_FLAGGED:]
+        shown = current + repeated
+        if not shown:
+            return words
+        lines = [
+            f"Not sure about this part. I only have {safe_text(h.text)} (from {safe_field(h.source)}, "
+            f"confidence {h.confidence:.0%}, below my {self.unsure_below:.0%} bar). "
+            "Please check it before you rely on it."
+            for h in shown
+        ]
+        return "\n".join(part for part in [*lines, words] if part)
 
     @staticmethod
     def _words(name: str, result: SpecialistResult | None, verdict: Verdict) -> str:
