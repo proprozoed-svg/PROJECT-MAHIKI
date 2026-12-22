@@ -445,6 +445,26 @@ Held up: records that follow a moved folder through a power cut at every step (N
 and linked parent folders (N04), gateways that cut, stall or answer nonsense (N05), a process killed while sending (N07), slow or
 greedy link hiding (N08, N09), stopping things with a damaged log (N11), agent tokens on every route (N13), and a connection flood (N16).
 
+## Round 14 (`f2c879e4`, PR #34 and the agent bridge)
+
+Verdict: no High and no Medium open; 4 Low. This is the first run on the combined code that meets the bar set for this loop.
+184 attacks: 178 pass, 2 accepted (S04, S05), 4 not safe. All 7 failures of round 13 are fixed. 11 are new (group P, `atk_round14.py`):
+7 pass, 4 fail. Other suites on the same commit: 1,512 unit tests run, none failed (5 skipped, 1 expected failure); bridge 51 pass;
+egress 72 of 72; queue attacks 52 of 53 (#24, known).
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| P02 | Low | A power cut during the very first admin key change, after the mark is written and before the key is swapped: the old key is refused and the new one was never shown. Changing the key again on the server itself repairs it | Keep the mark inside the swap, for example write the mark after the swap and treat a stored key as proof of rotation |
+| P07 | Low | The owner turns alerts off while an attack alert waits. `/status` then says for 7 days that an attack alert was lost | Close such rows with their own state, not `failed` |
+| P09 | Low | The agent that made a task can delete it with other people's unread messages, such as a "stop", and no trace is left | Keep unread messages from others, or let only the family delete a task that has them |
+| P11 | Low | The bridge starts with a 32-character token made of one repeated character or of spaces. It matters more now that wrong tokens no longer lock anyone out | Refuse blanks and tokens with few different characters |
+
+Held up: a full disk at every step of an admin key change (P01), key resets with several things broken at once (P03), a restored backup
+beside the original (P04), six kinds of leftovers at the old place of a moved folder (P05), outages from half an hour to 100 hours
+(P06), other agents' tasks (P08), and deleting tasks while others write to them (P10).
+
+An attack alert can now come up to 5 times if the gateway sends it and still answers with an error. That is a choice, not a fault.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -458,7 +478,7 @@ greedy link hiding (N08, N09), stopping things with a damaged log (N11), agent t
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 13 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 14 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
