@@ -275,3 +275,46 @@ class UpgradeTests(unittest.TestCase):
             Journal(path).append("server", "login_ok")
             self.assertFalse(Path(str(path) + ".key").exists())
             self.assertFalse(str(key_path(path)).startswith(d))
+
+
+class QuarantineTests(unittest.TestCase):
+    """A real tamper event blocks writes (fail closed). The owner, with the admin key, can set the damaged log aside."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.svc = Service(self.tmp.name, ScriptedModel(good_responder))
+        self.alerts = []
+        self.svc.on_alert = self.alerts.append
+
+    def tearDown(self):
+        self.svc.close()
+        self.tmp.cleanup()
+
+    def test_tamper_blocks_then_quarantine_starts_a_fresh_signed_log(self):
+        from mahiki.journal import JournalBroken, verify
+        self.svc.auth_journal.append("server", "login_ok")
+        self.svc.auth_journal.append("server", "login_ok")
+        path = self.svc.auth_journal.path
+        path.write_text("\n".join(path.read_text().splitlines()[:1]) + "\n")  # cut the tail
+        with self.assertRaises(JournalBroken):
+            self.svc.auth_journal.append("server", "login_ok")  # fail closed
+        result = self.svc.quarantine_auth_log()
+        self.assertTrue(any(name.startswith("auth.jsonl.quarantined-") for name in result["quarantined"]))
+        self.assertTrue(verify(path)[0])  # the fresh log is intact
+        self.svc.auth_journal.append("server", "login_ok")  # and it accepts writes again
+        self.assertTrue(verify(path)[0])
+        text = path.read_text()
+        self.assertIn("log_quarantined", text)
+        self.assertTrue(any(a["kind"] == "log_quarantined" for a in self.alerts))
+
+    def test_quarantine_route_needs_the_admin_key(self):
+        from mahiki.api import make_server
+        import threading, http.client
+        server = make_server(self.svc, port=0, admin_key=ADMIN_KEY)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        port = server.server_address[1]
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/api/v1/admin/quarantine-auth-log", body=b"", headers={"X-Requested-With": "mahiki"})
+        self.assertEqual(conn.getresponse().status, 403)
+        conn.close()
