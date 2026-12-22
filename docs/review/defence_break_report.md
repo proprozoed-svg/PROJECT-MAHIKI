@@ -613,6 +613,30 @@ I02, I03, V04 and B02 passed 3 of 3 times.
 **Condition for going live.** Strangers must not be able to reach the server: Tailscale only, as `docs/SECURITY.md` now says. That
 arrangement itself has not been tested here.
 
+## Round 22 (`1b182281`, PR #45: the server with the memory work joined)
+
+Verdict: not cleared. No High open, 1 Medium, 3 Low. 226 attacks: 219 pass, 3 accepted (S04, S05, B01), 4 not safe. The join broke none
+of the 220 older attacks. 6 are new (group C, `atk_round22.py`): 2 pass, 4 fail. Other suites on the same commit: 1,674 unit tests run,
+none failed (5 skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known); memory join attacks: J03
+and J05 open, both only matter once other people can talk to one Core, and both are in `KNOWN_ISSUES.md`.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| C01 | Medium | `forget #N` and `no #N` in the chat delete a fact even when no log line can be written, and the log never says which fact went. The Memory screen's delete does write its line first. `forget #N` in the chat is older than the join: it was in `713389c4` too, and rounds 11 to 21 missed it. `no #N` is new | Write `memory_forget_started` with the number before Core handles the command, as `Service.forget` does |
+| C02 | Low | `remember my wifi pass is ...` is stored as a fact and stays in the chat. "password" is refused, "pass" is not | Also treat "pass" followed by `is`, `=` or `:` as a credential |
+| C03 | Low | The same fact saved twice, then `forget #1`: the answer is "Forgotten. It is gone from memory", but the second copy is still in use | Delete the copies with the same wording too, as "that is wrong" already does, or say that another copy is left |
+| C04 | Low | A memory file that is damaged or from a newer version gives a bare 500 for that person's chat and Memory screen. Other people are not affected, and the file is not changed | Answer 503 with the reason, as for a damaged log |
+
+**Tried out.** Fixes for C01, C02 and C03 were patched into a running copy. C01, C02, C03, C05 and C06 passed. The unit tests were not run
+against that patch, and no fix was tried for C04.
+
+**Held up.** A second person cannot read, answer, change or delete the first one's facts, held ones included (C05). Long or odd messages and a
+fact corrected 1,989 times do not hold the server up (C06). Ten other ways to have a password remembered were refused, and nothing of
+it was found in any file.
+
+**Three full runs at once.** Besides group C, only B02 got through, which is the known limit of round 21. Flood attacks, and O02 once, ended as
+setup errors.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -626,7 +650,7 @@ arrangement itself has not been tested here.
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 21 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 21 cover the combined backend, PR #34. Round 22 covers PR #45, which adds memory to it.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
