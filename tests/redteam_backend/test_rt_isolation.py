@@ -26,7 +26,7 @@ class Isolation(RTCase):
         tid = task["id"]
         st, conv = c.req("POST", "/conversations", token=ta)
         cid = conv["id"]
-        c.req("POST", "/chat", {"message": "remember alice secret fact", "conversation": cid}, token=ta)
+        c.req("POST", "/chat", {"message": "remember alice private fact", "conversation": cid}, token=ta)
         st, chat = c.req("POST", "/chat", {"message": "explain verbs"}, token=ta)
         chat_tid = chat["task_id"]
         c.req("POST", "/chat", {"message": "delete a.txt"}, token=ta)

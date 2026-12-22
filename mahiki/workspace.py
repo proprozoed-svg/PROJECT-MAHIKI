@@ -30,7 +30,7 @@ from .policy import PolicyEngine
 from .guardrails import default_hooks
 from .history import History
 from .journal import Journal
-from .memory import Memory
+from .memory import UNSURE_ENV, Memory, load_unsure_below
 from .rules import RulesError, validate_rules
 from .skills import APPROVALS_FILE, SkillRegistry
 from .store import TaskStore
@@ -130,6 +130,7 @@ class Workspace:
             memory=self.memory,
             remote_folder=folder,
             remote_gate=self.remote_gate,
+            unsure_below=load_unsure_below(os.environ.get(UNSURE_ENV)),
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
         from .credit import Credit  # the money check at start: a mismatch freezes spending until the owner clears it

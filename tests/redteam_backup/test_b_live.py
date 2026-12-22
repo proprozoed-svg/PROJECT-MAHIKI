@@ -154,8 +154,9 @@ def test_a19_export_reads_everything_before_size_check(tmp, monkeypatch):
     try:
         user = svc.users.get(uid)
         with svc.workspaces.locked(uid) as ws:
+            chat = ws.history.create()  # a stored fact holds 1,000 characters at most, a chat can still get this big
             for i in range(40):
-                ws.memory.write("x" * 100_000 + str(i), source="test", author="user")
+                ws.history.append(chat, "x" * 100_000 + str(i), "ok")
         monkeypatch.setattr(E, "MAX_EXPORT_BYTES", 1 << 20)
         tracemalloc.start()
         try:
@@ -167,7 +168,7 @@ def test_a19_export_reads_everything_before_size_check(tmp, monkeypatch):
         tracemalloc.stop()
     finally:
         svc.close()
-    proof(f"user with ~4 MB of memory, cap 1 MiB -> {res}; Python heap peak before refusal {peak / 2**20:.1f} MiB")
+    proof(f"user with ~4 MB of chats, cap 1 MiB -> {res}; Python heap peak before refusal {peak / 2**20:.1f} MiB")
     assert peak < 2 * (1 << 20), "export reads the whole user into RAM before checking the cap (one GET per user-sized RAM spike, no rate limit)"
 
 

@@ -6,6 +6,7 @@ writes through the gateway, the evaluator decides pass or fail, and Core writes 
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -16,13 +17,30 @@ from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest,
 from .evaluator import Verdict, judge
 from .gateway import Denied, NeedsApproval, ToolGateway
 from . import remote
-from .memory import Memory, MemoryFull
+from .memory import (
+    PENDING,
+    UNSURE_BELOW_DEFAULT,
+    Entry,
+    Memory,
+    parse_entry_id,
+    safe_field,
+    safe_text,
+)
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
 
 CODE_WORDS = re.compile(r"\b(code|function|python|script|program|class|bug|fix)\b", re.IGNORECASE)
 CODER_OUTPUT = "solution.py"
+STALE_NOTE = ", STALE: check before relying on it"
+MAX_FLAGGED = 10  # unsure facts remembered for follow-up answers in this session
+
+
+def _day(created: float) -> str:
+    """Date only, for prompts. Full provenance comes from 'why did you remember'."""
+    if not created:
+        return "on an unknown date"
+    return time.strftime("%Y-%m-%d", time.gmtime(created))
 
 
 @dataclass(frozen=True)
@@ -48,10 +66,17 @@ class Core:
         memory: Memory | None = None,
         remote_folder=None,
         remote_gate=None,
+        unsure_below: float = UNSURE_BELOW_DEFAULT,
     ) -> None:
+        if not 0.0 <= unsure_below <= 1.0:
+            raise ValueError(f"unsure_below must be from 0 to 1, got {unsure_below!r}")
         self.remote_folder = remote_folder  # the user's folder: cloud calls are scoped to it, or refused
         self.remote_gate = remote_gate  # built by the workspace with the user's policy and safe mode
         self.memory = memory
+        self.unsure_below = unsure_below  # config: recalled facts under this confidence are flagged, not stated
+        self.last_unsure: list[Entry] = []  # low-confidence facts used for the last answer, shown with their source
+        self.flagged_ids: list[int] = []  # unsure facts from earlier turns, by id; re-read before each use
+        self.last_recalled: list[Entry] = []  # facts used for the previous answer, for 'why did you remember'
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -60,20 +85,40 @@ class Core:
         self.session = session
         self.skills = skills
 
-    def _extra(self, text: str, session: ChatSession | None = None) -> str:
-        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
+    def _extra(self, text: str, speaker: str = "user", session: ChatSession | None = None) -> str:
+        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers.
+
+        Stored facts and the owner's history go only to the owner's turns.
+        """
+        session = session if session is not None else self.session
         parts = []
-        if self.memory is not None:
+        # Reset before the speaker check: a guest's turn must never carry over the owner's just-used facts.
+        self.last_unsure = []
+        if self.memory is not None and speaker == "user":
             hits = self.memory.recall(text)
-            if hits:
+            self.last_recalled = hits
+            sure = [h for h in hits if not h.unsure(self.unsure_below)]
+            self.last_unsure = [h for h in hits if h.unsure(self.unsure_below)]
+            if sure:
                 lines = [
-                    f"- {h.text} (source: {h.source}{', STALE: check before relying on it' if h.stale else ''})"
-                    for h in hits
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, saved {_day(h.created)},"
+                    f" confidence {h.confidence:.0%}{STALE_NOTE if h.stale else ''})"
+                    for h in sure
                 ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
-            else:
+            if self.last_unsure:
+                lines = [
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, confidence {h.confidence:.0%}"
+                    f"{STALE_NOTE if h.stale else ''})"
+                    for h in self.last_unsure
+                ]
+                parts.append(
+                    "Unsure facts (below the confidence bar): do not state these as fact. "
+                    "Say you are not sure and name the source.\n" + "\n".join(lines)
+                )
+            if not sure:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
-        if session is not None:
+        if session is not None and speaker == "user":
             parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
@@ -87,15 +132,21 @@ class Core:
     FORGET = re.compile(r"^forget\s+#?(\d{1,12})\s*$", re.IGNORECASE)  # bounded: a huge id must not overflow the database
 
     def _remember_command(self, text: str) -> Reply | None:
-        """'remember <fact>' and 'forget #<id>' are your own commands. Nothing else touches memory."""
+        """'remember <fact>' and 'forget #<id>'. Health and money wait for a yes; credentials are refused."""
         if self.memory is None:
             return None
         match = self.REMEMBER.match(text)
         if match:
             try:
                 entry = self.memory.write(match.group(1), source="user", author="user")
-            except MemoryFull as exc:
-                return Reply("", "memory", "rejected", str(exc))
+            except ValueError as exc:  # CredentialRefused and MemoryFull too; the messages never repeat the text
+                return Reply("", "memory", "rejected", f"Not saved: {exc}.")
+            if entry.status == PENDING:
+                return Reply(
+                    "", "memory", "held",
+                    f"Held, not saved yet. This looks like health or money. Say 'yes #{entry.id}' to keep it"
+                    f" or 'no #{entry.id}' to drop it.",
+                )
             return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
         match = self.FORGET.match(text)
         if match:
@@ -103,6 +154,103 @@ class Core:
             words = "Forgotten. It is gone from memory." if gone else "No fact with that number."
             return Reply("", "memory", "done" if gone else "rejected", words)
         return None
+
+    CONSENT = re.compile(r"^(yes|no)\s*#(\d+)\s*[.!]*$", re.IGNORECASE)
+    PENDING_LIST = re.compile(r"^(?:what(?:'s| is) waiting|pending(?: facts)?|waiting)\s*[?.!]*$", re.IGNORECASE)
+
+    def _consent_command(self, text: str, speaker: str = "user") -> Reply | None:
+        """'yes #N' or 'no #N' answers a held sensitive fact. Only the owner can answer, and only held facts."""
+        match = self.CONSENT.match(text.strip())
+        if not match or self.memory is None:
+            return None
+        entry_id = parse_entry_id(match.group(2))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a fact number.")
+        try:
+            answered = self.memory.consent(entry_id, match.group(1).lower() == "yes", answered_by=speaker)
+        except PermissionError:
+            return Reply("", "memory", "rejected", "Only the owner can answer that.")
+        if not answered:
+            return Reply("", "memory", "done", f"Nothing is waiting under #{entry_id}.")
+        return Reply("", "memory", "done", "Kept it." if match.group(1).lower() == "yes" else "Dropped it.")
+
+    def _pending_command(self, text: str) -> Reply | None:
+        """'what is waiting' lists held facts, so you can answer them."""
+        if self.memory is None or not self.PENDING_LIST.match(text.strip()):
+            return None
+        held = self.memory.pending()
+        if not held:
+            return Reply("", "memory", "done", "Nothing is waiting for your answer.")
+        lines = [f"#{e.id} {safe_text(e.text)}: say 'yes #{e.id}' or 'no #{e.id}'" for e in held]
+        return Reply("", "memory", "done", "\n".join(lines))
+
+    # Only the explicit question about memory. Any other sentence goes to the model as usual.
+    WHY = re.compile(
+        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this|it))"
+        r"\s*(?:(?:that|this|it)\s*)?(?:#(\d+))?\s*[?.!]*$",
+        re.IGNORECASE,
+    )
+
+    def _why_command(self, text: str) -> Reply | None:
+        """'why did you remember ...' shows where each stored fact came from. Nothing is sent to a model."""
+        match = self.WHY.match(text.strip())
+        if not match or self.memory is None:
+            return None
+        digits = match.group(1)
+        if digits is not None:
+            entry_id = parse_entry_id(digits)
+            entry = self.memory.provenance(entry_id) if entry_id is not None else None
+            lines = [entry.why()] if entry else [f"There is no stored fact #{digits[:20]}."]
+        elif self.last_recalled:
+            # Read each fact again: one deleted since the last answer must not be explained.
+            current = [self.memory.provenance(h.id) for h in self.last_recalled]
+            lines = [e.why() for e in current if e is not None]
+            if not lines:
+                lines = ["The fact I used for my last answer was deleted since."]
+        else:
+            lines = ["I did not use any stored fact for my last answer."]
+        return Reply("", "memory", "done", "\n".join(lines))
+
+    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to\s+|:\s*)(.+)$", re.IGNORECASE | re.DOTALL)
+    WRONG = re.compile(r"^(?:that|this)\s*(?:'s|is)\s+wrong\s*#(\d+)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
+    UNDO = re.compile(r"^undo\s+#(\d+)\s*$", re.IGNORECASE)
+
+    def _correction_command(self, text: str) -> Reply | None:
+        """'correct #N to ...', 'that is wrong #N' and 'undo #N'. Old versions are kept, so each change can be undone."""
+        if self.memory is None:
+            return None
+        for pattern, action in ((self.CORRECT, "correct"), (self.WRONG, "wrong"), (self.UNDO, "undo")):
+            match = pattern.match(text)
+            if match:
+                break
+        else:
+            return None
+        entry_id = parse_entry_id(match.group(1))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a valid fact number.")
+        try:
+            if action == "correct":
+                new = self.memory.correct(entry_id, match.group(2))
+                if new.status == "accepted":
+                    msg = (f"Corrected #{entry_id}. The new wording is #{new.id}: {safe_text(new.text)}. "
+                           "The old wording is kept, so you can undo this.")
+                elif new.status == PENDING:
+                    msg = (f"Held, not changed yet. Say 'yes #{new.id}' to keep the correction or 'no #{new.id}'"
+                           f" to drop it. #{entry_id} stays in use until then.")
+                else:
+                    msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
+                           f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
+            elif action == "wrong":
+                entry = self.memory.contradict(entry_id)  # the reason text is not stored: it can carry a secret
+                msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
+            else:
+                entry = self.memory.undo(entry_id)
+                msg = f"Undid the last change to #{entry_id}. It now reads: {safe_text(entry.text)}."
+        except KeyError:
+            return Reply("", "memory", "rejected", f"There is no stored fact #{entry_id}.")
+        except (LookupError, ValueError, PermissionError) as exc:
+            return Reply("", "memory", "rejected", str(exc).capitalize() + ".")
+        return Reply("", "memory", "done", msg)
 
     DELETE = re.compile(r"^delete\s+(.+)$", re.IGNORECASE | re.DOTALL)
     DELETE_ALLOWED = frozenset({"fs.delete"})
@@ -219,21 +367,24 @@ class Core:
             max_tokens=1200,
         )
 
-    def handle(self, message: str, session: ChatSession | None = None) -> Reply:
+    def handle(self, message: str, session: ChatSession | None = None, speaker: str = "user") -> Reply:
+        """Only the owner ('user') gets memory, chat history and commands. Anyone else is answered as a plain chat, and
+        sees and saves no memory."""
         with remote.scope(self.remote_folder, self.remote_gate):  # every model call in this turn runs under this user's gate
-            return self._handle(message, session)
+            return self._handle(message, session, speaker)
 
-    def _handle(self, message: str, session: ChatSession | None = None) -> Reply:
+    def _handle(self, message: str, session: ChatSession | None, speaker: str) -> Reply:
         session = session if session is not None else self.session
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
-        saved = self._remember_command(text)
-        if saved is not None:
-            return saved
-        deleted = self._delete_command(text)
-        if deleted is not None:
-            return deleted
+        self.last_unsure = []  # nothing carries over, also when this turn breaks before _extra runs
+        if speaker == "user":  # commands are the owner's only
+            for command in (self._remember_command, self._consent_command, self._pending_command, self._why_command,
+                            self._correction_command, self._delete_command):
+                reply = command(text)
+                if reply is not None:
+                    return reply
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
@@ -248,9 +399,10 @@ class Core:
         self._mark(task_id, 1, "running")
         result: SpecialistResult | None = None
         error = ""
-        model = self.model_for(name)
+        model = None
         try:
-            result = self.specialists[name].run(request, model, self.rules, self._extra(text, session))
+            model = self.model_for(name)
+            result = self.specialists[name].run(request, model, self.rules, self._extra(text, speaker, session))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -285,7 +437,9 @@ class Core:
         if getattr(model, "last_route", None) == "cloud":
             # The local model did not answer, so the cloud did. Say so, every time; it is not silent.
             words += " (Answered by the cloud model, because the local model was not available.)"
-        if session is not None:
+        if speaker == "user":  # the note names stored facts, also ones from the owner's earlier turns
+            words = self._with_unsure_note(words)
+        if session is not None and speaker == "user":  # a guest's turn never enters the owner's history
             session.add("user", text)
             session.add("assistant", words)
         return Reply(
@@ -324,6 +478,38 @@ class Core:
                 continue
             self.store.record_step(task_id, key, {"path": art.path})
         return errors
+
+    def _with_unsure_note(self, words: str) -> str:
+        """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact.
+
+        Facts from earlier turns are kept by id and re-read each time, so a deleted, raised or duplicate fact
+        never gets a stale note.
+        """
+        current = list(self.last_unsure)
+        current_ids = {h.id for h in current}
+        repeated: list[Entry] = []
+        kept: list[int] = []
+        if self.memory is not None:
+            for entry_id in self.flagged_ids:
+                if entry_id in current_ids:
+                    continue
+                fresh = self.memory.still_unsure(entry_id, self.unsure_below)
+                if fresh is None:
+                    continue
+                kept.append(entry_id)
+                if fresh.text.lower() in words.lower():
+                    repeated.append(fresh)
+        self.flagged_ids = (kept + [h.id for h in current])[-MAX_FLAGGED:]
+        shown = current + repeated
+        if not shown:
+            return words
+        lines = [
+            f"Not sure about this part. I only have {safe_text(h.text)} (from {safe_field(h.source)}, "
+            f"confidence {h.confidence:.0%}, below my {self.unsure_below:.0%} bar). "
+            "Please check it before you rely on it."
+            for h in shown
+        ]
+        return "\n".join(part for part in [*lines, words] if part)
 
     @staticmethod
     def _words(name: str, result: SpecialistResult | None, verdict: Verdict) -> str:
