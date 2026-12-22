@@ -23,7 +23,9 @@ TRUSTED_AUTHORS = {"user", "core"}
 MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
 REPEATS_TO_ACCEPT = 2
 SCHEMA_VERSION = 2
-MAX_SHOWN = 300  # characters of fact text shown in a prompt or in 'why'
+MAX_SHOWN = 300  # characters of fact text shown in a prompt or in 'why'; longer text says how much was cut
+COUNTED_SOURCE_TYPES = ("web", "specialist")  # the only types that can confirm a fact together
+JOINERS = {"\u200c", "\u200d"}  # zero-width joiners inside Indic words; shown as they are
 SAFE_FIELD = re.compile(r"[A-Za-z0-9._:/@-]{1,120}")
 
 # Confidence is a plain 0-1 score chosen from who wrote the fact. These are design choices, not measurements.
@@ -89,15 +91,20 @@ class Entry:
 
 
 def safe_text(text: str, cap: int = MAX_SHOWN) -> str:
-    """Show stored text as one quoted, escaped string, so it cannot start a new line or close a bracket."""
+    """Show stored text as one quoted, escaped string, so it cannot start a new line or close a bracket.
+
+    Text longer than cap is cut, and the cut is stated, so a final 'but never on Sunday' cannot vanish.
+    """
+    cut = max(0, len(text) - cap)
     body = json.dumps(text[:cap], ensure_ascii=False)[1:-1]  # escapes quotes, backslashes and newlines
     out = []
     for ch in body:
-        if unicodedata.category(ch) in _ESCAPED_CATEGORIES:
+        if unicodedata.category(ch) in _ESCAPED_CATEGORIES and ch not in JOINERS:
             out.append(f"\\u{ord(ch):04x}")
         else:
             out.append(ch)
-    return '"' + "".join(out) + '"'
+    note = f" [cut: {cut} more characters]" if cut else ""
+    return '"' + "".join(out) + '"' + note
 
 
 def safe_field(value: str) -> str:
@@ -128,13 +135,18 @@ def _norm(text: str) -> str:
 
 
 def _strict(text: str) -> str:
-    """Promotion key: only case and spacing are ignored. '1.5 mg' and '1-5 mg' stay different."""
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    """Promotion key: only case and spacing are ignored. '1.5 mg', '1-5 mg' and '10² mg' stay different."""
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
 def source_type(source: str) -> str:
-    """'web:site-a' -> 'web'. Two sites of one type are still one independent source."""
-    return source.split(":", 1)[0].strip().lower()
+    """'web:site-a' -> 'web'. Two sites of one type are still one independent source.
+
+    Only the fixed list in COUNTED_SOURCE_TYPES can confirm a fact. Anything else is 'other',
+    which never counts as a second source, so 'http:' and 'https:' cannot pass for two.
+    """
+    head = source.split(":", 1)[0].strip().lower()
+    return head if head in COUNTED_SOURCE_TYPES else "other"
 
 
 def _confidence_for(author: str) -> float:
@@ -209,6 +221,9 @@ class Memory:
         if not text:
             raise ValueError("empty memory")
         status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
+        if status == "candidate" and source.split(":", 1)[0].strip().lower() in TRUSTED_AUTHORS:
+            # An untrusted writer must not label its text as yours or as the core's.
+            raise ValueError("untrusted writers may not use the user or core source label")
         confidence = _confidence_for(author)
         created = time.time()
         cur = self.db.execute(
@@ -228,7 +243,7 @@ class Memory:
             return  # nothing to compare, so never promote on it
         rows = self.db.execute("SELECT id, text, source FROM memory WHERE status = 'candidate'").fetchall()
         matching = [r for r in rows if _strict(r["text"]) == key]
-        types = {source_type(r["source"]) for r in matching}
+        types = {source_type(r["source"]) for r in matching} - {"other"}
         if len(types) >= REPEATS_TO_ACCEPT:
             # Two source types agreeing raises confidence, but never lowers a score that was already higher.
             for r in matching:
