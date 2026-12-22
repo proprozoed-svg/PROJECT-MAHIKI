@@ -132,8 +132,9 @@ class Load:
 
     def verdict(self):
         seen = sum(self.count.values())
-        assert seen > 100, f"setup: only {seen} requests"
         assert not self.bad, f"{len(self.bad)} faults in {seen} requests: " + "; ".join(self.bad[:4])
+        if seen < 60:
+            raise RuntimeError(f"setup: only {seen} requests, this machine is too busy")
 
 
 @probe("O01", "High", "Under load a signed-in user loses the session, sees another user, or gets an error")
@@ -257,9 +258,10 @@ def o10():
                 code, out = cli(b, "kill", state, tries=1)
                 crashed.append(out.strip().splitlines()[-1][:60] if code else "")
         load.run(commands, commands, commands)
-        assert len(crashed) > 10, "setup: too few commands"
         assert not any(crashed), (f"{sum(map(bool, crashed))} of {len(crashed)} `kill` commands ended in a crash and did nothing: "
                                   f"{next(filter(None, crashed))}")
+        if len(crashed) < 6:
+            raise RuntimeError(f"setup: only {len(crashed)} commands, this machine is too busy")
 
 
 @probe("O11", "Medium", "Devices of deleted or disabled accounts keep their places, so the family cannot sign in")

@@ -548,6 +548,28 @@ because a busy machine cannot flood fast enough. It now also asks the rule direc
 Limit: whoever has far more than 45 addresses and opens connections faster than visitors can send can still fill the server. That needs
 protection in front of it.
 
+## Round 19 (`902256c3`, PR #34 and the agent bridge)
+
+Verdict: not cleared. No High open, 1 Medium, 1 Low. 216 attacks: 212 pass, 2 accepted (S04, S05), 2 not safe. I01 of round 18 is fixed.
+Both open ones are new attacks (group M, `atk_round19.py`), not damage done by this commit. Other suites on the same commit: 1,527 unit
+tests run, none failed (5 skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| M01 | Medium | A connection that never sends a whole request is not counted by anything, so its address is never banned. 60 addresses that open about 400 such connections a second shut out every visitor who needs 0.7 s to send a request: 0 of 40 answered after 12 s, and 0 of 16 still after 51 s. Visitors who need 0.2 s got through. With whole headers the same flood is over in about 9 s, because then the ban works | Remember for each address how many connections ended without one whole request in the last 60 s. When the server is full, an address with 20 or more gives way first. It bans nobody, so the owner's key still works from there |
+| M02 | Low | A broken request line (`G`) makes `send_error` read `self.headers` before it exists. The handler crashes: no 400, the address is not counted, and each one writes a console line | In `_source`, use the connection's own address while there are no headers |
+
+**Tried out.** Both fixes were patched into a running copy, not into `mahiki/`. M01, M02, I01, I02 and I03 passed 2 of 2 times. The unit
+tests and the other attacks were not run against that patch.
+
+**The rare I01 and I02 failures.** In a full server the connection that is pushed out is about 0.4 s old. The visitors in these attacks
+take 0.3 s, so a small delay on a busy machine is enough to lose. Alone, visitors who need 0.4 s all got through and those who need 0.5 s
+did not. In 15 full runs, three at a time, I01 never failed, I02 failed once (31 of 80) and I03 twice (72 of 80 for one home). Some
+flood runs could not fill the server and ended as setup errors. This fits an overloaded machine, but it is not proof.
+
+**Attacks changed.** O01, O02 and O10 now report a machine that is too busy as an error, not as a hole, and accept fewer requests (60, was
+100) and commands (6, was 11) as enough. J02 picks a port that outgoing connections do not use.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -561,7 +583,7 @@ protection in front of it.
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 18 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 19 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.

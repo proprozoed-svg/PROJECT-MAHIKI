@@ -23,7 +23,7 @@ NOTE = "no running server"
 def serving(home):
     """A real server process on this folder."""
     with socket.create_server(("127.0.0.1", 0)) as s:
-        port = s.getsockname()[1]
+        port = 20000 + s.getsockname()[1] % 10000  # below the range that outgoing connections take their ports from
     p = subprocess.Popen([sys.executable, "-m", "mahiki", "serve", "--port", str(port)], cwd=ROOT, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, env={**os.environ, "MAHIKI_HOME": str(home), "PYTHONPATH": str(ROOT)})
     try:
