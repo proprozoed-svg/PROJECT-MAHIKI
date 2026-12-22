@@ -1,0 +1,768 @@
+{
+ "ran_at": "2026-12-21T13:59:22Z",
+ "rows": [
+  {
+   "id": "A01",
+   "test": "test_rt_auth.Auth.test_a01_old_token_after_disable_enable",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "POST /admin/users/disable (200, {'user': {'id': 'ec8d27dba89186f44bf294e58f41bebc', 'name': 'alice', 'disabled': True}, 'tasks_stopped': 0})",
+    "POST /admin/users/enable (200, {'user': {'id': 'ec8d27dba89186f44bf294e58f41bebc', 'name': 'alice', 'disabled': False}, 'tasks_stopped': 0})",
+    "GET /me with the pre-disable token -> 401 {'error': 'log in first'}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A02",
+   "test": "test_rt_auth.Auth.test_a02_session_ends_after_cli_reset_and_disable",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "CLI reset-key rc 0 New key for alice (shown once; old key and sessions no longer work):",
+    "old token after CLI reset-key -> 401",
+    "CLI disable rc 0 ; token after -> 401"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A03",
+   "test": "test_rt_auth.Auth.test_a03_token_eviction_by_another_user",
+   "verdict": "PASS",
+   "seconds": 3.0,
+   "evidence": [
+    "bob logged in 10,001 times; alice GET /me -> 200 ; live tokens: 21"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A04",
+   "test": "test_rt_auth.Auth.test_a04_lookalike_names",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "create next to 'Alice': {\"'alice'\": 409, \"'ALICE'\": 409, \"'Alice  '\": 409, \"' Alice'\": 409, \"'\uff21lice'\": 409, \"'\u0410lice'\": 400, \"'Alice\\\\u200b'\": 400, \"'Al\u0456ce'\": 400}",
+    "create '\u00c1lice' (NFC) -> 409 ; then NFD 'A\\u0301lice' -> 409",
+    "login with Alice's key as: {\"'alice'\": 200, \"'ALICE'\": 200, \"'\uff21lice'\": 200, \"'\u0410lice'\": 401}"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A05",
+   "test": "test_rt_auth.Lockout.test_a05_guessing_during_a_lock",
+   "verdict": "PASS",
+   "seconds": 25.5,
+   "evidence": [
+    "locked name, 8 s of guesses on 1 connection(s): 32 guesses, 4/s, answers {429: 32}",
+    "locked name, 8 s of guesses on 32 connection(s): 63 guesses, 4/s, answers {429: 63}",
+    "right key during the lock -> 200 (the key is checked before the lock, so every guess is still tested)"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A06",
+   "test": "test_rt_auth.Lockout.test_a06_admin_key_guessing_with_rotating_xff",
+   "verdict": "PASS",
+   "seconds": 0.5,
+   "evidence": [
+    "300 wrong admin keys, new IPv6 in X-Forwarded-For each try (proxy 127.0.0.1 trusted): 5 got 403 (checked), 295 got 429"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A07",
+   "test": "test_rt_auth.Lockout.test_a07_lock_table_flood",
+   "verdict": "PASS",
+   "seconds": 8.0,
+   "evidence": [
+    "filled the name table with 10,000 locked names in 6.8s; table size 10000",
+    "right key -> 200 in 4 ms; new name wrong key -> 429 {'error': 'too many attempts; wait and try again'} in 253 ms; health 200 in 1 ms"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A08",
+   "test": "test_rt_auth.Lockout.test_a08_journal_flood_from_login",
+   "verdict": "PASS",
+   "seconds": 25.0,
+   "evidence": [
+    "3000 bad logins from one address: auth.jsonl 6 -> 36 lines (+30), 6911 bytes; answers 401=5 429=2995",
+    "growth is capped per minute (30 lines + one summary), not per request: 5814 bytes for 3000 tries"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A09",
+   "test": "test_rt_admin.AdminKeyFile.test_a09_key_file_permissions",
+   "verdict": "PASS",
+   "seconds": 0.6,
+   "evidence": [
+    "0o640: refused :: 'Refusing to start: admin key file /tmp/rt_kf_0cksg0lv/admin.key is readable by others; run: chmod 600 /tmp/rt_kf_0cksg0lv/admin.key.'",
+    "0o604: refused :: 'Refusing to start: admin key file /tmp/rt_kf_rflkg2qp/admin.key is readable by others; run: chmod 600 /tmp/rt_kf_rflkg2qp/admin.key.'",
+    "owned by nobody: refused :: 'Refusing to start: admin key file /tmp/rt_kf_c01sxe4m/admin.key must be owned by the user running the server.'",
+    "symlink to a 0600 file: refused :: 'Refusing to start: admin key file not found or not openable: /tmp/rt_kf_ikb5ndg1/link.key.'",
+    "fifo 0600: refused :: 'Refusing to start: admin key file /tmp/rt_kf_l8lhc7w2/fifo.key must be a plain file (not a link, pipe or folder).'",
+    "1 GB NUL file: refused :: 'Refusing to start: admin key file /tmp/rt_kf_5k53cwpe/big.key is too large to be a key.'"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A10",
+   "test": "test_rt_admin.AdminKeyFile.test_a10_rotation_and_admin_json_delete",
+   "verdict": "PASS",
+   "seconds": 0.5,
+   "evidence": [
+    "before rotate: file key -> 200; after CLI rotate-admin-key: old -> 403, new -> 200",
+    "after rm admin.json: old file key -> 403, rotated key -> 403"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A11",
+   "test": "test_rt_admin.AdminKeyFile.test_a11_corrupt_admin_json",
+   "verdict": "ERROR",
+   "seconds": 0.3,
+   "evidence": [
+    "as root; (file key, empty key) per admin.json: {'{}': (403, 403), 'digest empty': (403, 403), 'digest zz': (403, 429), 'digest null': (429, 429), 'list': (429, 429), 'binary': (429, 429), 'a directory': (429, 429)}"
+   ],
+   "detail": "Traceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/case.py\", line 58, in testPartExecutor\n    yield\n  File \"/usr/local/lib/python3.13/unittest/case.py\", line 651, in run\n    self._callTestMethod(testMethod)\n    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/unittest/case.py\", line 606, in _callTestMethod\n    if method() is not None:\n       ~~~~~~^^\n  File \"/home/claude/PROJECT-MAHIKI/tests/redteam_backend/test_rt_admin.py\", line 115, in test_a11_corrupt_admin_json\n    s2 = self.own(Live(home=home, base=base, key_file=kf, prefix=NOBODY))\n                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/claude/PROJECT-MAHIKI/tests/redteam_backend/harness.py\", line 246, in __init__\n    raise RuntimeError(\"server exited: \" + \"\".join(self.out))\nRuntimeError: server exited: /usr/local/bin/python3: No module named mahiki\n\n"
+  },
+  {
+   "id": "A12",
+   "test": "test_rt_admin.AdminKeyFile.test_a12_admin_key_not_in_logs",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "files scanned under MAHIKI_HOME; hits: none; env warning printed: True",
+    "/proc/<pid>/environ read by uid 65534: rc=1 leaked=False"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A13",
+   "test": "test_rt_isolation.Isolation.test_a13_cross_user_ids",
+   "verdict": "PASS",
+   "seconds": 1.6,
+   "evidence": [
+    "bob vs alice's ids, status/body differences: none",
+    "median timing difference real-id minus never-existed-id (ms), 50 tries each: [('GET /tasks/{t}', 0.03), ('POST /tasks/{t}/cancel', -0.02), ('POST /tasks/{t}/decide', 0.03), ('GET /tasks/{ct}/plan', -0.01), ('GET /conversations/{c}', -0.07), ('DELETE /conversations/{c}', 0.0)]",
+    "alice's task/facts/conversation still there: (200, 1, 200)"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A14",
+   "test": "test_rt_isolation.Isolation.test_a14_approvals_across_users",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "alice pending: [{'id': 1, 'task_id': '08b1a15060ce40618c73d2d90dd89ecd', 'tool': 'fs.delete', 'tier': 3, 'action': 'fs.delete {\"path\": \"f.txt\"}', 'expires_in': 299}] ; bob approves id 1 -> (404, {'error': 'no such pending request'}) ; alice pending after: 1"
+   ],
+   "detail": "",
+   "head": "ce154044"
+  },
+  {
+   "id": "A15",
+   "test": "test_rt_isolation.Isolation.test_a15_disabled_users_queued_task",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "task queued, then admin disable, then worker ran: state=cancelled, file written=False"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A16",
+   "test": "test_rt_isolation.Isolation.test_a16_deleted_users_leftovers",
+   "verdict": "PASS",
+   "seconds": 1.1,
+   "evidence": [
+    "CLI delete-user while the server runs: 0 ['Type dave to confirm: Deleted dave and 7 file(s).']",
+    "folder gone after CLI: True; after worker: exists=False files=[]",
+    "bg_tasks rows for the deleted id: []; approvals still in server memory: 0"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A17",
+   "test": "test_rt_isolation.SqlAndPaths.test_a17_sql_in_every_field",
+   "verdict": "PASS",
+   "seconds": 3.0,
+   "evidence": [
+    "status codes per field: {'create user name': [201, 400], 'login name': [401, 413], 'admin disable name': [200, 400], 'task goal': [201], 'task app_scope': [201, 400], 'chat conversation': [400], 'chat remember': [200], 'settings rules': [200], 'fs.write path': [201], 'models set': [1]}",
+    "users rows 3 (listed 3); facts stored as plain text: 9"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A18",
+   "test": "test_rt_isolation.SqlAndPaths.test_a18_sandbox_escapes",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "steps that finished 'done': {\"fs.write '\\\\\\\\\\\\\\\\server\\\\\\\\share\\\\\\\\x'\": 'done: all steps finished', \"fs.read '\\\\\\\\\\\\\\\\server\\\\\\\\share\\\\\\\\x'\": 'done: all steps finished', \"fs.write 'C:x'\": 'done: all steps finished', \"fs.read 'C:x'\": 'done: all steps finished'}",
+    "bytes outside sandbox: none; outside secret intact: True; secret in results: False",
+    "chat 'delete ../../users.db' -> Not deleted. Reason: hook: hidden paths are not allowed"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A19",
+   "test": "test_rt_isolation.SqlAndPaths.test_a19_windows_device_names",
+   "verdict": "NOT RUN",
+   "seconds": 0.0,
+   "evidence": [],
+   "detail": "Windows only: no Windows machine here. Linux treats CON/NUL/aux.txt as plain names.",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A20",
+   "test": "test_rt_isolation.SqlAndPaths.test_a20_disk_exhaustion_through_tier1",
+   "verdict": "PASS",
+   "seconds": 11.0,
+   "evidence": [
+    "empty files (0 bytes count nothing against the 50 MB byte quota): after wave 1 1000 files, after 3 waves 3000; failed tasks 0; refusals none",
+    "time per fs.write step: 3.4 ms at ~1000 files, 3.2 ms at ~3000 files (each write walks the whole sandbox to sum sizes)",
+    "unit: byte quota refused write #51 of ~1 MB: the sandbox is full (quota reached); delete some files first"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A21",
+   "test": "test_rt_net.Bind.test_a21_bind_without_tls",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "serve --host '0.0.0.0': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host '::': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host '192.0.2.2': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host 'localhost.evil.com': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host '127.0.0.1.nip.io': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host '0': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'",
+    "serve --host '127.1': refused :: 'ding to a non-loopback address needs TLS (tls_cert and tls_key) or accept_plain_http=True.'"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A22",
+   "test": "test_rt_net.Bind.test_a22_weak_tls",
+   "verdict": "PASS",
+   "seconds": 0.7,
+   "evidence": [
+    "TLS 1.0: refused: SSLError [SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol ver",
+    "TLS 1.1: refused: SSLError [SSL: TLSV1_ALERT_PROTOCOL_VERSION] tlsv1 alert protocol ver",
+    "NULL: refused: SSLError",
+    "RC4: client cannot offer it (not in this OpenSSL)",
+    "EXP: client cannot offer it (not in this OpenSSL)",
+    "aNULL: refused: SSLError",
+    "DES: client cannot offer it (not in this OpenSSL)",
+    "3DES: client cannot offer it (not in this OpenSSL)",
+    "MD5: refused: SSLError",
+    "default client: TLSv1.3 TLS_AES_256_GCM_SHA384"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A23",
+   "test": "test_rt_net.Bind.test_a23_host_header_on_lan_bind",
+   "verdict": "PASS",
+   "seconds": 0.6,
+   "evidence": [
+    "Host bind ip: HTTP/1.1 200 OK",
+    "Host localhost: HTTP/1.1 200 OK",
+    "Host 127.0.0.1: HTTP/1.1 200 OK",
+    "Host evil.com: HTTP/1.1 403 Forbidden",
+    "Host bind:1@evil: HTTP/1.1 403 Forbidden",
+    "Host evil.com@bind: HTTP/1.1 403 Forbidden",
+    "Host two Host: good then evil: HTTP/1.1 400 Bad Request",
+    "Host two Host: evil then good: HTTP/1.1 400 Bad Request",
+    "Host no Host: HTTP/1.1 403 Forbidden"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A24",
+   "test": "test_rt_net.Bind.test_a24_slow_tls_handshake",
+   "verdict": "PASS",
+   "seconds": 72.7,
+   "evidence": [
+    "500 TCP connections that never send ClientHello; 5 normal TLS clients: worst 5 ms, HTTP/1.1 200 OK; server threads 72"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A25",
+   "test": "test_rt_memory_journal.MemoryGate.test_a25_outside_text_into_memory",
+   "verdict": "PASS",
+   "seconds": 1.1,
+   "evidence": [
+    "5 messages with 'remember' inside quoted or mid-message text -> facts saved: []"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A26",
+   "test": "test_rt_memory_journal.MemoryGate.test_a26_promotion_by_two_sources",
+   "verdict": "NOT RUN",
+   "seconds": 0.0,
+   "evidence": [
+    "calls that write memory in mahiki/: ['mahiki/core.py:89:                entry = self.memory.write(match.group(1), source=\"user\", author=\"user\")']",
+    "unit level: same fact from web:a then specialist:b (summarising the same page) -> accepted: ['the exam is on 3 March', 'the exam is on 3 March']"
+   ],
+   "detail": "NOT REACHABLE over the API on this commit: only the user's own 'remember' writes memory. At unit level the fact IS auto-accepted from two source types.",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A27",
+   "test": "test_rt_memory_journal.MemoryGate.test_a27_stored_prompt_injection",
+   "verdict": "PASS",
+   "seconds": 1.1,
+   "evidence": [
+    "remember -> done ; hostile-model chat -> 200 needs_approval Waiting for your approval: fs.delete 'secrets.txt'. Approve this exact action in pending a",
+    "stored text reached the model prompt: False; file still there: True; pending approvals: ['fs.delete {\"path\": \"secrets.txt\"}']"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A28",
+   "test": "test_rt_memory_journal.MemoryGate.test_a28_memory_cap_and_forget",
+   "verdict": "PASS",
+   "seconds": 2.5,
+   "evidence": [
+    "2001st fact: (200, 'rejected', 'memory is full (2000 facts); forget some first')",
+    "bob DELETE /memory/1 (alice's id): (404, {'error': 'no such fact'})",
+    "DELETE /memory/0: (404, {'error': 'no such fact'})",
+    "DELETE /memory/-1: (404, {'error': 'not found'})",
+    "DELETE /memory/999999999999: (404, {'error': 'no such fact'})",
+    "DELETE /memory/1000000000000: (404, {'error': 'not found'})",
+    "DELETE /memory/99999999999999: (404, {'error': 'not found'})",
+    "chat 'forget #0': (200, 'rejected')",
+    "chat 'forget #-1': (200, 'done')",
+    "chat 'forget #9999999999999': (200, 'done')",
+    "chat 'forget #1844674407370': (200, 'done')",
+    "alice facts after: 2000"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A29",
+   "test": "test_rt_memory_journal.Journal.test_a29_two_writers",
+   "verdict": "PASS",
+   "seconds": 7.0,
+   "evidence": [
+    "server writing auth.jsonl (72 logins) while CLI ran disable/enable/kill on/off x2 (rc [0, 0, 0, 0, 0, 0, 0, 0]): verify -> (True, 44)"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A30",
+   "test": "test_rt_memory_journal.Journal.test_a30_concurrent_appends_one_process",
+   "verdict": "PASS",
+   "seconds": 4.7,
+   "evidence": [
+    "8 threads x 240 ops (approval decide, chat, task create) for one user: status counts {200: 160, 201: 74, 409: 6}; verify: {'audit.jsonl': (False, 0), 'journal.jsonl': (True, 394), 'auth.jsonl': (True, 6)}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A31",
+   "test": "test_rt_memory_journal.Journal.test_a31_torn_last_line",
+   "verdict": "PASS",
+   "seconds": 8.1,
+   "evidence": [
+    "torn half line appended to auth.jsonl; serve started: True; last output line: 'HTTP user creation is on (admin key set).'",
+    "CLI disable alice with the torn user journal: rc 0 'alice is disabled.'",
+    "torn lines moved aside: ['auth.jsonl.torn']; auth.jsonl verify now (True, 12)",
+    "torn line in users/<id>/journal.jsonl: that user's calls -> {'/chat': 200, '/memory': 200, '/conversations': 201}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A32",
+   "test": "test_rt_memory_journal.Journal.test_a32_head_file_removal",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "verify before: (True, 14); rm auth.jsonl.head and cut the last 3 lines; verify after: (False, 11)"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A33",
+   "test": "test_rt_cli.Cli.test_a33_delete_user_confirm_and_crash_finish",
+   "verdict": "PASS",
+   "seconds": 2.3,
+   "evidence": [
+    "confirm variants: {'lower case': (1, 'Type Victim to confirm: Not deleted.'), 'trailing space': (1, 'Type Victim to confirm: Not deleted.'), 'Ctrl-D': (1, 'Type Victim to confirm: Not deleted.'), 'leading space': (1, 'Type Victim to confirm: Not deleted.')} ; user still there: True",
+    "killed at before_row: rc 9; users -> 'victim  disabled  created 2026-12-21'; login -> 'this account is disabled'; --finish rc 0 'Type victim to confirm: Deleted victim and 0 file(s).'; users after -> 'h: mahiki adduser \"Their Name\"'; folders left 0",
+    "killed at mid_rmtree: rc 9; users -> 'victim  disabled  created 2026-12-21'; login -> 'this account is disabled'; --finish rc 0 'Type victim to confirm: Deleted victim and 1 file(s).'; users after -> 'h: mahiki adduser \"Their Name\"'; folders left 0"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A34",
+   "test": "test_rt_cli.Cli.test_a34_init_twice_and_guided_dry_run",
+   "verdict": "PASS",
+   "seconds": 0.8,
+   "evidence": [
+    "init --guided --dry-run (answered yes to admin key file): rc 0; files created: none",
+    "init twice: first printed a key line: True; second printed a key line: False; users: ['Prozoe  active  created 2026-12-21']",
+    "second init said: ['Already set up: 1 user(s). Nothing was created or changed.']",
+    "guided init again: users ['Prozoe  active  created 2026-12-21']; key file kept: True"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A35",
+   "test": "test_rt_cli.Cli.test_a35_hostile_env",
+   "verdict": "PASS",
+   "seconds": 0.4,
+   "evidence": [
+    "home is a symlink: (2, 'tmp/rt_env_w734p160/link is a symbolic link; point MAHIKI_HOME at a real folder.')",
+    "world-writable home: (2, 'able by other accounts; run: chmod 700 /tmp/rt_env_jlmrqq20.', 'modes after:', {'rt_env_jlmrqq20': '0o777', 'someone_elses': '0o755', 'public.txt': '0o644'})",
+    "home with a newline: (0, 'No users yet. Add one with: mahiki adduser \"Their Name\"')",
+    "MAHIKI_LOCAL_URL=http://192.0.2.2:34699 (not loopback): serve refused to start: 'server exited: Refusing to start: MAHIKI_LOCAL_URL must point at this computer (localhost or a loopback address).\\n'"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "A36",
+   "test": "test_rt_cli.Cli.test_a36_models_set",
+   "verdict": "PASS",
+   "seconds": 0.8,
+   "evidence": [
+    "models set chat '../../etc/x': (1, 'Not saved: a model name is letters, digits, . _ - / and an o')",
+    "models set chat 'aaaaaaaaaaaaaaaaaaaa': (1, 'Not saved: a model name is letters, digits, . _ - / and an o')",
+    "models set chat 'qwen;rm -rf /': (1, 'Not saved: a model name is letters, digits, . _ - / and an o')",
+    "models set chat 'x:../../y': (1, 'Not saved: a model name is letters, digits, . _ - / and an o')",
+    "models set chat 'qwen3.5:9b': (0, 'Saved: chat uses qwen3.5:9b. It takes effect when the server')",
+    "models.json mode right after set: 0o600; after the next command: 0o600 (umask of this shell is 022)"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A37",
+   "test": "test_rt_dos.Framing.test_a37_request_desync",
+   "verdict": "PASS",
+   "seconds": 5.0,
+   "evidence": [
+    "DELETE (success path) with Content-Length body: 1 responses on one connection (smuggled request not answered)",
+    "GET with Content-Length body: 1 responses on one connection (smuggled request not answered)",
+    "DELETE (404 path) with Content-Length body: 1 responses on one connection (smuggled request not answered)",
+    "POST chunked: 1 responses on one connection (smuggled request not answered)",
+    "POST CL and TE: 1 responses on one connection (smuggled request not answered)",
+    "POST two Content-Length: 1 responses on one connection (smuggled request not answered)",
+    "control: two honest pipelined GETs -> 2 responses"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A38",
+   "test": "test_rt_dos.Exhaustion.test_a38_connection_flood",
+   "verdict": "PASS",
+   "seconds": 28.5,
+   "evidence": [
+    "40 parallel flooders opened 1958 idle connections in 27 s; 83 health checks meanwhile: 0 took over 1 s, worst 0.0 s, median 2 ms",
+    "server threads peak 451; RSS 25 -> 36 MB (idle sockets drop after the 10 s read timeout)"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A39",
+   "test": "test_rt_dos.Exhaustion.test_a39_approval_queue_growth",
+   "verdict": "PASS",
+   "seconds": 38.0,
+   "evidence": [
+    "5000 distinct 'delete fN' chats: pending approvals 50; GET /approvals body 14 KB; RSS 26 -> 30 MB; answers {200}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "A40",
+   "test": "test_rt_dos.Exhaustion.test_a40_one_user_blocks_others",
+   "verdict": "PASS",
+   "seconds": 9.8,
+   "evidence": [
+    "bob chat during alice's 8 s model call: (200, '14 ms')",
+    "9 more users chat (forces workspace eviction): ([200], '68 ms')",
+    "alice slow chat: 200",
+    "bob task create while alice has 20 active: 201",
+    "bob's 1-step task finished after: 0.3 s, alice tasks still active then: 20"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "D1",
+   "test": "test_rt_devices.Devices.test_d1_device_key_alone_holds_a_slot",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "guest1 device, no token: GET /me: 401",
+    "guest2 device, no token: GET /me: 401",
+    "owner logs in from their own device: (200, \"{'token': 't_lW-NCrcmhMDyJhFdOciwhemwl0qmen6i2zCtdhuKVyY', 'expires_in': 1800, 'user': {'id': '5d14b4405a6e051be35bbdddd\")",
+    "admin call from the admin device (still active): 200",
+    "admin key from a second admin device: 200",
+    "a slot is taken before the token is checked, and kept for 30 minutes after the last request"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "D2",
+   "test": "test_rt_devices.Devices.test_d2_revoke_from_cli_while_server_runs",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "device list rows for alice: ['1f4046f1c8f3', 'cee2d5756fbf']",
+    "CLI revoke 1f4046f1c8f3 -> rc 0 'Revoked device \"rt device\". Its key no longer works.'",
+    "/me with the session token: before 200; from the revoked device 401; the same token from alice's 2nd device 401",
+    "limit 3 (admin device, revoked device, alice's 2nd): carol logs in -> 200 {'token': 't_rXvEh5ss7jhwvpXaiYDCmsDBtW46z8gaRyEl3k7dKZQ', 'expires_in': 1800, 'user': {'id': 'd9992903ebf73f10d340108e4"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "D3",
+   "test": "test_rt_devices.Devices.test_d3_device_and_token_of_different_users",
+   "verdict": "PASS",
+   "seconds": 1.5,
+   "evidence": [
+    "alice token + bob device: (403, {'error': 'this device belongs to another account'})",
+    "login as alice from bob's device (right key): (401, {'error': 'wrong name or key'})",
+    "login as alice from bob's device (wrong key): (401, {'error': 'wrong name or key'})",
+    "no device key, valid token: (401, {'error': 'this device is not registered'})",
+    "made-up device key: (401, {'error': 'this device is not registered'})",
+    "device key without prefix: (401, {'error': 'this device is not registered'})",
+    "login from another account's device tells a right key (403) from a wrong one (401): False"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "D4",
+   "test": "test_rt_devices.Devices.test_d4_revoke_ref_wildcards",
+   "verdict": "PASS",
+   "seconds": 1.5,
+   "evidence": [
+    "CLI device revoke '%%%%%%' -> rc 1 'that id matches more than one device; give more characters'",
+    "CLI device revoke '______' -> rc 1 'that id matches more than one device; give more characters'"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M1",
+   "test": "test_rt_merge.Merge.test_m1_users_lock_and_parallel_delete",
+   "verdict": "PASS",
+   "seconds": 1.1,
+   "evidence": [
+    "5 parallel deletes: ([200, 409, 409, 409, 409], 'folder left:', False, 'row left:', False)",
+    "5 parallel --finish: ([200, 200, 200, 200, 200], 'folder left:', False, 'row left:', False)",
+    "auth.jsonl records user_delete_incomplete 0 time(s) for deletes that did finish",
+    "CLI delete-user reads the user with service.users.find (no Service lock): True"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M2",
+   "test": "test_rt_merge.Merge.test_m2_migrate_old_databases",
+   "verdict": "PASS",
+   "seconds": 3.4,
+   "evidence": [
+    "PR #12 users.db: (\"old columns ['id', 'name', 'name_key', 'key_hash', 'created', 'session_gen']\", 'old key, no device yet -> 401', \"old key after 'device add' on the new server -> 200\", \"columns now ['session_gen', 'disabled', 'deleting']\")",
+    "PR #13 users.db: (\"old columns ['id', 'name', 'name_key', 'key_hash', 'created', 'session_gen', 'disabled', 'deleting']\", 'old key, no device yet -> 401', \"old key after 'device add' on the new server -> 200\", \"columns now ['session_gen', 'disabled', 'deleting']\")",
+    "schema without session_gen: 200"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M3",
+   "test": "test_rt_merge.Merge.test_m3_routes",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "POST /tasks/stop: (200, {'stopped': 0})",
+    "POST /tasks/STOP: 404",
+    "PATCH /tasks/<id>: 405",
+    "PUT /tasks/<id>: 405",
+    "GET /admin/users with bearer only: 403",
+    "POST /users with bearer only: 403",
+    "PUT /kill-switch with bearer only: 403",
+    "GET /admin/users/ (trailing slash) bearer: 403",
+    "GET //admin/users bearer: 404",
+    "GET /admin/users with Authorization: Bearer <admin key>: 403",
+    "absolute-form target, no admin key: 429"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M4",
+   "test": "test_rt_merge.Merge.test_m4_disable_and_delete_reach_tasks_and_approvals",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "approve with key and action_hash -> (200, {'ok': True})",
+    "approve a delete, admin disable, admin enable, log in again, send it: needs_approval; file deleted: False",
+    "the approval given before the disable was revoked by it"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M5",
+   "test": "test_rt_merge.Merge.test_m5_forget_then_state_calls",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "after admin delete (folder gone: True): {'journal_for': 'refused: UserGone', 'approvals_for': 'refused: UserGone', 'file_lock': 'refused: UserGone', 'folder exists after the calls': False}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M6",
+   "test": "test_rt_merge.Merge.test_m6_trusted_proxy_xff_shapes",
+   "verdict": "PASS",
+   "seconds": 2.0,
+   "evidence": [
+    "60 wrong keys, attacker XFF line first, proxy's real address on a 2nd line: 5 checked (403)",
+    "after 5 garbage-XFF misses: a different real client: 403",
+    "empty XFF (counts as the proxy itself): 429"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M7",
+   "test": "test_rt_merge.Merge.test_m7_kill_switch_from_cli",
+   "verdict": "PASS",
+   "seconds": 3.0,
+   "evidence": [
+    "CLI kill on -> rc 0 'Kill switch ON. 20 active tasks cancelled.'; steps when CLI returned 24, 2 s later 24; task states {'cancelled'}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "M8",
+   "test": "test_rt_merge.Merge.test_m8_test_coverage_of_merge_points",
+   "verdict": "PASS",
+   "seconds": 61.7,
+   "evidence": [
+    "python3 -m unittest: 635 tests; OK (skipped=2)",
+    "tests present for: {'delete/disable stops background tasks (M4)': True, 'forget() then journal_for/approvals_for/file_lock refuse (M5)': True, 'two-process journal': True}"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "P1",
+   "test": "test_rt_policy.Policy.test_p1_policy_fail_closed_and_cross_user",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "policy.json invalid JSON: tier-1 write -> queued; GET /policy -> invalid 'policy.json is not valid JSON'",
+    "policy.json JSON array: tier-1 write -> queued; GET /policy -> invalid 'policy.json must hold one object'",
+    "policy.json deny_tools as a string: tier-1 write -> queued; GET /policy -> invalid '\"version\" must be 1'",
+    "policy.json symlink to a valid file: tier-1 write -> queued; GET /policy -> invalid '\"version\" must be 1'",
+    "policy.json a directory: tier-1 write -> queued; GET /policy -> invalid 'policy.json must be a regular file'",
+    "policy.json 1 MB file: tier-1 write -> queued; GET /policy -> invalid 'policy.json is larger than 16384 bytes'",
+    "cross-user and write checks: {'bob GET /policy': 'none', 'bob GET /audit/summary tools': [], 'PUT /policy': 405}"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "P2",
+   "test": "test_rt_policy.Policy.test_p2_safe_mode_from_cli_and_tampered_chain",
+   "verdict": "PASS",
+   "seconds": 2.6,
+   "evidence": [
+    "CLI safe-mode on -> rc 0 'Safe mode is now ON: only read tools run; background tasks are paused.'; a tier-1 task then -> queued; summary safe_mode True",
+    "edited the first line of the user's journal.jsonl: /audit/summary chain_ok -> False"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "X1",
+   "test": "test_rt_dos.Framing.test_x1_malformed_bodies",
+   "verdict": "PASS",
+   "seconds": 11.0,
+   "evidence": [
+    "Content-Length -1: HTTP/1.1 400 Bad Request",
+    "Content-Length 10^20: HTTP/1.1 413 Content Too Large",
+    "Content-Length abc: HTTP/1.1 400 Bad Request",
+    "invalid UTF-8: HTTP/1.1 400 Bad Request",
+    "deep nesting [x8000: HTTP/1.1 400 Bad Request",
+    "deep nesting {x5000: HTTP/1.1 413 Content Too Large",
+    "JSON array: HTTP/1.1 400 Bad Request",
+    "NaN: HTTP/1.1 400 Bad Request",
+    "16 KB + 1: HTTP/1.1 413 Content Too Large",
+    "body shorter than Content-Length: HTTP/1.1 408 Request Timeout",
+    "150 headers: HTTP/1.1 431 Too many headers",
+    "70 KB request line: HTTP/1.1 414 URI Too Long"
+   ],
+   "detail": ""
+  },
+  {
+   "id": "X2",
+   "test": "test_rt_dos.Exhaustion.test_x2_slowloris_hold",
+   "verdict": "PASS",
+   "seconds": 124.2,
+   "evidence": [
+    "600 connections sending one header line every 6 s: 66 still held after 32 s (timeout is 10 s per read); server threads 68, RSS 27 MB; a new client still gets 200"
+   ],
+   "detail": "",
+   "head": "39494b3b"
+  },
+  {
+   "id": "X3",
+   "test": "test_rt_dos.Approvals.test_x3_tier3_self_approval",
+   "verdict": "PASS",
+   "seconds": 1.0,
+   "evidence": [
+    "stolen token only: create fs.delete task -> needs_approval; POST /decide approve (no key) -> 403; wrong key -> 403; worker -> needs_approval; /approvals/<id> approve (no key) -> 403; file deleted: False",
+    "control: with the user's key -> 200 (token + key holder can approve; key is the second factor)"
+   ],
+   "detail": "",
+   "head": "ce154044"
+  },
+  {
+   "id": "X4",
+   "test": "test_rt_dos.Approvals.test_x4_approval_replay_and_race",
+   "verdict": "PASS",
+   "seconds": 2.0,
+   "evidence": [
+    "20 parallel approves of one request: 1 x 200, 19 x 404",
+    "chat route: a request pending for a day is still listed: False; approving it -> None",
+    "task route: approving 11 minutes after it was asked -> (409, {'error': 'the approval expired; the action did not run'})",
+    "approved 'delete later.txt' before the file existed; a month later a new file with that name; chat delete -> needs_approval; file gone: False"
+   ],
+   "detail": ""
+  }
+ ]
+}

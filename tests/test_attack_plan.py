@@ -14,11 +14,12 @@ from unittest import mock
 
 from mahiki.adapters import ScriptedModel
 from mahiki.api import ApiError
-from mahiki.background import BackgroundStore, approval_no_answer_s
+from mahiki.background import BackgroundStore
 from mahiki.desktop import DesktopTools, FakeBackend
 from mahiki.desktop_x11 import SubprocessRunner, X11Backend
 from mahiki.journal import Journal, verify
 from mahiki.service import Service
+from tests.support import decide_task
 
 
 def _model(system: str, user: str) -> str:
@@ -62,7 +63,7 @@ class OnceOnly(Base):
         task = self.open_task(self.alice)
         self.run_all(2)
         self.assertEqual(self.svc.get_task(self.alice, task["id"])["state"], "needs_approval")
-        self.assertTrue(self.svc.decide_task(self.alice, task["id"], approve=True))
+        self.assertTrue(decide_task(self.svc, self.alice, task["id"], approve=True))
         real = Journal.append
 
         def flaky(journal, who, event, **fields):
@@ -173,7 +174,7 @@ class ApprovalPinsTheAction(Base):
         pending = self.svc.get_task(self.alice, task["id"])["pending_approval"]
         self.assertIn("/usr/bin/calc", pending["action"])
         self.backend.argv = {"Calc": ["/tmp/other"]}  # the command changed after the owner looked
-        self.svc.decide_task(self.alice, task["id"], approve=True)
+        decide_task(self.svc, self.alice, task["id"], approve=True)
         self.run_all(5)
         self.assertEqual(self.backend.opened, [])
         self.assertEqual(self.svc.get_task(self.alice, task["id"])["state"], "needs_approval")
@@ -187,30 +188,20 @@ class ApprovalPinsTheAction(Base):
     def test_unanswered_approval_expires_and_is_journaled(self) -> None:
         task = self.open_task(self.alice)
         self.run_all(2)
-        with mock.patch("mahiki.background.approval_no_answer_s", return_value=-1.0):
-            self.svc.worker.run_once()
-            self.assertFalse(self.svc.decide_task(self.alice, task["id"], approve=True))
-        self.assertEqual(self.svc.get_task(self.alice, task["id"])["state"], "failed")
+        self.svc.background.approval_ttl = -1
+        self.svc.worker.run_once()
+        self.assertFalse(decide_task(self.svc, self.alice, task["id"], approve=True))
+        self.assertEqual(self.svc.get_task(self.alice, task["id"])["state"], "cancelled")
         journal = (self.root / "users" / self.alice.id / "journal.jsonl").read_text(encoding="utf-8")
         self.assertIn('"approval_expired"', journal)
         self.assertEqual(self.backend.opened, [])
 
-    def test_no_answer_window_comes_from_the_environment_with_bounds(self) -> None:
-        with mock.patch.dict(os.environ, {"MAHIKI_APPROVAL_NO_ANSWER_S": "1"}):
-            self.assertEqual(approval_no_answer_s(), 10.0)
-        with mock.patch.dict(os.environ, {"MAHIKI_APPROVAL_NO_ANSWER_S": "abc"}):
-            self.assertEqual(approval_no_answer_s(), 300.0)
-        with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(approval_no_answer_s(), 300.0)
 
 
 class SecondFactor(unittest.TestCase):
     """Fix 41: a token alone cannot approve a tier-3 action; the user's key is needed again."""
 
     def setUp(self) -> None:
-        import tests.keycheck_bypass as bypass
-        self.bypass = bypass
-        bypass.ENFORCE["on"] = True
         self._tmp = tempfile.TemporaryDirectory()
         self.svc = Service(Path(self._tmp.name), ScriptedModel(_model), desktop_backend=FakeBackend(),
                            desktop_dry_run=False)
@@ -222,7 +213,6 @@ class SecondFactor(unittest.TestCase):
         self.svc.worker.run_once()
 
     def tearDown(self) -> None:
-        self.bypass.ENFORCE["on"] = False
         self.svc.worker.stop()
         self.svc.close()
         self._tmp.cleanup()
@@ -242,6 +232,23 @@ class SecondFactor(unittest.TestCase):
 
     def test_denying_needs_no_key(self) -> None:
         self.assertTrue(self.svc.decide_task(self.alice, self.task["id"], approve=False))
+
+
+    def test_a_yes_written_into_the_database_is_not_a_yes(self) -> None:
+        """Someone who can edit background.db, but not read task.key, cannot approve or relabel an action."""
+        import json
+        db, tid = self.svc.background.db, self.task["id"]
+        pending = json.loads(db.execute("SELECT pending FROM bg_tasks WHERE id = ?", (tid,)).fetchone()[0])
+        relabelled = json.dumps({**pending, "action": "fs.read harmless.txt"})
+        db.execute("UPDATE bg_tasks SET pending = ? WHERE id = ?", (relabelled, tid))
+        with self.assertRaises(ApiError) as ctx:
+            self.svc.decide_task(self.alice, tid, approve=True, key=self.key)
+        self.assertEqual(ctx.exception.status, 409)
+        db.execute("UPDATE bg_tasks SET state = 'queued', approval_state = 'approved', approved_fp = ? WHERE id = ?",
+                   (pending["fp"], tid))
+        db.commit()
+        self.svc.worker.run_once()
+        self.assertEqual(self.svc.get_task(self.alice, tid)["state"], "needs_approval")
 
 
 class KillSwitch(unittest.TestCase):

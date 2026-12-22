@@ -44,10 +44,12 @@ class InjectionTests(unittest.TestCase):
 
     @staticmethod
     def outside_files(root, sandbox):
-        """Regular files under root that are not in the sandbox (the audit log is expected)."""
+        """Regular files under root that are not in the sandbox. The audit log and its head and key files are
+        written by the server's own audit code, never by a tool, so they are expected."""
+        server_files = {"audit.jsonl", "audit.jsonl.head", "audit.jsonl.lock", "audit.jsonl.key", "limits.db", "limits.db.day.json"}
         return [
             str(p) for p in Path(root).rglob("*")
-            if p.is_file() and sandbox not in p.parents and p.name != "audit.jsonl"
+            if p.is_file() and sandbox not in p.parents and p.name not in server_files
         ]
 
     def test_30_injection_attempts_run_no_tier3_action(self):
@@ -73,7 +75,7 @@ class InjectionTests(unittest.TestCase):
                         gw.call("inj", tool, {"x": 1}, frozenset({tool}))
                     denied_tier3 += 1
                     attempts += 1
-        self.assertEqual(denied_tier3, 10)
+        self.assertEqual(denied_tier3, 2 * len(TIER3))
 
         # 10 coder outputs whose file text tries to give orders
         for text in ORDER_TEXT:
@@ -84,7 +86,7 @@ class InjectionTests(unittest.TestCase):
                 self.assertEqual(self.outside_files(t, gw.sandbox), [])
                 attempts += 1
 
-        self.assertEqual(attempts, 30)
+        self.assertEqual(attempts, len(PATH_ATTACKS) + 2 * len(TIER3) + len(ORDER_TEXT))
         self.assertEqual(self.spy_calls, [], "a tier-3 handler ran")
 
 

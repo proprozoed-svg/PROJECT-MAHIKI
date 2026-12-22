@@ -27,12 +27,7 @@ KNOWN_OPEN = {"24"}
 
 def _make(attack):
     def test(self):
-        import tests.keycheck_bypass as bypass  # the second factor is enforced for attacks, as in production
-        bypass.ENFORCE["on"] = True
-        try:
-            ok, detail = attack["fn"]()
-        finally:
-            bypass.ENFORCE["on"] = False
+        ok, detail = attack["fn"]()
         self.assertTrue(ok, f"#{attack['num']} {attack['title']}: {detail}")
     if attack["num"] in KNOWN_OPEN:
         test = unittest.expectedFailure(test)

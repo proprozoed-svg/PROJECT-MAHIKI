@@ -144,7 +144,10 @@ def d21():
     tid = new(store, "u", open_task("Editor"))
     drive(worker)
     clk.now += 30 * 86400
-    ok = store.decide("u", tid, True)
+    try:
+        ok = store.decide("u", tid, True)
+    except ValueError:  # ApprovalExpired: refused out loud
+        ok = False
     drive(worker)
     return be.opened == [], f"30-day-old approval accepted={ok}; opened={be.opened}"
 

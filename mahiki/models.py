@@ -9,6 +9,7 @@ Default model names are the ones chosen in the research; check them with `ollama
 from __future__ import annotations
 
 import os
+from urllib.parse import urlsplit
 from collections.abc import Mapping
 
 from .adapters import ClaudeAdapter, LocalOpenAIAdapter
@@ -22,13 +23,38 @@ DEFAULTS = {
 }
 
 
-def build_models(env: Mapping[str, str] | None = None) -> dict[str, RoutedModel]:
+def _is_loopback(host: str) -> bool:
+    import ipaddress
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def build_models(env: Mapping[str, str] | None = None,
+                 config: Mapping[str, str] | None = None) -> dict[str, RoutedModel]:
+    """config maps a task type (chat, code, small-fast) to a saved model name. An environment
+    variable, when set, wins over it, and the saved name wins over the default."""
+    from .model_config import TASK_ENV
+
     env = os.environ if env is None else env
+    config = config or {}
+    task_of = {var: task for task, var in TASK_ENV.items()}
 
     def setting(key: str) -> str:
-        return env.get(key) or DEFAULTS[key]
+        if env.get(key):
+            return env[key]
+        if task_of.get(key) in config:
+            return config[task_of[key]]
+        return DEFAULTS[key]
 
     url = setting("MAHIKI_LOCAL_URL")
+    host = (urlsplit(url).hostname or "")
+    if not _is_loopback(host):
+        # Chat text must never leave this computer through the local model setting.
+        raise ValueError("MAHIKI_LOCAL_URL must point at this computer (localhost or a loopback address)")
 
     def local(model: str) -> LocalOpenAIAdapter:
         return LocalOpenAIAdapter(base_url=url, model=model)

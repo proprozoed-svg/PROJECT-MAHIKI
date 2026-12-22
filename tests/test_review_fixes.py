@@ -24,7 +24,8 @@ from mahiki.resilience import RoutedModel
 from mahiki.service import ApiError, Service
 from mahiki.users import Users
 from tests.support import good_responder
-import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
+from tests.support import device_headers
+from tests.support import decide
 
 
 class Fix1CrossProcessReset(unittest.TestCase):
@@ -60,12 +61,14 @@ class Fix1RealSubprocess(unittest.TestCase):
         import os
         import subprocess
         import sys
+        from tests.backup_key import KEY, key_env
+
         repo = Path(__file__).resolve().parents[1]
-        with tempfile.TemporaryDirectory() as root:
-            server_side = Service(root, ScriptedModel(good_responder))
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as keys:
+            server_side = Service(root, ScriptedModel(good_responder), journal_key=KEY)
             key = server_side.create_user("Asha")["key"]
             token = server_side.login("Asha", key)["token"]
-            env = dict(os.environ, MAHIKI_HOME=root)
+            env = dict(os.environ, MAHIKI_HOME=root, **key_env(keys))
             done = subprocess.run(
                 [sys.executable, "-m", "mahiki", "reset-key", "Asha"],
                 cwd=repo, env=env, capture_output=True, text=True, timeout=120,
@@ -144,6 +147,7 @@ class Fix3UserCreation(unittest.TestCase):
     def post(self, name, admin=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+        headers.update(device_headers(self.svc))
         if admin is not None:
             headers["X-Admin-Key"] = admin
         conn.request("POST", "/api/v1/users", body=json.dumps({"name": name}).encode(), headers=headers)
@@ -170,7 +174,7 @@ class Fix3UserCreation(unittest.TestCase):
             try:
                 conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
                 conn.request("POST", "/api/v1/users", body=b'{"name":"Nope"}',
-                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything"})
+                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything", **device_headers(svc)})
                 self.assertEqual(conn.getresponse().status, 403)
                 conn.close()
                 rows = svc.users.db.execute("SELECT COUNT(*) FROM users WHERE name = 'Nope'").fetchone()[0]
@@ -253,7 +257,7 @@ class Fix5Limits(unittest.TestCase):
                     chat_in_conversation(svc, other, "explain what a verb is")
                 self.assertLessEqual(svc.workspaces.open_count(), 2)
                 self.assertEqual(len(svc.approvals(asha)), 1)  # the approval survived the workspace closing
-                svc.decide(asha, svc.approvals(asha)[0]["id"], True)
+                decide(svc, asha, svc.approvals(asha)[0]["id"], True)
                 self.assertEqual(chat_in_conversation(svc, asha, "delete note.txt")["state"], "done")
                 svc.close()
 
@@ -264,7 +268,7 @@ class Fix5Limits(unittest.TestCase):
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "docs").mkdir()  # a folder: delete will fail with "not a file"
             chat_in_conversation(svc, user, "delete docs")
-            svc.decide(user, svc.approvals(user)[0]["id"], True)
+            decide(svc, user, svc.approvals(user)[0]["id"], True)
             self.assertEqual(chat_in_conversation(svc, user, "delete docs")["state"], "rejected")
             queue = svc.workspaces.approvals_for(user.id)
             cid = svc._test_conversations[user.id]  # approvals match only inside their conversation (#47)
@@ -279,7 +283,7 @@ class Fix5Limits(unittest.TestCase):
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
             chat_in_conversation(svc, user, "delete old.txt")
-            svc.decide(user, svc.approvals(user)[0]["id"], True)
+            decide(svc, user, svc.approvals(user)[0]["id"], True)
             self.assertEqual(chat_in_conversation(svc, user, "delete old.txt")["state"], "done")
             queue = svc.workspaces.approvals_for(user.id)
             self.assertFalse(queue.approver("t", "fs.delete", {"path": "old.txt"}))  # spent: asks again

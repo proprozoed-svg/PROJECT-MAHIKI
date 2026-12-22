@@ -142,3 +142,31 @@ Still open (expectedFailure in the regression file):
     sharing the database. It uses no model.
 20. **Scripted tests only.** Nothing here tests a real model choosing tasks. The queue's behaviour under
     a wrong model output is not covered.
+
+
+## Backend, login and admin (from the backend red-team run)
+
+- **A19, Windows device names (CON, NUL, aux.txt).** Not run: no Windows machine in the test environment. Linux treats these as plain names.
+- **A26, promotion of a memory fact by two source types.** Not reachable over the API yet: only the user's own "remember" writes memory. Two sites, or the same site twice, never confirm each other, and the words must match (case and spacing aside) in any script. A web page and a specialist still count as two sources, even if the specialist only read that page. Fix that when candidate writers arrive.
+- **Windows permissions.** File modes and owners are not enforced on Windows; the server warns instead.
+- **Model quality.** All red-team and regression runs use a scripted model. They prove the pipeline, not model behaviour.
+- **Admin key recovery.** If admin.json and admin.rotated are both deleted, the old file key works again. Keep the data folder private.
+
+## Combined backend
+
+- **Logs are recorded in the key folder by path.** A deleted or swapped log is found there, but only from the first start
+  after the upgrade. The records follow a moved folder, known by `home.id` or by its accounts. Someone who can write
+  the data folder and changes both `home.id` and every account before the move can still hide a deletion.
+- **A text can come up to three times, an attack alert up to five,** when the gateway sends it and then answers with an
+  error. Nobody has confirmed a way to ask the gateway whether it was sent, and an alert that comes twice is better than one
+  that is lost. An alert that is given up is reported on the console, in the login log and as `alerts.undelivered` in
+  `/status`. The desktop app does not show that yet.
+- **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
+  someone who has only the data folder or a backup.
+- **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.
+- **The joined code was attacked in rounds** (docs/review/defence_break_report.md). It has not been tried on Windows or
+  macOS, behind a real proxy, or with real texts and calls.
+- **A large flood still slows newcomers.** Idle and slow connections give way to new ones, but an attacker with many
+  addresses can open new ones as fast. A firewall or a proxy in front is the fix.
+- **The bridge trusts whoever holds the family token** to register agents and hand out their tokens, so an agent must
+  never get it. Messages are not signed.

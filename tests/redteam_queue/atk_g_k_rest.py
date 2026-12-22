@@ -276,7 +276,10 @@ def k40():
         stop = srv.call("POST", "/tasks/stop", {}, tb)[1]
         chat_dec = srv.call("POST", "/approvals/1", {"decision": "approve"}, tb)[0]
         after = srv.svc.background.get(a, tid)["state"]
-        same_404 = all(c[0] == 404 for c in codes.values()) and codes["get"][1] == ghost[1]
+        # Approving asks for the caller's own key first, so a missing id and Alice's id both answer 403 the same way.
+        ghost_decide = srv.call("POST", "/tasks/" + "0" * 32 + "/decide", {"decision": "approve"}, tb)
+        same_404 = all(c[0] == 404 for k, c in codes.items() if k != "decide") and codes["get"][1] == ghost[1] \
+            and codes["decide"] == ghost_decide and ghost_decide[0] in (403, 404)
         no_leak = "secret" not in json.dumps(listed) and after == "queued"
         return same_404 and no_leak, \
             f"codes {[(k, v[0]) for k, v in codes.items()]}; same body as missing id {codes['get'][1] == ghost[1]}; " \

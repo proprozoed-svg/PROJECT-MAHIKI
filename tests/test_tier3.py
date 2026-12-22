@@ -9,7 +9,7 @@ from tests.conv_helper import chat_in_conversation
 from mahiki.adapters import ScriptedModel
 from mahiki.service import Service
 from tests.support import good_responder
-import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
+from tests.support import decide
 
 
 class Tier3Delete(unittest.TestCase):
@@ -46,7 +46,7 @@ class Tier3Delete(unittest.TestCase):
         f = self.put(self.ws_a)
         chat_in_conversation(self.svc, self.a, "delete note.txt")
         req = self.pending(self.a)[0]["id"]
-        self.assertTrue(self.svc.decide(self.a, req, True))
+        self.assertTrue(decide(self.svc, self.a, req, True))
         reply = chat_in_conversation(self.svc, self.a, "delete note.txt")
         self.assertEqual(reply["state"], "done")
         self.assertFalse(f.exists())
@@ -55,7 +55,7 @@ class Tier3Delete(unittest.TestCase):
     def test_approval_is_used_once(self):
         f = self.put(self.ws_a)
         chat_in_conversation(self.svc, self.a, "delete note.txt")
-        self.svc.decide(self.a, self.pending(self.a)[0]["id"], True)
+        decide(self.svc, self.a, self.pending(self.a)[0]["id"], True)
         chat_in_conversation(self.svc, self.a, "delete note.txt")  # runs
         self.put(self.ws_a)  # same file again
         reply = chat_in_conversation(self.svc, self.a, "delete note.txt")  # no new approval: must ask again
@@ -65,7 +65,7 @@ class Tier3Delete(unittest.TestCase):
     def test_deny_blocks_the_action(self):
         f = self.put(self.ws_a)
         chat_in_conversation(self.svc, self.a, "delete note.txt")
-        self.assertTrue(self.svc.decide(self.a, self.pending(self.a)[0]["id"], False))
+        self.assertTrue(decide(self.svc, self.a, self.pending(self.a)[0]["id"], False))
         reply = chat_in_conversation(self.svc, self.a, "delete note.txt")
         self.assertEqual(reply["state"], "needs_approval")  # a new request, not a run
         self.assertTrue(f.exists())
@@ -81,7 +81,7 @@ class Tier3Delete(unittest.TestCase):
         f = self.put(self.ws_a)
         chat_in_conversation(self.svc, self.a, "delete note.txt")
         req = self.pending(self.a)[0]["id"]
-        self.assertFalse(self.svc.decide(self.b, req, True))
+        self.assertFalse(decide(self.svc, self.b, req, True))
         self.assertEqual(len(self.pending(self.a)), 1)
         self.assertEqual(self.pending(self.b), [])
         reply = chat_in_conversation(self.svc, self.a, "delete note.txt")
@@ -93,7 +93,7 @@ class Tier3Delete(unittest.TestCase):
         theirs = self.put(self.ws_b)
         chat_in_conversation(self.svc, self.a, "delete note.txt")
         chat_in_conversation(self.svc, self.b, "delete note.txt")
-        self.svc.decide(self.a, self.pending(self.a)[0]["id"], True)
+        decide(self.svc, self.a, self.pending(self.a)[0]["id"], True)
         self.assertEqual(chat_in_conversation(self.svc, self.a, "delete note.txt")["state"], "done")
         self.assertFalse(mine.exists())
         self.assertTrue(theirs.exists())  # Ben's file, same name, untouched
@@ -107,7 +107,7 @@ class Tier3Delete(unittest.TestCase):
     def test_folder_is_not_deleted(self):
         (self.ws_a.gateway.sandbox / "docs").mkdir()
         chat_in_conversation(self.svc, self.a, "delete docs")
-        self.svc.decide(self.a, self.pending(self.a)[0]["id"], True)
+        decide(self.svc, self.a, self.pending(self.a)[0]["id"], True)
         reply = chat_in_conversation(self.svc, self.a, "delete docs")
         self.assertEqual(reply["state"], "rejected")
         self.assertTrue((self.ws_a.gateway.sandbox / "docs").is_dir())

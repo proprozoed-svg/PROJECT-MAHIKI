@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -21,7 +22,8 @@ from mahiki.background import BackgroundStore, TaskError, validate_new_task
 from mahiki.gateway import ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
-import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
+from tests.support import device_headers
+from tests.support import decide_task
 
 def _model(system: str, user: str) -> str:
     return ""
@@ -52,6 +54,8 @@ class _HttpMixin:  # HTTP helpers for Base: real server on a random port, real l
         req.add_header("Host", "127.0.0.1")
         req.add_header("Content-Type", "application/json")
         req.add_header("X-Requested-With", "mahiki")
+        for key, value in device_headers(self.svc, path, body, token).items():
+            req.add_header(key, value)
         if token:
             req.add_header("Authorization", f"Bearer {token}")
         if admin:
@@ -183,7 +187,7 @@ class ApprovalForTierThree(Base):
     def test_deny_cancels_and_keeps_the_file(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.assertTrue(self.svc.decide_task(self.alice, t["id"], approve=False))
+        self.assertTrue(decide_task(self.svc, self.alice, t["id"], approve=False))
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "cancelled")
@@ -192,7 +196,7 @@ class ApprovalForTierThree(Base):
     def test_approval_runs_the_action_once(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "done")
@@ -206,7 +210,7 @@ class ApprovalForTierThree(Base):
     def test_approval_is_not_reused_for_a_second_run(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         again = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}],
                           grants=["fs.delete"])
@@ -220,7 +224,7 @@ class ApprovalForTierThree(Base):
         self.run_all()
         db = sqlite3.connect(str(self.root / "background.db"))
         # Changing the stored step after approval must not let a different action run.
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         db.execute("UPDATE bg_tasks SET steps = ? WHERE id = ?",
                    (json.dumps([{"tool": "fs.delete", "args": {"path": "other.txt"}}]), t["id"]))
         db.commit()
@@ -291,18 +295,18 @@ class KillSwitch(Base):
         self.assertFalse(self.svc.worker.run_once())
 
     def test_running_worker_thread_stops_within_seconds(self) -> None:
-        for _ in range(3):
+        def states():
+            return {t["id"]: t["state"] for t in self.svc.list_tasks(self.alice)}
+        for _ in range(8):
             self.task(self.alice, dry_run=True)
         self.svc.worker.start()
         try:
             self.svc.kill_set_global(True, 'test')
-            deadline = time.monotonic() + 3.0
-            while time.monotonic() < deadline:
-                states = {t["state"] for t in self.svc.list_tasks(self.alice)}
-                if states == {"cancelled"}:
-                    break
-                time.sleep(0.05)
-            self.assertEqual(states, {"cancelled"})
+            stopped = states()  # a task can finish in the moment before the switch; every other one is cancelled by now
+            self.assertLessEqual(set(stopped.values()), {"cancelled", "done"})
+            self.assertIn("cancelled", stopped.values())
+            time.sleep(0.5)  # and a step that was still running changes nothing afterwards
+            self.assertEqual(states(), stopped)
         finally:
             self.svc.worker.stop()
         self.assertFalse(self.svc.worker.run_once())
@@ -386,8 +390,12 @@ class Limits(Base):
     def test_time_limit_stops_a_running_step(self) -> None:
         t = self.task(self.alice, max_seconds=1, max_retries=2)
 
+        release, returned = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
         def hung_call(gateway, task_id, tool, args, allowed):
-            time.sleep(2.0)  # longer than the whole time limit
+            release.wait(60)  # far longer than the whole time limit
+            returned.set()
 
         with mock.patch.object(ToolGateway, "call", hung_call):
             started = time.monotonic()
@@ -397,7 +405,8 @@ class Limits(Base):
         self.assertEqual(got["state"], "failed")
         self.assertIn("time limit reached during a step", got["detail"])
         self.assertNotIn("step_retry", [e["event"] for e in got["log"]])  # a timed-out step is not retried
-        self.assertLess(elapsed, 1.9)  # the worker moved on at the limit, not when the step returned
+        self.assertFalse(returned.is_set())  # the worker moved on at the limit, not when the step returned
+        self.assertLess(elapsed, 20)  # the limit is 1 s; the rest is room for a slow disk
 
     def test_retries_per_step_then_fail(self) -> None:
         t = self.task(self.alice, max_retries=2)
@@ -431,7 +440,7 @@ class UserIsolation(Base):
         target.write_text("old", encoding="utf-8")
         t = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}], grants=["fs.delete"])
         self.run_all()
-        self.assertFalse(self.svc.decide_task(self.bob, t["id"], approve=True))
+        self.assertFalse(decide_task(self.svc, self.bob, t["id"], approve=True))
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
 
     def test_http_hides_other_users_tasks(self) -> None:

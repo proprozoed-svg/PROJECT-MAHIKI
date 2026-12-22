@@ -51,6 +51,17 @@ class FakeWorkspaces:
     def file_lock(self, uid):
         return self.locks.setdefault(uid, threading.Lock())
 
+    def ensure_folder(self, uid):
+        folder = self.root / uid
+        (folder / "sandbox").mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def safe_mode_engaged(self):
+        return False
+
+    def known_owners(self):
+        return []
+
 
 class Clock:
     def __init__(self, start: float = 1_000_000.0):
@@ -137,6 +148,8 @@ class Server:
         h = {"Content-Type": "application/json", "Host": f"127.0.0.1:{self.port}", "X-Requested-With": "mahiki"}
         if token:
             h["Authorization"] = f"Bearer {token}"
+        from tests.support import device_headers  # every route needs a registered device since the backend round
+        h.update(device_headers(self.svc, path, body, token))
         h.update(headers or {})
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
         conn.request(method, "/api/v1" + path, body=data, headers=h)

@@ -1,27 +1,47 @@
-"""The queue self-test runs end to end in a temp folder and reports PASS."""
-import io
+"""`python -m mahiki selftest`: 20 probes, each PASS or FAIL, all passing on a clean tree."""
+from __future__ import annotations
+
+import subprocess
+import sys
 import unittest
-from contextlib import redirect_stdout
+from pathlib import Path
 
-from mahiki.selftest import run_selftest
+from mahiki import selftest
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
-class SelfTest(unittest.TestCase):
-    def test_selftest_passes_and_prints_a_verdict(self) -> None:
+class SelfTestTests(unittest.TestCase):
+    def test_there_are_twenty_probes(self):
+        self.assertEqual(len(selftest.PROBES), 20)
+
+    def test_all_probes_pass_on_a_clean_tree(self):
         lines: list[str] = []
-        ok = run_selftest(out=lines.append, timeout=60)
-        self.assertTrue(ok, "\n".join(lines))
-        self.assertEqual(lines[-1], "PASS: selftest")
-        self.assertTrue(all(l.startswith(("PASS", "FAIL", "Created", "Stop", "Kill", "Run")) for l in lines))
+        self.assertEqual(selftest.run(out=lines.append), 0, "\n".join(lines))
+        self.assertEqual(lines[-1], "20 of 20 passed")
+        self.assertFalse([line for line in lines if line.startswith("FAIL")])
 
-    def test_cli_exit_code(self) -> None:
-        from mahiki.__main__ import main
+    def test_a_broken_probe_reports_fail_and_exits_nonzero(self):
+        original = selftest.PROBES[0]
 
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = main(["task", "selftest"])
-        self.assertEqual(code, 0, out.getvalue())
-        self.assertIn("PASS: selftest", out.getvalue())
+        def broken(d):
+            raise AssertionError("simulated regression")
+
+        selftest.PROBES[0] = ("broken", broken)
+        try:
+            lines: list[str] = []
+            self.assertEqual(selftest.run(out=lines.append), 1)
+            self.assertIn("FAIL  broken: AssertionError: simulated regression", lines)
+            self.assertEqual(lines[-1], "19 of 20 passed")
+        finally:
+            selftest.PROBES[0] = original
+
+    def test_cli_prints_pass_lines_and_exits_zero(self):
+        out = subprocess.run([sys.executable, "-m", "mahiki", "selftest"], cwd=ROOT,
+                             capture_output=True, text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertEqual(out.stdout.count("PASS  "), 20)
+        self.assertIn("20 of 20 passed", out.stdout)
 
 
 if __name__ == "__main__":

@@ -14,3 +14,6 @@ jobs:
           python-version: "3.13"
       - name: Run tests
         run: python -m unittest
+      - name: Run bridge tests
+        working-directory: bridge
+        run: python -m unittest discover -s tests

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shlex
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -47,6 +48,10 @@ def run_command(run: str, sandbox: Path) -> tuple[bool, str]:
             [sys.executable, "-I", "-m", "py_compile", str(target)],
             capture_output=True,
             text=True,
+            env={k: v for k, v in os.environ.items()
+                 if k in ("PATH", "HOME", "LANG", "LANGUAGE", "TMPDIR",
+                          "SYSTEMROOT", "TEMP", "TMP")  # Windows: Python does not start without SYSTEMROOT
+                 or k.startswith(("XDG_", "LC_"))},
             timeout=COMMAND_TIMEOUT_S,
             cwd=str(sandbox),
         )
@@ -84,7 +89,9 @@ def judge(
         if acc.type == "schema":
             checks.append(Check(ref, f"schema {acc.ref}", True, "result.v1 valid"))
         elif acc.type == "command":
-            ok, detail = run_command(acc.run, sandbox)
+            # Only a file this task wrote counts: an earlier task may have left one under the same name.
+            wrote = any(art.path == request.output_path for art in result.artifacts)
+            ok, detail = run_command(acc.run, sandbox) if wrote else (False, "this task did not write the file")
             checks.append(Check(ref, acc.run, ok, detail))
         else:
             checks.append(Check(ref, acc.type, False, "unknown acceptance type"))

@@ -4,3 +4,12 @@ __pycache__/
 audit.jsonl
 sandbox/
 .venv/
+
+build/
+dist/
+*.spec
+
+# runtime logs written by the server and tests
+auth.jsonl*
+journal.jsonl*
+*.torn

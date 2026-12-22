@@ -67,7 +67,8 @@ class GatewayTests(unittest.TestCase):
         with self.assertRaises(Denied):
             self.gw.call("t1", "fs.write", {"path": "../no.py", "content": "SECRET123"}, frozenset({"fs.write"}))
         log = (self.root / "audit.jsonl").read_text()
-        self.assertEqual(log.count("\n"), 2)
+        self.assertEqual(log.count("\n"), 4)  # each call: the attempt, then how it ended
+        self.assertLess(log.index('"attempt"'), log.index('"allow"'))
         self.assertIn('"allow"', log)
         self.assertIn("deny: path escapes", log)
         self.assertNotIn("SECRET123", log)

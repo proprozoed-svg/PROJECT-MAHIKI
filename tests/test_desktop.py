@@ -17,7 +17,7 @@ from mahiki.desktop import DesktopTools, FakeBackend
 from mahiki.gateway import Denied, ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
-import tests.keycheck_bypass  # noqa: F401  (approval logic tests; see the helper)
+from tests.support import decide_task
 
 
 def _model(system: str, user: str) -> str:
@@ -51,7 +51,7 @@ class Base(unittest.TestCase):
     def approve_and_run(self, task_id: str) -> None:
         """A real open stops at needs_approval. The owner approves the exact action, then it runs."""
         self.assertEqual(self.svc.get_task(self.alice, task_id)["state"], "needs_approval")
-        self.assertTrue(self.svc.decide_task(self.alice, task_id, approve=True))
+        self.assertTrue(decide_task(self.svc, self.alice, task_id, approve=True))
         self.run_all()
 
     def journal_desktop_lines(self) -> list[dict]:
@@ -167,7 +167,7 @@ class ApprovalForRealOpen(Base):
     def test_deny_cancels_and_opens_nothing(self) -> None:
         t = self.open_task()
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=False)
+        decide_task(self.svc, self.alice, t["id"], approve=False)
         self.run_all()
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
         self.assertEqual(self.backend.opened, [])
@@ -175,7 +175,7 @@ class ApprovalForRealOpen(Base):
     def test_one_approval_covers_one_open(self) -> None:
         t = self.open_task()
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         self.assertEqual(self.backend.opened, ["Calc"])
         again = self.open_task()
