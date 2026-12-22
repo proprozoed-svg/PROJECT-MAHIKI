@@ -103,13 +103,9 @@ Live task tests (`LiveTasksTest`) run on their own server, because the global sw
 
 Screenshots of each screen: `python tools/screenshots.py` writes PNGs to `screenshots/`.
 
-## Packaging (planned, not yet run)
+## Packaging
 
-- Windows: `pyinstaller --windowed -n Mahiki -m mahiki_desktop` (produces a folder with `Mahiki.exe`).
-- macOS: same PyInstaller spec, then sign and notarize with an Apple developer ID. Needs a Mac.
-- Linux: AppImage or a `.deb`. Built on a Linux runner with the same PyInstaller spec.
-
-The PyInstaller spec file is not written yet. See NOT_BUILT.
+One PyInstaller spec, `packaging/desktop.spec`, builds every desktop bundle. See `docs/INSTALL.md`. CI builds and starts the Linux, macOS and Windows bundles offscreen. They are not signed or notarized.
 
 ## Design notes
 
@@ -131,9 +127,9 @@ Things this slice does not do yet:
 - **Approval deadline on background tasks.** The five-minute deadline covers approvals on chat (the cards). A background task waiting for approval stays in `needs_approval` until someone answers or stops it.
 - **System-wide hotkey on real desktops.** The pynput backend is tested with a stand-in module. It was not run on Windows, macOS or Linux desktops, and macOS may need Accessibility permission for it.
 - **Companion.** A static placeholder drawn with shapes (`views/companion.py`), with four states. No animation, no avatar art. Real avatar work is not started.
-- **Export and backup.** Not built. PR #14 has no backup route, so there is no screen for it.
+- **Export and backup.** No screen for it. The server side is a separate pull request (#17).
 - **Audit against an old server.** The Audit screen needs `GET /api/v1/audit/summary` (PR #16). An older server shows "this server is too old". The live audit test expects the route, so it fails against a server without it.
-- **Packaging.** No PyInstaller spec, no installer, no signing or notarizing. Not run on any OS.
+- **Signing.** The installers are unsigned, so Windows and macOS warn on first start. No auto-update.
 - **Session expiry on a real clock.** The 30-minute idle expiry is checked with the stub, not by waiting 30 minutes on the live server.
 - **Tray and notifications on real desktops.** Checked offscreen, where no tray exists. Not seen on Windows, macOS or Linux desktops.
 - **Live conversation limit.** The 100-chat limit message is only checked against the stub.
@@ -142,5 +138,6 @@ Things this slice does not do yet:
 - **Model quality.** The mock backend is scripted. Its replies prove the screens work, not the model.
 - **Streaming replies.** Chat shows the full reply at once.
 - **Multiple sign-ins on one machine.** One saved name per computer.
-- **Light theme and font scaling settings.**
+- **Light theme.** Text size can be changed in Settings; there is no light theme.
+- **Hindi.** The main screens are translated as a first draft. A Hindi speaker has not checked it, and some messages stay in English.
 - **Screenshots at 2x.** Screenshots use Qt's default scale, not a 2x retina render.
