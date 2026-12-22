@@ -59,6 +59,7 @@ Rust version can replace one file without touching Core.
 
 - `mahiki/memory.py`: every entry keeps text, source, author, time and status.
 - Provenance (schema v2): every entry also keeps a confidence (user 100%, core 90%, untrusted 40%, two-source confirmed 80%). Old databases migrate in place. 'why did you remember' prints the source, time and confidence of the facts used last, or of `#id`; it never calls a model.
+- Promotion needs two different source types (web and a specialist, not two web pages), and the text must match exactly apart from case and spacing. Search is looser, so '1.5 mg' and '1-5 mg' never confirm each other. Prompt and 'why' output quote and escape every stored string, so stored text cannot start a line or forge a fact.
 - **Write gate**: user and core writes are accepted at once. Anything from a web page or specialist is a candidate, and it is recalled only after your OK or the same fact from two different sources.
 - **Recall** returns accepted entries only, needs at least half the query words to match, and returns nothing when there is no match.
 - **Delete** removes the row. Gate 4 tests cover 25 recalls, 5 deletions, and 5 planted false facts.

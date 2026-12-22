@@ -16,7 +16,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import Memory
+from .memory import Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -72,7 +72,8 @@ class Core:
             self.last_recalled = hits
             if hits:
                 lines = [
-                    f"- {h.text} (source: {h.source}, saved {_day(h.created)}, confidence {h.confidence:.0%})"
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, saved {_day(h.created)},"
+                    f" confidence {h.confidence:.0%})"
                     for h in hits
                 ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
@@ -95,23 +96,29 @@ class Core:
         entry = self.memory.write(match.group(1), source="user", author="user")
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
 
+    # Only the explicit question about memory. Any other sentence goes to the model as usual.
     WHY = re.compile(
-        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this)|why do you think)\b\s*(.*)$",
-        re.IGNORECASE | re.DOTALL,
+        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this|it))"
+        r"\s*(?:(?:that|this|it)\s*)?(?:#(\d+))?\s*[?.!]*$",
+        re.IGNORECASE,
     )
-    ENTRY_REF = re.compile(r"#(\d+)")
 
     def _why_command(self, text: str) -> Reply | None:
         """'why did you remember ...' shows where each stored fact came from. Nothing is sent to a model."""
-        match = self.WHY.match(text)
+        match = self.WHY.match(text.strip())
         if not match or self.memory is None:
             return None
-        ref = self.ENTRY_REF.search(match.group(1))
-        if ref:
-            entry = self.memory.provenance(int(ref.group(1)))
-            lines = [entry.why()] if entry else [f"There is no stored fact #{ref.group(1)}."]
+        digits = match.group(1)
+        if digits is not None:
+            entry_id = parse_entry_id(digits)
+            entry = self.memory.provenance(entry_id) if entry_id is not None else None
+            lines = [entry.why()] if entry else [f"There is no stored fact #{digits[:20]}."]
         elif self.last_recalled:
-            lines = [h.why() for h in self.last_recalled]
+            # Read each fact again: one deleted since the last answer must not be explained.
+            current = [self.memory.provenance(h.id) for h in self.last_recalled]
+            lines = [e.why() for e in current if e is not None]
+            if not lines:
+                lines = ["The fact I used for my last answer was deleted since."]
         else:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
