@@ -33,7 +33,7 @@ PROBE_LIMIT = 40  # refused requests per address per PROBE_WINDOW_S
 PROBE_WINDOW_S = 300.0
 BAN_STEPS_S = (15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60)
 STRIKE_RESET_S = 24 * 60 * 60
-PROBE_STATUSES = frozenset({400, 401, 403, 404, 405, 429, 501})  # 429 counts too: lock answers must not be free guesses
+PROBE_STATUSES = frozenset({400, 401, 403, 404, 405, 408, 429, 501})  # 429 counts too: lock answers must not be free guesses
 MAX_TRACKED = 10_000
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
 

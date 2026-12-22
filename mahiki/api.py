@@ -264,7 +264,15 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad Content-Length")
         if length > MAX_BODY:
             raise ApiError(413, "body too large")
-        return self.rfile.read(length) if length > 0 else b""
+        if length == 0:
+            return b""
+        try:
+            raw = self.rfile.read(length)
+        except OSError:  # timed out or cut off while waiting for the body
+            raw = None
+        if raw is None or len(raw) != length:  # a short body is never treated as an empty or complete one
+            raise ApiError(408, "request body not received in time")
+        return raw
 
     @staticmethod
     def _parse(raw: bytes) -> dict[str, Any]:

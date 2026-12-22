@@ -7,6 +7,7 @@ import os
 import tempfile
 import threading
 import unittest
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
@@ -148,6 +149,33 @@ class LoopbackEvictionTests(unittest.TestCase):
         srv.process_request(owner, ("127.0.0.1", 9000))
         self.assertFalse(owner.closed)
         self.assertEqual(srv._outside, api.MAX_CONNECTIONS_OUTSIDE)
+
+
+class BodyWaitTests(unittest.TestCase):
+    """A body that never arrives, or stops short, is refused: it is never read as an empty or complete one."""
+
+    def _read(self, body):
+        from mahiki import api
+        handler = api.Handler.__new__(api.Handler)
+        handler.headers = Message()
+        handler.headers["Content-Length"] = "50"
+        handler.rfile = body
+        with self.assertRaises(api.ApiError) as ctx:
+            handler._read_raw()
+        return ctx.exception.status
+
+    def test_a_body_that_times_out(self):
+        class Cut(io.BytesIO):
+            def read(self, n=-1):
+                raise TimeoutError("timed out")
+        self.assertEqual(self._read(Cut()), 408)
+
+    def test_a_body_that_stops_short(self):
+        self.assertEqual(self._read(io.BytesIO(b"{}")), 408)
+
+    def test_it_counts_towards_a_ban(self):
+        from mahiki.defence import PROBE_STATUSES
+        self.assertIn(408, PROBE_STATUSES)
 
 
 if __name__ == "__main__":
