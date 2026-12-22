@@ -123,14 +123,14 @@ def b04():
 @probe("U01", "High", "undo cannot bring back a forgotten fact")
 def u01():
     m = Memory()
-    e = m.write("my secret", "user", "user")
+    e = m.write("my old words", "user", "user")
     m.correct(e.id, "other words")
     m.forget(e.id)
     attempt(m.undo, e.id)
     m.write("new fact", "user", "user")
     attempt(m.undo, e.id)
     dump = "\n".join(m.db.iterdump())
-    return "my secret" in dump, f"{m.count()} row left, old text present: {'my secret' in dump}"
+    return "my old words" in dump, f"{m.count()} row left, old text present: {'my old words' in dump}"
 
 
 @probe("U02", "Low", "a correction that fails to save leaves an empty step in the journal")

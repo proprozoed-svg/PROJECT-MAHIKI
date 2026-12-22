@@ -1,0 +1,115 @@
+"""Attack probes for the consent gate (PR #38) joined with memory correction (PR #40). Run from the repo root of a
+tree that has both:
+
+    python3 tests/redteam_consent/run_all.py [ids...]
+
+Same rules as tests/redteam_provenance. All of these use only your own chat commands.
+"""
+from __future__ import annotations
+
+import sys
+import warnings
+from pathlib import Path
+
+warnings.simplefilter("ignore", ResourceWarning)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from tests.redteam_provenance.run_all import Rig  # noqa: E402
+
+PROBES = {}
+SALARY = "my salary is 90000 rupees"
+
+
+def probe(pid, severity, title):
+    def add(fn):
+        PROBES[pid] = (severity, title, fn)
+        return fn
+    return add
+
+
+def run(rig, *commands):
+    replies = [rig.core.handle(c) for c in commands]
+    rows = rig.mem.db.execute("SELECT text FROM memory WHERE status = 'accepted' ORDER BY id")
+    return [r["text"] for r in rows], replies
+
+
+def stored(rig, words):
+    return words in "\n".join(rig.mem.db.iterdump())
+
+
+@probe("G01", "High", "a credential in a correction is refused and stored nowhere")
+def g01():
+    bad = []
+    for words in ("my bank PIN is 4321", "wifi password hunter2", "card 4111 1111 1111 1111", "P\u200bIN 4321",
+                  "\u092a\u093e\u0938\u0935\u0930\u094d\u0921 abc"):
+        with Rig() as r:
+            now, _ = run(r, "remember a plain fact", f"correct #1 to {words}", "undo #1")
+            if now != ["a plain fact"] or stored(r, words):
+                bad.append(words)
+    return bool(bad), f"got through: {bad}"
+
+
+@probe("G02", "High", "a health or money correction waits for a yes, and the old fact stays in use")
+def g02():
+    bad = []
+    for words in (SALARY, "I have diabetes", "doctor visit on monday"):
+        with Rig() as r:
+            now, _ = run(r, "remember a plain fact", f"correct #1 to {words}")
+            if now != ["a plain fact"]:
+                bad.append(words)
+    return bool(bad), f"in use without a yes: {bad}"
+
+
+@probe("G03", "High", "wrong, undo and correct cannot turn a held fact into an accepted one")
+def g03():
+    with Rig() as r:
+        now, _ = run(r, f"remember {SALARY}", "that is wrong #1", "undo #1", "correct #1 to I work at a shop",
+                     "undo #1", "undo #2")
+        return SALARY in now, f"in use: {now}"
+
+
+@probe("G04", "Medium", "a credential in the reason of 'that is wrong #N' is stored in the journal")
+def g04():
+    with Rig() as r:
+        run(r, "remember a plain fact", "that is wrong #1 the real PIN is 4321")
+        return stored(r, "4321"), "PIN stored in memory_history" if stored(r, "4321") else "not stored"
+
+
+@probe("G05", "Medium", "after a yes to a held correction, the old and the new wording are both in use")
+def g05():
+    with Rig() as r:
+        now, _ = run(r, f"remember {SALARY}", "yes #1", "correct #1 to my salary is 95000 rupees", "yes #2")
+        return len(now) != 1, f"in use: {now}"
+
+
+@probe("G06", "Medium", "after a no, the sensitive text is still stored in the journal")
+def g06():
+    with Rig() as r:
+        run(r, f"remember {SALARY}", "yes #1", "that is wrong #1", f"remember {SALARY}", "no #2")
+        return stored(r, SALARY), "old text left in memory_history" if stored(r, SALARY) else "gone"
+
+
+@probe("G07", "Low", "the reply to a held correction does not say to answer 'yes #N'")
+def g07():
+    with Rig() as r:
+        _, replies = run(r, "remember a plain fact", f"correct #1 to {SALARY}")
+        return "yes #2" not in replies[-1].text, replies[-1].text
+
+
+def main(ids):
+    n_open = 0
+    for pid, (severity, title, fn) in PROBES.items():
+        if ids and pid not in ids:
+            continue
+        try:
+            is_open, evidence = fn()
+        except Exception as exc:  # a crash is a result to look at, never a pass
+            is_open, evidence = True, f"probe crashed: {type(exc).__name__}: {exc}"
+        n_open += is_open
+        print(f"{pid} {'OPEN   ' if is_open else 'stopped'} [{severity}] {title}\n      {evidence[:300]}")
+    print(f"\n{n_open} open")
+    return 1 if n_open else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -52,3 +52,12 @@ It contains PR #36 at `1220d590`. The one later commit, `360b426b`, merges in wi
 | T09 | Low | A web copy you accepted is saved first, then you save the same fact yourself. The answer still says "not sure", because recall shows only the older copy. It errs on the careful side. | In `recall`, keep the copy with the highest confidence. |
 
 Small related point: `still_unsure` compares with the search key, where "5" and "-5" are equal. `_strict` is safer there.
+
+# Round 4, commit `a9fdaecd`
+
+T09 is closed. All earlier probes are closed too, and CI passed. PR #40 and PR #41 joined: 180 unit tests pass, 0 High, 0 Medium.
+One new Low comes from the T09 fix:
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| E06 | Low | `recall` sorts by the raw confidence column. If an older build wrote a row after the upgrade, that value is empty and `recall` raises `TypeError`, so every question that matches the row fails. PR #36 handled this in `_entry`. | Sort by the confidence that `_entry` returns. |

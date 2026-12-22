@@ -1,0 +1,35 @@
+# Break report: consent gate (PR #38) joined with memory correction (PR #40)
+
+Tested: PR #38 at `5175c99d` merged by hand into PR #40 at `c56be8bf`, locally, not pushed. PR #38 was at `970fe22d` when this was
+asked and has moved on since. Run `python3 tests/redteam_consent/run_all.py` in a tree that has both.
+
+Verdict: a correction's new wording cannot get past the gate. But the pair is not clear yet: 7 probes, 3 Medium and 1 Low open.
+
+## Holds
+
+- G01: `correct #1 to <credential>` is refused and stored nowhere: PIN, password, card number, a hidden character inside "PIN", Hindi "password".
+- G02: a health or money correction is held, and the old fact stays in use until your yes.
+- G03: "that is wrong", undo and correct cannot turn a held fact into an accepted one.
+
+## Open
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| G04 | Medium | The reason is not checked: `that is wrong #1 the real PIN is 4321` stores the PIN in `memory_history`. It never reaches a prompt. | Run `classify()` on the reason. Drop the reason if it is sensitive, and still mark the fact. |
+| G05 | Medium | Correct a salary, say `yes #2`: 90000 and 95000 are both in use. `correct()` returns early on a held row, and `consent()` knows nothing about corrections. | Store the link when the correction is held, and mark the old wording when the yes comes. |
+| G06 | Medium | `no #N` promises to remove every copy, but `memory_history` keeps the text until the next start. | Delete the journal rows with the same text in `consent(False)`. |
+| G07 | Low | The reply to a held correction says "needs your OK or a second source". Only `yes #N` works. | Use the wording that `remember` uses. |
+
+## PR #38 needs the final PR #36
+
+It is built on `182ed916`, so R01, R04, R05 and R06 are open in it. After the merge they are closed, if these choices are made in `mahiki/memory.py` (7 conflicts):
+
+- `SCHEMA_VERSION = 3`, with the constants of both sides.
+- PR #36's `source_type` (unknown types are "other") and the `- {"other"}` line. PR #38's version counts "user" as a source.
+- `why()`: both new states.
+- `merge_source`: both the label refusal and PR #38's checks.
+- `forget`: PR #40's version, which removes the whole lineage.
+
+With these choices the provenance and correction probes show 0 open. 5 of 182 unit tests fail. All five use texts the gate now
+refuses or holds on purpose (a PIN, "Rent is 9000 rupees", "10² mg"), so those tests need other example facts.
+My own probes had the same problem and now use neutral texts.
