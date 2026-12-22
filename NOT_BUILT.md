@@ -12,3 +12,8 @@ Not built or not run here. These need the user's Mac:
 - Thinking-model output. Qwen3.5 and Gemma 4 may emit reasoning text with braces, which the JSON extractor may mis-read. The bake-off measures this as a real failure, not a bug to hide.
 - Tags were checked on the web, not with `ollama pull`: `LiquidAI/lfm2.5-2.6b` (Ollama library) and `gemma4:12b` (ollama.com/library/gemma4). Confirm on the Mac.
 - Galaxy J6 (4 GB RAM): no local model runs there. The phone is a client only.
+
+Security settings (PR #42 review):
+- Cloud-hosted Ollama tags (`*-cloud`, `*:cloud`) are refused in every model setting and in `--models`. Also set `OLLAMA_NO_CLOUD=1` in Ollama on the Mac.
+- `MAHIKI_LOCAL_URL` must be this computer, a private network address, or a Tailscale address. A MagicDNS name needs `MAHIKI_ALLOW_REMOTE_LOCAL=1`.
+- Local calls ignore system proxies and refuse redirects. Replies over 2 MB are refused.

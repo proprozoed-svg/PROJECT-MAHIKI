@@ -83,3 +83,32 @@ class ReportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostileInputTests(unittest.TestCase):
+    """Security findings on PR #42: hostile replies, cloud tags, remote addresses, long text."""
+
+    HOSTILE = {
+        "deep nesting": "{" + '"a":' + "[" * 200000 + "}",
+        "deep objects": '{"a":' * 100000 + "}",
+        "huge number": '{"task_id": ' + "9" * 10000 + "}",
+    }
+
+    def test_hostile_replies_are_misses_not_crashes(self):
+        from mahiki.adapters import ScriptedModel
+        for name, text in self.HOSTILE.items():
+            r = run_model(name, ScriptedModel(lambda s, u, t=text: t), bakeoff.load_cases(limit=2))
+            self.assertEqual(r.valid, 0, name)
+
+    def test_long_status_is_truncated_in_the_report(self):
+        from mahiki.adapters import ScriptedModel
+        text = json.dumps({"task_id": "bake-x", "status": "A" * 100_000})
+        r = run_model("m", ScriptedModel(lambda s, u: text), [{"id": "x", "message": "hi"}])
+        self.assertLess(len(r.results[0].reason), 200)
+        self.assertLess(len(bakeoff.render_markdown([r], 0.9, False)), 5_000)
+
+    def test_cloud_tag_and_public_url_are_refused_by_the_cli(self):
+        with self.assertRaises(SystemExit):
+            bakeoff.main(["--models", "gpt-oss:120b-cloud", "--limit", "1"])
+        with self.assertRaises(SystemExit):
+            bakeoff.main(["--models", "x", "--url", "https://models.example.com", "--limit", "1"])

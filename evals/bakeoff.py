@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -32,6 +33,7 @@ sys.path.insert(0, str(ROOT))
 
 from mahiki.adapters import LocalOpenAIAdapter, ModelAdapter, ModelError, ScriptedModel  # noqa: E402
 from mahiki.contracts import ContractError, TaskRequest  # noqa: E402
+from mahiki.models import check_local_model, check_local_url  # noqa: E402
 from mahiki.specialists import StudySpecialist, parse_model_text  # noqa: E402
 
 CASES = Path(__file__).with_name("cases.json")
@@ -95,21 +97,30 @@ def request_for(case: dict) -> TaskRequest:
     )
 
 
+REASON_CHARS = 160  # a hostile reply must not put long text into the report
+
+
 def run_one(model: ModelAdapter, case: dict) -> CaseResult:
-    """One case through the runtime prompt. Valid only if the reply parses as result.v1."""
+    """One case through the runtime prompt. Valid only if the reply parses as result.v1.
+
+    Any failure is recorded as a miss. Nothing from one case can end the whole bake-off.
+    """
     req = request_for(case)
     spec = StudySpecialist()
     system, user = spec.prompt(req)
     start = time.perf_counter()
     try:
         text = model.complete(system, user, req.max_tokens)
-    except ModelError as exc:
-        return CaseResult(case["id"], False, f"call failed: {exc}", time.perf_counter() - start)
+    except Exception as exc:  # noqa: BLE001 - one bad case must not end the run
+        reason = str(exc) if isinstance(exc, ModelError) else type(exc).__name__
+        return CaseResult(case["id"], False, f"call failed: {reason}"[:REASON_CHARS], time.perf_counter() - start)
     latency = time.perf_counter() - start
     try:
         parse_model_text(text, req.task_id)
     except ContractError as exc:
-        return CaseResult(case["id"], False, f"invalid: {exc}", latency)
+        return CaseResult(case["id"], False, f"invalid: {exc}"[:REASON_CHARS], latency)
+    except Exception as exc:  # noqa: BLE001
+        return CaseResult(case["id"], False, f"invalid: {type(exc).__name__}", latency)
     return CaseResult(case["id"], True, "ok", latency)
 
 
@@ -225,8 +236,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.stub:
         adapters = stub_models()
     else:
-        names = [m.strip() for m in args.models.split(",") if m.strip()]
-        adapters = {n: LocalOpenAIAdapter(base_url=args.url, model=n) for n in names}
+        try:
+            base_url = check_local_url(args.url, allow_remote=os.environ.get("MAHIKI_ALLOW_REMOTE_LOCAL") == "1")
+            names = [check_local_model(m.strip()) for m in args.models.split(",") if m.strip()]
+        except ValueError as exc:
+            parser.error(str(exc))
+        adapters = {n: LocalOpenAIAdapter(base_url=base_url, model=n) for n in names}
     reports = [run_model(name, adapter, cases) for name, adapter in adapters.items()]
 
     markdown = render_markdown(reports, args.gate, args.stub)
