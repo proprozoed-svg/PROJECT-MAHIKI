@@ -97,7 +97,10 @@ def _write_head(path: Path, seq: int, digest: str) -> None:
     key = _load_or_make_key()
     head = _head_path(path)
     tmp = head.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
+    with open(tmp, "wb") as fh:  # flushed to disk before it replaces the old head
+        fh.write(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}).encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, head)
 
 
@@ -135,7 +138,10 @@ def _cut_partial_tail(fh) -> None:
 def _write_pending(path: Path, seq: int, digest: str, key: bytes) -> None:
     target = _pending_path(path)
     tmp = target.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
+    with open(tmp, "wb") as fh:
+        fh.write(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}).encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, target)
 
 
@@ -150,6 +156,9 @@ def _check_head(path: Path, prev: str, seq: int) -> None:
         pending = _read_signed(_pending_path(path), _read_key()) if _pending_path(path).is_file() else None
         if pending is not None and pending["seq"] == seq and pending["digest"] == prev and seq > 0:
             _write_head(path, seq, prev)
+            return
+        if seq > 0:  # chained lines with no head: it was removed after a cut; never re-create it over them
+            raise ChainBroken(f"{path.name} has lines but no head (removed or cut); not appending")
         return
     try:
         head = json.loads(head_file.read_text(encoding="utf-8"))
@@ -241,6 +250,8 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
         if rec.get("prev") != prev or rec.get("seq") != seq + 1 or rec["digest"] != _digest(body):
             return False, seq
         prev, seq = rec["digest"], seq + 1
+    if not head_file.is_file() and chained:
+        return False, seq  # chained lines with no head: the head was removed or never written (cut or deleted)
     if head_file.is_file():
         try:
             head = json.loads(head_file.read_text(encoding="utf-8"))
