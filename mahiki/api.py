@@ -785,7 +785,7 @@ MAX_CONNECTIONS = 20  # open connections from one address
 MAX_CONNECTIONS_SHARED = 200  # from this machine or a trusted proxy, which many people share
 MAX_CONNECTIONS_TOTAL = 200  # on the whole server; each unread request also holds a timer thread
 MAX_CONNECTIONS_OUTSIDE = 180  # of the total: the rest is kept for the server's own machine
-CROWD = 5  # an address with this many unread requests gives way first when the server is full
+CROWD = 10  # an address with this many unread requests gives way first when the server is full; a home stays below it
 IDLE_REQUEST_S = 5.0  # a new connection must send its request line and headers within this
 
 
