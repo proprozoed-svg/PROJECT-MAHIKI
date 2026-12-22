@@ -404,5 +404,61 @@ def _():
     return ""
 
 
+# --- round 3: attacks on the fixes in 0dce210d ---
+
+def queued_then_signed_out(tap):
+    """A press waits behind other work, the person signs out, then the queue moves on."""
+    card, v = rig(1)
+    block = fill(v, 1)
+    v.talk.pressed.emit()
+    if tap:
+        v.talk.released.emit()
+    v.end_session()
+    pump(seconds=0.2)
+    block.set()
+    pump(seconds=1)
+    return card, v
+
+
+@probe("X01", "Medium", "a press still queued at sign-out never opens the mic")
+def _():
+    n = [len(queued_then_signed_out(tap)[0].streams) for tap in (False, True)]
+    return f"the mic opened after sign-out (held, tapped): {n}" if any(n) else ""
+
+
+@probe("X02", "Medium", "a press still queued at sign-out leaves no words for the next person")
+def _():
+    t = [queued_then_signed_out(tap)[1].transcript_text() for tap in (False, True)]
+    return f"text on screen after sign-out: {t}" if any(t) else ""
+
+
+@probe("X03", "High", "a mic still opening at sign-out is closed and leaves no words")
+def _():
+    card = Card()
+    card.opening = ev(1)
+    card, v = rig(4, card)
+    v.talk.pressed.emit()
+    pump(lambda: card.streams)
+    v.end_session()
+    pump(seconds=0.1)
+    card.opening[0].set()
+    pump(seconds=0.6)
+    return f"open {card.live()}, text {v.transcript_text()!r}" if card.live() or v.transcript_text() else ""
+
+
+@probe("X04", "Low", "the next person can talk after a sign-out")
+def _():
+    card, v = rig()
+    v.talk.pressed.emit()
+    pump(lambda: card.live())
+    v.end_session()
+    pump(seconds=0.3)
+    v.talk.pressed.emit()
+    pump(lambda: card.live())
+    v.talk.released.emit()
+    pump(lambda: v.transcript_text(), 1)
+    return "" if v.transcript_text() == "secret words" and v.talk.isEnabled() and not card.live() else "talking is broken"
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))
