@@ -272,9 +272,9 @@ def n08():
     slow = []
     for text in ("a:" * 4000, ":" * 8000, "a" * 8000, "1." * 4000, "[" + "a:" * 4000, "[" * 8000, "a." * 4000, "-." * 4000,
                  "0x" * 4000, "a+" * 4000, "1 " * 4000, "a@" * 4000, "ab:" * 2700 + " ", "[a:" * 2700):
-        start = time.perf_counter()
+        start = time.thread_time()  # processor time, so a busy machine does not count
         clean(text[:2000], 80)  # a goal holds 200 characters at most; this is ten times that
-        if (took := time.perf_counter() - start) > 0.5:
+        if (took := time.thread_time() - start) > 0.5:
             slow.append(f"{text[:6]!r}... {took:.1f} s")
     assert not slow, "; ".join(slow)
 
