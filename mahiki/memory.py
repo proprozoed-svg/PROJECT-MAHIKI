@@ -328,7 +328,7 @@ class Memory:
             if ratio >= min_ratio:
                 scored.append((ratio, r["id"], r))
         # Highest confidence first among equal matches, so a copy you saved yourself wins over an older web copy.
-        scored.sort(key=lambda x: (-x[0], -x[2]["confidence"], x[1]))
+        scored.sort(key=lambda x: (-x[0], -self._entry(x[2]).confidence, x[1]))
         out, seen = [], set()
         for _, _, r in scored:
             key = _strict(r["text"])

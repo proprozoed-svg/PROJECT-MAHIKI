@@ -259,6 +259,18 @@ class RegressionTests(unittest.TestCase):
         self.memory.write("the test score was -5", source="user", author="user")
         self.assertIsNotNone(self.memory.still_unsure(e.id, 0.6))
 
+    def test_E06_blank_confidence_row_from_an_older_build_does_not_break_recall(self):
+        self.memory.db.execute(
+            "INSERT INTO memory (text, norm, source, author, created, status, sources, confidence)"
+            " VALUES ('the old note is in May', 'the old note is in may', 'web:old', 'web', 0, 'accepted', 'web', NULL)"
+        )
+        self.memory.db.commit()
+        self.memory.write("the old note is in May", source="user", author="user")
+        hits = self.memory.recall("old note in May")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].text, "the old note is in May")  # the saved copy outranks the blank one
+        self.core.handle("old note in May")  # must not raise
+
     def test_clean_facts_are_unchanged(self):
         self.memory.write("my exam is on March 3", source="user", author="user")
         self.core.handle("when is my exam in march")
