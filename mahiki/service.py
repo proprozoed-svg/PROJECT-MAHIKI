@@ -18,6 +18,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
 
+from . import approvals
 from .audit_summary import summarize
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
@@ -222,8 +223,28 @@ class Service:
             for r in self.workspaces.approvals_for(user.id).pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool) -> bool:
-        return self.workspaces.approvals_for(user.id).decide(request_id, approve)
+    def step_up(self, user: User, key: object) -> None:
+        """Approving needs the user's key again, even with a live session, so a stolen session token alone
+        approves nothing. Five wrong keys lock approvals for 15 minutes; logins still work."""
+        with self._users_lock:
+            try:
+                ok = self.users.check_key(user.id, key)
+            except LockedOut:
+                raise ApiError(429, "approvals are locked for 15 minutes after wrong keys; logins still work") from None
+        if not ok:
+            self.auth_journal.append(user.id, "approval_key_wrong", reason="approval needs the key again")
+            raise ApiError(403, "approving an action needs your key again")
+
+    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None) -> bool:
+        """Approving needs the hash of the exact action the owner was shown. A changed action approves nothing."""
+        queue = self.workspaces.approvals_for(user.id)
+        if approve:
+            shown = next((r for r in queue.pending() if r.id == request_id), None)
+            if shown is None:
+                return False
+            if action_hash != approvals.action_hash(shown.action):
+                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
+        return queue.decide(request_id, approve)
 
     # --- settings -------------------------------------------------------
 
@@ -263,7 +284,14 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
+    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
+        if approve:
+            view = self.background.get(user.id, task_id, with_log=False)
+            if view is None or view.get("state") != "needs_approval":
+                return False
+            shown = (view.get("pending_approval") or {}).get("action_hash")
+            if shown is None or action_hash != shown:
+                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
         return self.background.decide(user.id, task_id, approve)
 
     def stop_my_tasks(self, user: User) -> int:

@@ -4,6 +4,7 @@ import json
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 
 from mahiki import defence
 from mahiki.adapters import ScriptedModel
@@ -183,3 +184,56 @@ class GuardApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JournalIntegrityTests(unittest.TestCase):
+    """Red team L01 to L04 on the auth journal: re-chaining, deletion, tail cuts and removed heads."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "auth.jsonl"
+        from mahiki.journal import Journal
+        self.journal = Journal(self.path)
+        for i in range(10):
+            self.journal.append("server", "security_banned", address=f"203.0.113.{i}")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_intact_journal_verifies(self):
+        from mahiki.journal import verify
+        self.assertTrue(verify(self.path)[0])
+
+    def test_re_chained_edit_is_detected(self):
+        import hashlib
+        from mahiki.journal import head_path, verify
+        prev, out = "0" * 64, []
+        for line in self.path.read_text().splitlines():
+            rec = json.loads(line)
+            rec["address"], rec["prev"] = "198.51.100.1", prev
+            line = json.dumps(rec, sort_keys=True)
+            prev = hashlib.sha256(line.encode()).hexdigest()
+            out.append(line)
+        self.path.write_text("\n".join(out) + "\n")
+        head_path(self.path).write_text(json.dumps({"seq": len(out), "hash": prev, "mac": "forged"}))
+        self.assertFalse(verify(self.path)[0])
+
+    def test_deleted_log_is_detected(self):
+        from mahiki.journal import verify
+        self.path.unlink()
+        self.assertFalse(verify(self.path)[0])
+
+    def test_cut_tail_and_removed_head_are_detected(self):
+        from mahiki.journal import head_path, verify
+        self.path.write_text("\n".join(self.path.read_text().splitlines()[:3]) + "\n")
+        self.assertFalse(verify(self.path)[0])
+        head_path(self.path).unlink()
+        self.assertFalse(verify(self.path)[0])
+
+    def test_new_lines_on_a_tampered_log_do_not_hide_it(self):
+        from mahiki.journal import verify
+        from mahiki.journal import JournalBroken
+        self.path.write_text("\n".join(self.path.read_text().splitlines()[:7]) + "\n")
+        with self.assertRaises(JournalBroken):  # the writer refuses to extend a cut journal
+            self.journal.append("server", "login_ok")
+        self.assertFalse(verify(self.path)[0])

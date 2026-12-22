@@ -530,6 +530,26 @@ is allowed, but every address it resolves to must be public, and every redirect 
 No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
 Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
 
+## Approvals need the key and the action's hash (changed)
+
+Approving (`"decision": "approve"`) on `/approvals/{id}` or `/tasks/{id}/decide` now needs two things:
+
+- `"key"`: the user's key again, even with a live session. Five wrong keys lock approvals for 15 minutes
+  (logins still work). Wrong key: `403`. Locked: `429`.
+- `"action_hash"`: the SHA-256 (64 hex characters) of the exact action text shown to the owner. For chat
+  approvals, hash the `action` field from `GET /approvals`. For tasks, use `pending_approval.action_hash`
+  from `GET /tasks/{id}`. A changed action gives `409` and approves nothing.
+
+Approvals given in chat lapse 5 minutes after the yes, unless used in that time.
+
+## Proxies and connections
+
+- `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
+  addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
+- Each address may hold at most 20 open connections (200 for loopback). Extra connections are closed at once.
+- A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
+- Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
+
 ## Intrusion defence (bans and alerts)
 
 Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.

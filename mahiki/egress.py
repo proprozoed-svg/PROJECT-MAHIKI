@@ -88,7 +88,8 @@ _SIX_TO_FOUR = ipaddress.ip_network("2002::/16")
 def clean_text(text: str) -> str:
     """Remove format and control characters (bidi overrides, zero-width marks, escapes). Keeps line breaks and tabs."""
     import unicodedata
-    return "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cn"))
+    keep = "\n\t\u200c\u200d"  # zero-width joiner and non-joiner: needed to write Hindi and other scripts
+    return "".join(ch for ch in text if ch in keep or unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cn"))
 
 
 def _label(raw: str) -> str:
@@ -343,4 +344,4 @@ class EgressPolicy:
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
         status, data = self.request(url, method, payload, {}, record, scrubbed=scrubbed)
-        return {"status": status, "body": data.decode("utf-8", errors="replace")}
+        return {"status": status, "body": clean_text(data.decode("utf-8", errors="replace"))}

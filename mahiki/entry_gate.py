@@ -75,6 +75,11 @@ def check_strength(value: str) -> None:
             seen.add(piece)
 
 
+def _key(address: str) -> str:
+    from .defence import Guard  # the same /64 rule as the request guard
+    return Guard.key_for(address)
+
+
 class EntryLimiter:
     """Wrong passphrases. Per address: 20 in 10 minutes locks that address out of GUESSES for 15 minutes.
     A correct passphrase, the admin key and valid sessions are never refused, so the owner is never locked out.
@@ -94,25 +99,32 @@ class EntryLimiter:
         self._locked_until: dict[str, float] = {}
         self._global: list[float] = []
         self._spike_until = 0.0
+        self._swept_at = float("-inf")
 
     def locked(self, address: str) -> bool:
+        key = _key(address)
         with self._lock:
-            return self._locked_until.get(address, 0.0) > self.clock()
+            return self._locked_until.get(key, 0.0) > self.clock()
 
     def failed(self, address: str) -> list[tuple[str, dict]]:
         """Record one wrong passphrase. Returns the events to journal and alert (possibly none)."""
         events: list[tuple[str, dict]] = []
+        key = _key(address)
         with self._lock:
             now = self.clock()
             cutoff = now - self.WINDOW_S
-            recent = [t for t in self._per.get(address, []) if t >= cutoff]
+            if len(self._per) >= 10_000 and now - self._swept_at >= self.WINDOW_S:
+                self._swept_at = now  # at most one sweep per window: old addresses are forgotten
+                self._per = {a: t for a, t in self._per.items() if t and t[-1] >= cutoff}
+                self._locked_until = {a: u for a, u in self._locked_until.items() if u > now}
+            recent = [t for t in self._per.get(key, []) if t >= cutoff]
             recent.append(now)
-            if len(self._per) < 10_000 or address in self._per:
-                self._per[address] = recent
-            if len(recent) >= self.PER_ADDRESS and self._locked_until.get(address, 0.0) <= now:
-                self._locked_until[address] = now + self.LOCK_S
-                self._per[address] = []
-                events.append(("entry_locked", {"address": address, "reason": "too many wrong passphrases"}))
+            if len(self._per) < 10_000 or key in self._per:
+                self._per[key] = recent
+            if len(recent) >= self.PER_ADDRESS and self._locked_until.get(key, 0.0) <= now:
+                self._locked_until[key] = now + self.LOCK_S
+                self._per[key] = []
+                events.append(("entry_locked", {"address": key, "reason": "too many wrong passphrases"}))
             self._global = [t for t in self._global if t >= cutoff]
             self._global.append(now)
             if len(self._global) > self.GLOBAL and now >= self._spike_until:

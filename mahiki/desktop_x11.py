@@ -41,9 +41,14 @@ class OutputTooLarge(DesktopUnavailable):
     pass
 
 
+CHILD_ENV_KEYS = frozenset({"PATH", "HOME", "LANG", "LANGUAGE", "DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY",
+                            "DBUS_SESSION_BUS_ADDRESS", "TERM", "TMPDIR"})
+
+
 def clean_env() -> dict[str, str]:
-    """The environment an app or command gets: every MAHIKI_* secret removed (entry passphrase, admin key)."""
-    return {k: v for k, v in os.environ.items() if not k.startswith("MAHIKI_")}
+    """The environment an app or command gets: a short allow-list only (no API keys, no MAHIKI_* secrets)."""
+    return {k: v for k, v in os.environ.items()
+            if k in CHILD_ENV_KEYS or k.startswith(("XDG_", "LC_"))}
 
 
 def _kill_group(proc: subprocess.Popen) -> None:

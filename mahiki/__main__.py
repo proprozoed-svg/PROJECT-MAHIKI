@@ -224,9 +224,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         try:
             from . import entry_gate
             entry = entry_gate.load()  # a weak value refuses to start; the value is never printed
+            trusted = frozenset(x.strip() for x in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if x.strip())
             server = make_server(service, args.host, args.port, tls=tls,
                                  accept_plain_http=args.accept_plain_http, admin_key=admin_key,
-                                 entry_passphrase=entry)
+                                 entry_passphrase=entry, trusted_proxies=trusted)
             def _alert(event: dict) -> None:  # until the notify system is wired, the owner sees it here
                 print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
                       f"{event.get('reason', '')}", file=sys.stderr, flush=True)
