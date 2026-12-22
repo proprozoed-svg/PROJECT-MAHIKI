@@ -41,6 +41,16 @@ class OutputTooLarge(DesktopUnavailable):
     pass
 
 
+CHILD_ENV_KEYS = frozenset({"PATH", "HOME", "LANG", "LANGUAGE", "DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY",
+                            "DBUS_SESSION_BUS_ADDRESS", "TERM", "TMPDIR"})
+
+
+def clean_env() -> dict[str, str]:
+    """The environment an app or command gets: a short allow-list only (no API keys, no MAHIKI_* secrets)."""
+    return {k: v for k, v in os.environ.items()
+            if k in CHILD_ENV_KEYS or k.startswith(("XDG_", "LC_"))}
+
+
 def _kill_group(proc: subprocess.Popen) -> None:
     try:
         killpg = getattr(os, "killpg", None)
@@ -66,7 +76,7 @@ class SubprocessRunner:
     def run(self, argv: list[str], timeout: float = TIMEOUT_S, max_output: int = MAX_OUTPUT) -> str:
         argv = _check_argv(argv)
         proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True)
+                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True, env=clean_env())
         timed_out = threading.Event()
 
         def expire() -> None:
@@ -97,7 +107,7 @@ class SubprocessRunner:
         """Start a program and return at once. Its output is discarded."""
         argv = _check_argv(argv)
         subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         shell=False, close_fds=True, start_new_session=True)
+                         shell=False, close_fds=True, start_new_session=True, env=clean_env())
 
 
 def _digest_file(path: str | Path) -> str | None:

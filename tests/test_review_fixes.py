@@ -21,7 +21,7 @@ from mahiki.history import redact
 from mahiki.resilience import RoutedModel
 from mahiki.service import ApiError, Service
 from mahiki.users import Users
-from tests.support import good_responder
+from tests.support import approve_pending, good_responder
 
 
 class Fix1CrossProcessReset(unittest.TestCase):
@@ -250,7 +250,7 @@ class Fix5Limits(unittest.TestCase):
                     svc.chat(other, "explain what a verb is")
                 self.assertLessEqual(svc.workspaces.open_count(), 2)
                 self.assertEqual(len(svc.approvals(asha)), 1)  # the approval survived the workspace closing
-                svc.decide(asha, svc.approvals(asha)[0]["id"], True)
+                approve_pending(svc, asha, svc.approvals(asha)[0]["id"], True)
                 self.assertEqual(svc.chat(asha, "delete note.txt")["state"], "done")
                 svc.close()
 
@@ -261,7 +261,7 @@ class Fix5Limits(unittest.TestCase):
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "docs").mkdir()  # a folder: delete will fail with "not a file"
             svc.chat(user, "delete docs")
-            svc.decide(user, svc.approvals(user)[0]["id"], True)
+            approve_pending(svc, user, svc.approvals(user)[0]["id"], True)
             self.assertEqual(svc.chat(user, "delete docs")["state"], "rejected")
             queue = svc.workspaces.approvals_for(user.id)
             self.assertTrue(queue.approver("t", "fs.delete", {"path": "docs"}))  # still approved, not used up
@@ -274,7 +274,7 @@ class Fix5Limits(unittest.TestCase):
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
             svc.chat(user, "delete old.txt")
-            svc.decide(user, svc.approvals(user)[0]["id"], True)
+            approve_pending(svc, user, svc.approvals(user)[0]["id"], True)
             self.assertEqual(svc.chat(user, "delete old.txt")["state"], "done")
             queue = svc.workspaces.approvals_for(user.id)
             self.assertFalse(queue.approver("t", "fs.delete", {"path": "old.txt"}))  # spent: asks again

@@ -41,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd")
     add = sub.add_parser("adduser", help="create a named user")
     add.add_argument("name")
+    sub.add_parser("quarantine-auth-log", help="owner, on this machine: set a tampered auth log aside and start a fresh signed one")
     reset = sub.add_parser("reset-key", help="admin: new key for a user; ends their sessions")
     reset.add_argument("name")
     serve = sub.add_parser("serve", help="run the local API server")
@@ -154,6 +155,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         print(f"Created user {created['user']['name']}.")
         print(f"Key (shown once, keep it safe): {created['key']}")
         return 0
+    if args.cmd == "quarantine-auth-log":  # runs on the server's own machine: the owner's shell, not the network
+        import json as _json
+        print(_json.dumps(service.quarantine_auth_log(by="owner command line")))
+        return 0
     if args.cmd == "reset-key":
         done = service.reset_key(args.name)
         print(f"New key for {done['user']['name']} (shown once; old key and sessions no longer work):")
@@ -222,8 +227,21 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
         try:
+            from . import entry_gate
+            entry = entry_gate.load()  # a weak value refuses to start; the value is never printed
+            trusted = frozenset(x.strip() for x in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if x.strip())
             server = make_server(service, args.host, args.port, tls=tls,
-                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key,
+                                 entry_passphrase=entry, trusted_proxies=trusted)
+            def _alert(event: dict) -> None:  # until the notify system is wired, the owner sees it here
+                print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
+                      f"{event.get('reason', '')}", file=sys.stderr, flush=True)
+            service.on_alert = _alert
+            if entry is None:
+                print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one for every user.")
+        except entry_gate.WeakPassphrase as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2

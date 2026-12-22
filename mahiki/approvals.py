@@ -18,6 +18,15 @@ from typing import Any
 EventHook = Callable[[str, dict[str, Any]], None]
 
 
+APPROVED_WINDOW_S = 300  # an approval given in chat must be used within five minutes, or it lapses
+
+
+def action_hash(action: str) -> str:
+    """SHA-256 of the exact action text shown to the owner. An approval sent with this hash approves nothing
+    if the action changed since it was shown."""
+    return hashlib.sha256(action.encode("utf-8")).hexdigest()
+
+
 @dataclass
 class Request:
     id: int
@@ -26,8 +35,9 @@ class Request:
     tier: int
     action: str  # exact text shown to you
     fingerprint: str
-    status: str  # pending | approved | reserved | denied | used
+    status: str  # pending | approved | reserved | denied | used | expired
     created: float
+    decided: float = 0.0  # when the owner said yes; an approval not used within APPROVED_WINDOW_S lapses
 
 
 def fingerprint(tool: str, args: dict[str, Any]) -> str:
@@ -56,8 +66,12 @@ class ApprovalQueue:
         """
         fp = fingerprint(tool, args)
         with self._lock:
+            now = self.clock()
             for req in self._requests.values():
                 if req.fingerprint == fp and req.status == "approved":
+                    if now - req.decided > APPROVED_WINDOW_S:
+                        req.status = "expired"  # a stale yes approves nothing; ask again
+                        continue
                     req.status = "reserved"
                     return True
             self._add(task_id, tool, args, fp)
@@ -104,6 +118,7 @@ class ApprovalQueue:
             if req is None or req.status != "pending":
                 return False
             req.status = "approved" if approve else "denied"
+            req.decided = self.clock()
             self._emit("approval_decided", approval_id=req.id, decision="approve" if approve else "deny", tool=req.tool)
             return True
 

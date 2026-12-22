@@ -97,14 +97,68 @@ def _write_head(path: Path, seq: int, digest: str) -> None:
     key = _load_or_make_key()
     head = _head_path(path)
     tmp = head.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
+    with open(tmp, "wb") as fh:  # flushed to disk before it replaces the old head
+        fh.write(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}).encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, head)
 
 
+def _pending_path(path: Path) -> Path:
+    return path.with_name(path.name + ".pending")
+
+
+def _read_signed(target: Path, key: bytes) -> dict | None:
+    try:
+        saved = json.loads(target.read_text(encoding="utf-8"))
+        ok = hmac.compare_digest(str(saved.get("mac", "")), _mac(key, int(saved["seq"]), str(saved["digest"])))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return saved if ok else None
+
+
+def _cut_partial_tail(fh) -> None:
+    """A line cut short by a crash has no newline. No head covers it, so it is removed before the next write."""
+    fh.seek(0, os.SEEK_END)
+    size = fh.tell()
+    if size == 0:
+        return
+    fh.seek(max(0, size - _TAIL_BYTES))
+    tail = fh.read()
+    if tail.endswith(b"\n"):
+        return
+    idx = tail.rfind(b"\n")
+    if idx < 0 and size > len(tail):
+        raise ChainBroken("the audit log has a line too long to recover; not appending")
+    fh.truncate(size - len(tail) + idx + 1)
+    fh.flush()
+    os.fsync(fh.fileno())
+
+
+def _write_pending(path: Path, seq: int, digest: str, key: bytes) -> None:
+    target = _pending_path(path)
+    tmp = target.with_suffix(".tmp")
+    with open(tmp, "wb") as fh:
+        fh.write(json.dumps({"seq": seq, "digest": digest, "mac": _mac(key, seq, digest)}).encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, target)
+
+
 def _check_head(path: Path, prev: str, seq: int) -> None:
-    """Refuse to append when a head exists and the log does not reach it (checked under the file lock)."""
+    """Make the log agree with its signed head before a write (under the file lock).
+
+    The head is the last line known to be written in full. A PENDING head is written before each line: when a
+    crash left the line written but the head not moved on, the pending head matches the line and is promoted.
+    Anything else that does not match is refused, and nothing is appended."""
     head_file = _head_path(path)
     if not head_file.is_file():
+        pending = _read_signed(_pending_path(path), _read_key()) if _pending_path(path).is_file() else None
+        if pending is not None and pending["seq"] == seq and pending["digest"] == prev and seq > 0:
+            _write_head(path, seq, prev)
+            return
+        if seq > 0:  # chained lines with no head: it was removed after a cut; never re-create it over them
+            raise ChainBroken(f"{path.name} has lines but no head (removed or cut); not appending")
         return
     try:
         head = json.loads(head_file.read_text(encoding="utf-8"))
@@ -112,8 +166,15 @@ def _check_head(path: Path, prev: str, seq: int) -> None:
         ok_mac = hmac.compare_digest(str(head.get("mac", "")), _mac(key, int(head["seq"]), str(head["digest"])))
     except (OSError, ValueError, KeyError, TypeError):
         raise ChainBroken(f"{path.name}: head or key is unreadable; not appending") from None
-    if not ok_mac or head["seq"] != seq or head["digest"] != prev:
-        raise ChainBroken(f"{path.name} does not match its head (cut, deleted or replaced); not appending")
+    if not ok_mac:
+        raise ChainBroken(f"{path.name}: head is forged or edited; not appending")
+    if head["seq"] == seq and head["digest"] == prev:
+        return
+    pending = _read_signed(_pending_path(path), key) if _pending_path(path).is_file() else None
+    if pending is not None and pending["seq"] == seq and pending["digest"] == prev:
+        _write_head(path, seq, prev)  # the line made it to disk; the head did not: promote
+        return
+    raise ChainBroken(f"{path.name} does not match its head (cut, deleted or replaced); not appending")
 
 
 def _last_line(fh) -> bytes | None:
@@ -138,6 +199,7 @@ class ChainLog:
                 if fcntl is not None:
                     fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
                 try:
+                    _cut_partial_tail(fh)
                     prev, seq = GENESIS, 0
                     last = _last_line(fh)
                     if last is not None:
@@ -147,11 +209,14 @@ class ChainLog:
                     _check_head(self.path, prev, seq)
                     body = {**record, "seq": seq + 1, "prev": prev}
                     line = {**body, "digest": _digest(body)}
+                    key = _load_or_make_key()
+                    _write_pending(self.path, line["seq"], line["digest"], key)  # signed, before the line
                     fh.seek(0, os.SEEK_END)
                     fh.write((json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8"))
                     fh.flush()
                     os.fsync(fh.fileno())
                     _write_head(self.path, line["seq"], line["digest"])
+                    _pending_path(self.path).unlink(missing_ok=True)
                 finally:
                     if fcntl is not None:
                         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
@@ -185,6 +250,8 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
         if rec.get("prev") != prev or rec.get("seq") != seq + 1 or rec["digest"] != _digest(body):
             return False, seq
         prev, seq = rec["digest"], seq + 1
+    if not head_file.is_file() and chained:
+        return False, seq  # chained lines with no head: the head was removed or never written (cut or deleted)
     if head_file.is_file():
         try:
             head = json.loads(head_file.read_text(encoding="utf-8"))

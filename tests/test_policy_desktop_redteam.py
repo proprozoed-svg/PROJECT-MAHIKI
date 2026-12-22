@@ -4,6 +4,7 @@ Every case checks the backend directly: a refused or paused step must never reac
 """
 from __future__ import annotations
 
+from tests.support import approve_task
 import datetime as dt
 import json
 import tempfile
@@ -104,7 +105,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "needs_approval")
         self.assertEqual(self.backend.opened, [])
-        self.assertTrue(self.svc.decide_task(self.alice, t["id"], approve=True))
+        self.assertTrue(approve_task(self.svc, self.alice, t["id"]))
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, ["Calc"])
@@ -168,7 +169,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "needs_approval")
         self.svc.kill_set_global(True, "owner")
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         self.run_all()
         self.assertNotEqual(self.state(t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, [])
@@ -187,7 +188,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         t = self.task("app.open", {"name": "Calc"})
         self.run_all()
         self.write_policy({"version": 1, "deny_tools": ["app.open"]})
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         self.run_all()
         self.assertEqual(self.backend.opened, [])
 

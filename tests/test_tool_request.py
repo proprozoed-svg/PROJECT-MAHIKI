@@ -10,7 +10,7 @@ import unittest
 
 from mahiki.adapters import ScriptedModel
 from mahiki.service import Service
-from tests.support import task_id_from
+from tests.support import approve_pending, task_id_from
 
 
 def ask(user, tool_request, status="ok", **extra):
@@ -74,7 +74,7 @@ class ToolRequestTests(unittest.TestCase):
     def test_approved_request_runs_once_after_the_user_says_yes(self):
         f = self.put(self.ws_a)
         self.send(self.a)
-        self.assertTrue(self.svc.decide(self.a, self.pending(self.a)[0]["id"], True))
+        self.assertTrue(approve_pending(self.svc, self.a, self.pending(self.a)[0]["id"], True))
         reply = self.send(self.a)
         self.assertEqual(reply["state"], "done")
         self.assertFalse(f.exists())
@@ -83,7 +83,7 @@ class ToolRequestTests(unittest.TestCase):
     def test_denied_request_never_runs(self):
         f = self.put(self.ws_a)
         self.send(self.a)
-        self.svc.decide(self.a, self.pending(self.a)[0]["id"], False)
+        approve_pending(self.svc, self.a, self.pending(self.a)[0]["id"], False)
         self.assertEqual(self.send(self.a)["state"], "needs_approval")
         self.assertTrue(f.exists())
 
@@ -159,7 +159,7 @@ class ToolRequestTests(unittest.TestCase):
         secret = self.put(self.ws_a, "secret.txt")
         self.responder = responder_with({"tool": "fs.delete", "args": {"path": "other.txt"}, "reason": "x"})
         self.send(self.a)
-        self.svc.decide(self.a, self.pending(self.a)[0]["id"], True)
+        approve_pending(self.svc, self.a, self.pending(self.a)[0]["id"], True)
         self.responder = responder_with({"tool": "fs.delete", "args": {"path": "secret.txt"}, "reason": "x"})
         self.assertEqual(self.send(self.a)["state"], "needs_approval")
         self.assertTrue(secret.exists())
@@ -196,7 +196,7 @@ class ToolRequestTests(unittest.TestCase):
         f = self.put(self.ws_a)
         self.send(self.a)
         req = self.pending(self.a)[0]["id"]
-        self.assertFalse(self.svc.decide(self.b, req, True))
+        self.assertFalse(approve_pending(self.svc, self.b, req, True))
         self.assertEqual(self.send(self.a)["state"], "needs_approval")
         self.assertTrue(f.exists())
 

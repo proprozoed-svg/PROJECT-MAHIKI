@@ -5,6 +5,7 @@ One test starts the real worker thread to prove the kill switch stops it within 
 """
 from __future__ import annotations
 
+from tests.support import approve_task
 import json
 import sqlite3
 import tempfile
@@ -191,7 +192,7 @@ class ApprovalForTierThree(Base):
     def test_approval_runs_the_action_once(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "done")
@@ -205,7 +206,7 @@ class ApprovalForTierThree(Base):
     def test_approval_is_not_reused_for_a_second_run(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         self.run_all()
         again = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}],
                           grants=["fs.delete"])
@@ -219,7 +220,7 @@ class ApprovalForTierThree(Base):
         self.run_all()
         db = sqlite3.connect(str(self.root / "background.db"))
         # Changing the stored step after approval must not let a different action run.
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         db.execute("UPDATE bg_tasks SET steps = ? WHERE id = ?",
                    (json.dumps([{"tool": "fs.delete", "args": {"path": "other.txt"}}]), t["id"]))
         db.commit()
@@ -427,7 +428,7 @@ class UserIsolation(Base):
         target.write_text("old", encoding="utf-8")
         t = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}], grants=["fs.delete"])
         self.run_all()
-        self.assertFalse(self.svc.decide_task(self.bob, t["id"], approve=True))
+        self.assertFalse(approve_task(self.svc, self.bob, t["id"]))
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
 
     def test_http_hides_other_users_tasks(self) -> None:

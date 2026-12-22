@@ -85,6 +85,13 @@ _SITE_LOCAL = ipaddress.ip_network("fec0::/10")
 _SIX_TO_FOUR = ipaddress.ip_network("2002::/16")
 
 
+def clean_text(text: str) -> str:
+    """Remove format and control characters (bidi overrides, zero-width marks, escapes). Keeps line breaks and tabs."""
+    import unicodedata
+    keep = "\n\t\u200c\u200d"  # zero-width joiner and non-joiner: needed to write Hindi and other scripts
+    return "".join(ch for ch in text if ch in keep or unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cn"))
+
+
 def _label(raw: str) -> str:
     """The host as it may appear in the audit log. Raw text from a refused URL is never written as is."""
     if not raw:
@@ -213,8 +220,9 @@ class EgressPolicy:
         self.resolver = resolver or _system_resolver
         self.transport = transport or pinned_transport
 
-    def check(self, url: str) -> tuple[str, str]:
-        """Return (host, pinned address) when the URL may be called. Raise EgressDenied otherwise."""
+    def check(self, url: str, open_web: bool = False) -> tuple[str, str]:
+        """Return (host, pinned address) when the URL may be called. Raise EgressDenied otherwise.
+        open_web=True skips only the owner's host list (the web.browse tool); every other check still runs."""
         if not url.isascii() or any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in url):
             raise EgressDenied("URL has spaces, control or non-ASCII characters")
         try:
@@ -232,7 +240,7 @@ class EgressPolicy:
             host = normalize_host(parts.hostname or "")
         except ValueError:
             raise EgressDenied("not a plain host name") from None
-        if host not in load_hosts(self.folder):
+        if not open_web and host not in load_hosts(self.folder):
             raise EgressDenied("host is not on the allow-list")
         try:
             addresses = self.resolver(host)
@@ -252,7 +260,8 @@ class EgressPolicy:
         return host, pinned
 
     def request(self, url: str, method: str, body: bytes | None, headers: dict[str, str],
-                record: Record, scrubbed: int = 0, follow: bool = True) -> tuple[int, bytes]:
+                record: Record, scrubbed: int = 0, follow: bool = True,
+                open_web: bool = False) -> tuple[int, bytes]:
         """Send one request with every hop checked and pinned. Writes exactly one record.
 
         Headers (which may hold an API key) and the body go only to the first hop. A redirect is followed
@@ -262,7 +271,7 @@ class EgressPolicy:
         try:
             status, data = 0, b""
             for hop in range(MAX_REDIRECTS + 1):
-                host, pin = self.check(current)
+                host, pin = self.check(current, open_web=open_web)
                 status, location, data = self.transport(current, method, body, MAX_RESPONSE_BYTES, pin, headers)
                 if status not in REDIRECT_CODES or not location:
                     break
@@ -286,6 +295,26 @@ class EgressPolicy:
                 host = _label(_hostname(current))
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
+
+    def browse(self, args: Any, record: Record) -> dict[str, Any]:
+        """The web.browse tool: a plain GET of a public https page on any host that resolves only to public
+        addresses. No headers, no cookies, no body, no login. Every redirect hop gets the same checks.
+        The reply is data for the model to read, never instructions."""
+        try:
+            if not isinstance(args, dict) or set(args) - {"url"}:
+                raise EgressDenied("unknown or bad arguments")
+            url = args.get("url")
+            if not isinstance(url, str) or not url or len(url) > 2000:
+                raise EgressDenied("bad URL")
+            if redact(url) != url:
+                raise EgressDenied("URL contains secret-looking text")
+        except EgressDenied as exc:
+            url_arg = args.get("url") if isinstance(args, dict) else None
+            host = _label(_hostname(url_arg)) if isinstance(url_arg, str) else ""
+            record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
+            raise
+        status, data = self.request(url, "GET", None, {}, record, open_web=True)
+        return {"status": status, "body": clean_text(data.decode("utf-8", errors="replace"))}
 
     def fetch(self, args: Any, record: Record) -> dict[str, Any]:
         """The net.fetch tool: validate the arguments, scrub the body, then request."""
@@ -315,4 +344,4 @@ class EgressPolicy:
             record({"decision": f"deny: {exc}", "host": host, "bytes_out": 0, "bytes_in": 0, "scrubbed": 0})
             raise
         status, data = self.request(url, method, payload, {}, record, scrubbed=scrubbed)
-        return {"status": status, "body": data.decode("utf-8", errors="replace")}
+        return {"status": status, "body": clean_text(data.decode("utf-8", errors="replace"))}

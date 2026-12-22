@@ -24,6 +24,14 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+def _mixed_scripts(name: str) -> bool:
+    """True when letters come from more than one writing system (Latin with Cyrillic, say). Such names
+    look the same as a plain name on screen, so they are refused."""
+    import unicodedata
+    scripts = {unicodedata.name(ch, "?").split(" ")[0] for ch in name if ch.isalpha()}
+    return len(scripts) > 1
+
+
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
 TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
 IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
@@ -65,7 +73,7 @@ def normalize_name(raw: object) -> str:
     if not isinstance(raw, str):
         raise UserError("name must be text")
     name = " ".join(unicodedata.normalize("NFC", raw).split())
-    if not NAME_RE.fullmatch(name):
+    if not NAME_RE.fullmatch(name) or _mixed_scripts(name):
         raise UserError("name must be 1 to 40 letters, digits, spaces, . ' - or _, starting with a letter or digit")
     return name
 
@@ -98,6 +106,7 @@ class Users:
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
         self._src_fails: dict[str, list[float]] = {}  # source address -> same record shape
+        self._appr_fails: dict[str, list[float]] = {}  # user id -> wrong approval keys (separate from login)
 
     def close(self) -> None:
         self.db.close()
@@ -164,6 +173,23 @@ class Users:
         return User(row["id"], row["name"]) if row else None
 
     # --- login and lockout --------------------------------------------------
+
+    def approval_locked(self, user_id: str) -> bool:
+        return _locked(self._appr_fails, user_id, self.clock())
+
+    def check_key(self, user_id: str, key: object) -> bool:
+        """Approvals need the user's key again. Five wrong keys lock approvals for 15 minutes; logins still work.
+        A correct key clears the count. Raises LockedOut while the approval lock holds."""
+        if self.approval_locked(user_id):
+            raise LockedOut("approvals are locked")
+        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        given = _hash(key if isinstance(key, str) else "")
+        ok = row is not None and hmac.compare_digest(row["key_hash"], given)
+        if ok:
+            self._appr_fails.pop(user_id, None)
+        else:
+            self._bump(self._appr_fails, user_id, MAX_FAILS)
+        return ok
 
     def _check_lock(self, key: str, source: str = "local") -> None:
         now = self.clock()

@@ -4,6 +4,7 @@ Uses FakeBackend only. No test touches the real desktop.
 """
 from __future__ import annotations
 
+from tests.support import approve_task
 import json
 import sqlite3
 import tempfile
@@ -50,7 +51,7 @@ class Base(unittest.TestCase):
     def approve_and_run(self, task_id: str) -> None:
         """A real open stops at needs_approval. The owner approves the exact action, then it runs."""
         self.assertEqual(self.svc.get_task(self.alice, task_id)["state"], "needs_approval")
-        self.assertTrue(self.svc.decide_task(self.alice, task_id, approve=True))
+        self.assertTrue(approve_task(self.svc, self.alice, task_id))
         self.run_all()
 
     def journal_desktop_lines(self) -> list[dict]:
@@ -174,7 +175,7 @@ class ApprovalForRealOpen(Base):
     def test_one_approval_covers_one_open(self) -> None:
         t = self.open_task()
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        approve_task(self.svc, self.alice, t["id"])
         self.run_all()
         self.assertEqual(self.backend.opened, ["Calc"])
         again = self.open_task()

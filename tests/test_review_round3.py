@@ -322,11 +322,21 @@ class JournalHead(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             self.assertFalse(verify(path)[0])
 
-    def test_journal_without_a_head_still_verifies(self) -> None:
+    def test_removing_the_head_is_detected_once_a_key_exists(self) -> None:
+        # Red team L03: a removed head used to pass. The key is written with the first record, so now it fails.
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "journal.jsonl"
             Journal(path).append("u", "chat")
             head_path(path).unlink()
+            self.assertFalse(verify(path)[0])
+
+    def test_a_journal_with_no_key_and_no_head_still_verifies(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "journal.jsonl"
+            Journal(path).append("u", "chat")
+            head_path(path).unlink()
+            from mahiki.journal import key_path
+            key_path(path).unlink()
             self.assertEqual(verify(path), (True, 1))
 
 

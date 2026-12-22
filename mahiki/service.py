@@ -12,21 +12,24 @@ that user's own journal.jsonl. Neither holds message text, keys, tokens or rules
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
+from . import approvals
 from .audit_summary import summarize
-from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
+from .background import ActionMismatch, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
 from . import policy as policy_module
 from .policy import explain as explain_policy
 from .history import ConversationLimit
-from .journal import Journal
+from .journal import Journal, JournalBroken
+from .chainlog import ChainBroken
 from .status import build_status
 from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
 from .workspace import SettingsError, Workspaces
@@ -34,11 +37,97 @@ from .workspace import SettingsError, Workspaces
 MAX_MESSAGE = 4000
 
 
+PAUSED_MSG = "sign-in is paused: the owner must recover the auth log (see docs/SECURITY.md)"
+
+
 class ApiError(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+def _credit_status(folder: Path, user: str) -> dict[str, Any]:
+    """Read-only check of one user's credit ledger against its signed head. Money is never reset here: when a
+    check fails, the owner decides with the credit command shown."""
+    from .credit import LAG, Credit
+    try:
+        ledger = Credit(folder)
+        intact, seq = ledger.verify()
+        conn = ledger._connect()
+        try:
+            problem = ledger._head_problem(conn)
+        finally:
+            conn.close()
+    except Exception as exc:  # unreadable ledger or head: report, do not touch
+        return {"user": user, "intact": False, "problem": type(exc).__name__,
+                "next": f"python -m mahiki credit verify --user {user}"}
+    if problem is not None and problem != LAG:
+        intact = False
+    out: dict[str, Any] = {"user": user, "intact": bool(intact), "last_good_seq": seq}
+    if problem is not None:
+        out["problem"] = str(problem)
+    if not intact:
+        out["next"] = (f"python -m mahiki credit verify --user {user}  (read it, then decide: "
+                       f"python -m mahiki credit adopt-head --user {user} only for a ledger that predates heads)")
+    return out
+
+
+def _set_aside_journal(path: Path, label: str, report: dict, by: str, stamp: str) -> str:
+    """Check one Journal file; if it fails, set it aside and start a fresh signed log that records the hash."""
+    from . import journal as jmod
+    if not path.exists() and not jmod.head_path(path).exists():
+        return ""
+    report["checked"].append(label)
+    ok, _ = jmod.verify(path)
+    if ok:
+        return ""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+    moved = []
+    for src in (path, jmod.head_path(path), jmod._pending_path(path)):
+        if src.exists():
+            dst = _unused_name(src, f".quarantined-{stamp}")
+            os.replace(src, dst)
+            moved.append(dst.name)
+    kp = jmod.key_path(path)
+    if kp.exists():
+        kp.replace(_unused_name(kp, f".retired-{stamp}"))
+    Journal(path).append("server", "log_quarantined", reason=f"{label} set aside by {by[:32]}", digest=digest)
+    report["quarantined"].extend(moved)
+    report["details"].append({"file": "auth" if label == "auth" else label, "sha256": digest, "moved": moved})
+    return digest
+
+
+def _set_aside_chain(path: Path, label: str, report: dict, by: str, stamp: str) -> None:
+    """Same for a ChainLog (the audit log). Its key is shared, so it stays."""
+    from . import chainlog as cmod
+    if not path.exists() and not cmod._head_path(path).exists():
+        return
+    report["checked"].append(label)
+    ok, _ = cmod.verify_log(path)
+    if ok:
+        return
+    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+    moved = []
+    for src in (path, cmod._head_path(path), cmod._pending_path(path)):
+        if src.exists():
+            dst = _unused_name(src, f".quarantined-{stamp}")
+            os.replace(src, dst)
+            moved.append(dst.name)
+    cmod.ChainLog(path).append({"event": "log_quarantined", "reason": f"{label} set aside by {by[:32]}",
+                                "digest": digest})
+    report["quarantined"].extend(moved)
+    report["details"].append({"file": label, "sha256": digest, "moved": moved})
+
+
+def _unused_name(base: Path, suffix: str) -> Path:
+    """base + suffix, with a counter if that name is taken, so an earlier copy is never overwritten."""
+    candidate = base.with_name(base.name + suffix)
+    n = 1
+    while candidate.exists():
+        candidate = base.with_name(f"{base.name}{suffix}-{n}")
+        n += 1
+    return candidate
 
 
 def _anon(raw: object) -> str:
@@ -56,6 +145,10 @@ class Service:
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
+        self.ban_store = root / "bans.json"  # intrusion bans survive a restart
+        # Owner's alert hook for intrusion events: called with (kind, fields). Set by the app or the
+        # notify system. None means events are only journaled.
+        self.on_alert: Callable[[dict[str, Any]], None] | None = None
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
@@ -85,17 +178,24 @@ class Service:
         with self._users_lock:
             return self.users.find_by_name(name)
 
+    def _auth(self, who: str, event: str, **fields: Any) -> None:
+        """Every sign-in record goes through here. A broken auth log answers 503 for right and wrong guesses alike."""
+        try:
+            self.auth_journal.append(who, event, **fields)
+        except (JournalBroken, ChainBroken):
+            raise ApiError(503, PAUSED_MSG) from None
+
     def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
         with self._users_lock:
             try:
                 token, user = self.users.login(name, key, source)
             except LockedOut:
-                self.auth_journal.append(_anon(name), "login_locked", reason="too many attempts")
+                self._auth(_anon(name), "login_locked", reason="too many attempts")
                 raise ApiError(429, "too many attempts; wait and try again") from None
             except LoginFailed:
-                self.auth_journal.append(_anon(name), "login_failed", reason="wrong name or key")
+                self._auth(_anon(name), "login_failed", reason="wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
-            self.auth_journal.append(user.id, "login_ok")
+            self._auth(user.id, "login_ok")
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
 
     def logout(self, token: str | None) -> None:
@@ -104,7 +204,7 @@ class Service:
             if user is None:
                 raise ApiError(401, "log in first")
             self.users.logout(token)
-            self.auth_journal.append(user.id, "logout")
+            self._auth(user.id, "logout")
 
     def reset_key(self, name: object) -> dict[str, Any]:
         """Admin only: called from the local command line, never from the API.
@@ -218,8 +318,28 @@ class Service:
             for r in self.workspaces.approvals_for(user.id).pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool) -> bool:
-        return self.workspaces.approvals_for(user.id).decide(request_id, approve)
+    def step_up(self, user: User, key: object) -> None:
+        """Approving needs the user's key again, even with a live session, so a stolen session token alone
+        approves nothing. Five wrong keys lock approvals for 15 minutes; logins still work."""
+        with self._users_lock:
+            try:
+                ok = self.users.check_key(user.id, key)
+            except LockedOut:
+                raise ApiError(429, "approvals are locked for 15 minutes after wrong keys; logins still work") from None
+        if not ok:
+            self.auth_journal.append(user.id, "approval_key_wrong", reason="approval needs the key again")
+            raise ApiError(403, "approving an action needs your key again")
+
+    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None) -> bool:
+        """Approving needs the hash of the exact action the owner was shown. A changed action approves nothing."""
+        queue = self.workspaces.approvals_for(user.id)
+        if approve:
+            shown = next((r for r in queue.pending() if r.id == request_id), None)
+            if shown is None:
+                return False
+            if action_hash != approvals.action_hash(shown.action):
+                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
+        return queue.decide(request_id, approve)
 
     # --- settings -------------------------------------------------------
 
@@ -259,8 +379,18 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool) -> bool:
-        return self.background.decide(user.id, task_id, approve)
+    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
+        """The hash is compared inside the store, under its lock, so the action cannot change between check and yes."""
+        if approve:
+            view = self.background.get(user.id, task_id, with_log=False)
+            if view is None or view.get("state") != "needs_approval":
+                return False  # not yours, not waiting: nothing to approve
+            if action_hash is None:
+                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
+        try:
+            return self.background.decide(user.id, task_id, approve, expected_hash=action_hash if approve else None)
+        except ActionMismatch:
+            raise ApiError(409, "the action changed or the hash was not sent; nothing was approved") from None
 
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""
@@ -327,6 +457,51 @@ class Service:
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def quarantine_auth_log(self, by: str = "admin key") -> dict[str, Any]:
+        """Owner recovery after a real tamper event or a moved or restored data folder.
+
+        Checks the auth log, every user's journal and every user's audit log. Only the ones that fail are set
+        aside (log, head and pending head, renamed, never deleted or overwritten). Each one's SHA-256 goes into
+        the new log's first record. A journal's key is retired; the audit key is shared and stays. Credit ledgers
+        are reported, never reset: money needs the owner's own command. Callers check the admin key, or run this
+        from the server's own command line."""
+        from . import journal as jmod
+        from . import chainlog as cmod
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        report: dict[str, Any] = {"checked": [], "quarantined": [], "details": [], "credit": []}
+        with self._users_lock:
+            auth_digest = _set_aside_journal(self.auth_journal.path, "auth", report, by, stamp)
+            users_dir = self.auth_journal.path.parent / "users"
+            for folder in sorted(users_dir.iterdir()) if users_dir.is_dir() else []:
+                if not folder.is_dir():
+                    continue
+                _set_aside_journal(folder / "journal.jsonl", f"{folder.name} journal", report, by, stamp)
+                _set_aside_chain(folder / "audit.jsonl", f"{folder.name} audit", report, by, stamp)
+                if (folder / "credit.db").exists() or (folder / "credit.head.json").exists():
+                    report["credit"].append(_credit_status(folder, folder.name))
+            if not report["quarantined"]:
+                report["note"] = "nothing failed its check; no log was set aside"
+        report["sha256"] = auth_digest
+        report["fresh_log"] = any(d["file"] == "auth" for d in report["details"])
+        self.security_event("log_quarantined", {"address": "server",
+                                                "reason": f"{len(report['quarantined'])} log(s) set aside"})
+        return report
+
+    def security_event(self, kind: str, fields: dict[str, Any]) -> None:
+        """Intrusion defence events (bans, unbans). Journaled to auth.jsonl, then sent to the owner's
+        alert hook. A failing hook is journaled and never changes an answer to a request."""
+        address = str(fields.get("address", ""))[:64]
+        self.auth_journal.append("server", "security_" + kind, address=address,
+                                 reason=str(fields.get("reason", ""))[:120],
+                                 seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
+        hook = self.on_alert
+        if hook is None:
+            return
+        try:
+            hook({"kind": kind, "address": address, **{k: v for k, v in fields.items() if k != "address"}})
+        except Exception:
+            self.auth_journal.append("server", "security_alert_failed", address=address)
 
     def close(self) -> None:
         self.worker.stop()

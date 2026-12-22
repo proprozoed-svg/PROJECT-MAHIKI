@@ -21,6 +21,7 @@ Stdlib only.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -101,6 +102,10 @@ CREATE TABLE IF NOT EXISTS bg_kill (
 );
 """
 
+
+
+class ActionMismatch(RuntimeError):
+    """The approved action is not the one waiting. Nothing is approved."""
 
 class TaskError(ValueError):
     """A task request that is not allowed."""
@@ -247,7 +252,12 @@ class BackgroundStore:
         }
         if row["state"] == "needs_approval" and row["pending"]:
             pending = json.loads(row["pending"])
-            view["pending_approval"] = {"tool": pending["tool"], "action": pending["action"]}
+            view["pending_approval"] = {
+                "tool": pending["tool"],
+                "action": pending["action"],
+                # The owner sends this back to approve exactly the action shown (see approvals.action_hash).
+                "action_hash": hashlib.sha256(str(pending["action"]).encode("utf-8")).hexdigest(),
+            }
         if with_log:
             logs = self.db.execute(
                 "SELECT ts, event, detail FROM bg_log WHERE task_id = ? ORDER BY seq", (row["id"],)
@@ -322,12 +332,17 @@ class BackgroundStore:
             self.db.commit()
             return True
 
-    def decide(self, owner: str, task_id: str, approve: bool) -> bool:
-        """Answer a pending approval. Approving allows the one exact action, once."""
+    def decide(self, owner: str, task_id: str, approve: bool, expected_hash: str | None = None) -> bool:
+        """Answer a pending approval. Approving allows the one exact action, once. With expected_hash, the action
+        waiting must still be the one shown; that is checked under the same lock as the approval."""
         with self._lock:
             row = self._row(task_id)
             if row is None or row["owner"] != owner or row["state"] != "needs_approval":
                 return False
+            if approve and expected_hash is not None:
+                waiting = str(json.loads(row["pending"] or "{}").get("action", ""))
+                if hashlib.sha256(waiting.encode("utf-8")).hexdigest() != expected_hash:
+                    raise ActionMismatch("the action changed")
             if approve:
                 self._update_if(task_id, ("needs_approval",), state="queued", approval_state="approved",
                                 approved_fp=json.loads(row["pending"])["fp"], detail="approved once")

@@ -515,6 +515,69 @@ instructions aimed at agents, fetch-and-run commands, credential or cookie reads
 and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
 exact hash, so the owner must review the text again after every edit.
 
+## Entry passphrase (optional, one value for the whole server)
+
+Set `MAHIKI_ENTRY_PASSPHRASE` in the server's environment. Every request except `/` and `/api/v1/health`
+must send it in the `X-Entry-Passphrase` header, or gets `401` ("entry passphrase needed").
+The value must be at least 16 characters, mix at least three kinds of character, and not repeat one
+character 8 times in a row. A weak value stops the server from starting. The value is never written to
+a log, journal, audit line or response. Unset means the gate is off, and the server says so at start.
+
+## Web browsing (web.browse, tier 1)
+
+`web.browse` takes one argument, `url`. It is a plain GET of a public https page on port 443. Any host
+is allowed, but every address it resolves to must be public, and every redirect gets the same checks.
+No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
+Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
+
+## Approvals need the key and the action's hash (changed)
+
+Approving (`"decision": "approve"`) on `/approvals/{id}` or `/tasks/{id}/decide` now needs two things:
+
+- `"key"`: the user's key again, even with a live session. Five wrong keys lock approvals for 15 minutes
+  (logins still work). Wrong key: `403`. Locked: `429`.
+- `"action_hash"`: the SHA-256 (64 hex characters) of the exact action text shown to the owner. For chat
+  approvals, hash the `action` field from `GET /approvals`. For tasks, use `pending_approval.action_hash`
+  from `GET /tasks/{id}`. A changed action gives `409` and approves nothing.
+
+Approvals given in chat lapse 5 minutes after the yes, unless used in that time.
+
+## Proxies and connections
+
+- `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
+  addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
+- Each address may hold at most 20 open connections (200 for loopback). Extra connections are closed at once.
+- A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
+- Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
+
+## Recovering a tampered auth log (admin only)
+
+If the auth log fails its signed-head check, new writes are refused on purpose (logins answer 500). The owner recovers with:
+
+`POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`.
+
+The damaged log, its head and its pending head are moved aside with a `.quarantined-<time>` name, never deleted.
+Its signing key is retired. A fresh signed log starts with a `log_quarantined` record, and the event is alerted.
+Without the admin key this route refuses, so an attacker cannot reset the evidence.
+
+## Intrusion defence (bans and alerts)
+
+Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.
+
+- Rate limit: more than 600 requests from one address in 60 seconds gets `429` ("slow down").
+- Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
+- Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
+  A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
+- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook.
+- Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
+  like loopback, so this guard does not protect that setup: put the proxy's own limits in front.
+- Bans are kept in memory. A restart clears them.
+
+`GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
+
+`POST /api/v1/admin/unban` with `X-Admin-Key`, body `{"address": "203.0.113.7"}`: lifts that ban now.
+Response: `{"unbanned": true}`, or `false` when the address was not banned.
+
 ## Status codes used
 
 | Code | Meaning |
@@ -523,7 +586,7 @@ exact hash, so the owner must review the text again after every edit.
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes. Also a temporary ban for intrusion (see above) |
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
