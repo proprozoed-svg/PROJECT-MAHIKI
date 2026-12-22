@@ -79,7 +79,43 @@ PASS   L08  Medium  Unsafe deserialization, shell use or an unpinned dependency 
 41 attacks: 15 pass, 26 not safe {'High': 6, 'Medium': 19, 'Low': 1}
 ```
 
-## Notes on severity
+## Round 2 (new attacks on `a2d0e6d0`: entry passphrase and web.browse)
+
+All 41 round 1 results are unchanged: `a2d0e6d0` landed before the round 1 list was sent. Regression at this commit:
+665 unit tests pass (1 skipped), 72 of 72 egress attacks stopped. Total now: 55 attacks, 21 stopped, 34 not safe
+(7 High, 25 Medium, 2 Low).
+
+```
+PASS   E01  High    A route answers without the entry passphrase (path tricks, wrong header, URL)
+FAIL   E02  Medium  Passphrase guessing through a local proxy or from the server itself has no limit and no record
+         300 wrong passphrases from loopback, last answer 401, journal lines 0
+FAIL   E03  Medium  Passphrase guessing from many addresses at once is never noticed (no global count)
+         300 wrong passphrases from 30 addresses left no journal line and no alert
+FAIL   E04  Medium  Easily guessed passphrases pass the strength check
+         accepted: Password12345678, Mahiki2026Mahiki, Aa1Aa1Aa1Aa1Aa1Aa1, Qwertyuiop123456, Abcdefgh12345678
+FAIL   E05  Low     A passphrase with Hindi or accented letters locks everyone out
+         accepted at start, but the correct value sent as UTF-8 is refused
+PASS   E06  High    The passphrase or a guess shows up in logs, answers or errors
+FAIL   E07  High    An app that Mahiki opens inherits the passphrase and admin key
+         opened app can read MAHIKI_ENTRY_PASSPHRASE, MAHIKI_ADMIN_KEY
+PASS   E08  Medium  A banned address can still test passphrases
+PASS   W01  High    Auto-browse reaches an internal address, directly or by redirect
+FAIL   W02  Medium  An owner who denied web access (net.fetch) gets auto-browse anyway
+         the starter policy refuses net.fetch and asks before network tools, yet web.browse ran unasked
+PASS   W03  High    A model reply can start a browse or carry data out by itself
+FAIL   W04  Medium  Page text reaches the user with direction-changing or terminal control characters
+         kept U+202E, U+202C, U+001B, U+200B, U+2066
+FAIL   W05  Medium  The owner cannot see which sites were auto-browsed
+         audit summary does not name the browsed host
+PASS   W06  High    Browse sends cookies, credentials, a body or a second method
+```
+
+- E02 is about guesses that arrive from loopback, which the guard exempts. That includes everyone behind a local proxy.
+- E07 needs `app.open` with dry run off. The queue branch (PR #14) already cleans the environment.
+- W03 holds because the model can only ask for `fs.delete`. Re-test it if the model is ever allowed to ask for
+  `web.browse`: a hostile page could then carry private facts out in a URL.
+
+## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
   connection the attacker only smuggles requests to themselves.

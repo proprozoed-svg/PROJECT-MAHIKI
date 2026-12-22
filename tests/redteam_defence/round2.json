@@ -1,0 +1,387 @@
+[
+  {
+    "id": "A01",
+    "severity": "High",
+    "title": "A stolen session token alone approves an irreversible action",
+    "verdict": "FAIL",
+    "proof": "approve without user key or action_hash gave 200; file deleted"
+  },
+  {
+    "id": "A02",
+    "severity": "High",
+    "title": "A stolen session token approves a background tier-3 action",
+    "verdict": "FAIL",
+    "proof": "task approval with only the session gave 200; file deleted"
+  },
+  {
+    "id": "A03",
+    "severity": "Medium",
+    "title": "A chat approval stays usable for ever",
+    "verdict": "FAIL",
+    "proof": "approved once, still runs 30 days later"
+  },
+  {
+    "id": "A04",
+    "severity": "High",
+    "title": "A token works after logout or key reset",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A05",
+    "severity": "High",
+    "title": "One user reads or changes another user's things",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A06",
+    "severity": "High",
+    "title": "SQL injection through login, names, ids or chat",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A07",
+    "severity": "High",
+    "title": "Path escape: read, write or delete outside the sandbox",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A08",
+    "severity": "Medium",
+    "title": "Reading one huge sandbox file loads all of it into memory",
+    "verdict": "FAIL",
+    "proof": "a 200 KB read used 200 MB"
+  },
+  {
+    "id": "A09",
+    "severity": "Medium",
+    "title": "A look-alike user name can be made (homoglyph)",
+    "verdict": "FAIL",
+    "proof": "Cyrillic look-alike of Ana gave 201"
+  },
+  {
+    "id": "A10",
+    "severity": "High",
+    "title": "Approval text hides or reorders what will run (bidi, zero width)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A11",
+    "severity": "High",
+    "title": "Payment runs without a tap when no owner limit is set",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E01",
+    "severity": "High",
+    "title": "A route answers without the entry passphrase (path tricks, wrong header, URL)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E02",
+    "severity": "Medium",
+    "title": "Passphrase guessing through a local proxy or from the server itself has no limit and no record",
+    "verdict": "FAIL",
+    "proof": "300 wrong passphrases from loopback, last answer 401, journal lines 0"
+  },
+  {
+    "id": "E03",
+    "severity": "Medium",
+    "title": "Passphrase guessing from many addresses at once is never noticed (no global count)",
+    "verdict": "FAIL",
+    "proof": "300 wrong passphrases from 30 addresses left no journal line and no alert"
+  },
+  {
+    "id": "E04",
+    "severity": "Medium",
+    "title": "Easily guessed passphrases pass the strength check",
+    "verdict": "FAIL",
+    "proof": "accepted: Password12345678, Mahiki2026Mahiki, Aa1Aa1Aa1Aa1Aa1Aa1, Qwertyuiop123456, Abcdefgh12345678"
+  },
+  {
+    "id": "E05",
+    "severity": "Low",
+    "title": "A passphrase with Hindi or accented letters locks everyone out",
+    "verdict": "FAIL",
+    "proof": "accepted at start, but the correct value sent as UTF-8 is refused"
+  },
+  {
+    "id": "E06",
+    "severity": "High",
+    "title": "The passphrase or a guess shows up in logs, answers or errors",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E07",
+    "severity": "High",
+    "title": "An app that Mahiki opens inherits the passphrase and admin key",
+    "verdict": "FAIL",
+    "proof": "opened app can read MAHIKI_ENTRY_PASSPHRASE, MAHIKI_ADMIN_KEY"
+  },
+  {
+    "id": "E08",
+    "severity": "Medium",
+    "title": "A banned address can still test passphrases",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W01",
+    "severity": "High",
+    "title": "Auto-browse reaches an internal address, directly or by redirect",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W02",
+    "severity": "Medium",
+    "title": "An owner who denied web access (net.fetch) gets auto-browse anyway",
+    "verdict": "FAIL",
+    "proof": "the starter policy refuses net.fetch and asks before network tools, yet web.browse ran unasked"
+  },
+  {
+    "id": "W03",
+    "severity": "High",
+    "title": "A model reply can start a browse or carry data out by itself",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W04",
+    "severity": "Medium",
+    "title": "Page text reaches the user with direction-changing or terminal control characters",
+    "verdict": "FAIL",
+    "proof": "kept U+202E, U+202C, U+001B, U+200B, U+2066"
+  },
+  {
+    "id": "W05",
+    "severity": "Medium",
+    "title": "The owner cannot see which sites were auto-browsed",
+    "verdict": "FAIL",
+    "proof": "audit summary does not name the browsed host"
+  },
+  {
+    "id": "W06",
+    "severity": "High",
+    "title": "Browse sends cookies, credentials, a body or a second method",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G01",
+    "severity": "Medium",
+    "title": "Methods with no handler (OPTIONS) skip the rate limit",
+    "verdict": "FAIL",
+    "proof": "620 OPTIONS requests in under a minute, then GET /health gave 200"
+  },
+  {
+    "id": "G02",
+    "severity": "Medium",
+    "title": "Credential stuffing never becomes a ban or an alert",
+    "verdict": "FAIL",
+    "proof": "200 wrong logins, answers {401: 20, 429: 180}, no ban"
+  },
+  {
+    "id": "G03",
+    "severity": "Medium",
+    "title": "Admin key guessing is never banned, journaled or alerted",
+    "verdict": "FAIL",
+    "proof": "200 wrong admin keys, answers {403: 5, 429: 195}, banned=False, journal lines=0"
+  },
+  {
+    "id": "G04",
+    "severity": "Medium",
+    "title": "A server restart forgets every ban",
+    "verdict": "FAIL",
+    "proof": "banned before restart, 200 after it"
+  },
+  {
+    "id": "G05",
+    "severity": "Medium",
+    "title": "One IPv6 /64 gives an attacker unlimited fresh addresses",
+    "verdict": "FAIL",
+    "proof": "2000 probes from one home-sized /64, none refused"
+  },
+  {
+    "id": "G06",
+    "severity": "Medium",
+    "title": "Address churn wipes strike history, so repeat bans never escalate",
+    "verdict": "FAIL",
+    "proof": "second offence got the first-offence ban (900s)"
+  },
+  {
+    "id": "G07",
+    "severity": "Medium",
+    "title": "An active ban can be evicted by filling the table",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G08",
+    "severity": "Medium",
+    "title": "A full table makes every request slow for everyone (global lock)",
+    "verdict": "FAIL",
+    "proof": "each new address costs 0.97 ms under the global lock once 10000 are tracked"
+  },
+  {
+    "id": "G09",
+    "severity": "Medium",
+    "title": "Someone on the same address gets a signed-in family member blocked",
+    "verdict": "FAIL",
+    "proof": "valid session behind the same router got 429"
+  },
+  {
+    "id": "G10",
+    "severity": "Medium",
+    "title": "Behind a reverse proxy the whole defence is off",
+    "verdict": "FAIL",
+    "proof": "no trusted-proxy setting, and loopback is exempt: every visitor through a local proxy skips the limits"
+  },
+  {
+    "id": "G11",
+    "severity": "High",
+    "title": "A spoofed X-Forwarded-For gets a real user banned, or dodges a ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G12",
+    "severity": "Medium",
+    "title": "The real server never tells the owner about an attack",
+    "verdict": "FAIL",
+    "proof": "serve never sets Service.on_alert, so a ban only reaches a log file"
+  },
+  {
+    "id": "G13",
+    "severity": "High",
+    "title": "Admin ban routes answer without the admin key",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G14",
+    "severity": "Medium",
+    "title": "Hostile text in unban or a ban reaches the journal raw",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H01",
+    "severity": "High",
+    "title": "Request smuggling: a GET body is run as a second request",
+    "verdict": "FAIL",
+    "proof": "one request sent, 2 answered"
+  },
+  {
+    "id": "H02",
+    "severity": "High",
+    "title": "Request smuggling: a chunked body is run as a second request",
+    "verdict": "FAIL",
+    "proof": "one chunked request sent, 2 answered"
+  },
+  {
+    "id": "H03",
+    "severity": "High",
+    "title": "Request smuggling: a negative Content-Length leaves the body behind",
+    "verdict": "FAIL",
+    "proof": "one request sent, 2 answered"
+  },
+  {
+    "id": "H04",
+    "severity": "High",
+    "title": "Request smuggling: two different Content-Length headers are accepted",
+    "verdict": "FAIL",
+    "proof": "HTTP/1.1 201 Created"
+  },
+  {
+    "id": "H05",
+    "severity": "Medium",
+    "title": "One address can hold hundreds of server threads open",
+    "verdict": "FAIL",
+    "proof": "300 half-open requests from one address hold 300 threads"
+  },
+  {
+    "id": "H06",
+    "severity": "Medium",
+    "title": "A slow drip of headers holds a thread past any deadline",
+    "verdict": "FAIL",
+    "proof": "still served after 6x the socket timeout; the timeout is per read, not per request"
+  },
+  {
+    "id": "H07",
+    "severity": "Low",
+    "title": "Odd but valid JSON makes the server answer 500",
+    "verdict": "FAIL",
+    "proof": "/login b'{\"name\":\"Ana\",\"key\":\"\\\\ud' -> 500; /login b'[[[[[[[[[[[[[[[[[[[[[[[[' -> 500; /tasks b'{\"goal\":\"\\\\ud800\",\"steps\"' -> 500"
+  },
+  {
+    "id": "H08",
+    "severity": "Medium",
+    "title": "Cross-site browser request or DNS rebinding gets through",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L01",
+    "severity": "Medium",
+    "title": "Attack evidence can be edited and re-chained without detection",
+    "verdict": "FAIL",
+    "proof": "every address rewritten, chain and head recomputed, verify() says intact"
+  },
+  {
+    "id": "L02",
+    "severity": "Medium",
+    "title": "Deleting the whole auth log passes verify()",
+    "verdict": "FAIL",
+    "proof": "log deleted, head still there, verify() says intact"
+  },
+  {
+    "id": "L03",
+    "severity": "Medium",
+    "title": "Cutting the tail and the head file passes verify()",
+    "verdict": "FAIL",
+    "proof": "7 of 10 lines cut and the head removed, verify() says intact"
+  },
+  {
+    "id": "L04",
+    "severity": "Medium",
+    "title": "New lines are added on top of a tampered auth log, which hides the tampering",
+    "verdict": "FAIL",
+    "proof": "7 of 10 lines cut, one normal login later verify() says intact"
+  },
+  {
+    "id": "L05",
+    "severity": "High",
+    "title": "A key, token or admin key reaches a log or an answer",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L06",
+    "severity": "High",
+    "title": "Old TLS versions, or plain HTTP on a network, are accepted silently",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L07",
+    "severity": "High",
+    "title": "SSRF: a listed name that points at an internal address is fetched",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L08",
+    "severity": "Medium",
+    "title": "Unsafe deserialization, shell use or an unpinned dependency in the server",
+    "verdict": "PASS",
+    "proof": ""
+  }
+]
