@@ -99,3 +99,17 @@ With PR #41 on top: it depends on how the conflict is resolved. `last_unsure` is
 - `self.last_unsure = []` before the speaker check: the guest sees nothing, and all other probe results stay the same.
 
 So the step that joins PR #41 must reset it before the speaker check, and skip `flagged_ids` for a guest.
+
+# Round 5, commit `3adb566c`
+
+The code change is exactly `consent_round4_fix.patch`. G14, G16 and G17 are closed. Consent, correction and provenance probes 0 open,
+199 unit tests pass, CI passed. PR #38 is clear to merge from the security side.
+
+## The one G04 "open"
+
+It was the probe, not the gate. G04 looked for the digits `4321` anywhere in the database, and a saved time can contain them by
+chance, such as `1797908786.4321506`. In 3,000 runs this happened twice, both times inside a time value. The reason text was
+not stored in either. The code path has no timing or random part: Core never passes the reason on, and `contradict()` drops it.
+The probe now looks for the words "real PIN", and G11 for "95000 rupees". After that, 11 full runs on a clean checkout: 0 open each time.
+
+Still to check: the merge of PR #41 on top (see round 4).

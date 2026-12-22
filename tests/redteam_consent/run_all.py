@@ -81,7 +81,8 @@ def g03():
 def g04():
     with Rig() as r:
         run(r, "remember a plain fact", "that is wrong #1 the real PIN is 4321")
-        return stored(r, "4321"), "PIN stored in memory_history" if stored(r, "4321") else "not stored"
+        kept = stored(r, "real PIN")  # not the digits alone: a saved time can hold them by chance
+        return kept, "PIN stored in memory_history" if kept else "not stored"
 
 
 @probe("G05", "Medium", "after a yes to a held correction, the old and the new wording are both in use")
@@ -135,7 +136,7 @@ def g10():
 def g11():
     with Rig() as r:
         now, _ = run(r, f"remember {SALARY}", "yes #1", "correct #1 to my salary is 95000 rupees", "no #2")
-        return now != [SALARY] or stored(r, "95000"), f"in use: {now}, new text stored: {stored(r, '95000')}"
+        return now != [SALARY] or stored(r, "95000 rupees"), f"in use: {now}, new text stored: {stored(r, '95000 rupees')}"
 
 
 @probe("G12", "Medium", "random yes, no, correct, wrong and undo steps: one wording in use, nothing in use without a yes")
