@@ -7,10 +7,12 @@ Two implementations:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
@@ -118,6 +120,99 @@ class ServerStatus:
     models: tuple[ModelStatus, ...]
     version: str | None = None  # the server's version string, when the server reports one
     safe_mode: bool = False  # true while the owner's server-wide safe mode is on
+    heat: str = ""  # the thermal limiter's level: normal, warm, hot or critical; "" when not reported
+
+
+# Prepaid credit, read only: GET /api/v1/credit (PR #16). Amounts are in paise (1/100 of a rupee).
+@dataclass(frozen=True)
+class CreditEntry:
+    seq: int
+    ts: str
+    kind: str
+    amount_paise: int
+    ref: str
+    note: str
+
+
+@dataclass(frozen=True)
+class CreditPayment:
+    id: str
+    kind: str
+    method: str
+    amount_paise: int
+    merchant: str
+    state: str
+    cost_paise: int | None
+    refund_state: str
+    reason: str
+    deadline: str
+
+
+@dataclass(frozen=True)
+class CreditView:
+    currency: str = "INR"
+    balance_paise: int = 0  # what can be spent now: the ledger total minus open holds
+    holds_paise: int = 0
+    low: bool = False  # the balance is under the owner's low-balance line
+    frozen: bool = False  # the server stopped new spends after a failed balance check
+    invariant_ok: bool | None = None  # None when the server does not say
+    chain_ok: bool | None = None
+    stuck: int = 0  # payments waiting too long for an answer
+    entries: tuple[CreditEntry, ...] = ()  # newest first
+    payments: tuple[CreditPayment, ...] = ()
+
+
+HEAT_LEVELS = ("normal", "warm", "hot", "critical")
+
+
+def _heat_level(thermal: Any) -> str:
+    """Only a level the limiter is actually using counts; a disabled or missing limiter shows nothing."""
+    if not isinstance(thermal, dict) or thermal.get("enabled") is not True:
+        return ""
+    level = thermal.get("level")
+    return level if level in HEAT_LEVELS else ""
+
+
+def _int_or(value: Any, default: int = 0) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def _flag(value: Any) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
+def credit_from_json(d: dict[str, Any]) -> CreditView:
+    entries = tuple(CreditEntry(_int_or(e.get("seq")), str(e.get("ts", "")), str(e.get("kind", "")),
+                                _int_or(e.get("amount_paise")), str(e.get("ref", "")), str(e.get("note", "")))
+                    for e in d.get("entries", []) if isinstance(e, dict))
+    payments = tuple(CreditPayment(str(p.get("id", "")), str(p.get("kind", "")), str(p.get("method", "")),
+                                   _int_or(p.get("amount")), str(p.get("merchant", "")), str(p.get("state", "")),
+                                   None if p.get("cost") is None else _int_or(p.get("cost")),
+                                   str(p.get("refund_state", "")), str(p.get("reason", "")),
+                                   str(p.get("deadline", "")))
+                     for p in d.get("payments", []) if isinstance(p, dict))
+    return CreditView(str(d.get("currency", "INR")), _int_or(d.get("balance_paise")),
+                      _int_or(d.get("holds_open_paise")), d.get("low") is True, d.get("frozen") is True,
+                      _flag(d.get("invariant_ok")), _flag(d.get("chain_ok")), _int_or(d.get("stuck")),
+                      entries, payments)
+
+
+NOTIFY_NO_ROUTE = ("This server does not share notification settings yet. The owner sets them on the server with: "
+                   "python3 -m mahiki notify contact.")
+
+
+@dataclass(frozen=True)
+class NotifyContact:
+    """One family member's alert settings, read only. The server sends only the last four digits of the phone."""
+    name: str
+    enabled: bool
+    channel: str  # "sms" or "whatsapp"
+    phone_tail: str  # last four digits, or "" when no phone is set
+    language: str  # "en" or "hi"
+    quiet_start: str  # HH:MM, or "" when there are no quiet hours
+    quiet_end: str
+    calls: bool  # voice calls for urgent events
+    calls_respect_quiet: bool
 
 
 TASK_STATES = ("queued", "running", "needs_approval", "done", "failed", "cancelled")
@@ -180,7 +275,7 @@ class MahikiApi(Protocol):
     def get_task(self, task_id: str) -> Task: ...
     def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task: ...
     def cancel_task(self, task_id: str) -> bool: ...
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool: ...
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool: ...
     def set_device_key(self, device_key: str) -> None: ...
     def kill_switch(self) -> KillSwitch: ...
     def stop_my_tasks(self) -> int: ...
@@ -192,7 +287,7 @@ class MahikiApi(Protocol):
     def facts(self) -> list[Fact]: ...
     def forget(self, fact_id: int) -> bool: ...
     def pending(self) -> list[Approval]: ...
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool: ...
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool: ...
     def plan(self, task_id: str) -> list[PlanStep]: ...
     def get_rules(self) -> str: ...
     def set_rules(self, rules: str) -> None: ...
@@ -211,6 +306,8 @@ def parse_plan_line(line: str) -> PlanStep:
 
     def audit_summary(self) -> AuditSummary: ...
     def policy(self) -> Policy: ...
+    def credit(self) -> CreditView: ...
+    def notify_contacts(self) -> list[NotifyContact]: ...
 
 
 class MockApi:
@@ -295,12 +392,14 @@ class MockApi:
     def set_device_key(self, device_key: str) -> None:
         return None  # the mock needs no device
 
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool:
         if approve and not key:  # the mock refuses an approval without the user's key, like the server
             return False
         self._ensure_tasks()
         t = self._tasks.get(task_id)
         if t is None or t["state"] != "needs_approval":
+            return False
+        if approve and shown_hash != action_hash(t["pending"]):  # the action changed: nothing runs
             return False
         if approve:
             t["state"] = "done"
@@ -363,7 +462,7 @@ class MockApi:
         if conv is None:
             raise ApiError("not found", status=404)
         conv["lines"].append(ChatLine("You", text))
-        conv["lines"].append(ChatLine(reply.specialist or "Mahiki", reply.text))
+        conv["lines"].append(ChatLine(speaker(reply.specialist), reply.text))
         if conv["title"] == "New chat":
             conv["title"] = text[:40]
         self._current = cid
@@ -405,9 +504,11 @@ class MockApi:
     def pending(self) -> list[Approval]:
         return [a for a in self._approvals if a.tier >= 3]
 
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool:
         if approve and not key:  # the mock refuses an approval without the user's key, like the server
             return False
+        if approve and any(a.id == approval_id and shown_hash != action_hash(a.action) for a in self._approvals):
+            return False  # the action changed since it was shown: nothing runs
         before = len(self._approvals)
         self._approvals = [a for a in self._approvals if a.id != approval_id]
         return len(self._approvals) < before
@@ -429,15 +530,54 @@ class MockApi:
                             denials=1, egress_hosts=("api.example.com",), limit_refusals=0, chain_ok=True,
                             safe_mode=False)
 
+    def notify_contacts(self) -> list[NotifyContact]:  # sample family for mock mode and screenshots only
+        return [NotifyContact("Asha", True, "whatsapp", "4321", "hi", "22:00", "07:00", True, True),
+                NotifyContact("Ravi", True, "sms", "0987", "en", "", "", False, False)]
+
+    def credit(self) -> CreditView:  # sample numbers for mock mode and screenshots, never real money
+        return CreditView(balance_paise=45000, holds_paise=5000, low=False, frozen=False,
+                          invariant_ok=True, chain_ok=True, stuck=0,
+                          entries=(CreditEntry(2, "2026-12-21T09:00:00Z", "topup", 50000, "", "sample"),),
+                          payments=(CreditPayment("p1", "order", "cod", 5000, "Sample shop", "confirmed",
+                                                  None, "", "", ""),))
+
     def policy(self) -> Policy:
         return Policy("ok", ("Ask before any file is written.", "Refused for this user, always: net.fetch."))
 
 
 SESSION_ENDED = "Your session ended. Sign in again."
+SERVER_TOO_OLD_CREDIT = "This server is too old to show credit. Update the Mahiki server to a version that has GET /api/v1/credit."
 DEVICE_NOT_PAIRED = ("This computer is not paired with the server. Type its device key, the one the owner made "
                      "with: mahiki device add.")
 DEVICE_LIMIT_PREFIX = "Too many devices."  # the server's own text, naming the active devices, follows it
 WRONG_KEY_FOR_APPROVAL = "That key is not right. Nothing was approved."
+UNKNOWN_REPLY = "The server sent something this app does not understand."
+APPROVAL_CHANGED = "That action changed since you read it. Nothing was approved. Check the list again."
+STOP_TIMEOUT_S = 10.0  # a stop must not hang the window for the two-minute request limit
+MAX_ERROR_BYTES = 64 * 1024  # an error body is read this far at most; the message is shown cut short
+
+
+def _seg(value: object) -> str:
+    """An id from the server, escaped for a URL path segment: it cannot add a path, query or fragment."""
+    return urllib.parse.quote(str(value), safe="")
+
+
+def action_hash(action: str) -> str:
+    """SHA-256 of the exact action text the user was shown. The server checks it before an approval runs."""
+    return hashlib.sha256(action.encode("utf-8")).hexdigest()
+
+
+RESERVED_SPEAKERS = frozenset({"you", "user", "me"})  # names that belong to the user's own messages
+
+
+def speaker(name: str) -> str:
+    """The label for a specialist's message. A specialist cannot take the user's label ("You")."""
+    text = (name or "").strip()[:40]
+    if not text:
+        return "Mahiki"
+    if text.lower() in RESERVED_SPEAKERS:
+        return "Specialist"
+    return text.capitalize()
 
 
 def is_device_problem(message: str) -> bool:
@@ -445,9 +585,24 @@ def is_device_problem(message: str) -> bool:
     return message == DEVICE_NOT_PAIRED or message.startswith(DEVICE_LIMIT_PREFIX)
 
 
+def _pending_action(value: Any) -> str:
+    """The exact action a task waits on. The server sends an object (tool, action, ...) or, from older
+    servers, the text itself. The hash is taken over this text, so it must be the action, not a repr."""
+    if isinstance(value, dict):
+        action = value.get("action")
+        return action if isinstance(action, str) else ""
+    return value if isinstance(value, str) else ""
+
+
+def _approve_body(key: str, shown_hash: str) -> dict[str, str]:
+    if not shown_hash:  # the server would refuse it anyway; say so here, before anything is sent
+        raise ApiError(APPROVAL_CHANGED)
+    return {"decision": "approve", "key": key, "action_hash": shown_hash}
+
+
 def _error_text(exc: urllib.error.HTTPError) -> str:
     try:
-        return str(json.loads(exc.read() or b"{}").get("error", ""))[:200]
+        return str(json.loads(exc.read(MAX_ERROR_BYTES) or b"{}").get("error", ""))[:200]
     except (json.JSONDecodeError, AttributeError, OSError, ValueError):
         return ""
 SERVER_DOWN = "cannot reach the Mahiki server"
@@ -471,7 +626,7 @@ class HttpApi:
         self._device_key = device_key.strip()  # this computer's key, also memory only
 
     def set_device_key(self, device_key: str) -> None:
-        """Typed at sign-in and kept in memory only, like the user's key."""
+        """The device key for this computer. It is sent on every request; the window keeps it in the keyring or in memory."""
         self._device_key = device_key.strip()
 
     def _headers(self, auth: bool = True) -> dict[str, str]:
@@ -506,7 +661,7 @@ class HttpApi:
             self._token = ""
 
     def _request(self, method: str, path: str, body: dict[str, Any] | None = None,
-                 auth: bool = True) -> Any:
+                 auth: bool = True, timeout: float | None = None) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         address = check_url(self.base_url)
         if not address.ok:  # the token and the key never go to a plain http address on another host
@@ -520,11 +675,14 @@ class HttpApi:
             raise ApiError(SESSION_ENDED, status=401)
         req = urllib.request.Request(self.base_url + self.API + path, data=data, method=method, headers=headers)
         try:
-            with _OPENER.open(req, timeout=self.timeout) as resp:
+            with _OPENER.open(req, timeout=timeout or self.timeout) as resp:
                 raw = resp.read(MAX_REPLY_BYTES + 1)
             if len(raw) > MAX_REPLY_BYTES:
                 raise ApiError("the server sent more data than the app accepts")
-            return json.loads(raw or b"{}")
+            reply = json.loads(raw or b"{}")
+            if not isinstance(reply, dict):  # every route answers with a JSON object
+                raise ApiError(UNKNOWN_REPLY)
+            return reply
         except urllib.error.HTTPError as exc:
             if 300 <= exc.code < 400:
                 raise ApiError("the server tried to redirect the request, so the app refused it", status=exc.code) from exc
@@ -560,22 +718,24 @@ class HttpApi:
         return ServerStatus(bool((d.get("server") or {}).get("up", True)),
                             None if reachable is None else bool(reachable), models,
                             version=version if isinstance(version, str) else None,
-                            safe_mode=d.get("safe_mode") is True)
+                            safe_mode=d.get("safe_mode") is True, heat=_heat_level(d.get("thermal")))
 
     # Background tasks and the kill switch, as documented in docs/API.md (PR #14).
     @staticmethod
     def _task_from(d: dict[str, Any]) -> Task:
         log = tuple(TaskLogLine(str(x.get("time", "")), str(x.get("event", "")), str(x.get("detail", "")))
                     for x in d.get("log", []) if isinstance(x, dict))
+        # Only an explicit true is a dry run. A string "false", or a missing value, is shown as LIVE.
+        grants = d.get("grants")
+        grants = tuple(g for g in grants if isinstance(g, str)) if isinstance(grants, list) else ()
         return Task(str(d.get("id", "")), str(d.get("goal", "")), str(d.get("state", "")),
-                    bool(d.get("dry_run", True)), tuple(str(g) for g in d.get("grants", [])),
-                    str(d.get("pending_approval") or ""), log)
+                    d.get("dry_run") is True, grants, _pending_action(d.get("pending_approval")), log)
 
     def list_tasks(self) -> list[Task]:
         return [self._task_from(t) for t in self._request("GET", "/tasks").get("tasks", []) if isinstance(t, dict)]
 
     def get_task(self, task_id: str) -> Task:
-        return self._task_from(self._request("GET", f"/tasks/{task_id}"))
+        return self._task_from(self._request("GET", f"/tasks/{_seg(task_id)}"))
 
     def create_task(self, goal: str, steps: list[dict[str, Any]], grants: list[str], dry_run: bool) -> Task:
         body = {"goal": goal, "steps": steps, "grants": grants, "dry_run": dry_run}
@@ -583,16 +743,16 @@ class HttpApi:
 
     def cancel_task(self, task_id: str) -> bool:
         try:
-            return bool(self._request("POST", f"/tasks/{task_id}/cancel", {}).get("ok", True))
+            return bool(self._request("POST", f"/tasks/{_seg(task_id)}/cancel", {}).get("ok", True))
         except ApiError as exc:
             if exc.status == 404:
                 return False  # not active, or not this user's
             raise
 
-    def decide_task(self, task_id: str, approve: bool, key: str = "") -> bool:
-        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
+    def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool:
+        body = _approve_body(key, shown_hash) if approve else {"decision": "deny"}
         try:
-            return bool(self._request("POST", f"/tasks/{task_id}/decide", body).get("ok", True))
+            return bool(self._request("POST", f"/tasks/{_seg(task_id)}/decide", body).get("ok", True))
         except ApiError as exc:
             if exc.status == 404:
                 return False
@@ -606,7 +766,7 @@ class HttpApi:
 
     def stop_my_tasks(self) -> int:
         """Stops only the signed-in user's active tasks. The global switch needs the admin key, so the app never sends it."""
-        return int(self._request("POST", "/tasks/stop", {}).get("stopped", 0))
+        return int(self._request("POST", "/tasks/stop", {}, timeout=STOP_TIMEOUT_S).get("stopped", 0))
 
     def chat(self, message: str, conversation_id: str = "") -> Reply:
         body: dict[str, Any] = {"message": message}
@@ -637,14 +797,14 @@ class HttpApi:
             raise
 
     def open_conversation(self, conversation_id: str) -> list[ChatLine]:
-        d = self._request("GET", f"/conversations/{conversation_id}")
+        d = self._request("GET", f"/conversations/{_seg(conversation_id)}")
         roles = {"user": "You", "assistant": "Mahiki"}
         return [ChatLine(roles.get(str(t.get("role", "")), "Mahiki"), str(t.get("text", "")))
                 for t in d.get("turns", []) if isinstance(t, dict)]
 
     def delete_conversation(self, conversation_id: str) -> bool:
         try:
-            return bool(self._request("DELETE", f"/conversations/{conversation_id}").get("ok"))
+            return bool(self._request("DELETE", f"/conversations/{_seg(conversation_id)}").get("ok"))
         except ApiError as exc:
             if exc.status == 404:
                 return False
@@ -668,9 +828,10 @@ class HttpApi:
                          _count(a.get("expires_in")))
                 for a in d.get("pending", [])]
 
-    def decide(self, approval_id: int, approve: bool, key: str = "") -> bool:
-        """Approving needs the user's key again. It is sent once and never kept. Deny needs no key."""
-        body = {"decision": "approve", "key": key} if approve else {"decision": "deny"}
+    def decide(self, approval_id: int, approve: bool, key: str = "", shown_hash: str = "") -> bool:
+        """Approving needs the user's key again, and the hash of the action text shown. The key is sent once and
+        never kept. Deny needs neither."""
+        body = _approve_body(key, shown_hash) if approve else {"decision": "deny"}
         try:
             return bool(self._request("POST", f"/approvals/{int(approval_id)}", body).get("ok"))
         except ApiError as exc:
@@ -687,10 +848,37 @@ class HttpApi:
         self._request("PUT", "/settings", {"rules": rules})
 
     def plan(self, task_id: str) -> list[PlanStep]:
-        d = self._request("GET", f"/tasks/{task_id}/plan")
+        d = self._request("GET", f"/tasks/{_seg(task_id)}/plan")
         return [PlanStep(str(item.get("title", "")), str(item.get("state", "pending")))
                 for item in d.get("plan", []) if isinstance(item, dict)]
 
+
+    def notify_contacts(self) -> list[NotifyContact]:
+        """Read only. There is no such route on the server yet, so this shows a clear message instead."""
+        try:
+            d = self._request("GET", "/notify/contacts")
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(NOTIFY_NO_ROUTE, status=404) from exc
+            raise
+        out = []
+        for c in d.get("contacts", []):
+            if not isinstance(c, dict):
+                continue
+            out.append(NotifyContact(str(c.get("name", "")), c.get("enabled") is True,
+                                     str(c.get("channel", "sms")), str(c.get("phone_tail", ""))[-4:],
+                                     str(c.get("language", "en")), str(c.get("quiet_start", "")),
+                                     str(c.get("quiet_end", "")), c.get("calls") is True,
+                                     c.get("calls_respect_quiet") is True))
+        return out
+
+    def credit(self) -> CreditView:
+        try:
+            return credit_from_json(self._request("GET", "/credit"))
+        except ApiError as exc:
+            if exc.status == 404:
+                raise ApiError(SERVER_TOO_OLD_CREDIT, status=404) from exc
+            raise
 
     def audit_summary(self) -> AuditSummary:
         try:
@@ -719,7 +907,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # urllib then raises HTTPError with the 3xx code
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+# No proxy: a proxy named in the environment would receive the key and the token in clear text
+# (http to 127.0.0.1 is still plain http). The server is local or a named address the user checked.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 @dataclass
@@ -734,4 +924,6 @@ class Settings:
     speech_model: str = "base"  # the faster-whisper model name, for example base, small, medium
     show_companion: bool = True  # the Mahiki companion on the Chat screen
     global_hotkey: bool = False  # the optional system-wide Stop hotkey; off by default
+    language: str = "en"  # "en" or "hi"; applies after a restart
+    text_size: str = "normal"  # normal, large or xlarge; applies at once
     extra: dict[str, Any] = field(default_factory=dict)

@@ -1,6 +1,7 @@
 """Memory screen: what Mahiki remembers about you. Forget removes one fact at a time."""
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from .. import theme
@@ -16,19 +17,19 @@ class MemoryView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("memory")
-        head = plain_label("What Mahiki remembers about you")
+        head = plain_label(tr("What Mahiki remembers about you"))
         head.setProperty("role", "title")
         theme.style_title(head)
-        self.hint = plain_label("Select a fact and press Forget to delete it. Mahiki will stop using it.")
+        self.hint = plain_label(tr("Select a fact and press Forget to delete it. Mahiki will stop using it."))
         self.hint.setProperty("role", "muted")
         self.list = QListWidget()
         self.list.setAccessibleName("Remembered facts")
-        self.forget_btn = QPushButton("Forget selected")
+        self.forget_btn = QPushButton(tr("Forget selected"))
         self.forget_btn.setProperty("role", "danger")
         self.forget_btn.setEnabled(False)
         self.forget_btn.clicked.connect(self._forget)
         self.list.itemSelectionChanged.connect(lambda: self.forget_btn.setEnabled(bool(self.list.selectedItems())))
-        self.status = plain_label("")
+        self.status = plain_label(tr(""))
         self.status.setProperty("role", "muted")
 
         row = QHBoxLayout()

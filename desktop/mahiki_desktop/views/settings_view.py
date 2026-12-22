@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QFrame, QHBoxL
                                QScrollArea, QVBoxLayout, QWidget)
 
 from ..api import Settings
+from ..i18n import LANGUAGES, TEXT_SIZES, tr
 from ..urls import check_url
 
 
@@ -37,6 +38,14 @@ class SettingsView(QWidget):
         self.show_companion.setAccessibleName("Show the Mahiki companion")
         self.global_hotkey = QCheckBox("Stop all my tasks with Ctrl+Shift+K from any window (optional)")
         self.global_hotkey.setAccessibleName("Stop all my tasks from any window")
+        self.language = QComboBox()
+        self.language.setAccessibleName("Language")
+        for code, name in LANGUAGES:
+            self.language.addItem(name, code)
+        self.text_size = QComboBox()
+        self.text_size.setAccessibleName("Text size")
+        for key, name, _scale in TEXT_SIZES:
+            self.text_size.addItem(name, key)
         self.hotkey_note = plain_label("")
         self.hotkey_note.setProperty("role", "muted")
         self.hotkey_note.setWordWrap(True)
@@ -82,6 +91,8 @@ class SettingsView(QWidget):
         form.addRow("Code model", self.code_model)
         form.addRow("Small model", self.small_model)
         form.addRow("Hotkey", self.global_hotkey)
+        form.addRow(tr("Language"), self.language)
+        form.addRow(tr("Text size"), self.text_size)
         form.addRow("", self.hotkey_note)
         form.addRow("Approvals today", self.fatigue)
         self.rules = QPlainTextEdit()
@@ -154,6 +165,8 @@ class SettingsView(QWidget):
         self.speech_model.setText(s.speech_model)
         self.show_companion.setChecked(s.show_companion)
         self.global_hotkey.setChecked(s.global_hotkey)
+        self.language.setCurrentIndex(max(self.language.findData(s.language), 0))
+        self.text_size.setCurrentIndex(max(self.text_size.findData(s.text_size), 0))
         self.route.blockSignals(True)  # set the route first, so it does not overwrite the saved address
         self.route.setCurrentIndex(0 if s.ollama_url == Settings().ollama_url else 1)
         self.route.blockSignals(False)
@@ -218,7 +231,9 @@ class SettingsView(QWidget):
                        speech_engine=str(self.speech_engine.currentData() or "none"),
                        speech_model=self.speech_model.text().strip() or "base",
                        show_companion=self.show_companion.isChecked(),
-                       global_hotkey=self.global_hotkey.isChecked(), extra=dict(base.extra))
+                       global_hotkey=self.global_hotkey.isChecked(),
+                       language=str(self.language.currentData() or "en"),
+                       text_size=str(self.text_size.currentData() or "normal"), extra=dict(base.extra))
         self.error.setText("")
         self._current = new
         self.saved.emit(new)

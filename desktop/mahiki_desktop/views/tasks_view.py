@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QFormLayout, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout, QWidget)
 
+from ..i18n import tr
 from .. import theme
 from ..api import ACTIVE_STATES, Task
 from ..text import plain_label
@@ -66,39 +67,41 @@ class TasksView(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self._expected = ""  # the task the list has selected: only its reply may fill the pane
+        self._shown_id = ""  # the task the pane shows now: Approve and Cancel act on it
         self.setObjectName("tasks")
         self._tasks: dict[str, Task] = {}
 
-        head = plain_label("Background tasks")
+        head = plain_label(tr("Background tasks"))
         theme.style_title(head)
-        self.kill_note = plain_label("")
+        self.kill_note = plain_label(tr(""))
         self.kill_note.setProperty("role", "muted")
 
         # new task form
         self.goal = QLineEdit()
-        self.goal.setPlaceholderText("What should this task do? 1 to 200 characters")
+        self.goal.setPlaceholderText(tr("What should this task do? 1 to 200 characters"))
         self.goal.setAccessibleName("Task goal")
         self.steps = QPlainTextEdit()
         self.steps.setPlaceholderText("One step per line, for example:\nfs.read\nfs.write {\"path\": \"notes.txt\"}")
         self.steps.setAccessibleName("Steps, one per line")
         self.steps.setFixedHeight(96)
         self.grants = QLineEdit()
-        self.grants.setPlaceholderText("Tools this task may use, separated by commas, for example fs.read, fs.write")
+        self.grants.setPlaceholderText(tr("Tools this task may use, separated by commas, for example fs.read, fs.write"))
         self.grants.setAccessibleName("Granted tools")
         self.dry_run = QCheckBox("Dry run (log each step, run nothing)")
         self.dry_run.setChecked(True)  # the server default is a dry run too
         self.dry_run.setAccessibleName("Dry run")
-        self.form_error = plain_label("")
+        self.form_error = plain_label(tr(""))
         self.form_error.setProperty("role", "warn")
         self.form_error.setWordWrap(True)
-        self.create_button = QPushButton("Create task")
+        self.create_button = QPushButton(tr("Create task"))
         self.create_button.setProperty("role", "primary")
         self.create_button.clicked.connect(self._create)
         form = QFormLayout()
-        form.addRow("Goal", self.goal)
-        form.addRow("Steps", self.steps)
-        form.addRow("Grants", self.grants)
-        form.addRow("", self.dry_run)
+        form.addRow(tr("Goal"), self.goal)
+        form.addRow(tr("Steps"), self.steps)
+        form.addRow(tr("Grants"), self.grants)
+        form.addRow(tr(""), self.dry_run)
         new_box = QWidget()
         nb = QVBoxLayout(new_box)
         nb.setContentsMargins(0, 0, 0, 0)
@@ -111,34 +114,34 @@ class TasksView(QWidget):
         self.list.setWordWrap(True)
         self.list.setAccessibleName("Your tasks")
         self.list.currentItemChanged.connect(self._selected)
-        refresh = QPushButton("Refresh")
+        refresh = QPushButton(tr("Refresh"))
         refresh.clicked.connect(self.refresh_requested.emit)
         left = QWidget()
         lc = QVBoxLayout(left)
         lc.setContentsMargins(0, 0, 0, 0)
         lc.addWidget(new_box)
-        lc.addWidget(plain_label("Your tasks"))
+        lc.addWidget(plain_label(tr("Your tasks")))
         lc.addWidget(self.list, 1)
         lc.addWidget(refresh)
 
         # detail
-        self.detail_title = plain_label("No task selected")
+        self.detail_title = plain_label(tr("No task selected"))
         self.detail_title.setWordWrap(True)
-        self.banner = plain_label("")
+        self.banner = plain_label(tr(""))
         self.banner.setWordWrap(True)
         self.banner.setProperty("role", "warn")
-        self.state = plain_label("")
-        self.pending = plain_label("")
+        self.state = plain_label(tr(""))
+        self.pending = plain_label(tr(""))
         self.pending.setProperty("role", "mono")
         self.pending.setWordWrap(True)
         self.pending.setAccessibleName("Exact action waiting for you")
-        self.approve = QPushButton("Approve")
+        self.approve = QPushButton(tr("Approve"))
         self.approve.setProperty("role", "primary")
-        self.deny = QPushButton("Deny")
+        self.deny = QPushButton(tr("Deny"))
         self.deny.setProperty("role", "danger")
         self.approve.clicked.connect(lambda: self._decide(True))
         self.deny.clicked.connect(lambda: self._decide(False))
-        self.cancel = QPushButton("Cancel task")
+        self.cancel = QPushButton(tr("Cancel task"))
         self.cancel.setProperty("role", "danger")
         self.cancel.clicked.connect(self._cancel)
         actions = QHBoxLayout()
@@ -160,9 +163,9 @@ class TasksView(QWidget):
         rc.addWidget(self.state)
         rc.addWidget(self.pending)
         rc.addLayout(actions)
-        rc.addWidget(plain_label("Dry-run output (what each step would do)"))
+        rc.addWidget(plain_label(tr("Dry-run output (what each step would do)")))
         rc.addWidget(self.dry_output, 1)
-        rc.addWidget(plain_label("Journal lines for this task"))
+        rc.addWidget(plain_label(tr("Journal lines for this task")))
         rc.addWidget(self.log, 1)
 
         split = QSplitter(Qt.Orientation.Horizontal)
@@ -202,26 +205,54 @@ class TasksView(QWidget):
     def show_tasks(self, tasks: list[Task], selected: str = "") -> None:
         self.list.blockSignals(True)
         self.list.clear()
+        target = selected or self._expected  # the list keeps the task that was chosen or just created
+        self._expected = target
         self._tasks = {t.id: t for t in tasks}
         for task in tasks:
             tag = f"[{DRY_RUN_TAG}] " if task.dry_run else ""
             item = QListWidgetItem(f"{tag}{task.goal}  ·  {STATE_TEXT.get(task.state, task.state)}")
             item.setData(Qt.ItemDataRole.UserRole, task.id)
             self.list.addItem(item)
-            if task.id == selected:
+            if task.id == target:
                 self.list.setCurrentItem(item)
         self.list.blockSignals(False)
         if not tasks:
             self._show_detail(None)
 
     def show_task(self, task: Task) -> None:
+        """Fills the pane only with the task that is selected now. A late reply for another task is dropped."""
+        if task.id != self._expected:
+            return
+        self._shown_id = task.id
         self._show_detail(task)
 
+    def expect(self, task_id: str) -> None:
+        """Selects a task that was just created, so its reply is the one shown."""
+        self._expected = task_id
+        self.list.blockSignals(True)
+        for row in range(self.list.count()):
+            if str(self.list.item(row).data(Qt.ItemDataRole.UserRole)) == task_id:
+                self.list.setCurrentRow(row)
+        self.list.blockSignals(False)
+
+    def shown_action(self) -> str:
+        """The exact action text on the pane, or "" when the pane shows no waiting task."""
+        return self.pending.text() if self._shown_id else ""
+
+    def shown_id(self) -> str:
+        """The task the detail pane shows. Approve and Cancel act on this one, never on the list row."""
+        return self._shown_id
+
     def _selected(self, current, _previous) -> None:
+        self._shown_id = ""
         if current is None:
+            self._expected = ""
             self._show_detail(None)
             return
-        self.select_requested.emit(str(current.data(Qt.ItemDataRole.UserRole)))
+        task_id = str(current.data(Qt.ItemDataRole.UserRole))
+        self._expected = task_id
+        self._show_detail(None)  # the pane stays empty until this task's own reply arrives
+        self.select_requested.emit(task_id)
 
     def selected_id(self) -> str:
         item = self.list.currentItem()
@@ -257,11 +288,11 @@ class TasksView(QWidget):
 
     # --- actions -----------------------------------------------------------------
     def _decide(self, approve: bool) -> None:
-        task_id = self.selected_id()
-        if task_id:
+        task_id = self._shown_id
+        if task_id and task_id == self._expected:
             self.decide_requested.emit(task_id, approve)
 
     def _cancel(self) -> None:
-        task_id = self.selected_id()
-        if task_id:
+        task_id = self._shown_id
+        if task_id and task_id == self._expected:
             self.cancel_requested.emit(task_id)

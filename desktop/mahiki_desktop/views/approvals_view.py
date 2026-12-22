@@ -1,6 +1,7 @@
 """Approvals screen: each tier-3 action shows its exact text. Nothing runs until the user presses Approve."""
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from PySide6.QtCore import QTimer, Signal
@@ -27,26 +28,26 @@ class _Card(QFrame):
         head = plain_label(f"Approval needed  ·  tier {approval.tier}  ·  tool {approval.tool}")
         head.setProperty("role", "warn")
         head.setWordWrap(True)
-        what = plain_label("Exact action. This is the only thing that will run:")
+        what = plain_label(tr("Exact action. This is the only thing that will run:"))
         what.setProperty("role", "muted")
         what.setWordWrap(True)
         exact = plain_label(approval.action)
         exact.setProperty("role", "mono")
         exact.setWordWrap(True)
         exact.setAccessibleName("Exact action")
-        consequence = plain_label("Approve runs this one action once. Deny stops it, and nothing runs.")
+        consequence = plain_label(tr("Approve runs this one action once. Deny stops it, and nothing runs."))
         consequence.setProperty("role", "muted")
         consequence.setWordWrap(True)
-        approve = QPushButton("Approve")
+        approve = QPushButton(tr("Approve"))
         approve.setProperty("role", "primary")
         approve.setAccessibleName(f"Approve: {approval.action}")
-        deny = QPushButton("Deny")
+        deny = QPushButton(tr("Deny"))
         deny.setProperty("role", "danger")
         deny.setAccessibleName(f"Deny: {approval.action}")
         approve.clicked.connect(lambda: on_decide(approval.id, True))
         deny.clicked.connect(lambda: on_decide(approval.id, False))
         self._approve, self._deny = approve, deny
-        self.countdown = plain_label("")
+        self.countdown = plain_label(tr(""))
         self.countdown.setProperty("role", "warn")
         self.countdown.setWordWrap(True)
         self.countdown.setAccessibleName("Time left to answer")
@@ -90,6 +91,10 @@ class _Card(QFrame):
         self._on_expired(self._approval.id)
 
     @property
+    def approval(self) -> Approval:
+        return self._approval
+
+    @property
     def expired(self) -> bool:
         return self._left == 0 and not self._timer.isActive()
 
@@ -101,12 +106,13 @@ class ApprovalsView(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("approvals")
-        self.status = plain_label("Nothing waiting for you.")
+        self.status = plain_label(tr("Nothing waiting for you."))
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
         self._holder = QWidget()
         self._cards = QVBoxLayout(self._holder)
         self._cards.addStretch(1)
+        self._by_id: dict[int, _Card] = {}  # one card per approval id, kept while the approval is still waiting
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self._holder)
@@ -116,14 +122,31 @@ class ApprovalsView(QWidget):
         col.addWidget(scroll, 1)
 
     def show_pending(self, approvals: list[Approval]) -> None:
-        while self._cards.count() > 1:
-            widget = self._cards.takeAt(0).widget()
-            if widget is not None:
-                widget.hide()
-                widget.setParent(None)  # leaves the layout at once; deleteLater runs later
-                widget.deleteLater()
+        """Updates the cards in place. A card that is still waiting stays where it is, so the poll never
+        moves the card under the pointer or drops keyboard focus. Only new and gone approvals change."""
+        wanted = {a.id: a for a in approvals}
+        for approval_id, card in list(self._by_id.items()):
+            shown = card.approval
+            if approval_id not in wanted or wanted[approval_id].action != shown.action:
+                self._drop(card)  # gone, or the action behind this id changed: the card is not trusted any more
         for approval in approvals:
-            self._cards.insertWidget(self._cards.count() - 1,
-                                     _Card(approval, self.decided.emit, self.expired.emit))
+            if approval.id not in self._by_id:
+                card = _Card(approval, self.decided.emit, self.expired.emit)
+                self._by_id[approval.id] = card
+                self._cards.insertWidget(self._cards.count() - 1, card)
         self.status.setText(f"{len(approvals)} action(s) waiting for you." if approvals
                             else "Nothing waiting for you.")
+
+    def shown_action(self, approval_id: int) -> str | None:
+        """The exact action text on the card for this id, or None if no card shows it."""
+        card = self._by_id.get(approval_id)
+        return card.approval.action if card is not None else None
+
+    def _drop(self, card: _Card) -> None:
+        for approval_id, held in list(self._by_id.items()):
+            if held is card:
+                del self._by_id[approval_id]
+        self._cards.removeWidget(card)
+        card.hide()
+        card.setParent(None)  # leaves the layout at once; deleteLater runs later
+        card.deleteLater()

@@ -8,9 +8,10 @@ from __future__ import annotations
 import re
 
 import json
-import urllib.request
 from dataclasses import dataclass, field
 from typing import Protocol
+
+from .api import _OPENER  # no environment proxy: the probe must not leak to a proxy either
 
 SERVER_FIX = "python -m mahiki serve"
 OLLAMA_FIX = "ollama serve"
@@ -49,14 +50,14 @@ class HttpProbe:
 
     def server_running(self) -> bool:
         try:
-            with urllib.request.urlopen(self.server_url + "/api/v1/health", timeout=self.timeout) as resp:
+            with _OPENER.open(self.server_url + "/api/v1/health", timeout=self.timeout) as resp:
                 return bool(json.loads(resp.read()).get("ok"))
         except (OSError, ValueError, AttributeError):
             return False
 
     def ollama(self) -> OllamaState:
         try:
-            with urllib.request.urlopen(self.ollama_url + "/api/tags", timeout=self.timeout) as resp:
+            with _OPENER.open(self.ollama_url + "/api/tags", timeout=self.timeout) as resp:
                 data = json.loads(resp.read())
         except (OSError, ValueError):
             return OllamaState(False)
