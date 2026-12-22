@@ -199,11 +199,13 @@ class CliTaskNew(unittest.TestCase):
     def test_creates_a_dry_run_task_after_signing_in(self) -> None:
         from mahiki.__main__ import main
 
-        with tempfile.TemporaryDirectory() as home:
-            svc = Service(Path(home), ScriptedModel(lambda s, u: ""))
+        from tests.backup_key import KEY, key_env
+
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as keys:
+            svc = Service(Path(home), ScriptedModel(lambda s, u: ""), journal_key=KEY)
             created = svc.create_user("Alice")
             svc.close()
-            env = {"MAHIKI_HOME": home, "MAHIKI_KEY": created["key"]}
+            env = {"MAHIKI_HOME": home, "MAHIKI_KEY": created["key"], **key_env(keys)}
             out = io.StringIO()
             with mock.patch.dict(os.environ, env), redirect_stdout(out):
                 code = main(["task", "new", "--user", "Alice", "open-app-and-list", "--app", "Editor"])
@@ -213,14 +215,17 @@ class CliTaskNew(unittest.TestCase):
     def test_wrong_key_creates_nothing(self) -> None:
         from mahiki.__main__ import main
 
-        with tempfile.TemporaryDirectory() as home:
-            svc = Service(Path(home), ScriptedModel(lambda s, u: ""))
+        from tests.backup_key import KEY, key_env
+
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as keys:
+            svc = Service(Path(home), ScriptedModel(lambda s, u: ""), journal_key=KEY)
             svc.create_user("Alice")
             svc.close()
-            with mock.patch.dict(os.environ, {"MAHIKI_HOME": home, "MAHIKI_KEY": "k_wrong"}), redirect_stdout(io.StringIO()):
+            env = {"MAHIKI_HOME": home, "MAHIKI_KEY": "k_wrong", **key_env(keys)}
+            with mock.patch.dict(os.environ, env), redirect_stdout(io.StringIO()):
                 code = main(["task", "new", "--user", "Alice", "list-windows"])
             self.assertEqual(code, 1)
-            svc = Service(Path(home), ScriptedModel(lambda s, u: "")) 
+            svc = Service(Path(home), ScriptedModel(lambda s, u: ""), journal_key=KEY)
             try:
                 user = svc.users.find_by_name("Alice")
                 self.assertEqual(svc.list_tasks(user), [])

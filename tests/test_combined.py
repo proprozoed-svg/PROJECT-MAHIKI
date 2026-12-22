@@ -1,0 +1,151 @@
+"""Rules that only hold when the backend, queue, egress and backup parts are joined. Each of these was silently
+lost, with no merge conflict, when the branches were merged by git alone."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from mahiki import journal as journal_module
+from mahiki.adapters import ScriptedModel
+from mahiki.backup import BackupError, create_backup, load_key, restore_backup
+from mahiki.chainlog import verify_log
+from mahiki.credit import Credit
+from mahiki.journal import Journal, JournalError, verify
+from mahiki.service import Service
+from tests.support import good_responder
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+class Base(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        self.home = self.root / "data"
+        self.key = load_key(None, create=True)
+        self.svc = self.open(self.home)
+        made = self.svc.create_user("Ann")
+        self.ann = self.svc.users.get(made["user"]["id"])
+        self.folder = self.svc.workspaces.ensure_folder(self.ann.id)
+
+    def open(self, home: Path) -> Service:
+        svc = Service(home, ScriptedModel(good_responder), journal_key=self.key)
+        self.addCleanup(svc.close)
+        return svc
+
+    def write_task(self, svc=None, path="a.txt") -> str:
+        svc = svc or self.svc
+        task = svc.create_task(self.ann, {"goal": "w", "grants": ["fs.write"], "dry_run": False, "max_retries": 0,
+                                          "steps": [{"tool": "fs.write", "args": {"path": path, "content": "x"}}]})
+        for _ in range(3):
+            svc.worker.run_once()
+        return svc.get_task(self.ann, task["id"])["state"]
+
+
+class SafetySwitches(Base):
+    def test_policy_and_safe_mode_reach_both_chat_and_background(self) -> None:
+        (self.folder / "policy.json").write_text(json.dumps({"version": 1, "deny_tools": ["fs.write"]}))
+        self.assertEqual(self.write_task(), "failed")
+        with self.svc.workspaces.locked(self.ann.id) as ws:
+            self.assertIsNotNone(ws.gateway.policy)
+            self.assertEqual(ws.gateway.policy.decide("fs.write", 1)[0], "deny")
+        (self.folder / "policy.json").unlink()
+        self.assertEqual(self.write_task(), "done")
+        self.svc.safe_mode_set(True, "owner")
+        self.assertEqual(self.write_task(), "queued")
+        with self.svc.workspaces.locked(self.ann.id) as ws:
+            self.assertEqual(ws.gateway.policy.decide("fs.write", 1)[0], "deny")
+
+    def test_every_command_line_entry_loads(self) -> None:
+        env = {**os.environ, "MAHIKI_HOME": str(self.root / "cli")}
+        for args in (["--help"], ["safe-mode", "on"], ["safe-mode", "status"], ["health"], ["kill", "status"]):
+            done = subprocess.run([sys.executable, "-m", "mahiki", *args], cwd=REPO, env=env,
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, (args, done.stdout, done.stderr))
+
+
+class BackupOfSignedFiles(Base):
+    def test_a_backup_taken_during_writes_restores_to_logs_that_still_accept_writes(self) -> None:
+        Credit(self.folder).topup(100, "start")
+        self.assertEqual(self.write_task(), "done")
+        stop = threading.Event()
+
+        def busy() -> None:
+            n = 0
+            while not stop.is_set():
+                n += 1
+                Credit(self.folder).topup(100, "more")
+                with self.svc.workspaces.locked(self.ann.id) as ws:
+                    ws.gateway._audit("t", "fs.read", {}, "allow")
+                self.svc.auth_journal.append("server", "busy", count=n)
+
+        writer = threading.Thread(target=busy)
+        writer.start()
+        try:
+            archives = [create_backup(self.home, self.root / f"bk{n}", key=self.key) for n in range(4)]
+        finally:
+            stop.set()
+            writer.join()
+        for n, archive in enumerate(archives):
+            home = self.root / f"restored{n}"
+            restore_backup(archive, home, key=self.key)
+            folder = home / "users" / self.ann.id
+            self.assertTrue(verify_log(folder / "audit.jsonl")[0])
+            self.assertTrue(Credit(folder).view()["chain_ok"])
+            Credit(folder).topup(100, "after")
+            self.assertEqual(self.write_task(self.open(home), "after.txt"), "done")
+
+    def test_a_users_own_file_with_a_log_name_does_not_stop_backups(self) -> None:
+        (self.folder / "sandbox").mkdir(exist_ok=True)
+        for name in ("journal.jsonl", "auth.jsonl", "audit.jsonl"):
+            (self.folder / "sandbox" / name).write_text("not a log")
+        archive = create_backup(self.home, self.root / "bk", key=self.key)
+        restore_backup(archive, self.root / "r", key=self.key)
+        self.assertEqual((self.root / "r" / "users" / self.ann.id / "sandbox" / "journal.jsonl").read_text(),
+                         "not a log")
+
+    def test_a_line_added_by_hand_is_not_backed_up_as_genuine(self) -> None:
+        path = self.home / "auth.jsonl"
+        last = path.read_text().splitlines()[-1]
+        forged = {"seq": json.loads(last)["seq"] + 1, "ts": 1, "who": "x", "event": "forged",
+                  "prev": journal_module._digest(last)}
+        with path.open("a") as fh:
+            fh.write(json.dumps(forged, sort_keys=True) + "\n")
+        with self.assertRaises(BackupError):
+            create_backup(self.home, self.root / "bk", key=self.key)
+        with self.assertRaises(JournalError):  # and the running server does not sign over it
+            self.svc.auth_journal.append("server", "next")
+
+
+class JournalCrash(unittest.TestCase):
+    def test_a_crash_around_a_line_leaves_a_signed_journal_that_opens(self) -> None:
+        key = b"k" * 32
+        for number, lines in ((1, 1), (2, 2)):  # before the line is written, then after it
+            with self.subTest(number=number), tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "journal.jsonl"
+                Journal(path, key).append("a", "one")
+                real, calls = journal_module._write_head, []
+
+                def write(*args, **kw):
+                    calls.append(1)
+                    if len(calls) == number:
+                        raise KeyboardInterrupt
+                    real(*args, **kw)
+
+                with mock.patch.object(journal_module, "_write_head", write), self.assertRaises(KeyboardInterrupt):
+                    Journal(path, key).append("a", "two")
+                self.assertEqual(verify(path, key), (True, lines))
+                Journal(path, key).append("a", "three")
+                self.assertEqual(verify(path, key), (True, lines + 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

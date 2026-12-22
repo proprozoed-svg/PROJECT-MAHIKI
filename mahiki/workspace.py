@@ -149,11 +149,13 @@ class Workspaces:
     the caller's per-user lock, and no shared lock is held then.
     """
 
-    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S, home: Path | None = None) -> None:
+    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S, home: Path | None = None,
+                 journal_key: bytes | None = None) -> None:
         self.root = Path(root)
         self.home = Path(home) if home is not None else self.root.parent  # where safe_mode.json lives
         self.models = models
         self.approval_ttl = approval_ttl
+        self.journal_key = journal_key  # signs each user's journal head (see journal.py)
         self._lock = threading.Lock()  # guards the dicts below, briefly
         self._user_locks: dict[str, threading.Lock] = {}
         self._file_locks: dict[str, threading.Lock] = {}
@@ -171,7 +173,7 @@ class Workspaces:
         if user_id in self._gone:
             raise UserGone("no such user")  # never re-creates a deleted user's journal or folder
         if user_id not in self._state:
-            journal = Journal(self.root / user_id / "journal.jsonl")
+            journal = Journal(self.root / user_id / "journal.jsonl", self.journal_key)
             approvals = ApprovalQueue(
                 tiers=dict(RISK_TIER),
                 on_event=lambda event, fields: journal.append(user_id, event, **fields),

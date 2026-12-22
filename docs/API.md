@@ -647,6 +647,28 @@ instructions aimed at agents, fetch-and-run commands, credential or cookie reads
 and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
 exact hash, so the owner must review the text again after every edit.
 
+## Export
+
+### `POST /export`
+
+Signed in, and the body must carry the user's key again: `{"key": "..."}`. This is a step-up: the
+key is checked, but no new session is started. Returns this user's data as one zip
+(`Content-Type: application/zip`, sent as an attachment named `mahiki-export.zip`).
+
+- Wrong key: 401, and the failure counts toward the login lock. A stolen session token alone is not enough.
+- One export per user per 10 minutes: 429 with the seconds to wait. The limit is kept in memory, so a
+  server restart resets it.
+
+- Inside the zip: one folder with `manifest.json` (format, counts, SHA-256 and size of each file,
+  and a `not_included` list), `memory.json`, `conversations.json` (with turns), `settings.json`,
+  `tasks.json` (with plan steps), `background_tasks.json` (each with its log), `audit.jsonl` and
+  `journal.jsonl`.
+- Only the signed-in user's data. Login keys, key hashes and session tokens are never included.
+- Built under the user's lock, so the counts in the manifest match the files.
+- Over 128 MiB of data: 413, nothing is built.
+- Also available from the command line: `python -m mahiki export --user NAME --out FILE.zip`
+  (asks for that user's key; never replaces an existing file).
+
 ## Status codes used
 
 | Code | Meaning |
@@ -659,7 +681,8 @@ exact hash, so the owner must review the text again after every edit.
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
-| 413 | body over 16 KB |
+| 413 | body over 16 KB, or an export over 128 MiB |
+| 429 | an export was made under 10 minutes ago |
 
 ## Binding
 

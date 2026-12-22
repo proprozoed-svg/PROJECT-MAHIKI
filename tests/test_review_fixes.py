@@ -61,12 +61,14 @@ class Fix1RealSubprocess(unittest.TestCase):
         import os
         import subprocess
         import sys
+        from tests.backup_key import KEY, key_env
+
         repo = Path(__file__).resolve().parents[1]
-        with tempfile.TemporaryDirectory() as root:
-            server_side = Service(root, ScriptedModel(good_responder))
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as keys:
+            server_side = Service(root, ScriptedModel(good_responder), journal_key=KEY)
             key = server_side.create_user("Asha")["key"]
             token = server_side.login("Asha", key)["token"]
-            env = dict(os.environ, MAHIKI_HOME=root)
+            env = dict(os.environ, MAHIKI_HOME=root, **key_env(keys))
             done = subprocess.run(
                 [sys.executable, "-m", "mahiki", "reset-key", "Asha"],
                 cwd=repo, env=env, capture_output=True, text=True, timeout=120,

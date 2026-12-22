@@ -28,12 +28,13 @@ from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, Task
 from . import policy as policy_module
 from .policy import explain as explain_policy
 from .context import ChatSession
+from .export import ExportTooLarge, build_user_export
 from .desktop import DesktopTools
 from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
                       DeviceSlots, DeviceStore, valid_device_name)
 from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
-from .journal import Journal
+from .journal import Journal, JournalError
 from .status import build_status
 from .admin_key import AdminKeys
 from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
@@ -62,9 +63,12 @@ def _clear_readonly(func, path, _exc) -> None:
     func(path)
 
 
+EXPORT_GAP_S = 600  # one export per user per 10 minutes
+
+
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True, desktop_blocklist=()) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=(), journal_key: bytes | None = None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -73,10 +77,14 @@ class Service:
         self._fail_lock = threading.Lock()
         self._fail_window = [0.0, 0, 0]  # window start, lines written this window, lines suppressed
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
+        self._export_lock = threading.Lock()
+        self._export_last: dict[str, float] = {}  # user id -> time of the last export attempt (memory only)
+        self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
-        self.auth_journal = Journal(root / "auth.jsonl")
+        self.auth_journal = Journal(root / "auth.jsonl", journal_key)
         approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
-        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root)
+        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root,
+                                     journal_key=journal_key)
         self.admin_keys = AdminKeys(root)
         self._home = root
         # The urgent-alert hook, same shape as the notifier's: on_urgent(owner_id, kind, key). Off (None)
@@ -303,6 +311,9 @@ class Service:
                 raise ApiError(404, "no such user") from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
+            from .backup import record_reset
+            record_reset(user.id, user.name, hashlib.sha256(key.encode("utf-8")).hexdigest(), time.time())
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
@@ -601,7 +612,7 @@ class Service:
         with self.workspaces.locked(user.id) as ws:  # serialises with this user's writers
             folder = ws.folder
             background = self.background.approval_events(user.id)
-        summary = summarize(folder, background)
+        summary = summarize(folder, background, journal_key=self.workspaces.journal_key)
         summary["safe_mode"] = self.safe_mode_status()["engaged"]
         from .credit import Credit
         view = Credit(folder).view(recent=0)
@@ -629,8 +640,37 @@ class Service:
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
         for owner in owners:  # each user's own journal says why their tasks stopped
-            self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
+            try:
+                self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
+            except (JournalError, UserGone):
+                continue  # one unusable journal must not keep the others from being told
         return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def export_user(self, user: User, key: object, source: str = "local") -> tuple[bytes, dict[str, Any]]:
+        """This user's data as one zip. Only this user's rows and files are read; see export.py.
+
+        Needs the user's key again (a step-up, so a stolen session token alone cannot export) and
+        allows one export per EXPORT_GAP_S seconds per user."""
+        with self._users_lock:
+            try:
+                self.users.confirm_key(user, key, source)
+            except LoginFailed:
+                self.auth_journal.append(user.id, "export_refused", reason="key step-up failed")
+                raise ApiError(401, "export needs your key again") from None
+        now = self.export_clock()
+        with self._export_lock:
+            last = self._export_last.get(user.id)
+            if last is not None and now - last < EXPORT_GAP_S:
+                wait = int(EXPORT_GAP_S - (now - last)) + 1
+                raise ApiError(429, f"one export per {EXPORT_GAP_S // 60} minutes; try again in {wait} seconds")
+            self._export_last[user.id] = now
+        try:
+            data, manifest = build_user_export(user.id, self.workspaces, self.background)
+        except ExportTooLarge as exc:
+            raise ApiError(413, str(exc)) from None
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "export_created", reason=f"{len(data)} bytes")
+        return data, manifest
 
     def close(self) -> None:
         self.worker.stop()

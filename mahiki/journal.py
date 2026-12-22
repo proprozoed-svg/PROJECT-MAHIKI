@@ -2,8 +2,8 @@
 
 - Append only. This module has no way to edit or remove a line.
 - Each line stores the SHA-256 of the line before it. verify() finds any edit, reorder, or
-  deleted line. A person who rewrites the whole file can still hide an edit, so this is
-  tamper evidence, not a signature (see README, NOT_BUILT).
+  deleted line. The head file says where the chain ends. With the server key it is signed, so a
+  person who rewrites the whole file, or cuts its end, cannot make the head agree.
 - Redaction by construction: only the whitelisted FIELDS are written, and text is cut to 80
   characters. Message text, keys, tokens, rules and file contents have no field, so they
   cannot reach the journal.
@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import time
@@ -26,6 +27,15 @@ FIELDS = frozenset({
 MAX_TEXT = 80
 
 
+class JournalError(Exception):
+    """The head does not match the journal (or is unsigned when the server key is known). Refuse to open."""
+
+
+def head_mac(key: bytes, name: str, seq: int, digest: str) -> str:
+    """Keyed HMAC over the head, bound to the file name so a head cannot be moved to another journal."""
+    return hmac.new(key, f"{name}|{seq}|{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def _digest(line: str) -> str:
     return hashlib.sha256(line.encode("utf-8")).hexdigest()
 
@@ -37,12 +47,44 @@ def _clean(value: Any) -> Any:
 
 
 class Journal:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, key: bytes | None = None, adopt: bool = False) -> None:
+        """With a server key, the head must be signed by it, and an unsigned or mismatched head is refused.
+        `adopt=True` is only for `python -m mahiki sign-journals`: it signs a legacy head whose chain checks out."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        # The real position is read under the lock on every append. Nothing is read or repaired here,
-        # so opening a journal can never fail, even when its last line was cut off.
+        self.key = key
         self._prev, self._seq = GENESIS, 0
+        if key is not None:  # without a key nothing is checked or repaired here; append() reads the position
+            with self._lock():
+                self._prev, self._seq = self._tail()
+                self._check_head(adopt)
+
+    def _lock(self):
+        return file_lock(self.path.with_name(self.path.name + ".lock"))
+
+    def _check_head(self, adopt: bool = False) -> None:
+        """The signed head must end where the journal ends. Called under the lock, on open and before each
+        append, so lines changed by hand while the server runs are never signed over."""
+        name, head = self.path.name, read_head(self.path)
+        if head is None:
+            if head_path(self.path).exists():
+                raise JournalError(f"the head of {name} is unreadable: refusing to use it")
+            if self._seq:
+                raise JournalError(f"{name} has lines but no head: refusing to use it")
+            return
+        if head_ends_at(head, name, self._seq, self._prev, self.key):
+            return
+        if "mac" in head:
+            raise JournalError(f"the head of {name} does not match the journal, or is not signed by this server: "
+                               "refusing to use it")
+        if not head_ends_at(head, name, self._seq, self._prev):
+            raise JournalError(f"the head of {name} does not match the journal: refusing to use it")
+        if not adopt:
+            raise JournalError(f"the head of {name} is not signed by the server key: refusing to use it. "
+                               "After an upgrade, run `python -m mahiki sign-journals` once.")
+        if not verify(self.path)[0]:
+            raise JournalError(f"the chain of {name} is broken: nothing signed")
+        _write_head(self.path, self._seq, self._prev, self.key)  # a legacy head whose whole chain checks out
 
     def _tail(self) -> tuple[str, int]:
         """The chain position at the end of the file. Read from the file each time, because another
@@ -63,18 +105,17 @@ class Journal:
                 quarantine(self.path, start, raw)
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
-        """One line, written atomically. The thread lock serves threads in this process, and flock serves other
-        processes. Under both, the tail is read again, so concurrent writers never share a sequence number,
-        never fork the chain, and never drop a line."""
+        """One line, written atomically. The lock covers reading the tail, writing the line and the head, so
+        writers in other threads and processes never share a sequence number, fork the chain or drop a line.
+        The head names the new line before it is written, so a crash in between leaves both agreeing."""
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
-        # The lock covers reading the tail, writing the line and the head, so no other process or
-        # thread can append between them. Without it two writers could both use the same position.
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with file_lock(self.path.with_name(self.path.name + ".lock")):
+        with self._lock():
             self._prev, self._seq = self._tail()
-            self._seq += 1
+            if self.key is not None:
+                self._check_head()
             record = {
-                "seq": self._seq,
+                "seq": self._seq + 1,
                 "ts": round(time.time(), 3),
                 "who": str(who)[:64],
                 "event": str(event)[:40],
@@ -82,13 +123,14 @@ class Journal:
                 "prev": self._prev,
             }
             line = json.dumps(record, sort_keys=True)
+            _write_head(self.path, self._seq, self._prev, self.key, following=_digest(line))
             prefix = "\n" if missing_final_newline(self.path) else ""
             with self.path.open("a", encoding="utf-8") as fh:  # append only
                 fh.write(prefix + line + "\n")
                 fh.flush()
                 os.fsync(fh.fileno())
-            self._prev = _digest(line)
-            _write_head(self.path, record["seq"], self._prev)
+            self._prev, self._seq = _digest(line), record["seq"]
+            _write_head(self.path, self._seq, self._prev, self.key)
         return record
 
 
@@ -177,39 +219,77 @@ def head_path(path: str | Path) -> Path:
     return p.with_name(p.name + ".head")
 
 
-def _write_head(path: str | Path, seq: int, digest: str) -> None:
-    """The head (last seq and its hash) lives in its own file, replaced atomically on every append.
-    A line dropped from the end of the journal then no longer matches it, and verify() reports that."""
+def _write_head(path: str | Path, seq: int, digest: str, key: bytes | None = None,
+                following: str | None = None) -> None:
+    """The head (last seq and its hash) lives in its own file, replaced atomically. A line dropped from the
+    end of the journal then no longer matches it, and verify() reports that. `following` is the hash of the
+    line about to be written: that head goes to disk before the line does."""
     head = head_path(path)
     tmp = head.with_name(head.name + ".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "hash": digest}), encoding="utf-8")
+    body: dict[str, Any] = {"seq": seq, "hash": digest}
+    if following is not None:
+        body["next"] = following
+    if key is not None:
+        body["mac"] = head_mac(key, Path(path).name, seq, digest)
+        if following is not None:
+            body["next_mac"] = head_mac(key, Path(path).name, seq + 1, following)
+    with tmp.open("w", encoding="utf-8") as fh:
+        fh.write(json.dumps(body))
+        if following is not None:
+            fh.flush()
+            os.fsync(fh.fileno())
     os.replace(tmp, head)
 
 
-def verify(path: str | Path) -> tuple[bool, int]:
+def read_head(path: str | Path) -> dict[str, Any] | None:
+    """The head of a journal, or None when it is missing or not readable as one."""
+    try:
+        saved = json.loads(head_path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(saved, dict) or type(saved.get("seq")) is not int or not isinstance(saved.get("hash"), str):
+        return None
+    return saved
+
+
+def head_ends_at(head: dict[str, Any], name: str, seq: int, digest: str, key: bytes | None = None) -> bool:
+    """Does this head say the journal ends at (seq, digest)? With a key, that claim must also be signed."""
+    if (head["seq"], head["hash"]) == (seq, digest):
+        mac = head.get("mac")
+    elif (head["seq"] + 1, head.get("next")) == (seq, digest):  # written, but not settled before a crash
+        mac = head.get("next_mac")
+    else:
+        return False
+    return key is None or hmac.compare_digest(str(mac), head_mac(key, name, seq, digest))
+
+
+def verify(path: str | Path, key: bytes | None = None) -> tuple[bool, int]:
     """(True, records) when the chain and the separate head agree. (False, last good seq) otherwise.
 
-    A journal with records but no head file is a failure: the head is what catches lines cut from the end."""
+    A journal with records but no head file is a failure: the head is what catches lines cut from the end.
+    With a key, the head must be signed by it."""
     p = Path(path)
     if not p.is_file():
-        return True, 0
+        return not head_path(p).is_file(), 0  # a head with no journal means the journal was removed
+    ok, seq, prev = verify_chain(p.read_text(encoding="utf-8"))
+    if not ok:
+        return False, seq
+    head = read_head(p)
+    if head is None:
+        return seq == 0 and not head_path(p).is_file(), seq
+    return head_ends_at(head, p.name, seq, prev, key), seq
+
+
+def verify_chain(text: str) -> tuple[bool, int, str]:
+    """(whole, last good seq, hash of that line) for the lines alone, without their head."""
     prev, seq = GENESIS, 0
-    for line in p.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         try:
             record = json.loads(line)
         except ValueError:
-            return False, seq
-        if record.get("seq") != seq + 1 or record.get("prev") != prev:
-            return False, seq
+            return False, seq, prev
+        if not isinstance(record, dict) or record.get("seq") != seq + 1 or record.get("prev") != prev:
+            return False, seq, prev
         seq += 1
         prev = _digest(line)
-    head = head_path(p)
-    if not head.is_file():
-        return (seq == 0), seq
-    try:
-        saved = json.loads(head.read_text(encoding="utf-8"))
-    except ValueError:
-        return False, seq
-    if saved.get("seq") != seq or saved.get("hash") != prev:
-        return False, seq  # the file lost lines from its end, or was rewritten behind the head
-    return True, seq
+    return True, seq, prev

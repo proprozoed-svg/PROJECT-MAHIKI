@@ -37,10 +37,11 @@ def _limit_kind(decision: str) -> str | None:
     return next((p for p in LIMIT_PHRASES if p in lower), None)
 
 
-def summarize(folder: str | Path, background_events: dict[str, int] | None = None) -> dict[str, Any]:
+def summarize(folder: str | Path, background_events: dict[str, int] | None = None,
+              journal_key: bytes | None = None) -> dict[str, Any]:
     folder = Path(folder)
     journal_path = folder / "journal.jsonl"
-    intact, count = verify(journal_path)
+    intact, count = verify(journal_path, journal_key)
     audit_intact, _ = verify_audit_chain(folder / "audit.jsonl")
     intact = intact and audit_intact
     journal = list(_records(journal_path))

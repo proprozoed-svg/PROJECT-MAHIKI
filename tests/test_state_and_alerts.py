@@ -12,13 +12,15 @@ from unittest import mock
 from mahiki.__main__ import main
 from mahiki.adapters import ScriptedModel
 from mahiki.doctor import run_checks
+from mahiki.backup import load_key
 from mahiki.service import ApiError, Service
 from mahiki.users import LockedOut
 from tests.support import good_responder
 
 
 def _svc(root):
-    return Service(root, ScriptedModel(good_responder))
+    # Signed journals, as the command line opens them, because some tests go on to use it on this folder.
+    return Service(root, ScriptedModel(good_responder), journal_key=load_key(None, create=True))
 
 
 class DeviceSlotsSurviveRestart(unittest.TestCase):

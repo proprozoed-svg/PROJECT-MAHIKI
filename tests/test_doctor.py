@@ -13,6 +13,7 @@ from unittest import mock
 
 from mahiki import doctor
 from mahiki.__main__ import main
+from mahiki.backup import load_key
 from mahiki.journal import Journal
 
 KEY = "adm_doctor_test_key_1234567890a"
@@ -229,7 +230,7 @@ class Databases(Base):
         self.assertIn("restore", c.fix)
 
     def test_an_intact_journal_passes(self):
-        Journal(self.home / "auth.jsonl").append("a", "one")
+        Journal(self.home / "auth.jsonl", load_key(None, create=True)).append("a", "one")
         self.assertEqual(find(self.run_checks({}), "journal auth.jsonl")[0].status, doctor.PASS)
 
 

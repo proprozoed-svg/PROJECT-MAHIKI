@@ -286,6 +286,17 @@ class Users:
         row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
         return row is not None and _locked(self._appr_fails, row["name_key"], self.clock())
 
+    def confirm_key(self, user: User, key: object, source: str = "local") -> None:
+        """Step-up: prove the user's key again without starting a session. Wrong keys count as logins."""
+        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user.id,)).fetchone()
+        given = _hash(key if isinstance(key, str) else "")
+        if row is not None and isinstance(key, str) and hmac.compare_digest(row["key_hash"], given):
+            return
+        lock_key = name_key(user.name)
+        self._check_lock(lock_key, source)
+        self._record_fail(lock_key, source)
+        raise LoginFailed("wrong name or key")
+
     def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)

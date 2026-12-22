@@ -283,15 +283,56 @@ def _databases(home: Path) -> list[Check]:
         else:
             out.append(Check(FAIL, f"database {label}", f"integrity check failed: {result}",
                              "restore this file from a copy of the data folder"))
+    key = _server_key()
     journals = [p for p in [home / "auth.jsonl", *sorted((home / "users").glob("*/journal.jsonl"))] if p.is_file()]
     for journal in journals:
         label = journal.relative_to(home).as_posix()
-        ok, seq = verify_journal(journal)
+        ok, seq = verify_journal(journal, key)
         if ok:
             out.append(Check(PASS, f"journal {label}", f"chain intact ({seq} records)"))
         else:
             out.append(Check(FAIL, f"journal {label}", f"chain broken after record {seq}",
-                             "the file was changed or damaged; restore it from a copy"))
+                             "the file was changed or damaged; restore it from a copy (after an upgrade, run "
+                             "`mahiki sign-journals` once)"))
+    return out
+
+
+def _server_key() -> bytes | None:
+    from .backup import BackupError, load_key
+
+    try:
+        return load_key(None)
+    except BackupError:
+        return None
+
+
+def _backup_state(home: Path) -> list[Check]:
+    """The server keys, kept outside the data folder, and whether a restore stopped part way."""
+    from .backup import key_path, reset_log_path
+    from .chainlog import KEY_ENV, KEY_NAME
+    from .credit import KEY_ENV as CREDIT_KEY_ENV, KEY_NAME as CREDIT_KEY_NAME
+    from .serverkey import key_path as named_key_path
+    from .serverlock import marker_path
+
+    out = []
+    if _server_key() is not None:
+        out.append(Check(PASS, "server key", f"present at {key_path()}"))
+    else:
+        out.append(Check(WARN, "server key", f"missing at {key_path()}",
+                         "the first start makes one; old backups and journals need the key that signed them"))
+    # A folder restored on another machine is refused by the audit log and the credit ledger without these.
+    for label, pattern, name, env in (("audit key", "users/*/audit.jsonl.head", KEY_NAME, KEY_ENV),
+                                      ("credit key", "users/*/credit.head.json", CREDIT_KEY_NAME, CREDIT_KEY_ENV)):
+        path = named_key_path(name, env)
+        if any(home.glob(pattern)) and not path.is_file():
+            out.append(Check(FAIL, label, f"missing at {path}, and this data was signed with it",
+                             "copy the key folder from the old server (docs/OPERATIONS.md)"))
+    if marker_path(home).is_file():
+        out.append(Check(FAIL, "restore", f"a restore did not finish ({marker_path(home).name} is there)",
+                         "check the data folder and the one moved aside, then remove the marker"))
+    else:
+        out.append(Check(PASS, "restore", "nothing unfinished"))
+    out.append(Check(PASS, "key-reset log", f"{'present' if reset_log_path().is_file() else 'none yet'} ({reset_log_path()})"))
     return out
 
 
@@ -330,7 +371,7 @@ def run_checks(home: Path, env: Mapping[str, str], host: str = "127.0.0.1", port
     tls = bool(env.get("MAHIKI_TLS_CERT") and env.get("MAHIKI_TLS_KEY"))
     checks = _python() + _data_folder(home) + _admin(home, env) + _tls(env)
     checks += _bind(host, port, tls, accept_plain) + _proxies(env) + _packages() + _disk(home)
-    checks += _databases(home) + _devices(home, env) + _alerts(home)
+    checks += _databases(home) + _backup_state(home) + _devices(home, env) + _alerts(home)
     if check_ollama:
         checks += ollama_checks(env, ollama)
     else:

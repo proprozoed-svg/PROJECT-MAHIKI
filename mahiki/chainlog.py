@@ -61,8 +61,9 @@ def _write_head(path: Path, key: bytes, seq: int, digest: str, following: str | 
     tmp = head.with_suffix(".tmp")
     with tmp.open("w", encoding="utf-8") as fh:
         fh.write(json.dumps({**body, "mac": _mac(key, body)}))
-        fh.flush()
-        os.fsync(fh.fileno())
+        if following is not None:  # this one must be on disk before the line is
+            fh.flush()
+            os.fsync(fh.fileno())
     os.replace(tmp, head)
 
 

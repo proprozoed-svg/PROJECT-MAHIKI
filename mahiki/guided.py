@@ -15,6 +15,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
+from .backup import load_key
 from .admin_key import read_admin_key_file
 from .service import ApiError
 
@@ -103,7 +104,7 @@ def run_guided(home: Path, env: Mapping[str, str], *, dry_run: bool, name: str |
                 from .models import build_models
                 from .service import Service
 
-                service = Service(home, build_models())
+                service = Service(home, build_models(), journal_key=load_key(None, create=True))
             else:
                 service = service_factory(home)
             try:
