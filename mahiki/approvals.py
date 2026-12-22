@@ -195,9 +195,12 @@ class ApprovalQueue:
                 raise HashRequired("this approval needs the action_hash of the action shown")
             if approve and expect_hash is not None and action_hash(req.action) != expect_hash:
                 raise ActionChanged("the action changed since it was shown; nothing was approved")
-            req.status = "approved" if approve else "denied"
-            req.decided = self.clock()
+            if not approve:
+                req.status = "denied"  # a no counts at once, whatever the log does
             self._emit("approval_decided", approval_id=req.id, decision="approve" if approve else "deny", tool=req.tool)
+            if approve:  # after its line: a yes that could not be written is not a yes
+                req.status = "approved"
+            req.decided = self.clock()
             return True
 
     def revoke_all(self) -> None:

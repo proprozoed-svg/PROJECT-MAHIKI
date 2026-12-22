@@ -130,7 +130,7 @@ class W2Journal(unittest.TestCase):
         svc = Service(self.root, ScriptedModel(_model))  # must not raise
         svc.create_user("Bob")
         svc.close()
-        self.assertEqual(verify(path), (True, 2))  # two users; the fragment is gone from the chain
+        self.assertEqual(verify(path), (True, 4))  # two lines a user; the fragment is gone from the chain
         moved = path.with_name(path.name + ".torn")
         self.assertIn('{"seq": 99, "trunc', moved.read_text(encoding="utf-8"))
 

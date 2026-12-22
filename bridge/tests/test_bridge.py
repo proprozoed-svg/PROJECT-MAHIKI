@@ -7,12 +7,15 @@ import os
 import socket
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
 from unittest import mock
 
 from mahiki_bridge import Bridge, BridgeError, build_server
+from mahiki_bridge import core
+from mahiki_bridge import server as server_module
 from mahiki_bridge.core import MAX_BODY_BYTES
 
 TOKEN = "test-token-0123456789"
@@ -260,7 +263,7 @@ class PersistenceTests(unittest.TestCase):
             b2.close()
 
 
-class HttpTests(unittest.TestCase):
+class HttpTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bridge = Bridge(":memory:")
@@ -288,6 +291,8 @@ class HttpTests(unittest.TestCase):
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read())
 
+
+class HttpTests(HttpTestCase):
     def test_health_needs_no_token(self):
         status, body = self.call("GET", "/v1/health", token=None)
         self.assertEqual((status, body["ok"]), (200, True))
@@ -297,15 +302,15 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/v1/agents", token="wrong-token-0123456789")[0], 401)
 
     def test_full_flow_over_http(self):
-        s, _ = self.call("POST", "/v1/agents", {"id": "ag_h1", "name": "Builder", "role": "builder"})
+        s, h1 = self.call("POST", "/v1/agents", {"id": "ag_h1", "name": "Builder", "role": "builder"})
         self.assertEqual(s, 201)
-        self.call("POST", "/v1/agents", {"id": "ag_h2", "name": "Tester"})
+        h1, h2 = h1["token"], self.call("POST", "/v1/agents", {"id": "ag_h2", "name": "Tester"})[1]["token"]
         s, task = self.call("POST", "/v1/tasks", {"id": "tk_h", "label": "Ship bridge"})
         self.assertEqual((s, task["status"]), (201, "open"))
         self.assertEqual(self.call("POST", "/v1/tasks/tk_h/members", {"agent_id": "ag_h1", "role": "builder"})[0], 200)
         self.assertEqual(self.call("POST", "/v1/tasks/tk_h/members", {"agent_id": "ag_h2"})[0], 200)
-        self.call("POST", "/v1/agents/ag_h1/heartbeat", {"state": "working", "activity": "coding"})
-        self.call("POST", "/v1/agents/ag_h2/heartbeat", {"state": "waiting"})
+        self.call("POST", "/v1/agents/ag_h1/heartbeat", {"state": "working", "activity": "coding"}, token=h1)
+        self.call("POST", "/v1/agents/ag_h2/heartbeat", {"state": "waiting"}, token=h2)
 
         s, orb = self.call("GET", "/v1/tasks/tk_h/orb")
         self.assertEqual(s, 200)
@@ -313,14 +318,14 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(orb["live_member_count"], 2)
 
         s, msg = self.call("POST", "/v1/messages", {
-            "from_agent": "ag_h1", "body": {"text": "review please"}, "kind": "request", "to_task": "tk_h"})
+            "from_agent": "ag_h1", "body": {"text": "review please"}, "kind": "request", "to_task": "tk_h"}, token=h1)
         self.assertEqual((s, msg["scope"]), (201, "task"))
 
-        s, inbox = self.call("GET", "/v1/agents/ag_h2/inbox")
+        s, inbox = self.call("GET", "/v1/agents/ag_h2/inbox", token=h2)
         self.assertEqual(s, 200)
         self.assertEqual([m["id"] for m in inbox["messages"]], [msg["id"]])
-        self.assertEqual(self.call("POST", "/v1/agents/ag_h2/ack", {"seq": msg["seq"]})[1]["cursor"], msg["seq"])
-        self.assertEqual(self.call("GET", "/v1/agents/ag_h2/inbox")[1]["messages"], [])
+        self.assertEqual(self.call("POST", "/v1/agents/ag_h2/ack", {"seq": msg["seq"]}, token=h2)[1]["cursor"], msg["seq"])
+        self.assertEqual(self.call("GET", "/v1/agents/ag_h2/inbox", token=h2)[1]["messages"], [])
 
         s, orbs = self.call("GET", "/v1/orbs")
         self.assertEqual(s, 200)
@@ -348,6 +353,66 @@ class HttpTests(unittest.TestCase):
             build_server(Bridge(":memory:"), "short", "127.0.0.1", 0)
 
 
+class AgentTokenTests(HttpTestCase):
+    """Every agent has its own token, so none can act as another."""
+
+    def setUp(self):
+        self.tokens = {}
+        for name in "abc":
+            status, agent = self.call("POST", "/v1/agents", {"id": name, "name": name})
+            self.tokens[name] = agent.get("token") or self.call("POST", f"/v1/agents/{name}/token")[1]["token"]
+        if self.call("GET", "/v1/tasks/tk_t")[0] == 404:
+            self.call("POST", "/v1/tasks", {"id": "tk_t", "label": "T"})
+            self.call("POST", "/v1/tasks/tk_t/members", {"agent_id": "a"})
+
+    def act(self, who, *request):
+        return self.call(*request, token=self.tokens[who])[0]
+
+    def test_an_agent_cannot_act_as_another(self):
+        for request in (("POST", "/v1/messages", {"from_agent": "a", "body": "x"}), ("POST", "/v1/agents/a/ack", {"seq": 1}),
+                        ("POST", "/v1/agents/a/heartbeat", {"state": "done"}), ("GET", "/v1/agents/a/inbox"),
+                        ("POST", "/v1/tasks/tk_t/members", {"agent_id": "b"}), ("DELETE", "/v1/tasks/tk_t/members/a"),
+                        ("PATCH", "/v1/tasks/tk_t", {"status": "cancelled"}), ("POST", "/v1/agents", {"id": "a", "name": "x"}),
+                        ("POST", "/v1/agents", {"id": "new", "name": "x"}), ("POST", "/v1/agents/a/token"),
+                        ("POST", "/v1/agents/c/token")):
+            self.assertEqual(self.act("c", *request), 403, request)
+
+    def test_an_agent_can_do_its_own_work(self):
+        for status, *request in ((201, "POST", "/v1/messages", {"body": "no name needed", "to_agent": "b"}),
+                                 (201, "POST", "/v1/messages", {"from_agent": "a", "body": "x"}),
+                                 (200, "POST", "/v1/agents/a/heartbeat", {"state": "working"}), (200, "GET", "/v1/agents/a/inbox"),
+                                 (200, "POST", "/v1/agents/a/ack", {"seq": 0}), (200, "GET", "/v1/orbs"), (200, "GET", "/v1/agents"),
+                                 (200, "PATCH", "/v1/tasks/tk_t", {"status": "blocked"})):
+            self.assertEqual(self.act("a", *request), status, request)
+
+    def test_the_family_token_reads_an_inbox_but_does_not_speak_or_ack(self):
+        self.assertEqual(self.call("GET", "/v1/agents/a/inbox")[0], 200)
+        self.assertEqual(self.call("POST", "/v1/messages", {"from_agent": "a", "body": "x"})[0], 403)
+        self.assertEqual(self.call("POST", "/v1/agents/a/ack", {"seq": 1})[0], 403)
+
+    def test_a_token_is_shown_once_and_a_new_one_ends_the_old(self):
+        again = self.call("POST", "/v1/agents", {"id": "a", "name": "A"})[1]
+        self.assertNotIn("token", again)
+        new = self.call("POST", "/v1/agents/a/token")[1]["token"]
+        self.assertEqual(self.act("a", "GET", "/v1/agents"), 401)
+        self.assertEqual(self.call("GET", "/v1/agents", token=new)[0], 200)
+        self.assertNotIn(new, json.dumps(self.call("GET", "/v1/agents")[1]))
+
+    def test_wrong_tokens_are_limited_and_agents_go_on(self):
+        with mock.patch.object(server_module, "WRONG_TOKENS_PER_MINUTE", 5), contextlib.redirect_stderr(io.StringIO()) as log:
+            server = build_server(self.bridge, TOKEN, port=0)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            with mock.patch.object(self, "base", f"http://127.0.0.1:{server.server_address[1]}", create=True):
+                got = [self.call("GET", "/v1/agents", token=f"wrong-{n:020d}")[0] for n in range(7)]
+                self.assertEqual(got, [401] * 5 + [429] * 2)
+                self.assertEqual(self.call("GET", "/v1/agents")[0], 429)  # guessing the family token stops here
+                self.assertEqual(self.act("a", "GET", "/v1/agents"), 200)
+        self.assertEqual(log.getvalue().count("wrong token"), 2)
+        self.assertNotIn("wrong-0", log.getvalue())
+
+
 class HardeningTests(BridgeTestCase):
     def refused(self, status, call, *args, **kwargs):
         with self.assertRaises(BridgeError) as ctx:
@@ -360,6 +425,40 @@ class HardeningTests(BridgeTestCase):
         self.assertEqual(self.bridge.ack(b, 10 ** 30)["cursor"], 1)
         self.bridge.send_message(a, "two")
         self.assertEqual([m["body"] for m in self.bridge.inbox(b)["messages"]], ["two"])
+
+    def test_hidden_characters_are_refused_and_other_scripts_are_not(self):
+        for bad in ("\u202egpj.exe", "Ma\u200bhiki", "\x1b[2J", "a\nb", "a\u200db", "\u2028"):
+            self.refused(400, self.bridge.register_agent, "ag_x", bad)
+        agent = self.bridge.register_agent("ag_x", "\u0915\u094d\u200d\u0937 \U0001f468\u200d\U0001f4bb")["id"]
+        self.refused(400, self.bridge.heartbeat, agent, "working", "a\x07")
+        self.bridge.create_task("T", "line one\nline two")
+
+    def test_messages_have_a_rate_and_each_sender_only_pushes_out_its_own(self):
+        a, b, c = (self.agent(n, f"ag_{n}") for n in "abc")
+        with mock.patch.object(core, "MESSAGES_PER_MINUTE", 3), mock.patch.object(core, "MAX_KEPT_PER_SENDER", 4):
+            self.bridge.send_message(b, "stop")
+            for n in range(9):
+                self.bridge.send_message(a, n)
+                if n % 3 == 2:
+                    self.refused(429, self.bridge.send_message, a, "more")
+                    self.clock.advance(61)
+        self.assertEqual([m["body"] for m in self.bridge.inbox(c)["messages"]], ["stop", 5, 6, 7, 8])
+
+    def test_the_board_has_a_limit(self):
+        with mock.patch.object(core, "MAX_TASKS", 1):
+            self.bridge.create_task("one")
+            self.refused(507, self.bridge.create_task, "two")
+
+    def test_a_file_from_before_agent_tokens_still_opens(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "b.db")
+            bridge = Bridge(path)
+            bridge.register_agent("ag_a", "A")
+            bridge._db.execute("ALTER TABLE agents DROP COLUMN token_hash")
+            bridge.close()
+            bridge = Bridge(path)
+            self.assertEqual(bridge.agent_for_token(bridge.issue_token("ag_a")), "ag_a")
+            bridge.close()
 
     def test_wrong_types_and_unsendable_text_are_400(self):
         a, task = self.agent("A", "ag_a"), self.bridge.create_task("T", task_id="tk")["id"]
@@ -431,6 +530,8 @@ class RequestFramingTests(unittest.TestCase):
             "GET with a body": (b"GET /v1/agents", auth + size),
             "health with a body": (b"GET /v1/health", size),
             "chunked": (b"POST /v1/agents", auth + b"Transfer-Encoding: chunked\r\n"),
+            "space before the colon": (b"POST /v1/agents", auth + b"Content-Length : %d\r\n" % len(inner)),
+            "folded header": (b"GET /v1/agents", auth + b"X: a\r\n b\r\n"),
             "two lengths": (b"POST /v1/agents", auth + b"Content-Length: 0\r\n" + size),
             "odd length": (b"POST /v1/agents", auth + b"Content-Length: +0\r\n"),
             "too large": (b"POST /v1/agents", auth + b"Content-Length: 99999999\r\n"),
@@ -447,6 +548,41 @@ class RequestFramingTests(unittest.TestCase):
         post = b"POST /v1/agents HTTP/1.1\r\nHost: x\r\n" + auth + b"Content-Length: %d\r\n\r\n" % len(body) + body
         reply = self.talk(post + b"GET /v1/agents HTTP/1.1\r\nHost: x\r\n" + auth + b"\r\n")
         self.assertEqual(reply.count(b"HTTP/1.1 20"), 2, reply)
+
+    def silent(self, count):
+        socks = [socket.create_connection(self.server.server_address, timeout=5) for _ in range(count)]
+        for sock in socks:
+            self.addCleanup(sock.close)
+        return socks
+
+    def test_silent_connections_make_room_for_a_real_one(self):
+        before = threading.active_count()
+        with mock.patch.object(server_module, "MAX_CONNECTIONS", 5):
+            self.silent(30)
+            self.assertIn(b"200 OK", self.talk(b"GET /v1/health HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"))
+            time.sleep(0.3)
+            self.assertLessEqual(threading.active_count() - before, 6)
+
+    def test_a_slow_drip_is_cut_off(self):
+        self.server.RequestHandlerClass.timeout = 1
+        sock, = self.silent(1)
+        sock.settimeout(0.1)
+        start, open_ = time.monotonic(), True
+        with contextlib.suppress(ConnectionError):
+            while open_ and time.monotonic() - start < 6:
+                sock.sendall(b"X")
+                with contextlib.suppress(TimeoutError):
+                    open_ = sock.recv(1) != b""
+        self.assertLess(time.monotonic() - start, 4)
+
+    def test_part_of_a_cut_off_request_is_not_carried_out(self):
+        auth = b"Authorization: Bearer " + TOKEN.encode() + b"\r\n"
+        with mock.patch.object(server_module, "MAX_CONNECTIONS", 1):
+            sock, = self.silent(1)
+            sock.sendall(b"PATCH /v1/tasks/tk HTTP/1.1\r\n" + auth)
+            time.sleep(0.2)
+            self.silent(1)
+            self.assertEqual(sock.recv(100), b"")
 
     def test_deep_nesting_is_400(self):
         body = b'{"from_agent": "a", "body": ' + b"[" * 30_000 + b"]" * 30_000 + b"}"

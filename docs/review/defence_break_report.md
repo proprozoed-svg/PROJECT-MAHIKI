@@ -380,6 +380,9 @@ All 14 failures of round 11 are fixed. 30 attacks are new: 20 on the server (`at
 bridge (`atk_bridge.py`: 3 pass, 7 fail). Other suites on the same commit: 1,494 unit tests run, none failed (5 skipped,
 1 expected failure); bridge 37 tests pass; queue attacks 52 of 53 (#24, known); egress 72 of 72.
 
+_Note from the backend side: all 17 were fixed after this round, and the same attacks now pass. `atk_bridge.py` was changed
+to send each agent's own token, which did not exist when it was written. The table below is as it was found._
+
 **The two guarantees.** "On disk before the action" was not defeated: a full disk, a power cut at every file step, and a line
 cut off part way never let a payment or delete run without its line (Y01, Y02, Y20). Deleted, older, swapped and linked logs
 were all refused in place (Y07). Two gaps remain in deleted-log detection: a renamed data folder (Y08) and a power cut during recovery (Y10).

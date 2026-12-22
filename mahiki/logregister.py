@@ -8,13 +8,16 @@ line at the recorded number was deleted or replaced, and is refused like any oth
 - The record is written after the line is on disk. A crash in between leaves the record one line behind, which is fine:
   a log may be ahead of its record, never behind it.
 - Once a log is recorded it was signed, so an unsigned head on it is damage, never "from before signing".
-- Only recovery, a restore and deleting an account forget a record. All three are owner actions.
-- Records go by the log's path. A data folder that is moved is recorded again at its new place when it is first opened.
+- Only a restore and deleting an account forget a record. Both are owner actions.
+- Records go by the log's path. The folder's id (home.id) is recorded with its path too, so when a data folder is moved
+  or renamed, its records follow it at the next start and a log deleted before the move is still missed.
+- Recovery replaces a record only after the new log's first line is on disk.
 
 The folder is `log-heads` beside the audit key, or MAHIKI_LOG_REGISTER.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import json
@@ -27,6 +30,7 @@ from .serverkey import key_path, load_key
 
 ENV = "MAHIKI_LOG_REGISTER"
 FOLDER = "log-heads"
+HOME = "home:"  # the record of a data folder: its id, and its path in place of a digest
 AUDIT_KEY = ("audit.key", "MAHIKI_AUDIT_KEY")
 
 
@@ -88,7 +92,10 @@ def problem(path: str | Path, seq: int, digest: str, at: Callable[[int], str | N
 
 def record(path: str | Path, seq: int, digest: str, durable: bool = True) -> None:
     """Note where a log ends now. Raises OSError when the folder cannot be written."""
-    name = normal(path)
+    _write(normal(path), seq, digest, durable)
+
+
+def _write(name: str, seq: int, digest: str, durable: bool = True) -> None:
     file = _file(name)
     file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     body = {"path": name, "seq": seq, "digest": digest, "mac": _mac(name, seq, digest, create=True)}
@@ -109,19 +116,59 @@ def forget(path: str | Path) -> None:
     _file(normal(path)).unlink(missing_ok=True)
 
 
-def under(root: str | Path) -> dict[Path, int]:
-    """Every recorded log inside a folder, with the number of lines it had. Unreadable records are left out here;
-    the log they belong to is refused when it is opened."""
-    base, found = normal(root) + os.sep, {}
-    where = folder()
+def _all() -> dict[str, tuple[int, str]]:
+    """Every readable record. An unreadable one is left out here; its log is refused when it is opened."""
+    where, found = folder(), {}
     for file in sorted(where.glob("*.json")) if where.is_dir() else []:
-        try:
-            name, seq, _ = _read(file)
-        except RegisterError:
-            continue
-        if name.startswith(base):
-            found[Path(name)] = seq
+        with contextlib.suppress(RegisterError):
+            name, seq, digest = _read(file)
+            found[name] = (seq, digest)
     return found
+
+
+def under(root: str | Path) -> dict[Path, int]:
+    """Every recorded log inside a folder, with the number of lines it had."""
+    base = normal(root) + os.sep
+    return {Path(name): seq for name, (seq, _) in _all().items() if name.startswith(base)}
+
+
+def bind(home: str | Path, home_id: str) -> None:
+    """Note that the data with this id lives here now."""
+    _write(HOME + home_id, 0, normal(home))
+
+
+def _moved_from(here: str, home_id: str, accounts: set[str], known: dict[str, tuple[int, str]]) -> str | None:
+    """Where this data was before, or None. By its id; and when that id is new, by a recorded folder that no longer
+    exists and held logs of the same accounts."""
+    if HOME + home_id in known:
+        return known[HOME + home_id][1]
+    for old in {path for name, (_, path) in known.items() if name.startswith(HOME)}:
+        users = os.path.join(old, "users") + os.sep
+        if old != here and not os.path.isdir(old) and any(
+                name.startswith(users) and name[len(users):].split(os.sep)[0] in accounts for name in known):
+            return old
+    return None
+
+
+def settle(home: str | Path, home_id: str, accounts: set[str]) -> None:
+    """Called before the logs in a data folder are opened. When the folder was somewhere else last time, the records
+    made there are copied to its new place, where it has none. The old ones go once the old folder is gone."""
+    here, known = normal(home), _all()
+    if (_file(HOME + home_id).exists() and HOME + home_id not in known) or (not known and any(folder().glob("*.json"))):
+        return  # the records cannot be read (their key is gone or changed): opening the logs says so
+    old = _moved_from(here, home_id, accounts, known)
+    if old is not None and old != here:
+        # When the folder cannot be written, opening the logs fails too and names it.
+        same = os.path.isdir(old) and os.path.samefile(old, here)  # one folder under two names, through a link
+        for name, (seq, digest) in known.items():
+            if name.startswith(old + os.sep):
+                new = here + name[len(old):]
+                if new not in known or (same and seq > known[new][0]):
+                    _write(new, seq, digest)
+    if known.get(HOME + home_id) != (0, here):
+        bind(home, home_id)
+    if old is not None and old != here and not os.path.lexists(old):
+        forget_under(old)
 
 
 def missing(root: str | Path) -> dict[Path, int]:

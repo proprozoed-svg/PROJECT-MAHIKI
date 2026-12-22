@@ -21,7 +21,9 @@ LONG_TOKEN = re.compile(r"[A-Za-z0-9_\-+/=]{20,}")
 NUMBER_LIKE = re.compile(r"\+?\d[\d\s-]{7,}\d")
 EMAIL = re.compile(r"\S+@\S+")
 # A text from MAHIKI is trusted, so it never carries a link: with a scheme, or any name.tld with an optional path.
-LINK = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*:/{1,2}\S*|\b(?:[\w-]+[.\u3002\uff0e\uff61])+[^\W\d_]{2,}(?:[:/?#]\S*)?")
+# Bare addresses count too: phones turn 192.0.2.7/login into a link.
+LINK = re.compile(r"(?i)\[(?=[^\]]*:[^\]]*:)[0-9a-f:.%]+\]\S*|(?<![\w.])\d{1,3}(?:[.\u3002\uff0e\uff61]\d{1,3}){3}(?![\w.]\d)\S*"
+                  r"|(?<![\w:])(?=[0-9a-f:]*:[0-9a-f:]*:)[0-9a-f:]*::?[0-9a-f:.]*/\S+|\b0x[0-9a-f]{6,}\S*|\b[a-z][a-z0-9+.-]*:/{1,2}\S*|\b(?:[\w-]+[.\u3002\uff0e\uff61])+[^\W\d_]{2,}(?:[:/?#]\S*)?")
 
 
 def clean(text: object, limit: int) -> str:

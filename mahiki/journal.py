@@ -135,6 +135,13 @@ class Journal:
             except (ValueError, KeyError, TypeError):
                 quarantine(self.path, start, raw)
 
+    def check(self) -> None:
+        """Raise what append() would raise for a damaged journal, without writing a line."""
+        if self.key is not None:
+            with self._lock():
+                self._prev, self._seq = self._tail()
+                self._check_head()
+
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
         """One line, written atomically. The lock covers reading the tail, writing the line and the head, so
         writers in other threads and processes never share a sequence number, fork the chain or drop a line.
@@ -143,10 +150,10 @@ class Journal:
         with self._lock():
             return self._append_locked(who, event, fields)
 
-    def _append_locked(self, who: str, event: str, fields: dict[str, Any]) -> dict[str, Any]:
+    def _append_locked(self, who: str, event: str, fields: dict[str, Any], restart: bool = False) -> dict[str, Any]:
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
         self._prev, self._seq = self._tail()
-        if self.key is not None:
+        if self.key is not None and not restart:
             self._check_head()
         record = {
             "seq": self._seq + 1,
@@ -171,10 +178,11 @@ class Journal:
 
 
 def start_fresh(path: str | Path, key: bytes, who: str, event: str, **fields: Any) -> None:
-    """The first line of a new journal, for a caller that already holds its lock (recovery)."""
+    """The first line of a new journal, for a caller that already holds its lock (recovery). The record of the old
+    one stands until this line is on disk, and is then replaced, so a crash never leaves the loss unmentioned."""
     journal = Journal(path)  # no key yet: nothing is locked or checked here
     journal.key = key
-    journal._append_locked(who, event, fields)
+    journal._append_locked(who, event, fields, restart=True)
 
 
 @contextmanager

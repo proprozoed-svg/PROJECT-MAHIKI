@@ -90,7 +90,6 @@ def _set_aside(path: Path, label: str, intact: Callable[[], bool], restart: Call
                 target = _unused(source, f".quarantined-{stamp}")
                 os.replace(source, target)
                 moved.append(target.name)
-        logregister.forget(path)
         restart(digest, lines if gone else 0)  # under the same lock, so this is the first line of the new log
     report["quarantined"].extend(moved)
     detail = {"file": label, "sha256": digest, "moved": moved}
@@ -127,7 +126,7 @@ def _credit(folder: Path) -> dict[str, Any]:
 
 def quarantine_logs(home: str | Path, key: bytes, by: str) -> dict[str, Any]:
     """Check the auth log, every user's journal and audit log, and the alert sender's audit log."""
-    from .backup import pin_home_id
+    from .backup import settle_home
 
     home = Path(home)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
@@ -145,9 +144,9 @@ def quarantine_logs(home: str | Path, key: bytes, by: str) -> dict[str, Any]:
         _set_aside(path, label, lambda: chainlog.verify_log(path)[0],
                    lambda digest, gone: chainlog.ChainLog(path).append_locked(
                        {"event": "log_quarantined", "sha256": digest,  # `digest` is the line's own
-                        "deleted_lines": gone, "reason": _reason(gone, by)}), report, stamp)
+                        "deleted_lines": gone, "reason": _reason(gone, by)}, restart=True), report, stamp)
 
-    pin_home_id(home)  # before the log whose first line gave the id is moved
+    settle_home(home)  # before the log whose first line gave the id is moved
     check_journal(home / "auth.jsonl", "auth")
     check_chain(home / "notify" / "audit.jsonl", "alerts audit")
     users = home / "users"

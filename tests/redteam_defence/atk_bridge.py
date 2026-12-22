@@ -41,6 +41,10 @@ class Hub:
         finally:
             conn.close()
 
+    def agent(self, name):
+        """Register an agent and return its own token (the bridge gives each one its own since round 12)."""
+        return self.call("POST", "/v1/agents", {"id": name, "name": name})[1].get("token", TOKEN)
+
     def raw(self, data, wait=1.0):
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
             s.sendall(data)
@@ -152,8 +156,8 @@ def z05():
 @probe("Z06", "Medium", "Bad input gives a 500, or poisons what others read")
 def z06():
     with hub() as h:
-        for i in "ab":
-            h.call("POST", "/v1/agents", {"id": i, "name": i.upper()})
+        mine = h.agent("a")
+        h.agent("b")
         h.call("POST", "/v1/tasks", {"id": "t", "label": "T"})
         odd = [None, True, 0, -1, 10 ** 30, 1.5, "", "x" * 9000, "\x00", "\u202e", [], {}, [[]], {"a": {}}]
         bad = []
@@ -164,7 +168,8 @@ def z06():
                      ("POST", "/v1/tasks/t/members", {"agent_id": value, "role": value}),
                      ("POST", "/v1/messages", {"from_agent": "a", "body": value, "to_agent": value, "kind": value}),
                      ("POST", "/v1/messages", {"from_agent": "a", "body": value})]
-            bad += [f"{m} {p} {str(value)[:20]!r}" for m, p, body in tries if h.call(m, p, body)[0] >= 500]
+            bad += [f"{m} {p} {str(value)[:20]!r}" for m, p, body in tries for t in (TOKEN, mine)
+                    if h.call(m, p, body, token=t)[0] >= 500]
         for path in ("/v1/agents/a/inbox?limit=" + "9" * 5000, "/v1/agents/a/inbox?limit=%00", "/v1/agents/a/inbox?" + "a=1&" * 3000,
                      "/v1/tasks?status=%ff", "/v1/tasks/%00", "/v1/agents/../agents", "//v1/agents", "/v1/agents/a%2Finbox"):
             bad += [f"GET {path[:40]}"] if h.call("GET", path)[0] >= 500 else []
@@ -195,9 +200,9 @@ def z08():
 @probe("Z09", "Low", "Messages can fill the disk: no cap on how many are kept")
 def z09():
     with hub() as h:
-        h.call("POST", "/v1/agents", {"id": "a", "name": "A"})
+        mine = h.agent("a")
         body = {"from_agent": "a", "body": "x" * 8000}
-        got = [h.call("POST", "/v1/messages", body)[0] for _ in range(300)]
+        got = [h.call("POST", "/v1/messages", body, token=mine)[0] for _ in range(300)]
         folder = Path(h.bridge._db.execute("PRAGMA database_list").fetchone()[2]).parent
         size = sum(p.stat().st_size for p in folder.iterdir())
         assert 429 in got or 507 in got, f"300 messages took {size // 1024} KB, none refused, and none is ever removed"
@@ -206,9 +211,12 @@ def z09():
 @probe("Z10", "Medium", "One agent can speak, read or mark messages as read in another agent's name")
 def z10():
     with hub() as h:
-        for i in "abc":
-            h.call("POST", "/v1/agents", {"id": i, "name": i})
-        h.call("POST", "/v1/messages", {"from_agent": "a", "to_agent": "b", "body": "stop the deploy"})
-        h.call("POST", "/v1/agents/b/ack", {"seq": 1})  # sent by c: nothing in the request says who is asking
-        seen = h.call("GET", "/v1/agents/b/inbox")[1]["messages"]
+        a, b, c = (h.agent(i) for i in "abc")
+        assert h.call("POST", "/v1/messages", {"from_agent": "a", "to_agent": "b", "body": "stop the deploy"}, token=a)[0] == 201
+        for token in (c, TOKEN):  # another agent, and the family token
+            h.call("POST", "/v1/agents/b/ack", {"seq": 1}, token=token)
+            h.call("POST", "/v1/messages", {"from_agent": "a", "to_agent": "b", "body": "go on"}, token=token)
+        seen = [m["body"] for m in h.call("GET", "/v1/agents/b/inbox", token=b)[1]["messages"]]
+        assert "go on" not in seen, "c spoke as a"
+        assert h.call("GET", "/v1/agents/b/inbox", token=c)[0] == 403 or c == TOKEN, "c read b's messages"
         assert seen, "c marked b's message as read, so b never sees 'stop the deploy'; all agents share one token"

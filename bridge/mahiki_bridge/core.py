@@ -7,6 +7,8 @@ Four things live here, all in one SQLite file:
 * members  - which agent works on which task, with a role
 * messages - append-only message log with per-agent read cursors
 
+Each agent has its own token. Only its SHA-256 is stored, so the file does not give anybody's token away.
+
 Liveness is heartbeat based: an agent is "live" when its last heartbeat is
 no older than ``ttl`` seconds. Only live agents in state ``working`` count as
 active for a task's thinking orb.
@@ -17,12 +19,15 @@ installs.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import threading
 import time
+import unicodedata
 import uuid
 
 SCHEMA = "mahiki.bridge.v1"
@@ -30,6 +35,9 @@ ORB_SCHEMA = "mahiki.orb.v1"
 DEFAULT_TTL = 90.0
 MAX_BODY_BYTES = 8192
 MAX_INBOX = 200
+MESSAGES_PER_MINUTE = 120  # from one agent
+MAX_KEPT_PER_SENDER = 2000  # an agent's own oldest messages make room for its new ones, never another agent's
+MAX_TASKS = 5000
 CLOCK_SLACK_S = 5.0  # a heartbeat may be this far in the future; more means the clock was set back
 AGENT_STATES = frozenset({"idle", "working", "waiting", "blocked", "done"})
 ACTIVE_STATES = frozenset({"working"})
@@ -48,7 +56,8 @@ CREATE TABLE IF NOT EXISTS agents (
     state TEXT NOT NULL DEFAULT 'idle',
     activity TEXT NOT NULL DEFAULT '',
     last_heartbeat REAL,
-    registered_at REAL NOT NULL
+    registered_at REAL NOT NULL,
+    token_hash TEXT
 );
 CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY,
@@ -75,6 +84,7 @@ CREATE TABLE IF NOT EXISTS messages (
     body TEXT NOT NULL,
     created_at REAL NOT NULL
 );
+CREATE INDEX IF NOT EXISTS messages_sender ON messages (from_agent, seq);
 CREATE TABLE IF NOT EXISTS cursors (
     agent_id TEXT PRIMARY KEY REFERENCES agents(id),
     seq INTEGER NOT NULL
@@ -101,7 +111,24 @@ def _check_id(value, what: str) -> str:
     return value
 
 
-def _check_text(value, what: str, limit: int, required: bool = False) -> str:
+def _hidden(text: str, lines: bool) -> bool:
+    """Does it hold characters that change how the text around them is shown: escape codes, line breaks,
+    direction marks, zero-width ones? Joiners inside words of other scripts (Hindi, emoji) are normal text."""
+    for i, ch in enumerate(text):
+        if ch in "\u200c\u200d" and i and ord(text[i - 1]) > 127:
+            continue
+        if lines and ch in "\n\t":
+            continue
+        if unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp"):
+            return True
+    return False
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8", "surrogatepass")).hexdigest()
+
+
+def _check_text(value, what: str, limit: int, required: bool = False, lines: bool = False) -> str:
     if value is None:
         if required:
             raise BridgeError(400, f"{what} is required")
@@ -114,6 +141,8 @@ def _check_text(value, what: str, limit: int, required: bool = False) -> str:
         value.encode("utf-8")
     except UnicodeEncodeError:  # half of a surrogate pair: it could be stored but never sent back
         raise BridgeError(400, f"{what} is not valid text") from None
+    if _hidden(value, lines):
+        raise BridgeError(400, f"{what} has control or invisible characters")
     return value
 
 
@@ -157,6 +186,8 @@ class Bridge:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA busy_timeout=5000")
         self._db.executescript(_SCHEMA_SQL)
+        if "token_hash" not in [row["name"] for row in self._db.execute("PRAGMA table_info(agents)")]:
+            self._db.execute("ALTER TABLE agents ADD COLUMN token_hash TEXT")  # a file from before agent tokens
 
     def close(self) -> None:
         with self._lock:
@@ -240,6 +271,28 @@ class Bridge:
             )
             return self._agent_dict(self._get_agent_row(agent_id), self._now())
 
+    def issue_token(self, agent_id: str, only_if_none: bool = False) -> str | None:
+        """A new token for this agent, shown once. The one it had stops working. With only_if_none, an agent
+        that has a token keeps it, and the answer is None."""
+        _check_id(agent_id, "agent id")
+        with self._lock:
+            row = self._get_agent_row(agent_id)
+            if only_if_none and row["token_hash"]:
+                return None
+            token = "agt_" + secrets.token_urlsafe(32)
+            self._execute("UPDATE agents SET token_hash = ? WHERE id = ?", (_token_hash(token), agent_id))
+            return token
+
+    def agent_for_token(self, token: str) -> str | None:
+        with self._lock:
+            row = self._execute("SELECT id FROM agents WHERE token_hash = ?", (_token_hash(token),)).fetchone()
+            return row["id"] if row else None
+
+    def is_member(self, task_id: str, agent_id: str) -> bool:
+        with self._lock:
+            return self._execute("SELECT 1 FROM members WHERE task_id = ? AND agent_id = ?",
+                                 (task_id, agent_id)).fetchone() is not None
+
     def heartbeat(self, agent_id: str, state: str = "idle", activity: str = "") -> dict:
         """Record that the agent is alive and what it is doing right now."""
         _check_id(agent_id, "agent id")
@@ -269,9 +322,11 @@ class Bridge:
     def create_task(self, label=None, goal="", task_id=None) -> dict:
         task_id = _check_id(task_id, "task id") if task_id is not None else _new_id("tk")
         label = _check_text(label, "label", 120, required=True)
-        goal = _check_text(goal, "goal", 2000)
+        goal = _check_text(goal, "goal", 2000, lines=True)
         with self._lock:
             now = self._now()
+            if self._execute("SELECT COUNT(*) FROM tasks").fetchone()[0] >= MAX_TASKS:
+                raise BridgeError(507, f"the board holds {MAX_TASKS} tasks, its limit")
             try:
                 self._execute(
                     "INSERT INTO tasks (id, label, goal, status, created_at, updated_at)"
@@ -367,12 +422,20 @@ class Bridge:
             if to_task is not None:
                 _check_id(to_task, "to_task")
                 self._get_task_row(to_task)
+            now = self._now()
+            sent = self._execute("SELECT COUNT(*) FROM (SELECT created_at FROM messages WHERE from_agent = ? ORDER BY seq "
+                                 "DESC LIMIT ?) WHERE created_at > ? AND created_at <= ?",
+                                 (from_agent, MESSAGES_PER_MINUTE, now - 60, now + CLOCK_SLACK_S)).fetchone()[0]
+            if sent >= MESSAGES_PER_MINUTE:
+                raise BridgeError(429, f"at most {MESSAGES_PER_MINUTE} messages a minute from one agent")
             msg_id = _new_id("msg")
             cur = self._execute(
                 """INSERT INTO messages (id, from_agent, to_agent, to_task, kind, body, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (msg_id, from_agent, to_agent, to_task, kind, encoded, self._now()),
+                (msg_id, from_agent, to_agent, to_task, kind, encoded, now),
             )
+            self._execute("DELETE FROM messages WHERE from_agent = ? AND seq <= (SELECT seq FROM messages WHERE "
+                          "from_agent = ? ORDER BY seq DESC LIMIT 1 OFFSET ?)", (from_agent, from_agent, MAX_KEPT_PER_SENDER))
             row = self._execute("SELECT * FROM messages WHERE seq = ?", (cur.lastrowid,)).fetchone()
             return self._message_dict(row)
 
