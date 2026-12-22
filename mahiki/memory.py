@@ -317,6 +317,9 @@ def _entry_from_row(r: sqlite3.Row) -> Entry:
     return Entry(r["id"], r["text"], r["source"], r["author"], r["status"], r["created"], confidence)
 
 
+LINK_KINDS = ("correct", "copy-of", "correct-held")  # every journal link that ties wordings of one fact together
+
+
 class Memory:
     _entry = staticmethod(_entry_from_row)  # the name used by the correction code
 
@@ -481,7 +484,14 @@ class Memory:
             # Every copy goes through discard(), which also drops its journal rows; then any history row
             # that still holds this wording goes too, so no text is left behind.
             for r in self.db.execute("SELECT id, text FROM memory").fetchall():
-                if _strict(r["text"]) == key:
+                if _strict(r["text"]) != key:
+                    continue
+                cur = self.db.execute("SELECT status FROM memory WHERE id = ?", (r["id"],)).fetchone()
+                if cur is None:  # already gone with an earlier copy
+                    continue
+                if cur["status"] == "accepted":  # a copy in use is removed outright, not just discarded
+                    self.forget(r["id"])
+                else:
                     self.discard(r["id"])
             for h in self.db.execute("SELECT id, old_text FROM memory_history").fetchall():
                 if _strict(h["old_text"]) == key:
@@ -499,7 +509,7 @@ class Memory:
             if status == "accepted":
                 self._supersede(old_id, entry_id)
         if status == "accepted":  # one wording in use: the other accepted wordings of this fact are retired
-            for other in sorted(self._lineage(entry_id) - {entry_id}):
+            for other in sorted(self._lineage(entry_id, LINK_KINDS) - {entry_id}):
                 o = self.db.execute("SELECT * FROM memory WHERE id = ? AND status = 'accepted'", (other,)).fetchone()
                 if o is not None:
                     self._journal(o, "contradict", "retired by your yes")
@@ -739,7 +749,9 @@ class Memory:
         ).fetchone()
         if j is None:
             raise LookupError(f"nothing to undo for #{entry_id}")
-        lineage = self._lineage(entry_id, kinds=("correct",))
+        # Undoing one saved copy must not reach its replacement; other undos see every link, held ones too.
+        kinds = ("correct",) if j["action"] == "copy-of" else ("correct", "correct-held")
+        lineage = self._lineage(entry_id, kinds)
         self.db.execute(
             "UPDATE memory SET text = ?, norm = ?, source = ?, author = ?, status = ?, confidence = ?,"
             " sources = ? WHERE id = ?",

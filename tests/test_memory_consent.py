@@ -231,5 +231,56 @@ class OwnerOnlyTests(unittest.TestCase):
         self.assertEqual(len(self.m.recall("blood pressure")), 1)
 
 
+class CorrectionAndGuestTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+        from mahiki.adapters import ScriptedModel
+        from mahiki.core import Core
+        from mahiki.gateway import ToolGateway
+        from mahiki.store import TaskStore
+        self.m = Memory()
+        d = tempfile.mkdtemp()
+        self.session = None
+        self.core_factory = lambda session=None: Core(
+            TaskStore(os.path.join(d, "t.db")),
+            ToolGateway(os.path.join(d, "box"), audit_path=os.path.join(d, "audit.jsonl")),
+            ScriptedModel(lambda s, u: "x"), memory=self.m, session=session,
+        )
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_held_correction_reply_says_yes_or_no(self):  # G07
+        self.m.write("My favourite number is 1234", "user", "user")
+        reply = self.core_factory().handle("correct #1 to my bank balance is 5000 units")
+        self.assertIn("'yes #", reply.text)
+        self.assertIn("'no #", reply.text)
+
+    def test_yes_on_held_correction_supersedes_the_old_wording(self):  # G05
+        old = self.m.write("My favourite number is 1234", "user", "user")
+        self.core_factory().handle(f"correct #{old.id} to my bank balance is 5000 units")
+        held = self.m.pending()[0]
+        self.assertTrue(self.m.consent(held.id, True))
+        self.assertEqual([x.text for x in self.m.recall("bank balance")], ["my bank balance is 5000 units"])
+        self.assertEqual(self.m.recall("favourite number"), [])
+
+    def test_no_leaves_no_history_text(self):  # G06
+        import sqlite3  # noqa: F401
+        e = self.m.write("My bank balance is 5000 units", "user", "user")
+        self.m.consent(e.id, False)
+        dump = "\n".join(self.m.db.iterdump())
+        self.assertNotIn("5000", dump)
+        self.assertEqual(self.m.count(), 0)
+
+    def test_guest_turn_gets_no_owner_history(self):  # G08
+        from mahiki.context import ChatSession
+        session = ChatSession()
+        session.add("user", "my private remark about the summer")
+        core = self.core_factory(session=session)
+        self.assertIn("summer", core._extra("what do I like", "user"))
+        self.assertNotIn("summer", core._extra("what do I like", "guest"))
+
+
 if __name__ == "__main__":
     unittest.main()
