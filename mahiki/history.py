@@ -56,9 +56,66 @@ class ConversationLimit(HistoryError):
     pass
 
 
-def redact(text: str) -> str:
+# Credentials with a fixed shape, whatever the words around them: GitHub, AWS, JWT, PEM private keys.
+SECRET_SHAPES = re.compile(
+    r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"
+    r"|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
+    r"|\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+)
+# A name that ends in token, key, password or secret, then = or :, as in access_token=, apikey=, "password":
+SECRET_KEYED = re.compile(
+    r"(?i)(\b(?:[\w-]*(?:token|apikey|api_key|password|passwd|secret|passphrase|private_key|pwd)[\w-]*|pass)[\"']?)"
+    r"\s*[=:]\s*[\"']?[^\s\"'&,}]+"
+)
+# Whole PEM blocks, including the body. A block cut off before its END line is cut to the end of the text.
+SECRET_PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)")
+# Bearer and Basic credentials, and the provider key shapes that have fixed prefixes.
+SECRET_PREFIXED = re.compile(
+    r"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}"
+    r"|\bxox[abposr]-[A-Za-z0-9-]{10,}"
+    r"|\b[sr]k_(?:live|test)_[A-Za-z0-9]{8,}"
+    r"|\bAIza[0-9A-Za-z_-]{20,}"
+)
+# "password hunter2": a password word followed directly by a value. Ordinary phrases are not touched.
+SECRET_BARE = re.compile(
+    r"(?i)\b(password|passwd|passcode|passphrase)\s+(?!(?:is|was|are|field|prompt|policy|rules?|hint|reset|"
+    r"change|changed|manager|for|to|and|or|the|a|an|of|on|in|with|please|still|here|now|again|expired)\b)\S+"
+)
+_B64_RUN = re.compile(r"[A-Za-z0-9+/=_-]{20,}")
+
+
+def _b64_hides_secret(run: str) -> bool:
+    """A base64 run that decodes to something the other rules would catch. Checked, not assumed."""
+    import base64
+    padded = run + "=" * (-len(run) % 4)
+    try:
+        raw = base64.b64decode(padded.replace("-", "+").replace("_", "/"), validate=True)
+    except ValueError:
+        return False
+    inner = raw.decode("utf-8", errors="ignore")
+    return bool(SECRET_TOKEN.search(inner) or SECRET_SHAPES.search(inner) or SECRET_PREFIXED.search(inner)
+                or SECRET_KEYED.search(inner) or SECRET_PEM.search(inner))
+
+
+def _redact_once(text: str) -> str:
+    text = SECRET_PEM.sub("[redacted]", text)
     text = SECRET_TOKEN.sub("[redacted]", text)
+    text = SECRET_SHAPES.sub("[redacted]", text)
+    text = SECRET_PREFIXED.sub("[redacted]", text)
+    text = _B64_RUN.sub(lambda m: "[redacted]" if _b64_hides_secret(m.group(0)) else m.group(0), text)
+    text = SECRET_KEYED.sub(lambda m: f"{m.group(1)} [redacted]", text)  # keeps the name, drops the value
+    text = SECRET_BARE.sub(lambda m: f"{m.group(1)} [redacted]", text)
     return SECRET_PAIR.sub(lambda m: f"{m.group(1)} [redacted]", text)  # keeps the label, drops the value
+
+
+def redact(text: str) -> str:
+    """Remove secrets. Runs on the text as written, then again on its percent-decoded form, so an
+    encoded value (token%3D...) is caught too."""
+    from urllib.parse import unquote
+    text = _redact_once(text)
+    decoded = unquote(text)
+    return _redact_once(decoded) if decoded != text else text
 
 
 def _cap(text: str) -> str:

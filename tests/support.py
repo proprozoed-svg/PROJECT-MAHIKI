@@ -93,3 +93,12 @@ def decide_task(svc, user, task_id, approve, **kw) -> bool:
     """The same as decide(), for a background task."""
     with mock.patch.object(svc.users, "check_key", return_value=True):
         return svc.decide_task(user, task_id, approve, **kw)
+
+
+def approve_all(directory, approvals) -> None:
+    """Test helper: approve every skill file in a folder by its exact hash, as the owner would."""
+    from pathlib import Path
+    from mahiki.skills import approve, digest_of
+
+    for path in sorted(Path(directory).glob("*.md")):
+        approve(directory, approvals, path.name, digest_of(path.read_bytes()))

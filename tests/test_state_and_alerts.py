@@ -154,7 +154,7 @@ class PolicyCommand(unittest.TestCase):
     def test_check_names_the_problem_for_a_bad_file(self):
         (self.folder / "policy.json").write_text("{ bad")
         code, text = self.run_cli("policy", "check", "--user", "Ann")
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
         self.assertIn("INVALID", text)
 
     def test_explain_prints_the_rules(self):

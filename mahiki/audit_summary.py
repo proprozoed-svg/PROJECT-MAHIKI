@@ -12,7 +12,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterator
 
+from .chainlog import verify_log as verify_audit_chain
 from .journal import verify
+
+MAX_HOSTS = 50  # the summary lists at most this many distinct hosts; the rest go to "(other)"
 
 LIMIT_PHRASES = ("rate limit", "daily limit", "daily cap", "token cap")
 
@@ -38,6 +41,8 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     folder = Path(folder)
     journal_path = folder / "journal.jsonl"
     intact, count = verify(journal_path)
+    audit_intact, _ = verify_audit_chain(folder / "audit.jsonl")
+    intact = intact and audit_intact
     journal = list(_records(journal_path))
     events = Counter(str(r.get("event", "")) for r in journal)
     decided = Counter(str(r.get("decision", "")) for r in journal if r.get("event") == "approval_decided")
@@ -52,16 +57,25 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     limits: Counter = Counter()
     hosts: dict[str, Counter] = {}
     cloud: Counter = Counter()
+    from .egress import load_hosts  # the owner's current list: only names on it are shown as names
+    listed = load_hosts(folder)
     for rec in _records(folder / "audit.jsonl"):
         decision = str(rec.get("decision", ""))
         tool = str(rec.get("tool", ""))
         if "host" in rec:  # an egress or cloud record: one per remote call
             bucket = "allowed" if decision == "allow" else "refused"
-            hosts.setdefault(str(rec.get("host") or "(unknown)"), Counter())[bucket] += 1
+            label = _host_label(rec.get("host"))
+            if label not in listed and not label.startswith("("):
+                label = "(unlisted host)"  # a name the model or a page chose: never shown as text
+            if label not in hosts and len(hosts) >= MAX_HOSTS:
+                label = "(other)"
+            hosts.setdefault(label, Counter())[bucket] += 1
             if tool == "model.cloud":
                 cloud[bucket] += 1
             if bucket == "refused" and (kind := _limit_kind(decision)):
                 limits[kind] += 1
+            elif bucket == "refused":
+                refused[f"remote host refused: {decision[len('deny: '):][:60] or 'refused'}"] += 1  # counts as a denial
             continue
         if decision == "allow":
             tools[tool] += 1
@@ -86,6 +100,17 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     }
 
 
+def _host_label(raw: object) -> str:
+    """A host name from the log, or a fixed placeholder. Text from a refused URL is never shown as a host."""
+    from .egress import normalize_host
+    if not raw:
+        return "(unknown)"
+    try:
+        return normalize_host(str(raw))
+    except ValueError:
+        return "(not a plain host name)"
+
+
 def route_contract(summary: dict[str, Any]) -> dict[str, Any]:
     """The fixed JSON the desktop app reads from GET /api/v1/audit/summary. Field names are a contract."""
     return {
@@ -94,7 +119,7 @@ def route_contract(summary: dict[str, Any]) -> dict[str, Any]:
         "denials": sum(summary["refused_calls"].values()),
         "egress_hosts": list(summary["egress"]["hosts"].keys()),
         "limit_refusals": sum(summary["limit_refusals"].values()),
-        "chain_ok": bool(summary["chain"]["intact"]),
+        "chain_ok": bool(summary["chain"]["intact"]),  # journal and audit file together
         "safe_mode": bool(summary.get("safe_mode", False)),
     }
 
@@ -128,6 +153,11 @@ def render(summary: dict[str, Any]) -> list[str]:
         lines.append("No remote hosts touched.")
     c = summary["cloud_calls"]
     lines.append(f"Cloud model calls: {c['allowed']} allowed, {c['refused']} refused.")
+    if "credit" in summary:
+        from .credit import rupees
+        c = summary["credit"]
+        lines.append(f"Credit balance: {rupees(c['balance_paise'])}" +
+                     ("" if c["chain_ok"] else " (ledger FAILED its check)") + ".")
     lines.append("Safe mode is ON: only reads run, background tasks are paused." if summary.get("safe_mode")
                  else "Safe mode is off.")
     return lines

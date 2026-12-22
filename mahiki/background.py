@@ -33,9 +33,12 @@ from pathlib import Path
 from typing import Any
 
 from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, HashRequired, action_hash, fingerprint
-from .policy import PolicyEngine
 from .desktop import APP_RE, DesktopTools, set_deadline
+from .egress import EgressPolicy
 from .gateway import RISK_TIER, Denied, NeedsApproval, ToolGateway
+from .limits import RateLimits
+from .policy import PolicyEngine
+from .credit import auto_ok, payment_handler
 from .guardrails import default_hooks
 
 ACTIVE = ("queued", "running", "needs_approval")
@@ -859,6 +862,8 @@ class BackgroundWorker:
             self._thread.join(timeout)
             self._thread = None
 
+    idle_hook = None  # set by the service: called on idle ticks (scheduled jobs)
+
     def _loop(self) -> None:
         next_recover = 0.0
         while not self._stop.is_set():
@@ -873,6 +878,12 @@ class BackgroundWorker:
             except Exception:  # a crash in one step must not stop the worker; the task keeps its state
                 ran = False
             if not ran:
+                if self.idle_hook is not None:
+                    try:
+                        self.idle_hook()  # scheduled jobs such as the daily credit report
+                    except Exception as exc:  # a failing job must not stop the worker; say so
+                        import sys
+                        print(f"scheduled job failed: {type(exc).__name__}", file=sys.stderr)
                 self._stop.wait(TICK_S)
 
     def _run_step(self, row: dict[str, Any], wait: bool = True) -> None:
@@ -919,15 +930,19 @@ class BackgroundWorker:
                     folder / "sandbox",
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
-                    handlers=self._guard(self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                    handlers=self._guard({**self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
+                                          "payment.intent": payment_handler(folder)},
                                          task_id, time.monotonic() + remaining),
+                    auto_approve=lambda tool, args: auto_ok(folder, tool, args),
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],
                     on_commit=lambda tid, name, a: self.store.commit_approval(tid),
                     on_release=lambda tid, name, a: self.store.release_approval(tid),
+                    egress=EgressPolicy(folder),
+                    limits=RateLimits(folder),
+                    policy=self._engine(owner),  # the owner's policy.json, checked before any tier
                 )
                 gateway.stop_check = lambda: not self.store.is_running(task_id, self.owner_id)  # checked mid-action too
                 gateway.file_lock = self.workspaces.file_lock(owner)  # the same lock chat uses
-                gateway.policy = self._engine(owner)  # the owner's policy.json, checked before any tier
                 # A real app.open waits for the owner's approval of the exact action. Dry run needs none.
                 gateway.require_approval = frozenset() if self.desktop.dry_run else frozenset({"app.open"})
                 try:

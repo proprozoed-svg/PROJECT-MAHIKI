@@ -92,7 +92,8 @@ class Service:
         self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
-                                                                 blocklist=desktop_blocklist))
+                                                            blocklist=desktop_blocklist))
+        self.worker.idle_hook = self.run_due_jobs  # the daily credit report runs on idle ticks, once a day
         # Fix anything another account could read or write, and remember what was fixed for the log.
         check_home(root)  # refuses a folder that is not ours, before anything is changed in it
         self.worker.user_exists = lambda uid: self.users.get(uid) is not None  # see BackgroundWorker
@@ -513,14 +514,6 @@ class Service:
             return {"state": "none", "rules": explain_policy(policy_module.Policy()), "problem": None}
         return {"state": "ok", "rules": explain_policy(policy), "problem": None}
 
-    def audit_summary(self, user: User) -> dict[str, Any]:
-        with self.workspaces.locked(user.id) as ws:
-            folder = ws.folder
-            background = self.background.approval_events(user.id)
-        summary = summarize(folder, background)
-        summary["safe_mode"] = self.safe_mode_status()["engaged"]  # the real state, not a guess
-        return summary
-
     def safe_mode_status(self) -> dict[str, Any]:
         from . import safe_mode
         return safe_mode.read(self._home)
@@ -602,6 +595,31 @@ class Service:
 
     def kill_status(self) -> dict[str, Any]:
         return self.background.kill_status()
+
+    def audit_summary(self, user: User) -> dict[str, Any]:
+        """This user's own summary. Reads only their folder and their own background tasks."""
+        with self.workspaces.locked(user.id) as ws:  # serialises with this user's writers
+            folder = ws.folder
+            background = self.background.approval_events(user.id)
+        summary = summarize(folder, background)
+        summary["safe_mode"] = self.safe_mode_status()["engaged"]
+        from .credit import Credit
+        view = Credit(folder).view(recent=0)
+        summary["credit"] = {"balance_paise": view["balance_paise"], "chain_ok": view["chain_ok"]}
+        return summary
+
+    def credit_view(self, user: User) -> dict[str, Any]:
+        """This user's own credit: balance, rules, recent entries. Read-only; reads only their folder."""
+        from .credit import Credit
+        with self.workspaces.locked(user.id) as ws:
+            return Credit(ws.folder).view()
+
+    def run_due_jobs(self) -> dict[str, Any]:
+        """Scheduled work the idle loop runs: the daily credit job, once per UTC day."""
+        from .daily import run_daily
+        with self._users_lock:  # called from the worker thread; the users database is shared
+            users = [(u.id, self.workspaces.root / u.id) for u in self.users.all()]
+        return run_daily(self.workspaces.root, users)
 
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.

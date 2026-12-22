@@ -15,6 +15,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest, ToolRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, NeedsApproval, ToolGateway
+from . import remote
 from .memory import Memory, MemoryFull
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
@@ -45,7 +46,11 @@ class Core:
         session: ChatSession | None = None,
         skills: SkillRegistry | None = None,
         memory: Memory | None = None,
+        remote_folder=None,
+        remote_gate=None,
     ) -> None:
+        self.remote_folder = remote_folder  # the user's folder: cloud calls are scoped to it, or refused
+        self.remote_gate = remote_gate  # built by the workspace with the user's policy and safe mode
         self.memory = memory
         self.store = store
         self.gateway = gateway
@@ -72,7 +77,9 @@ class Core:
             parts.append(session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
-                parts.append(f"Skill {skill.name}:\n{self.skills.body(skill)}")
+                body = self.skills.body(skill)
+                if body:  # None: the file changed after approval, or fails the scan. It does not load.
+                    parts.append(f"Skill {skill.name}:\n{body}")
         return "\n\n".join(p for p in parts if p)
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
@@ -213,6 +220,10 @@ class Core:
         )
 
     def handle(self, message: str, session: ChatSession | None = None) -> Reply:
+        with remote.scope(self.remote_folder, self.remote_gate):  # every model call in this turn runs under this user's gate
+            return self._handle(message, session)
+
+    def _handle(self, message: str, session: ChatSession | None = None) -> Reply:
         session = session if session is not None else self.session
         text = (message or "").strip()
         if not text:
@@ -237,8 +248,9 @@ class Core:
         self._mark(task_id, 1, "running")
         result: SpecialistResult | None = None
         error = ""
+        model = self.model_for(name)
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, session))
+            result = self.specialists[name].run(request, model, self.rules, self._extra(text, session))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -270,6 +282,9 @@ class Core:
         self.store.set_state(task_id, state, "; ".join(verdict.reasons))
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
+        if getattr(model, "last_route", None) == "cloud":
+            # The local model did not answer, so the cloud did. Say so, every time; it is not silent.
+            words += " (Answered by the cloud model, because the local model was not available.)"
         if session is not None:
             session.add("user", text)
             session.add("assistant", words)

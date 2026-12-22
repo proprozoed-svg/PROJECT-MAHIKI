@@ -51,7 +51,7 @@ class Journal:
         mid-write) is moved to <journal>.torn, so the chain stays whole and the server keeps running.
         `mahiki doctor` reports it."""
         while True:
-            span = _last_span(self.path)
+            span = last_span(self.path)
             if span is None:
                 return GENESIS, 0
             start, raw = span
@@ -60,13 +60,17 @@ class Journal:
                 record = json.loads(text)
                 return _digest(text), int(record["seq"])
             except (ValueError, KeyError, TypeError):
-                _quarantine(self.path, start, raw)
+                quarantine(self.path, start, raw)
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
+        """One line, written atomically. The thread lock serves threads in this process, and flock serves other
+        processes. Under both, the tail is read again, so concurrent writers never share a sequence number,
+        never fork the chain, and never drop a line."""
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
         # The lock covers reading the tail, writing the line and the head, so no other process or
         # thread can append between them. Without it two writers could both use the same position.
-        with _file_lock(self.path.with_name(self.path.name + ".lock")):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with file_lock(self.path.with_name(self.path.name + ".lock")):
             self._prev, self._seq = self._tail()
             self._seq += 1
             record = {
@@ -78,16 +82,18 @@ class Journal:
                 "prev": self._prev,
             }
             line = json.dumps(record, sort_keys=True)
-            prefix = "\n" if _missing_final_newline(self.path) else ""
+            prefix = "\n" if missing_final_newline(self.path) else ""
             with self.path.open("a", encoding="utf-8") as fh:  # append only
                 fh.write(prefix + line + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
             self._prev = _digest(line)
             _write_head(self.path, record["seq"], self._prev)
         return record
 
 
 @contextmanager
-def _file_lock(lock_path: Path) -> Iterator[None]:
+def file_lock(lock_path: Path) -> Iterator[None]:
     """An exclusive lock held across processes. fcntl.flock on POSIX, msvcrt.locking on Windows.
     Both are standard library. The lock file is separate from the journal and is never written to."""
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,7 +129,7 @@ def _file_lock(lock_path: Path) -> Iterator[None]:
         os.close(fd)
 
 
-def _last_span(path: Path) -> tuple[int, bytes] | None:
+def last_span(path: Path) -> tuple[int, bytes] | None:
     """(byte offset, bytes) of the last non-empty line, read from the end. None when the file is
     missing or has no content."""
     if not path.is_file():
@@ -149,7 +155,7 @@ def _last_span(path: Path) -> tuple[int, bytes] | None:
             return (start, line) if line.strip() else None
 
 
-def _missing_final_newline(path: Path) -> bool:
+def missing_final_newline(path: Path) -> bool:
     if not path.is_file() or path.stat().st_size == 0:
         return False
     with path.open("rb") as fh:
@@ -157,7 +163,7 @@ def _missing_final_newline(path: Path) -> bool:
         return fh.read(1) != b"\n"
 
 
-def _quarantine(path: Path, start: int, fragment: bytes) -> None:
+def quarantine(path: Path, start: int, fragment: bytes) -> None:
     """Move a cut-off last line aside. Kept in <journal>.torn for a person to read; never parsed."""
     side = path.with_name(path.name + ".torn")
     with side.open("ab") as fh:

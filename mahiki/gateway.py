@@ -22,11 +22,16 @@ from types import MappingProxyType
 from pathlib import Path
 from typing import Any
 
+from .egress import EgressDenied
+from .limits import LimitExceeded
+
 # Risk tiers from the blueprint. 0 read, 1 write in sandbox, 2 network, 3 irreversible.
 RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "model.cloud": 2,  # the cloud model route. The model cannot call it as a tool; the name exists so
+                       # the owner's policy can deny it. See mahiki/remote.py.
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
     "screen.focused_window": 0,  # read-only: foreground app, title, pid
     "screen.read_tree": 0,  # read-only: accessibility tree of one window; its text is untrusted data
@@ -36,6 +41,7 @@ RISK_TIER = {
     "fs.delete": 3,
     "email.send": 3,
     "secret.read": 3,
+    "payment.intent": 3,  # prepaid credit payment. Needs the phone tap unless under the owner's auto-approve limit.
 }
 
 # approver(task_id, tool, args) -> True only on an explicit human yes.
@@ -102,8 +108,18 @@ class ToolGateway:
         hooks: list[Hook] | None = None,
         on_commit: Settle | None = None,
         on_release: Settle | None = None,
+        egress: Any = None,
+        limits: Any = None,
+        policy: Any = None,
+        auto_approve: Callable[[str, Any], bool] | None = None,
     ) -> None:
         self.sandbox = Path(sandbox).resolve()
+        self.policy = policy  # PolicyEngine: the owner's deny and ask rules, checked before tiers and approval
+        # Optional: may a tier-3 call skip the phone tap? Only the credit tool sets it, and only for small
+        # payments under the owner's limit. Deny rules, ask rules and require_approval still apply.
+        self.auto_approve = auto_approve
+        self.egress = egress  # EgressPolicy: net.fetch runs only through it, and only to the owner's hosts
+        self.limits = limits  # RateLimits: per-tool, per-minute and daily caps
         self.sandbox.mkdir(parents=True, exist_ok=True)
         self.audit_path = Path(audit_path) if audit_path else None
         self.approver = approver
@@ -115,8 +131,6 @@ class ToolGateway:
         self.stop_check: Callable[[], bool] | None = None
         # Optional lock shared by everything that writes one user's sandbox (chat and background).
         self.file_lock: threading.Lock | None = None
-        # The owner's policy (policy.json): deny or ask rules, checked before the tier and any approval.
-        self.policy: Any = None
         # Tools that need an approval of the exact action even though their tier is not 3. Set per run,
         # for example app.open when desktop dry run is off.
         self.require_approval: frozenset[str] = frozenset()
@@ -174,12 +188,21 @@ class ToolGateway:
         verdict, reason = self.policy.decide(tool, tier, task_id) if self.policy is not None else ("allow", "")
         if verdict == "deny":
             raise Denied(reason)
-        if tier == 2 and tool not in self._handlers:
+        net_fetch = tool == "net.fetch" and self.egress is not None
+        if tier == 2 and tool not in self._handlers and not net_fetch:
             raise Denied("network tools are not enabled yet")
+        if self.limits is not None:
+            try:
+                self.limits.admit(tool, tier, stage="request")
+            except LimitExceeded as exc:
+                raise Denied(str(exc)) from None
         if tool == "fs.delete":
             self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
         approved = False
-        if tier == 3 or verdict == "ask" or tool in self.require_approval:
+        needs_ask = verdict == "ask" or tool in self.require_approval
+        skip_tap = (tier == 3 and not needs_ask and self.auto_approve is not None
+                    and self.auto_approve(tool, args) is True)
+        if (tier == 3 and not skip_tap) or needs_ask:
             if self.approver is None or self.approver(task_id, tool, args) is not True:
                 if tier == 3:
                     raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
@@ -190,7 +213,12 @@ class ToolGateway:
                     raise Denied(why)
             approved = True
         try:
-            value = self._run(tool, args)
+            if self.limits is not None:
+                try:
+                    self.limits.admit(tool, tier, stage="execute")  # the daily total counts what really runs
+                except LimitExceeded as exc:
+                    raise Denied(str(exc)) from None
+            value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)
         except BaseException:
             if approved and self.on_release is not None:
                 self.on_release(task_id, tool, args)  # the failed action does not spend the approval
@@ -198,6 +226,16 @@ class ToolGateway:
         if approved and self.on_commit is not None:
             self.on_commit(task_id, tool, args)
         return value
+
+    def _egress_fetch(self, task_id: str, args: dict[str, Any]) -> Any:
+        def record(extra: dict[str, Any]) -> None:
+            decision = extra.pop("decision")
+            self._audit(task_id, "net.fetch", decision, {}, extra=extra)
+
+        try:
+            return self.egress.fetch(args, record)
+        except EgressDenied as exc:
+            raise Denied(f"egress: {exc}") from None
 
     def _run(self, tool: str, args: dict[str, Any]) -> Any:
         if tool == "fs.read":
@@ -302,7 +340,7 @@ class ToolGateway:
             raise Denied("not a file")
         return target.read_bytes()[:MAX_READ_BYTES].decode("utf-8", errors="replace")
 
-    def _audit(self, task_id: str, tool: str, decision: str, args: Any) -> None:
+    def _audit(self, task_id: str, tool: str, decision: str, args: Any, extra: dict[str, Any] | None = None) -> None:
         if self.audit_path is None:
             return
         record = {
@@ -313,6 +351,7 @@ class ToolGateway:
             "decision": decision,
             # Only argument names are logged, never values, so secrets and content stay out.
             "arg_keys": sorted(args) if isinstance(args, dict) else [],
+            **(extra or {}),  # egress only: host, byte counts and scrub count. Never content.
         }
-        with self.audit_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record) + "\n")
+        from .chainlog import ChainLog
+        ChainLog(self.audit_path).append(record)  # hash-chained: an edited or deleted line is detected

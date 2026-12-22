@@ -20,15 +20,19 @@ from typing import Any, Iterator
 
 from .approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue
 from .context import ChatSession
+from .credit import auto_ok, payment_handler
 from .core import Core
+from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
+from .limits import RateLimits
+from .remote import RemoteGate
+from .policy import PolicyEngine
 from .guardrails import default_hooks
 from .history import History
 from .journal import Journal
 from .memory import Memory
-from .policy import PolicyEngine
 from .rules import RulesError, validate_rules
-from .skills import SkillRegistry
+from .skills import APPROVALS_FILE, SkillRegistry
 from .store import TaskStore
 
 USER_DIR = re.compile(r"[0-9a-f]{32}")
@@ -93,6 +97,9 @@ class Workspace:
     def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
                  server_safe=None) -> None:
         self.folder = folder
+        self.user_id = user_id
+        self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
+        self.remote_gate = RemoteGate(folder, engine=self.policy, server_safe=server_safe)  # cloud route
         folder.mkdir(parents=True, exist_ok=True)
         self.journal = journal
         self.approvals = approvals
@@ -105,8 +112,12 @@ class Workspace:
             hooks=default_hooks(),
             on_commit=approvals.commit,
             on_release=approvals.release,
+            egress=EgressPolicy(folder),
+            limits=RateLimits(folder),
+            policy=self.policy,
+            handlers={"payment.intent": payment_handler(folder)},
+            auto_approve=lambda tool, args: auto_ok(folder, tool, args),
         )
-        self.gateway.policy = self.policy
         self.memory = Memory(str(folder / "memory.db"))
         self.history = History(folder / "conversations.db")
         self.core = Core(
@@ -115,10 +126,14 @@ class Workspace:
             models,
             rules=self.settings.get()["rules"],
             session=ChatSession(),
-            skills=SkillRegistry(folder / "skills"),
+            skills=SkillRegistry(folder / "skills", approvals=folder / APPROVALS_FILE),
             memory=self.memory,
+            remote_folder=folder,
+            remote_gate=self.remote_gate,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
+        from .credit import Credit  # the money check at start: a mismatch freezes spending until the owner clears it
+        Credit(folder).startup_check()
 
     def close(self) -> None:
         self.memory.close()
@@ -145,6 +160,7 @@ class Workspaces:
         self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
         self._open: OrderedDict[str, Workspace] = OrderedDict()
         self._gone: set[str] = set()  # deleted users: ids are random and never reused, so this only grows
+        self._user_models: dict[str, object] = {}  # per-user breakers; kept for the life of the server
 
     @staticmethod
     def _check(user_id: str) -> None:
@@ -208,6 +224,7 @@ class Workspaces:
             with self._lock:
                 ws = self._open.pop(user_id, None)
                 self._state.pop(user_id, None)
+                self._user_models.pop(user_id, None)
             if ws is not None:
                 ws.close()
 
@@ -245,12 +262,23 @@ class Workspaces:
         with self._lock:
             return self._file_locks.setdefault(user_id, threading.Lock())
 
+    def _models_for(self, user_id: str):
+        """Each user gets their own routed models, with their own breakers (called under self._lock)."""
+        if user_id not in self._user_models:
+            def own(m):
+                return m.fresh() if hasattr(m, "fresh") else m
+            if isinstance(self.models, dict):
+                self._user_models[user_id] = {k: own(v) for k, v in self.models.items()}
+            else:
+                self._user_models[user_id] = own(self.models)
+        return self._user_models[user_id]
+
     def _open_ws(self, user_id: str) -> Workspace:
         with self._lock:
             ws = self._open.get(user_id)
             if ws is None:
                 journal, approvals = self._state_for(user_id)
-                ws = Workspace(self.root / user_id, self.models, user_id, journal, approvals,
+                ws = Workspace(self.root / user_id, self._models_for(user_id), user_id, journal, approvals,
                                server_safe=self.safe_mode_engaged)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws

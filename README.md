@@ -184,3 +184,22 @@ Things this round does not do, and what would be needed.
 - **CI run.** The GitHub workflow runs `python -m unittest`. It has not run on GitHub from here.
 - **Old test warnings.** Some older tests leave SQLite connections open (ResourceWarning). They
   pass; the connections are not closed yet.
+- **Spend cap counts the cloud route only.** Local model calls are free and are not counted. Token
+  counts come from the provider's `usage` field. Before each call the estimate is rough, about three
+  characters per token, so a cap can be hit a little early or late.
+- **Pinned connections ignore proxies.** A request dials the checked address directly and does not use
+  `HTTPS_PROXY`. A machine that can only reach the internet through a proxy cannot use remote calls yet.
+- **Skill scanner is pattern-based.** It catches the listed patterns, not every hostile text. It is a
+  gate before the owner's review, not a boundary. Any link in a skill is flagged, so a skill with a
+  reference link must have the link removed before approval. There is no override.
+- **Policy file has no editor.** `policy.json` is written by hand on the server. The CLI only checks it.
+  Edits apply on the next call, with no restart.
+- **Quiet hours pause new steps only.** A step already running finishes. A step that runs for longer than its
+  time limit is still marked failed, as before.
+- **Safe mode is all-or-nothing.** `python -m mahiki safe-mode on` limits every user to reads and pauses background tasks; there is no per-user safe mode and no timer. See docs/API.md.
+- **Policy approvals use the tier-3 queue.** `ask` rules add no separate approval screen. The desktop app
+  shows them with the other pending approvals.
+- **Limit counters across processes.** Counters are in each user's `limits.db` (SQLite). Each check and
+  count runs in one `BEGIN IMMEDIATE` transaction, so two processes on one data folder cannot both pass
+  the same count. Tests cover two real processes (tests/test_limits_processes.py). Users still have
+  one `MAHIKI_HOME` shared by every process; a network filesystem is not supported for it.

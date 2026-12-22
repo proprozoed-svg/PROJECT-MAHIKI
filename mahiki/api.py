@@ -25,6 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
 
+from . import __version__
 from .admin_key import digest
 from .audit_summary import route_contract
 from .service import ApiError, Service
@@ -72,6 +73,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/approvals/" + INT, "decide", True),
     ("GET", API + "/settings", "get_settings", True),
     ("PUT", API + "/settings", "put_settings", True),
+    ("GET", API + "/credit", "credit", True),
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
 
@@ -406,12 +408,16 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"ok": True}
 
     def _h_status(self, user, body, found):
-        payload = self.service.status()
+        payload = {**self.service.status(), "version": __version__,
+                   "safe_mode": self.service.safe_mode_status()["engaged"]}
         if self.headers.get("X-Admin-Key"):  # the owner sees which devices are active; others do not
             self._check_admin_key("the device list needs the admin key")
             payload = {**payload, "devices": self.service.active_devices(),
                        "device_limit": self.service.slots.limit}
         return 200, payload
+
+    def _h_credit(self, user, body, found):
+        return 200, self.service.credit_view(user)
 
     def _h_me(self, user, body, found):
         return 200, {"user": {"id": user.id, "name": user.name}}

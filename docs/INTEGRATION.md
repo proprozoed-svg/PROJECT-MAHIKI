@@ -1,0 +1,42 @@
+# Integration: merge order and wiring
+
+How the open PRs fit together, and the lines that connect them in `mahiki/service.py`.
+Nothing here merges to `main`. Each part lands through its own PR.
+
+## Merge order
+
+The parts no longer merge one after another by hand: the pieces of PRs #13, #14, #16 and #17 are joined and
+tested together on `claude/project-thread-7fvhs4`. Merging the branches with git alone is not safe. It leaves
+no conflict marker at these places, and each one turned a protection off without an error:
+
+- `ToolGateway.__init__` set the policy twice, the second time to `None`, so `policy.json` and safe mode did nothing.
+- Two `safe_mode_*` definitions read different files, so `safe-mode on` reported ON and stopped nothing.
+- Two `doctor` commands stopped the command line from starting. The money and switches check is now `mahiki health`.
+- A chat approval stored its conversation in the time field, so no approval ever matched.
+
+Still separate, to be merged after it: PR #18 (`claude/notify`) and PR #19 (`claude/thermal-limiter`).
+`mahiki task selftest` is the queue load test (`queue_selftest.py`); `mahiki selftest` is the 20-probe safety check.
+
+## Wiring lines in `Service.__init__`
+
+```python
+self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
+self.background.on_finish = self.notify.on_task_finished          # a task ended: summary alert
+self.on_urgent = self.notify.on_urgent_event                      # approval_needed, kill_switch, approval_locked
+self.background.on_urgent = self.on_urgent
+self.workspaces.on_low = self.notify.enqueue                      # credit low balance, once a day
+self.alert_hook = self._thermal_alert                             # thermal critical: one note an hour
+self.worker.idle_hook = self.run_due_jobs                         # daily credit report, once a day
+```
+
+`_thermal_alert` returns True only when a note was queued. The journal records whether it was.
+
+## Notes for whoever merges
+
+- `URGENT_KINDS` in `notify_store.py` lists every urgent kind. A kind missing there is refused.
+  Each urgent kind needs an English and a Hindi template in `notify_templates.py`.
+- Tests set `MAHIKI_AUDIT_KEY` in `tests/__init__.py`, so no test writes to a real config folder.
+- The queue self-test raises the per-minute cap for its own process only. The live cap stays at 30.
+- Known limit: a forward clock jump across a server restart cannot be told from a real day.
+- The audit head key is a local secret. Anyone who can read it can forge a head. It stops casual
+  and partial edits, not a local attacker with full access.

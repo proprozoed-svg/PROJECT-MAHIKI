@@ -220,11 +220,14 @@ class Users:
         self.revoke_user(user_id)
         self._fails.pop(name_key(name), None)
 
+    def all(self) -> list[User]:
+        """Every user, for the owner's doctor command. Names only; no keys."""
+        return [User(id=r[0], name=r[1]) for r in
+                self.db.execute("SELECT id, name FROM users ORDER BY name_key").fetchall()]
+
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
-
-    # --- login and lockout --------------------------------------------------
 
     def _check_lock(self, key: str, source: str = "local") -> None:
         now = self.clock()
