@@ -35,6 +35,7 @@ from mahiki.users import User
 from mahiki.workspace import UserGone
 from mahiki.models import build_models
 from mahiki.model_config import save_model
+from tests.support import decide_task
 
 ADMIN = "adm_advisor_fix_test_key_123456"
 
@@ -166,7 +167,7 @@ class W4Approvals(_Base):
         t = self._waiting()
         now[0] += 11 * 60
         with self.assertRaises(ApiError) as ctx:
-            self.svc.decide_task(self.alice, t["id"], approve=True)
+            decide_task(self.svc, self.alice, t["id"], approve=True)
         self.assertEqual(ctx.exception.status, 409)
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
 

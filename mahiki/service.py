@@ -17,11 +17,12 @@ import shutil
 import stat
 import threading
 import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .approvals import ActionChanged, HashRequired, no_answer_seconds
+from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
@@ -63,7 +64,7 @@ def _clear_readonly(func, path, _exc) -> None:
 
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=()) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -90,7 +91,8 @@ class Service:
         self._alerted_locks: dict[str, str] = {}  # user id -> lock key already alerted
         self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
         self.worker = BackgroundWorker(self.background, self.workspaces,
-                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
+                                                                 blocklist=desktop_blocklist))
         # Fix anything another account could read or write, and remember what was fixed for the log.
         check_home(root)  # refuses a folder that is not ours, before anything is changed in it
         self.worker.user_exists = lambda uid: self.users.get(uid) is not None  # see BackgroundWorker
@@ -302,6 +304,7 @@ class Service:
                 raise ApiError(400, str(exc)) from None
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
+            self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
             return {"user": asdict(user), "key": key}
 
     def rotate_admin_key(self) -> str:
@@ -403,7 +406,11 @@ class Service:
                 if not ws.history.exists(conversation):
                     raise ApiError(404, "no such conversation")
                 session = self._session_for(ws, conversation)
-            reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
+            # #47: an approval asked in this chat is only usable again in this same conversation (one-offs get
+            # a fresh scope, so their approvals can never be reused).
+            scope = f"conv:{conversation}" if conversation is not None else f"oneoff:{uuid.uuid4().hex}"
+            with approval_scope(scope):
+                reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
             if conversation is not None:
                 ws.history.append(conversation, message, reply.text)
             ws.journal.append(
@@ -479,8 +486,12 @@ class Service:
             for r in queue.pending()
         ]
 
-    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None,
-               require_hash: bool = False) -> bool:
+    def decide(self, user: User, request_id: int, approve: bool, *, key: object = None,
+               action_hash: str | None = None, require_hash: bool = False, source: str = "local") -> bool:
+        """Answer a waiting chat request. Approving always needs the user's key, checked here and not
+        only in the HTTP route, so no caller can approve with a session alone. Denying does not."""
+        if approve:
+            self.step_up(user, key, source)
         try:
             return self.workspaces.approvals_for(user.id).decide(request_id, approve, action_hash, require_hash)
         except ActionChanged as exc:
@@ -543,12 +554,20 @@ class Service:
     def create_task(self, user: User, body: object) -> dict[str, Any]:
         try:
             fields = validate_new_task(body)
-            task_id = self.background.create(user.id, fields)
         except TaskError as exc:
-            conflict = "kill switch" in str(exc) or "too many" in str(exc)
-            raise ApiError(409 if conflict else 400, str(exc)) from None
+            raise ApiError(400, str(exc)) from None
+        # The journal line is written first. If a crash comes before the task row, the journal shows a task
+        # that does not exist (visible, harmless). A task row is never left without its line.
+        task_id = uuid.uuid4().hex
         with self.workspaces.locked(user.id) as ws:
             ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
+        try:
+            self.background.create(user.id, fields, task_id=task_id)
+        except TaskError as exc:
+            with self.workspaces.locked(user.id) as ws:
+                ws.journal.append(user.id, "task_refused", reason=str(exc)[:80])
+            conflict = "kill switch" in str(exc) or "too many" in str(exc)
+            raise ApiError(409 if conflict else 400, str(exc)) from None
         return self.background.get(user.id, task_id)
 
     def list_tasks(self, user: User) -> list[dict[str, Any]]:
@@ -560,8 +579,11 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None,
-                    require_hash: bool = False) -> bool:
+    def decide_task(self, user: User, task_id: str, approve: bool, *, key: object = None,
+                    action_hash: str | None = None, require_hash: bool = False, source: str = "local") -> bool:
+        """Answer a waiting background task. The same key rule as decide()."""
+        if approve:
+            self.step_up(user, key, source)
         try:
             return self.background.decide(user.id, task_id, approve, action_hash, require_hash)
         except ApprovalExpired as exc:
@@ -584,9 +606,12 @@ class Service:
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.
         On: every active task on the server is cancelled and new tasks are refused."""
+        owners = self.background.active_owners() if engaged else []
         cancelled = self.background.set_kill(engaged, by)
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
+        for owner in owners:  # each user's own journal says why their tasks stopped
+            self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
         return {**self.background.kill_status(), "cancelled": cancelled}
 
     def close(self) -> None:

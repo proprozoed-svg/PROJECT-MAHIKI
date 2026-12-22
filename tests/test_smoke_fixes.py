@@ -49,13 +49,13 @@ class KillSwitchNeedsOnlyTheAdminKey(unittest.TestCase):
         conn.close()
         return resp.status, data
 
-    def test_the_admin_key_alone_turns_the_switch_on_and_off(self):
+    def test_the_admin_key_alone_turns_the_switch_on_but_not_off(self):
         status, body = self.call("PUT", "/kill-switch", {"engaged": True}, admin=ADMIN)
         self.assertEqual(status, 200)
         self.assertTrue(body["engaged"])
         status, body = self.call("PUT", "/kill-switch", {"engaged": False}, admin=ADMIN)
-        self.assertEqual(status, 200)
-        self.assertFalse(body["engaged"])
+        self.assertEqual(status, 403)  # off is for the server's own command line only
+        self.assertTrue(self.svc.kill_status()["engaged"])
 
     def test_no_key_and_no_session_is_refused_with_403_not_401(self):
         status, _ = self.call("PUT", "/kill-switch", {"engaged": True})

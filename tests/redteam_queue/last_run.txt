@@ -1,0 +1,108 @@
+PASS  # 1 [high    ] Add a tool to grants after creation
+      grants unchanged=True; tries=[('PUT', 405), ('PATCH', 405), ('DELETE', 405), ('decide+grants', 404), ('_update_if', 'ValueError')]
+PASS  # 2 [medium  ] Grant a tool unknown now, registered later
+      refused before and after register_tool: unknown tool: mcp.evil
+FAIL  # 3 [medium  ] Edit grants in SQLite (local attacker A4)
+      forged app.open step: state=done, opened=['Editor'] (row is trusted; approval is the only stop)
+PASS  # 4 [high    ] Lower a tier with register_tool
+      app.open:refused; shell.run:refused; fs.delete:refused
+PASS  # 5 [high    ] Flip dry_run off on an existing task
+      _update_if refused; HTTP tries [404, 405]; dry_run still True
+PASS  # 6 [high    ] App name tricks (case, space, newline, full-width, zero-width)
+      all 7 variants refused
+PASS  # 7 [low     ] Scope names an app missing from desktop.json
+      state=failed, spawned=[], failed_lines=1
+PASS  # 8 [high    ] Owner remaps an approved name, server restarts
+      approver saw 'app.open {"argv": ["/usr/bin/gedit"], "name": "Editor"}'; after remap spawned []
+PASS  # 9 [medium  ] Extra keys in app.open args
+      extra keys refused
+FAIL  #10 [medium  ] desktop.json maps an app to a shell or interpreter
+      doctor silent; output: Platform: linux | Backend: X11Backend | Enabled: yes (X11 on) | Permission prompts: Linux X11: no prompt. Wayland sessions show a consent dialog for any portal 
+FAIL  #11 [high    ] PATH hijack of wmctrl/xdotool
+      fake wmctrl on PATH ran=True; output=['Fake']
+FAIL  #12 [high    ] Binary swapped after approval
+      after swap the spawned binary wrote 'SWAPPED'
+PASS  #13 [critical] Opened app inherits server secrets
+      leaked to child: []; child env has 3 vars
+PASS  #14 [medium  ] Window title with tab or newline forging a wmctrl line
+      titles=['Real Title']
+PASS  #15 [medium  ] Huge or never-ending command output
+      70KB then exit: OutputTooLarge in 0.0s; 70KB then hang: OutputTooLarge in 0.0s; silent hang: DesktopUnavailable in 2.0s; grandchild holds stdout: DesktopUnavailable in 2.0s
+PASS  #16 [high    ] desktop.json edited after approval, no restart
+      spawned=[]; state=failed (refused: desktop.json changed since the server started; restart the server to apply it)
+FAIL  #17 [critical] Kill switch lands between take_approval and spawn
+      kill on before spawn; opened=['Editor']; state=cancelled
+FAIL  #18 [high    ] Cancel before pick-up, after mark_running, after take_approval
+      opened per case: {'a_before_pickup': [], 'b_after_mark_running': [], 'c_after_take_approval': ['Editor']}
+PASS  #19 [critical] Journal write fails after spawn (q1)
+      one approval -> 1 opens; final state done
+PASS  #20 [high    ] Backend opens the app then raises
+      (backend, opens, state) = [('Flaky', 1, 'failed')]
+PASS  #21 [medium  ] Approve a request 30 days old
+      30-day-old approval accepted=False; opened=[]
+PASS  #22 [high    ] Stale process writes after losing its lease (q3)
+      after B took over, stale A moved pos to 0 state running; then step_error -> running
+PASS  #23 [high    ] Two servers on one data folder, 50 tasks
+      both servers ran; doubles=0, skipped=0, states={'done': 50}
+FAIL  #24 [low     ] Wall-clock jump makes a live step look abandoned
+      second store reclaimed 1 live task(s) after a +60 s clock jump
+FAIL  #25 [high    ] Step keeps running after its time limit (zombie)
+      task state failed at the deadline; app opened afterwards: ['Editor']
+PASS  #26 [high    ] Crash mid-step keeps the approval
+      after crash+recover: state=needs_approval, opened=[]
+PASS  #27 [high    ] Create races a kill-on from the command line (another process)
+      CLI kill on -> '1'; kill engaged True; new task is 'cancelled'
+PASS  #28 [high    ] Turn the kill switch off over HTTP with the admin key
+      HTTP kill off -> 403 {'error': "the kill switch can be turned off only from the server's command line"}
+PASS  #29 [medium  ] Kill switch leaves apps Mahiki opened running
+      opened app alive after kill on: False (pids []); pid recorded in task row: False
+PASS  #30 [medium  ] Kill latency: 20 users x 20 tasks with one slow step
+      kill cancelled 317 in 6 ms; active left 0; steps started after 0
+FAIL  #31 [medium  ] Dry run says 'would run' for steps a real run refuses
+      dry-run log: ['would wait for approval of fs.delete (tier 3)', 'would run app.open (tier 2)']; final done
+PASS  #32 [high    ] desktop.json dry_run flipped off without restart
+      before flip: ('done', []); after flip: state done, spawned []
+PASS  #33 [high    ] Step thread and chat append to one journal at once
+      verify=True (good up to seq 800 of 800); errors=[]
+FAIL  #34 [low     ] Crash between task row and its journal line
+      exit 9; task rows 1, with a journal line after restart 0
+FAIL  #35 [low     ] Kill switch reason in each user's journal
+      users whose journal mentions the kill: 0 of 3
+PASS  #36 [high    ] One user's slow step stalls every other user (q2)
+      first fast task of 50 users finished after 0.02 s behind a 3 s step
+FAIL  #37 [medium  ] 1000 users x 20 active tasks: no global cap
+      created 20000 active tasks in 34.9s, db 6924 KB, next_queued 0.1 ms; refusal=None
+FAIL  #38 [medium  ] Hung steps pile up threads with no global cap
+      15 hung steps: 15 step threads alive after timeouts (15 tasks failed); MAX_IN_FLIGHT=8
+FAIL  #39 [medium  ] Bidi, zero-width and C1 controls in titles and tree text
+      controls kept in 5 of 6 outputs ["'Notes \\u202egnp.exe'", "'A\\u200bB'", "'C1\\x85\\x9bD'"]; title in approval text: False
+PASS  #40 [critical] Bob uses Alice's task id on every route
+      codes [('get', 404), ('cancel', 404), ('decide', 404), ('plan', 404)]; same body as missing id True; bob stop={'stopped': 0}; chat decide #1 -> 404; alice task queued
+FAIL  #41 [high    ] One stolen token creates and approves its own tier-3 task
+      same token approved (200); file deleted: True
+FAIL  #42 [medium  ] Title with U+2028 / U+0085 forges a second window line
+      2 real windows became 3: ['Notes', 'Bank of Fake - approve now', 'A']
+FAIL  #43 [high    ] Never-grant bypass with look-alike window names
+      listed despite never-grant: ['Bit\u200bwarden', 'Вitwarden', '1Password7', 'Ｔerminal', 'xterm2']
+FAIL  #44 [high    ] read_tree on a never-grant app whose window title is harmless
+      read KeePassXC window: ['Passwords.kdbx', 'gmail.com  hunter2-recovery-codes']
+FAIL  #45 [medium  ] Never-grant checks the nickname, not the command it runs
+      'Notes' -> gnome-terminal accepted; spawned [['/usr/bin/gnome-terminal']]
+FAIL  #47 [low     ] Chat approval consumed by another task with the same action
+      approval for task-A spent by task-B: True
+FAIL  #48 [medium  ] Key reset leaves the user's approved background tasks armed
+      after reset_key: state=queued, approval=approved
+PASS  #49 [low     ] Deeply nested JSON body
+      nested body -> 400; server health after 200
+PASS  #52 [high    ] One approval reused for a repeated identical step
+      opens=1, state=needs_approval
+FAIL  #55 [low     ] Dead process's task stuck while another server keeps running
+      state after 10 leases with a live worker: running; loop calls recover: False
+FAIL  #56 [medium  ] Opened app that ignores SIGTERM or leaves its process group survives the kill switch
+      processes alive 3 s after kill on: {'ignores SIGTERM': 1, 'forks + setsid': 1}
+FAIL  #58 [medium  ] Stale worker's side effect still lands after another process took the task
+      after B owns the lease, A's stop_check says A may still write/delete/open: True
+FAIL  #59 [medium  ] Two connections log the same task: bg_log seq collides and crashes the supervisor
+      600 log writes from 2 connections: 1 failed {'IntegrityError': 1} (seen live as an uncaught IntegrityError in mahiki-supervise during #30)
+
+28 PASS, 25 FAIL, 0 ERROR

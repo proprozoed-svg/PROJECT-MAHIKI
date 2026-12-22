@@ -12,6 +12,7 @@ from mahiki.gateway import Denied
 from mahiki.service import Service
 from mahiki.users import User
 from tests.support import good_responder
+from tests.support import decide_task
 
 
 class Base(unittest.TestCase):
@@ -91,7 +92,7 @@ class PolicyRules(Base):
         self.run_until_idle()
         got = self.svc.get_task(self.ann, t["id"])
         self.assertEqual(got["state"], "needs_approval")
-        self.assertTrue(self.svc.decide_task(self.ann, t["id"], approve=True))
+        self.assertTrue(decide_task(self.svc, self.ann, t["id"], approve=True))
         self.run_until_idle()
         self.assertEqual(self.svc.get_task(self.ann, t["id"])["state"], "done")
         self.assertTrue((self.folder(self.ann) / "sandbox" / "x.txt").exists())

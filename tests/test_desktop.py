@@ -17,6 +17,7 @@ from mahiki.desktop import DesktopTools, FakeBackend
 from mahiki.gateway import Denied, ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
+from tests.support import decide_task
 
 
 def _model(system: str, user: str) -> str:
@@ -50,7 +51,7 @@ class Base(unittest.TestCase):
     def approve_and_run(self, task_id: str) -> None:
         """A real open stops at needs_approval. The owner approves the exact action, then it runs."""
         self.assertEqual(self.svc.get_task(self.alice, task_id)["state"], "needs_approval")
-        self.assertTrue(self.svc.decide_task(self.alice, task_id, approve=True))
+        self.assertTrue(decide_task(self.svc, self.alice, task_id, approve=True))
         self.run_all()
 
     def journal_desktop_lines(self) -> list[dict]:
@@ -130,7 +131,7 @@ class DryRunAndRealRun(Base):
         self.approve_and_run(t["id"])
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, ["Calc"])
-        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["opened"])
+        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["started", "opened"])
 
     def test_failed_open_is_refused_not_retried_and_journaled(self) -> None:
         class Broken(FakeBackend):
@@ -145,7 +146,7 @@ class DryRunAndRealRun(Base):
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
         self.assertNotIn("step_retry", [e["event"] for e in got["log"]])
-        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["failed"])
+        self.assertEqual([r["decision"] for r in self.journal_desktop_lines()], ["started", "failed"])
 
 
 class ApprovalForRealOpen(Base):
@@ -166,7 +167,7 @@ class ApprovalForRealOpen(Base):
     def test_deny_cancels_and_opens_nothing(self) -> None:
         t = self.open_task()
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=False)
+        decide_task(self.svc, self.alice, t["id"], approve=False)
         self.run_all()
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "cancelled")
         self.assertEqual(self.backend.opened, [])
@@ -174,7 +175,7 @@ class ApprovalForRealOpen(Base):
     def test_one_approval_covers_one_open(self) -> None:
         t = self.open_task()
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         self.assertEqual(self.backend.opened, ["Calc"])
         again = self.open_task()
@@ -192,7 +193,7 @@ class ApprovalForRealOpen(Base):
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
-        self.assertIn("scope", got["detail"])
+        self.assertIn("changed outside the server", got["detail"])  # the signed row no longer matches
         self.assertNotIn("approval_requested", [e["event"] for e in got["log"]])
 
     def test_dry_run_still_needs_no_approval(self) -> None:

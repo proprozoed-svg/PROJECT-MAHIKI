@@ -47,7 +47,9 @@ with their own memory, tasks, settings, skills, sandbox and audit log.
 
 ## Tests
 
-`python3 -m unittest`: 538 tests, all offline (one real-display test skips without wmctrl). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
+`python3 -m mahiki task selftest` runs the queue under load (100 tasks, 3 users, a stop and the kill switch) in a temp folder and prints PASS or FAIL. Known weaknesses are listed in docs/KNOWN_WEAKNESSES.md.
+
+`python3 -m unittest`: all offline (real-display tests skip without wmctrl, or off their OS). Background queue rules: `tests/test_background.py`. Tests with a scripted model prove the pipeline,
 not model quality. See TESTING.md.
 
 Tests that prove per-user isolation: `tests/test_isolation.py`. Login and key rules:
@@ -100,9 +102,10 @@ Things this round does not do, and what would be needed.
 
 - **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
   backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
-  tiers, setup and what is not built. Not built: Windows, macOS, Wayland, typing and clicks,
-  screenshots. Windows has read-only window listing (no app opening). macOS and Wayland are designed
-  in docs/BACKENDS.md, not built.
+  tiers, setup and what is not built. Not built: app opening on Windows and macOS, Wayland, typing and
+  clicks, screenshots. Windows and macOS have read-only app or window listing. `python -m mahiki desktop
+  doctor` shows the active backend and runs a dry-run self-test. Read-only tools: foreground window, and on X11 an
+  accessibility tree (off until `desktop.json` sets `accessibility`). Wayland is designed in docs/BACKENDS.md.
 - **Task planning.** Not built. Steps are written by the signed-in user when the task is created.
   Models do not plan or create tasks.
 - **Background notifications.** Not built. A task's result is read through `GET /tasks/{id}`.
@@ -172,8 +175,8 @@ Things this round does not do, and what would be needed.
   `RULES.md`, `sandbox/`) is not moved into a user folder. Re-add facts after `adduser`.
 - **Real local model.** Not run here: no Ollama in this container. Run `python3 scripts/check_models.py`
   on a machine with Ollama and the models pulled.
-- **Windows and macOS runs.** Only tested on Linux (Python 3.13). The code avoids OS-specific
-  calls, but nothing has run on Windows or macOS yet.
+- **Windows and macOS runs.** Only tested on Linux (Python 3.13). The desktop backends for Windows and
+  macOS are tested with fake calls; nothing has run on a real Windows or macOS machine yet.
 - **Installers and autostart.** No packaging, no service setup for Windows, Linux or macOS.
 - **Skills from `skills/`.** Not wired in. The backend reads only the per-user `skills/` folder.
 - **Blueprint gates.** Only the parts listed in TESTING.md are covered. Real-model quality is not.

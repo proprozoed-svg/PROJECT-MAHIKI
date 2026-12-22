@@ -22,6 +22,7 @@ from mahiki.gateway import ToolGateway
 from mahiki.service import ApiError, Service
 from mahiki.users import User
 from tests.support import device_headers
+from tests.support import decide_task
 
 def _model(system: str, user: str) -> str:
     return ""
@@ -146,7 +147,7 @@ class CannotWidenGrants(Base):
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "failed")
-        self.assertIn("not granted", got["detail"])
+        self.assertIn("changed outside the server", got["detail"])  # the signed row no longer matches
 
     def test_no_method_changes_grants(self) -> None:
         self.assertFalse(any("grant" in n and n.startswith(("update", "set", "widen", "add"))
@@ -185,7 +186,7 @@ class ApprovalForTierThree(Base):
     def test_deny_cancels_and_keeps_the_file(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.assertTrue(self.svc.decide_task(self.alice, t["id"], approve=False))
+        self.assertTrue(decide_task(self.svc, self.alice, t["id"], approve=False))
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "cancelled")
@@ -194,7 +195,7 @@ class ApprovalForTierThree(Base):
     def test_approval_runs_the_action_once(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         got = self.svc.get_task(self.alice, t["id"])
         self.assertEqual(got["state"], "done")
@@ -208,7 +209,7 @@ class ApprovalForTierThree(Base):
     def test_approval_is_not_reused_for_a_second_run(self) -> None:
         t, target = self._delete_task(self.alice)
         self.run_all()
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         again = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}],
                           grants=["fs.delete"])
@@ -222,13 +223,16 @@ class ApprovalForTierThree(Base):
         self.run_all()
         db = sqlite3.connect(str(self.root / "background.db"))
         # Changing the stored step after approval must not let a different action run.
-        self.svc.decide_task(self.alice, t["id"], approve=True)
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         db.execute("UPDATE bg_tasks SET steps = ? WHERE id = ?",
                    (json.dumps([{"tool": "fs.delete", "args": {"path": "other.txt"}}]), t["id"]))
         db.commit()
         db.close()
         self.run_all()
-        self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
+        got = self.svc.get_task(self.alice, t["id"])
+        # A row edited after approval is refused (its signature no longer matches), so nothing runs.
+        self.assertEqual(got["state"], "failed")
+        self.assertIn("changed outside the server", got["detail"])
 
 
 class KillSwitch(Base):
@@ -430,7 +434,7 @@ class UserIsolation(Base):
         target.write_text("old", encoding="utf-8")
         t = self.task(self.alice, steps=[{"tool": "fs.delete", "args": {"path": "old.txt"}}], grants=["fs.delete"])
         self.run_all()
-        self.assertFalse(self.svc.decide_task(self.bob, t["id"], approve=True))
+        self.assertFalse(decide_task(self.svc, self.bob, t["id"], approve=True))
         self.assertEqual(self.svc.get_task(self.alice, t["id"])["state"], "needs_approval")
 
     def test_http_hides_other_users_tasks(self) -> None:

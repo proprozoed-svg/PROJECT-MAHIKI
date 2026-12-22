@@ -18,6 +18,7 @@
     python -m mahiki kill on|off|status      global background kill switch (local command line only)
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
+    python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -31,7 +32,7 @@ import time
 from pathlib import Path
 
 from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
-from .desktop_x11 import ConfigError, build_desktop
+from .desktop_x11 import ConfigError, build_desktop, extra_blocklist
 from .models import build_models
 from .devices import DEFAULT_MAX_DEVICES
 from .users import IDLE_TTL_S
@@ -102,11 +103,15 @@ def build_parser() -> argparse.ArgumentParser:
     task = sub.add_parser("task", help="background tasks from ready-made templates")
     tsub = task.add_subparsers(dest="task_cmd")
     tsub.add_parser("templates", help="list the templates")
+    tsub.add_parser("selftest", help="run the queue under load in a temp folder and print PASS or FAIL")
     tnew = tsub.add_parser("new", help="create a task from a template")
     tnew.add_argument("template")
     tnew.add_argument("--user", required=True, help="your name (you sign in with your key)")
     tnew.add_argument("--app", help="the app name, as mapped in desktop.json")
     tnew.add_argument("--real", action="store_true", help="really run it (default is dry run)")
+    desk = sub.add_parser("desktop", help="desktop control: doctor checks the setup")
+    dsub = desk.add_subparsers(dest="desk_cmd")
+    dsub.add_parser("doctor", help="show the active backend, prompts and a dry-run self-test")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     chat = sub.add_parser("chat", help="terminal chat for one user")
@@ -153,11 +158,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
+        blocklist = extra_blocklist(home / "desktop.json")
     except ConfigError as exc:
         print(f"Refusing to start: {exc}.")
         return 2
     try:
-        service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run)
+        service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run,
+                          desktop_blocklist=blocklist)
     except ValueError as exc:  # bad MAHIKI_LOCAL_URL or an unsafe data folder: a clear refusal, not a traceback
         print(f"Refusing to start: {exc}.")
         return 2
@@ -298,6 +305,13 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "task":
         return _task(service, args)
+    if args.cmd == "desktop":
+        from .desktop_doctor import run_doctor
+
+        from .desktop import NoBackend
+
+        enabled = not isinstance(service.worker.desktop.backend, NoBackend)
+        return run_doctor(service.worker.desktop, service.desktop_reason, enabled)
     if args.cmd == "kill":
         if args.state == "on":
             status = service.kill_set_global(True, "local command line")
@@ -393,6 +407,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
 def _task(service: Service, args: argparse.Namespace) -> int:
     from .templates import TEMPLATES, build_body
 
+    if args.task_cmd == "selftest":
+        from .selftest import run_selftest
+
+        return 0 if run_selftest() else 1
     if args.task_cmd in (None, "templates"):
         for name, info in TEMPLATES.items():
             print(f"{name:20} {info['about']}")

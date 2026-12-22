@@ -9,6 +9,7 @@ import unittest
 from mahiki.adapters import ScriptedModel
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
+from tests.support import decide
 
 
 class TwoUsers(unittest.TestCase):
@@ -58,9 +59,9 @@ class TwoUsers(unittest.TestCase):
         self.assertEqual(len(a_pending), 1)
         req_id = a_pending[0]["id"]
         self.assertEqual(self.svc.approvals(self.b), [])
-        self.assertFalse(self.svc.decide(self.b, req_id, True))  # Ben cannot approve Asha's action
+        self.assertFalse(decide(self.svc, self.b, req_id, True))  # Ben cannot approve Asha's action
         self.assertEqual(len(self.svc.approvals(self.a)), 1)
-        self.assertTrue(self.svc.decide(self.a, req_id, True))
+        self.assertTrue(decide(self.svc, self.a, req_id, True))
 
     def test_settings_are_separate(self):
         self.svc.put_settings(self.a, {"rules": "Answer in Hindi."})

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from unittest import mock
 
 from mahiki.adapters import ScriptedModel
 from mahiki.core import Core
@@ -79,3 +80,16 @@ def device_headers(svc, path: str = "", body=None, token: str | None = None) -> 
     if name not in cache:
         cache[name] = svc.add_device(name, "Test device")["key"]
     return {"X-Device-Key": cache[name]}
+
+
+def decide(svc, user, request_id, approve, **kw) -> bool:
+    """Answer a chat request for a test about approval logic, not about the key. Only this one call treats
+    the key as right; tests of the key itself call svc.decide() or the HTTP route."""
+    with mock.patch.object(svc.users, "check_key", return_value=True):
+        return svc.decide(user, request_id, approve, **kw)
+
+
+def decide_task(svc, user, task_id, approve, **kw) -> bool:
+    """The same as decide(), for a background task."""
+    with mock.patch.object(svc.users, "check_key", return_value=True):
+        return svc.decide_task(user, task_id, approve, **kw)

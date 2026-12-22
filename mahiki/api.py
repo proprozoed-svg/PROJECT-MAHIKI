@@ -367,11 +367,10 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if decision == "approve":  # approving needs the key again, not just the session
-            self.service.step_up(user, body.get("key"), self._source())
+        # Approving needs the key again, not just the session. The service checks it.
         # The HTTP approve routes require the hash of the shown action for tier 2 and 3 (400 without it).
-        if not self.service.decide_task(user, found.group(1), decision == "approve", _action_hash(body),
-                                        require_hash=True):
+        if not self.service.decide_task(user, found.group(1), decision == "approve", key=body.get("key"),
+                                        action_hash=_action_hash(body), require_hash=True, source=self._source()):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 
@@ -388,6 +387,8 @@ class Handler(BaseHTTPRequestHandler):
         engaged = body.get("engaged")
         if not isinstance(engaged, bool):
             raise ApiError(400, "engaged must be true or false")
+        if not engaged:  # turning the switch off is local only: docs/API.md and README say so
+            raise ApiError(403, "the kill switch can be turned off only from the server's command line")
         return 200, self.service.kill_set_global(engaged, "admin key")
 
     def _h_login(self, user, body, found):
@@ -459,10 +460,8 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if decision == "approve":
-            self.service.step_up(user, body.get("key"), self._source())
-        if not self.service.decide(user, int(found.group(1)), decision == "approve", _action_hash(body),
-                                   require_hash=True):
+        if not self.service.decide(user, int(found.group(1)), decision == "approve", key=body.get("key"),
+                                   action_hash=_action_hash(body), require_hash=True, source=self._source()):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
 
