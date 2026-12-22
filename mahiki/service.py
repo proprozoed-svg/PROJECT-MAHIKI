@@ -144,10 +144,16 @@ class Service:
         self.worker.idle_hook = self.run_due_jobs  # the daily credit report runs on idle ticks, once a day
         # Fix anything another account could read or write, and remember what was fixed for the log.
         check_home(root)  # refuses a folder that is not ours, before anything is changed in it
-        self.worker.user_exists = lambda uid: self.users.get(uid) is not None  # see BackgroundWorker
+        self.worker.user_exists = self._user_exists  # see BackgroundWorker
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
             self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
+
+    def _user_exists(self, user_id: str) -> bool:
+        """Asked from the worker's thread. The lock matters: two threads reading over one database connection at once can
+        each get the other's answer or none, and a session that finds no user is ended."""
+        with self._users_lock:
+            return self.users.get(user_id) is not None
 
     def _user_id_by_name(self, name: str) -> str | None:
         user = self.find_user(name)

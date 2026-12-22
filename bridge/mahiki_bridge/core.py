@@ -296,6 +296,11 @@ class Bridge:
         with self._lock:
             return self._get_task_row(task_id)["created_by"]
 
+    def others_wrote_in(self, task_id: str, agent_id: str) -> bool:
+        with self._lock:
+            return self._execute("SELECT 1 FROM messages WHERE to_task = ? AND from_agent != ? LIMIT 1",
+                                 (task_id, agent_id)).fetchone() is not None
+
     def is_member(self, task_id: str, agent_id: str) -> bool:
         with self._lock:
             return self._execute("SELECT 1 FROM members WHERE task_id = ? AND agent_id = ?",

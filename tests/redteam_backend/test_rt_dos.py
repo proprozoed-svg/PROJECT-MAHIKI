@@ -2,6 +2,7 @@
 malformed bodies (X1), slowloris holds (X2), tier-3 self-approval (X3), approval replay (X4)."""
 from __future__ import annotations
 
+import collections
 import concurrent.futures as cf
 import json
 import socket
@@ -158,6 +159,7 @@ class Exhaustion(RTCase):
         with cf.ThreadPoolExecutor(8) as ex:
             codes = list(ex.map(one, range(n)))
         st, p = c.req("GET", "/approvals", token=tok)
+        self.assertEqual(st, 200, f"GET /approvals: {st} {p}; the chats got {collections.Counter(codes)}")
         size = len(json.dumps(p))
         rss1 = s.rss_kb()
         self.ev(f"{n} distinct 'delete fN' chats: pending approvals {len(p['pending'])}; GET /approvals body {size//1024} KB;"
