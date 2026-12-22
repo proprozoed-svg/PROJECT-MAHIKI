@@ -317,6 +317,109 @@ FAIL    U01  Low     Connections that send headers but never the body fill the c
   outage that clears by itself, rated Low. More addresses would make it longer.
 - Q04 was wrong as written: it cut a one-line log, so nothing was removed. It now cuts a two-line log, and passes.
 
+## Round 9 (`77733ce4`)
+
+Verdict: U01 is fixed. No High and no Medium open, one new Low open. 100 attacks: 95 pass, 4 accepted, 1 not safe.
+Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks stopped.
+
+- Five new attacks on the fix (group V). A cut-off body never runs, a slow honest login still works, 12 addresses that
+  keep reopening body-less requests did not shut a visitor out, and cut-off requests do lead to a ban.
+- V01 (Low, open): one cut-off request is counted twice, because `_body` calls `guard.refused(..., 408)` and
+  `_send_json` counts the same answer again. An address is banned after 21 cut-off requests, not 40, which can hit a
+  phone on a bad signal. Fix: drop the call in `_body`.
+
+## Round 10 (`f2a8cf31`)
+
+Verdict: nothing open at any level. 100 attacks: 96 pass, 4 accepted (S01, S03, S04, S05), 0 not safe. V01 is fixed.
+Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks stopped.
+This covers PR #31 alone, not the code joined with PR #34, which needs its own run.
+
+## Round 11 (`7eda5412`, the combined backend, PR #34)
+
+Verdict: not ready. 125 attacks: 109 pass, 2 accepted (S04, S05), 14 not safe: 2 High, 6 Medium, 6 Low.
+Of the 100 older attacks, 97 pass, 2 are accepted and 1 fails (R02). 25 are new (group X, `atk_combined.py`): 12 pass, 13 fail.
+Other suites on the same commit: 1,463 unit tests run, none failed (5 skipped, 1 expected failure); queue attacks 52 of 53
+(the open one is #24, known); egress 72 of 72.
+
+The changes PR #34 made to these probes were read line by line. They are fair. Leaving the upgrade case out of S01 is
+right, because an unsigned log is now refused until `sign-journals` runs; X23 covers a power cut during that step.
+V03 needed a device key. The suite was also run with the attacker holding a registered device: no new real failure.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| X24 | High | The text is sent first and its audit line written after. If that line cannot be written (damaged log), the message stays queued and goes out again every 30 s, and the hourly limit does not count it | Write the audit line before the send; mark the row before sending; pause the sender while its log is unusable |
+| X25 | High | Same order in `ToolGateway.call`: write, delete and payment run, then the audit write fails, so nothing is recorded | Check or write an "attempt" line before the action, and refuse when it cannot be written |
+| X02 | Medium | 20 wrong passphrases from a shared address stop a member's registered device from signing in for 15 min, right passphrase or not | A registered device with the right passphrase passes the lock |
+| X07 | Medium | Failed logins from one registered device fill the 30-lines-a-minute cap, and a ban then gets no line | Give bans and other security events their own cap |
+| X08 | Medium | Rewrite a log, put an unsigned head beside it: recovery calls it "unsigned, not damaged" and advises `sign-journals`, which signs the forgery | Note in the key folder that a log was signed; from then on unsigned means damaged |
+| X09 | Medium | `home_id` is the first line of the auth log, and recovery replaces that log. An admin key rotated after a recovery is not kept when an older backup is restored: the retired key works again | Give the home a fixed id that recovery does not change |
+| X15 | Medium | Six ordinary texts in an hour use up the owner's limit, and an attack alert waits up to an hour | Reserve room for security alerts, and send them first |
+| R02 | Medium | A log deleted together with its head looks new (documented as a known limit) | The same key-folder note as X08 closes it |
+| X03 | Low | A lost device's key sends requests with no rate limit until it is revoked | Keep the rate limit for a device that is not signed in |
+| X12 | Low | Another line can come before `log_quarantined`, because the lock is let go in between | Hold the lock until the first line is written |
+| X13 | Low | A restore lifts active bans | Carry `bans.json` over like the kill switch |
+| X14 | Low | `notify/audit.jsonl` and its head are copied without the lock; an alert in between makes the restored log unusable | Treat it like the users' audit logs |
+| X16 | Low | 200 waiting texts make the server drop an attack alert | Do not count security alerts in that cap |
+| X18 | Low | A web link in a task goal is passed on in a text from MAHIKI | Hide links |
+
+Held up: retired admin keys at the ban and the entry gate (X01), login guessing with a lost device (X04), one account's
+device on another account (X05), revoked devices (X06, X22), backup and restore after a recovery (X11), alert flooding
+and planted text (X17), slow chats during a connection flood (X20), and request smuggling on kept-open connections (X21).
+
+**Correction to round 10.** "Nothing open" on PR #31 was true only for the attacks written by then. X25 is also true of PR #31
+alone (checked at `f2a8cf31`: a file was deleted with no audit line). PR #31's recovery also starts the new audit log with a line that fails
+`verify_log`, because its `digest` field collides with the chain's own. PR #34 already fixed that second one.
+
+Not attacked: the agent bridge, and anything on Windows, macOS, a real proxy or a real phone.
+
+## Round 12 (`0016800b`, PR #34, plus first attacks on the agent bridge)
+
+Verdict: the server has no High open, but 2 Medium text faults and 1 Medium approval fault, so it is not cleared yet.
+155 attacks: 136 pass, 2 accepted (S04, S05), 17 not safe: 0 High, 6 Medium, 11 Low.
+All 14 failures of round 11 are fixed. 30 attacks are new: 20 on the server (`atk_writeahead.py`: 10 pass, 10 fail) and 10 on the
+bridge (`atk_bridge.py`: 3 pass, 7 fail). Other suites on the same commit: 1,494 unit tests run, none failed (5 skipped,
+1 expected failure); bridge 37 tests pass; queue attacks 52 of 53 (#24, known); egress 72 of 72.
+
+_Note from the backend side: all 17 were fixed after this round, and the same attacks now pass. `atk_bridge.py` was changed
+to send each agent's own token, which did not exist when it was written. The table below is as it was found._
+
+**The two guarantees.** "On disk before the action" was not defeated: a full disk, a power cut at every file step, and a line
+cut off part way never let a payment or delete run without its line (Y01, Y02, Y20). Deleted, older, swapped and linked logs
+were all refused in place (Y07). Two gaps remain in deleted-log detection: a renamed data folder (Y08) and a power cut during recovery (Y10).
+
+Server:
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| Y03 | Medium | An approved tool runs, then `approvals.commit` writes `approval_used`; if that write fails, the call raises. The person is told a payment failed when it went through, and may pay again | Treat it like the closing line: report the error, return the result |
+| Y14 | Medium | A gateway that sends the text and then answers 5xx gets it again: 19 times in 72 h. `_post` does not set `maybe_sent` for HTTP errors | Set `maybe_sent=True` for 5xx, so the limit of 3 applies. A 429 can stay a plain retry |
+| Y16 | Medium | Opening a second `NotifyService` (every command does) marks rows the server is sending right now as failed and blanks them. If that send fails, the row is queued again empty: the attack alert is lost and an empty text goes to an empty number | Do the clean-up only in the server's worker, under a lock; never queue a blanked row again |
+| Y15 | Low | The server and `notify test` can send the same row twice | `UPDATE ... WHERE id = ? AND state = 'queued'`, and send only if one row changed |
+| Y04 | Low | With a damaged login log, `POST /users` and `/admin/users/enable` answer with an error but have already acted | Write the line first, or check the log first |
+| Y05 | Low | Same for `rotate_admin_key`: the old key is retired and the new one is never shown | Same |
+| Y06 | Low | Calls refused because of a damaged log use up the daily allowance of 5 | Count after the attempt line is written |
+| Y08 | Low | Records go by path. Delete logs, rename the data folder, and nothing is noticed | Key the records by `home.id` and the path inside the home |
+| Y10 | Low | Recovery forgets the record before the first new line is on disk. A cut between them leaves no sign of the deletion | Forget after the new line, or replace the record in one step |
+| Y18 | Low | `192.0.2.7/login` and `[2001:db8::1]/x` pass the link filter | Hide bare addresses followed by a path |
+
+Bridge (binds to 127.0.0.1 unless told otherwise, and is not wired into the app yet):
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| Z03 | Medium | 400 silent connections without a token hold 400 threads | Cap connections, as the main server does |
+| Z04 | Medium | A header sent a byte at a time keeps a connection open: the 30 s timeout starts again with each byte | An overall deadline for each request |
+| Z10 | Medium | Any agent can speak as another, or mark its messages as read, so a "stop" message is never seen. **Known**: one shared token, listed in NOT_BUILT | A token for each agent, before agents act on messages |
+| Z02 | Low | 500 wrong tokens in under a second, no limit and no log. Low because a random 16-character token cannot be guessed this way | Slow down and log wrong tokens |
+| Z05 | Low | `Content-Length :` (a space before the colon) is ignored, so the body is read as a second request. That request still needs the token, so it matters only behind a proxy. The main server closes the connection | Refuse malformed headers and close |
+| Z07 | Low | Names accept direction-changing characters, escape codes and line breaks | Refuse control and format characters in names |
+| Z09 | Low | Messages are never removed or capped. **Known**, in NOT_BUILT | A cap or an age limit |
+
+**The backend's choice that a call still returns when only its closing line fails** is right: the attempt line is already on disk,
+and an error would invite a second payment. Y03 is the one place that does not follow it.
+
+Severities are my judgement. During this round Y06, Y15, Z02 and Z05 were lowered after checking what an attacker really gains.
+Y03 was shown on the gateway and approval queue with a failing hook; `workspace.py` wires that hook to the journal write.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -330,9 +433,8 @@ FAIL    U01  Low     Connections that send headers but never the body fill the c
 
 ## Limits of this result
 
-- It covers PR #31 only. The code still has to be combined with `claude/backend-init-on-tasks` (12 files conflicted when
-  checked at `c1c65aa0`). The combined code needs its own run.
-- "No High or Medium open" means none that these 95 attacks and the older 72 found. It does not prove there are none.
+- Rounds 1 to 10 cover PR #31. Rounds 11 and 12 cover the combined backend, PR #34.
+- "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
 
@@ -340,16 +442,3 @@ FAIL    U01  Low     Connections that send headers but never the body fill the c
 
 Real Windows and macOS, a real reverse proxy, certificates on real devices, a real flood across a network,
 and delivery of an alert by SMS or WhatsApp.
-
-## Combined backend (PR #34)
-
-The same 95 attacks (up to round 8) on the joined code, with the probes changed to bring a registered device key and to sign the
-journal the way the server does: 92 stopped, 2 accepted, 1 not. Results: `tests/redteam_defence/combined.json`.
-Rounds 1 to 8 above are about PR #31 alone.
-
-- S03 (moved folder) and U01 (requests that never send their body) are stopped here too. S01 no longer includes the
-  upgrade case: here an old log is signed by a command, not during a login.
-- Accepted, as in round 8: S04 and S05. The owner recovers with `quarantine-auth-log`.
-- Still open: R02 (Medium). Someone who can delete files in the data folder can delete a journal together with its
-  head, and `verify()` then sees a journal that never existed. Cutting lines and deleting only the head is caught.
-- These are known attacks. The joined code has not had new ones written against it, so it needs its own round.

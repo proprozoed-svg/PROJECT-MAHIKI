@@ -1,0 +1,234 @@
+"""Round 12 of the attack run: what happens around an action when its log, its folder or its phone gateway fails."""
+import contextlib
+import io
+import os
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from mahiki import logregister
+from mahiki.adapters import ScriptedModel
+from mahiki.approvals import ApprovalQueue, approval_scope
+from mahiki.backup import create_backup, load_key, restore_backup
+from mahiki.journal import Journal, JournalError, head_path, verify
+from mahiki.recovery import quarantine_logs
+from mahiki.service import ApiError, Service
+from tests.support import good_responder
+
+
+def cut(path: Path) -> None:
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join(lines[:-1]) + "\n")
+
+
+class ServerCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.home = self.root / "home"
+        self.key = load_key(None, create=True)
+        self.svc = self.open()
+        self.user = self.svc.find_user(self.svc.create_user("Ana")["user"]["name"])
+        self.svc.chat(self.user, "write a python function")
+        self.svc.chat(self.user, "write a python function")
+
+    def open(self, home=None):
+        svc = Service(home or self.home, ScriptedModel(good_responder), journal_key=self.key)
+        self.addCleanup(svc.close)
+        return svc
+
+    def delete(self, home, *names):
+        for name in names:
+            (home / name).unlink()
+            head_path(home / name).unlink()
+
+
+class ChangesAndTheirLines(ServerCase):
+    def test_nothing_that_gives_access_happens_without_its_line(self):
+        self.svc.set_user_disabled("Ana", True)
+        old_admin, old_key = self.svc.rotate_admin_key(), self.svc.admin_keys.stored_digest()
+        self.assertTrue(old_admin)
+        cut(self.home / "auth.jsonl")
+        for change in (lambda: self.svc.create_user("Ben"), lambda: self.svc.set_user_disabled("Ana", False),
+                       lambda: self.svc.reset_key("Ana"), lambda: self.svc.add_device("Ana", "phone"),
+                       self.svc.rotate_admin_key, lambda: self.svc.kill_set_global(False, "owner"),
+                       lambda: self.svc.safe_mode_set(False, "owner")):
+            with self.assertRaises(JournalError):
+                change()
+        self.assertIsNone(self.svc.find_user("Ben"))
+        self.assertTrue(self.svc.list_users()[0]["disabled"])
+        self.assertEqual(self.svc.list_devices(), [])
+        self.assertEqual(self.svc.admin_keys.stored_digest(), old_key)
+
+    def test_stopping_things_never_waits_for_the_log(self):
+        cut(self.home / "auth.jsonl")
+        for change in (lambda: self.svc.kill_set_global(True, "owner"), lambda: self.svc.safe_mode_set(True, "owner"),
+                       lambda: self.svc.set_user_disabled("Ana", True)):
+            with contextlib.suppress(JournalError):
+                change()
+        self.assertTrue(self.svc.background.kill_status()["engaged"])
+        self.assertTrue(self.svc.safe_mode_status()["engaged"])
+        self.assertTrue(self.svc.list_users()[0]["disabled"])
+
+    def test_a_new_key_is_shown_even_when_only_its_closing_line_fails(self):
+        real = self.svc.auth_journal.append
+
+        def full_disk(who, event, **fields):
+            if event in ("admin_key_rotated", "key_reset"):
+                raise OSError(28, "No space left on device")
+            return real(who, event, **fields)
+        with mock.patch.object(self.svc.auth_journal, "append", full_disk), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertTrue(self.svc.rotate_admin_key().startswith("adm_"))
+            self.assertTrue(self.svc.reset_key("Ana")["key"])
+        self.assertEqual(err.getvalue().count("could not be written"), 2)
+
+    def test_a_reply_is_given_when_its_line_cannot_be_written_but_a_damaged_journal_stops_it_first(self):
+        real = Journal.append
+
+        def full_disk(journal, who, event, **fields):
+            if event == "chat":
+                raise OSError(28, "No space left on device")
+            return real(journal, who, event, **fields)
+        with mock.patch.object(Journal, "append", full_disk), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(self.svc.chat(self.user, "write a python function")["text"])
+        cut(self.home / "users" / self.user.id / "journal.jsonl")
+        with self.assertRaises((JournalError, ApiError)):
+            self.svc.chat(self.user, "write a python function")
+
+    def test_a_yes_that_cannot_be_written_is_not_a_yes(self):
+        failing = []
+
+        def hook(event, fields):
+            if failing and event == "approval_decided":
+                raise OSError(28, "No space left on device")
+        queue = ApprovalQueue({"fs.delete": 3}, on_event=hook)
+        with approval_scope("conv:1"):
+            queue.approver("t", "fs.delete", {"path": "a"})
+            failing.append(1)
+            request = queue.pending()[0]
+            with self.assertRaises(OSError):
+                queue.decide(request.id, True)
+            self.assertFalse(queue.approver("t", "fs.delete", {"path": "a"}))
+            with self.assertRaises(OSError):
+                queue.decide(request.id, False)
+            self.assertEqual(queue.pending(), [])
+
+
+class MovedFolders(ServerCase):
+    def setUp(self):
+        super().setUp()
+        self.svc.close()
+        self.new = self.root / "moved"
+        self.journal = f"users/{self.user.id}/journal.jsonl"
+
+    def test_an_honest_move_works_and_leaves_no_old_records(self):
+        self.home.rename(self.new)
+        svc = self.open(self.new)
+        self.assertEqual(quarantine_logs(self.new, self.key, "test")["details"], [])
+        self.assertEqual(logregister.under(self.home), {})
+        svc.close()
+        self.new.rename(self.home)
+        self.open()
+
+    def test_a_deleted_login_log_is_missed_after_a_move(self):
+        self.delete(self.home, "auth.jsonl")
+        self.home.rename(self.new)
+        with self.assertRaisesRegex(JournalError, "deleted, cut or replaced"):
+            self.open(self.new)
+
+    def test_a_deleted_user_journal_is_missed_after_a_move(self):
+        self.delete(self.home, self.journal)
+        self.home.rename(self.new)
+        self.open(self.new).close()
+        self.assertEqual([d["file"] for d in quarantine_logs(self.new, self.key, "test")["details"]], [f"{self.user.id} journal"])
+
+    def test_the_folder_is_known_by_its_accounts_when_its_id_is_gone_or_swapped(self):
+        for swap in (None, "ab" * 32):
+            with self.subTest(swap):
+                (self.home / "home.id").unlink()
+                if swap:
+                    (self.home / "home.id").write_text(swap + "\n")
+                else:
+                    self.delete(self.home, "auth.jsonl")
+                self.home.rename(self.new)
+                with self.assertRaises(JournalError):
+                    self.open(self.new)
+                if swap is None:
+                    quarantine_logs(self.new, self.key, "test")
+                    self.new.rename(self.home)
+                    self.open().close()
+                    self.delete(self.home, "auth.jsonl")
+
+    def test_a_copy_beside_the_original_works_on_its_own(self):
+        shutil.copytree(self.home, self.new)
+        for home in (self.new, self.home, self.new, self.home):
+            svc = self.open(home)
+            svc.create_user(f"Ben{len(svc.list_users())}")
+            svc.close()
+        self.assertEqual(quarantine_logs(self.home, self.key, "test")["details"], [])
+
+    def test_the_same_folder_through_a_link(self):
+        (self.root / "link").symlink_to(self.root)
+        linked = self.root / "link" / "home"
+        for home in (linked, self.home):
+            svc = self.open(home)
+            svc.create_user(f"Ben{len(svc.list_users())}")
+            svc.close()
+        self.delete(self.home, "auth.jsonl")
+        with self.assertRaises(JournalError):
+            self.open(linked)
+
+    def test_an_older_backup_in_a_new_folder_is_not_held_against_the_old_one(self):
+        archive = create_backup(self.home, self.root / "backups", key=self.key)
+        svc = self.open()
+        ben = svc.find_user(svc.create_user("Ben")["user"]["name"])
+        svc.chat(ben, "write a python function")
+        svc.close()
+        restore_backup(archive, self.new, key=self.key)
+        self.open(self.new).close()
+        self.assertEqual(quarantine_logs(self.new, self.key, "test")["details"], [])
+
+    def test_a_lost_key_is_not_replaced_by_a_new_one(self):
+        key = logregister.key_path(*logregister.AUDIT_KEY)
+        saved = key.read_bytes()
+        key.unlink()
+        self.addCleanup(key.write_bytes, saved)
+        with self.assertRaises(JournalError):
+            self.open()
+        self.assertFalse(key.exists())
+
+    def test_a_crash_in_recovery_keeps_the_trace(self):
+        self.delete(self.home, "auth.jsonl")
+        with mock.patch("mahiki.recovery.journal.start_fresh", side_effect=KeyboardInterrupt), \
+                self.assertRaises(KeyboardInterrupt):
+            quarantine_logs(self.home, self.key, "test")
+        self.assertFalse(verify(self.home / "auth.jsonl", self.key)[0])
+        lost = quarantine_logs(self.home, self.key, "test")["details"][0]["deleted_lines"]
+        self.assertGreaterEqual(lost, 2)
+        self.open()
+
+
+class OldOutbox(unittest.TestCase):
+    def test_an_outbox_from_before_this_change_still_opens(self):
+        from mahiki.notify_store import NotifyService
+        with tempfile.TemporaryDirectory() as tmp:
+            NotifyService(tmp, None).stop()
+            path = os.path.join(tmp, "notify", "outbox.db")
+            with contextlib.closing(sqlite3.connect(path)) as db:
+                db.execute("ALTER TABLE outbox DROP COLUMN unsure")
+                db.execute("INSERT INTO outbox (id, owner, dedupe, kind, channel, body, state, next_at, created) "
+                           "VALUES ('x', 'u', 'd', 'k', 'sms', 'text', 'sending', 0, 0)")
+                db.commit()
+            again = NotifyService(tmp, None)
+            self.addCleanup(again.stop)
+            self.assertEqual(again.state_of("x")["state"], "sending")  # opening changes nothing
+            again.flush()
+            self.assertEqual(again.state_of("x")["state"], "failed")
+
+
+if __name__ == "__main__":
+    unittest.main()

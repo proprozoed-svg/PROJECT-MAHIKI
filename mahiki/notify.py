@@ -91,8 +91,10 @@ def _post(url: str, headers: dict[str, str], data: bytes) -> dict:
         with _open(request) as reply:
             raw = reply.read(MAX_REPLY_BYTES)
     except urllib.error.HTTPError as exc:  # must come before URLError: it is a subclass
-        if exc.code == 429 or exc.code >= 500:
-            raise Transient(f"provider answered {exc.code}") from None
+        if exc.code == 429:
+            raise Transient("provider answered 429") from None
+        if exc.code >= 500:  # a gateway can send the text and still answer 502 or 504
+            raise Transient(f"provider answered {exc.code}", maybe_sent=True) from None
         raise Permanent(f"provider refused the message ({exc.code})") from None
     except urllib.error.URLError:  # urllib uses this for connecting and sending: the request never arrived whole
         raise Transient("gateway or network unreachable") from None

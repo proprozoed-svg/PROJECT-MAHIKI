@@ -22,6 +22,21 @@ open a public port. A `--host` other than this machine is refused unless you add
 `--accept-plain-http`, because the bridge does not encrypt. Every route except `GET /v1/health` needs
 `Authorization: Bearer <token>`.
 
+## Two kinds of token
+
+| Token | Who has it | What it can do |
+|---|---|---|
+| Family token (`MAHIKI_BRIDGE_TOKEN`) | The owner, or the program that starts the agents | Register agents, give out their tokens, manage tasks and members, read everything. It cannot speak, send heartbeats or `ack` for an agent |
+| Agent token (`agt_...`) | One agent | Its own heartbeat, inbox, `ack`, messages and task membership. Create tasks, change the status of tasks it is in, read the board |
+
+Registering a new agent returns its `token` once. The bridge keeps only a hash. `POST /v1/agents/{id}/token` makes a new one
+and ends the old one: use it when a token is lost or leaked, or for agents registered before tokens existed.
+**Never give an agent the family token**: with it, an agent could make itself a token for any other agent.
+
+Limits: 100 connections at a time, 30 s for a whole request, 120 messages a minute from one agent, 5,000 tasks. After 100
+wrong tokens in a minute from one address, that address gets 429 and the family token is refused there until the minute is
+over. Agent tokens keep working. The console says when that happens.
+
 Tests: `cd bridge && PYTHONPATH=. python3 -m unittest discover -s tests`
 
 ## Concepts
@@ -57,6 +72,7 @@ Sending: `POST /v1/messages`
 }
 ```
 
+`from_agent` may be left out. If it is given, it must be the agent whose token is sent.
 Exactly one of `to_agent` or `to_task`, or neither for a broadcast.
 `body` is any JSON value, at most 8 KB once encoded. `kind` defaults to `note`.
 
@@ -82,6 +98,9 @@ Delivery rules:
 - A `to_task` message goes to the task's current members.
 - A broadcast goes to every agent.
 - Senders never receive their own messages.
+- The newest 2,000 messages of each sender are kept. Older ones are removed, read or not.
+- Names, roles, labels and activities may not hold control or invisible characters. Message bodies may: a screen that
+  shows them must treat them as plain text.
 
 Reading: `GET /v1/agents/{id}/inbox?limit=50` returns messages after the agent's
 cursor, oldest first. Then `POST /v1/agents/{id}/ack {"seq": 42}` marks them
@@ -129,7 +148,8 @@ Rules:
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/v1/health` | Liveness of the bridge itself (no token) |
-| POST | `/v1/agents` | Register or update an agent |
+| POST | `/v1/agents` | Register or update an agent (family token). A new agent's `token` is in the answer |
+| POST | `/v1/agents/{id}/token` | New token for an agent, ends the old one (family token) |
 | GET | `/v1/agents` | List agents with `live` flag |
 | POST | `/v1/agents/{id}/heartbeat` | Heartbeat with `state`, `activity` |
 | GET | `/v1/agents/{id}/inbox` | Unread messages |
@@ -145,18 +165,19 @@ Rules:
 | POST | `/v1/messages` | Send a message |
 
 Errors are JSON `{"error": "..."}`, with 400 for bad input, 401 for a bad
-token, 404 for unknown ids, 405 for a wrong method, 409 for a duplicate task,
-413 for oversized requests.
+token, 403 for acting as someone else, 404 for unknown ids, 405 for a wrong method, 409 for a duplicate task,
+413 for oversized requests, 429 for too many messages or wrong tokens, 507 when the board is full.
 
 ## Example: an agent joins in and reports
 
 ```bash
 T=$MAHIKI_BRIDGE_TOKEN; B=http://127.0.0.1:8787
 H="Authorization: Bearer $T"; J="Content-Type: application/json"
-curl -s -H "$H" -H "$J" -d '{"id":"ag_builder","name":"Builder","role":"builder"}' $B/v1/agents
+curl -s -H "$H" -H "$J" -d '{"id":"ag_builder","name":"Builder","role":"builder"}' $B/v1/agents   # note its "token"
+A="Authorization: Bearer agt_..."   # the agent's own token
 curl -s -H "$H" -H "$J" -d '{"id":"tk_login","label":"Build login"}' $B/v1/tasks
 curl -s -H "$H" -H "$J" -d '{"agent_id":"ag_builder","role":"builder"}' $B/v1/tasks/tk_login/members
-curl -s -H "$H" -H "$J" -d '{"state":"working","activity":"writing tests"}' $B/v1/agents/ag_builder/heartbeat
+curl -s -H "$A" -H "$J" -d '{"state":"working","activity":"writing tests"}' $B/v1/agents/ag_builder/heartbeat
 curl -s -H "$H" $B/v1/tasks/tk_login/orb
 ```
 
@@ -165,9 +186,8 @@ counting them. Send a heartbeat every 30 s while working.
 
 ## Decisions I made (defaults, change freely)
 
-- **Shared family token, not per-agent tokens.** The sender name in
-  `from_agent` is self-asserted. This is fine for one family's own agents. Per-agent
-  tokens are in NOT_BUILT.
+- **Each agent has its own token.** The first version shared one, so any agent could speak as another or mark a "stop"
+  message as read. An attack run showed that, and it was changed.
 - **Pull-based inbox, not push.** Agents poll the inbox. Push (SSE or WebSocket)
   is in NOT_BUILT. Polling every 10 to 30 s is enough for this scale.
 - **Heartbeat TTL 90 s.** Long enough to survive a slow model turn, short
@@ -180,9 +200,8 @@ counting them. Send a heartbeat every 30 s while working.
 Deferred on purpose. Nothing here is wired into the Mahiki app yet.
 
 - The UI for the orb (user will supply).
-- Per-agent tokens and signed messages (needs a key store).
+- Signed messages.
 - Push delivery (SSE, WebSocket) instead of polling.
-- Message retention and pruning. The log grows until the database is cleaned.
 - Task dependencies, locks, and automatic task assignment.
 - A2A protocol endpoints (agent card at `/.well-known/agent-card.json`, JSON-RPC
   or HTTP+JSON bindings). The bridge can be wrapped later.

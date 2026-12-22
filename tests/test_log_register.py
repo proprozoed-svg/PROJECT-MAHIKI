@@ -131,7 +131,7 @@ class ServerTests(unittest.TestCase):
             create_backup(self.home, self.root / "backups", key=self.key)
         report = quarantine_logs(self.home, self.key, "test")
         self.assertEqual({d["file"]: d["deleted_lines"] for d in report["details"]},
-                         {"auth": 1, f"{self.user} journal": 1})
+                         {"auth": 2, f"{self.user} journal": 1})
         self.assertIn("the log was deleted", (self.home / "auth.jsonl").read_text())
         self.open().close()
         self.assertEqual(quarantine_logs(self.home, self.key, "test")["details"], [])

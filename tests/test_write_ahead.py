@@ -168,6 +168,12 @@ class SenderTests(unittest.TestCase):
         self.passes(180, step=1)
         self.assertEqual(self.texts.send.call_count, 3)
 
+    def test_an_outage_before_an_unsure_answer_does_not_cost_the_retries(self):
+        self.texts.send = mock.Mock(side_effect=[Transient("offline")] * 5 + [Transient("504", maybe_sent=True)] * 2 + ["id"])
+        self.queue("a")
+        self.passes(600, step=5)
+        self.assertEqual(self.notify.status()[0]["state"], "sent")
+
     def test_an_offline_phone_does_not_use_up_the_limit(self):
         self.texts.fail = ["transient"] * 5
         self.queue("a")

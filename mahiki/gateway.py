@@ -228,13 +228,16 @@ class ToolGateway:
                     raise Denied(why)
             approved = True
         try:
+            # Before the daily count, so calls that a damaged log stops do not use up the day's allowance.
+            if net_fetch or browse:
+                self._check_log()  # those two write their own attempt line, with the host
+            elif tier > 0:
+                self._audit(task_id, tool, "attempt", args)  # on disk before anything changes, or nothing runs
             if self.limits is not None:
                 try:
                     self.limits.admit(tool, tier, stage="execute")  # the daily total counts what really runs
                 except LimitExceeded as exc:
                     raise Denied(str(exc)) from None
-            if tier > 0 and not net_fetch and not browse:  # those two write their own attempt line, with the host
-                self._audit(task_id, tool, "attempt", args)  # on disk before anything changes, or nothing runs
             if net_fetch:
                 value = self._egress_fetch(task_id, args)
             elif browse:
@@ -246,7 +249,10 @@ class ToolGateway:
                 self.on_release(task_id, tool, args)  # the failed action does not spend the approval
             raise
         if approved and self.on_commit is not None:
-            self.on_commit(task_id, tool, args)
+            try:
+                self.on_commit(task_id, tool, args)
+            except Exception as exc:  # the action ran: an error now would read as "it failed" and invite a second try
+                print(f"approvals: {tool} ran, but its use could not be written ({type(exc).__name__})", file=sys.stderr)
         return value
 
     def _egress_browse(self, task_id: str, args: dict[str, Any]) -> Any:
@@ -378,6 +384,11 @@ class ToolGateway:
             raise Denied("not a file")
         with target.open("rb") as fh:  # at most the cap is read, whatever the file size
             return fh.read(MAX_READ_BYTES).decode("utf-8", errors="replace")
+
+    def _check_log(self) -> None:
+        if self.audit_path is not None:
+            from .chainlog import ChainLog
+            ChainLog(self.audit_path).check()
 
     def _audit(self, task_id: str, tool: str, decision: str, args: Any, extra: dict[str, Any] | None = None) -> None:
         if self.audit_path is None:

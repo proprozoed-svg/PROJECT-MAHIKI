@@ -155,14 +155,16 @@ Still open (expectedFailure in the regression file):
 ## Combined backend
 
 - **Logs are recorded in the key folder by path.** A deleted or swapped log is found there, but only from the first start
-  after the upgrade, and a data folder that is moved is recorded afresh at its new place.
+  after the upgrade. The records follow a moved folder, known by `home.id` or by its accounts. Someone who can write
+  the data folder and changes both `home.id` and every account before the move can still hide a deletion.
+- **A text can come up to three times** when the gateway sends it and then answers with an error. The gateway gives no
+  sure way to ask whether it was sent, and an attack alert that comes twice is better than one that is lost.
 - **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
   someone who has only the data folder or a backup.
 - **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.
-- **The joined code has had only known attacks run against it.** Each part was attacked on its own, and the same
-  attacks were run again on the joined code. Nobody has yet written new attacks for how the parts work together
-  (bans, device keys, the entry passphrase, web browsing and phone alerts). Do that before relying on it.
+- **The joined code was attacked in rounds** (docs/review/defence_break_report.md). It has not been tried on Windows or
+  macOS, behind a real proxy, or with real texts and calls.
 - **A large flood still slows newcomers.** Idle and slow connections give way to new ones, but an attacker with many
   addresses can open new ones as fast. A firewall or a proxy in front is the fix.
-- **The bridge uses one shared token.** An agent names itself, so one agent can post as another, and messages are
-  kept until the database is cleaned.
+- **The bridge trusts whoever holds the family token** to register agents and hand out their tokens, so an agent must
+  never get it. An agent can join any task on the board and then read that task's messages. Messages are not signed.

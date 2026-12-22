@@ -11,11 +11,13 @@
 - **Tamper evidence:** the auth log and each user's journal are hash-chained, and their heads are signed with a key
   kept in the OS config folder (not beside the data). Edits, cuts, deletions and re-chaining are detected. The same
   folder records where every log and credit ledger ended (`log-heads/`), so one that is deleted, swapped or put back to
-  an older copy together with its signature is refused too.
+  an older copy together with its signature is refused too. The records follow a data folder that is moved or renamed.
 - **Log first:** a file change, delete, payment, text or web request writes an `attempt` line before it runs. If that
-  line cannot be written, the action does not run. A second line says how it ended.
+  line cannot be written, the action does not run. A second line says how it ended. The same goes for a new account, key
+  or device, turning an account on, and turning the kill switch or safe mode off. Turning things off never waits for a log.
+  When an action has run and only its second line fails, the caller still gets the result, so nobody pays twice.
 - **Texts and calls:** hard hourly limits per user, per phone number and in total. A text that may have arrived is tried
-  three times at most. Attack alerts have their own small limit and go first. If the alert log fails its check, the
+  three times at most, so in the worst case the same text comes three times. Attack alerts have their own small limit and go first. If the alert log fails its check, the
   sender pauses, and the server's console, the login log and `/status` say so.
 - **Registered devices:** a stranger's bans and wrong passphrases on the same network do not lock them out. Without a
   login they have the same request and guess limits as an address, counted per device.

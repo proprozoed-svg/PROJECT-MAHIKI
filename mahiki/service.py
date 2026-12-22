@@ -15,7 +15,9 @@ import contextlib
 import hashlib
 import os
 import shutil
+import sqlite3
 import stat
+import sys
 import threading
 import time
 import uuid
@@ -26,7 +28,7 @@ from typing import Any, Callable
 from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
 from . import logregister
-from .backup import home_id, pin_home_id, record_change
+from .backup import home_id, record_change, settle_home
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
 from .policy import explain as explain_policy
@@ -92,9 +94,10 @@ class Service:
         self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
         self._event_window = [0.0, 0, 0]  # the same for security events, so failed logins cannot crowd them out
+        if journal_key is not None:
+            settle_home(root)  # first: a folder that was moved brings the records of its logs along
         self.auth_journal = Journal(root / "auth.jsonl", journal_key)
         if journal_key is not None:
-            pin_home_id(root)
             record_logs(root)
         approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
         self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root,
@@ -154,14 +157,23 @@ class Service:
     def create_user(self, name: object) -> dict[str, Any]:
         """Called from the local command line, or from the API by an admin with the admin key."""
         with self._users_lock:
+            self.auth_journal.append("server", "user_create_started")  # first: no line, no account
             try:
                 user, key = self.users.create(name)
             except NameTaken as exc:
                 raise ApiError(409, str(exc)) from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
-            self.auth_journal.append(user.id, "user_created")
+            self._closing(user.id, "user_created")
             return {"user": asdict(user), "key": key}
+
+    def _closing(self, who: str, event: str, **fields: Any) -> None:
+        """The line after a change whose "started" line is already on disk. The change has happened, so a failed
+        write is printed and not raised: an error would lose a new key, or invite a second try."""
+        try:
+            self.auth_journal.append(who, event, **fields)
+        except (JournalError, OSError) as exc:
+            print(f"auth log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
 
     def is_notify_owner(self, user: User) -> bool:
         """Only the user named by owner_contact in notify.json may read the family's alert settings."""
@@ -260,8 +272,9 @@ class Service:
                 label = valid_device_name(device_name)
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            self.auth_journal.append(user.id, "device_add_started")  # first: no line, no device
             device_id, key = self.devices.add(user.id, label, self._clock())
-            self.auth_journal.append(user.id, "device_added", item=device_id[:12])
+            self._closing(user.id, "device_added", item=device_id[:12])
         return {"device": {"id": device_id, "name": label, "user": user.name}, "key": key}
 
     def list_devices(self) -> list[dict[str, Any]]:
@@ -371,6 +384,7 @@ class Service:
         next request and refuses the old sessions.
         """
         with self._users_lock:
+            self.auth_journal.append("server", "key_reset_started")  # first: no line, no new key
             try:
                 user, key = self.users.reset_key(name)
             except NoSuchUser:
@@ -379,7 +393,7 @@ class Service:
                 raise ApiError(400, str(exc)) from None
             # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
             record_change("key_reset", user=user.id, key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
-            self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
+            self._closing(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
             return {"user": asdict(user), "key": key}
@@ -387,8 +401,9 @@ class Service:
     def rotate_admin_key(self) -> str:
         """Admin only: called from the local command line. Returns the new key once; the old one
         (stored, or from the admin key file or environment) stops working at once, with no restart."""
+        self.auth_journal.append("server", "admin_key_rotate_started")  # first: no line, no new key
         key = self.admin_keys.rotate()
-        self.auth_journal.append("server", "admin_key_rotated")
+        self._closing("server", "admin_key_rotated")
         record_change("admin_key", home=home_id(self._home), key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
         return key
 
@@ -401,6 +416,8 @@ class Service:
     def set_user_disabled(self, name: object, disabled: bool) -> dict[str, Any]:
         with self._users_lock:
             user = self._find_user(name)
+            if not disabled:  # turning an account off never waits for the log; turning it on does
+                self.auth_journal.append(user.id, "user_enable_started")
             self.users.set_disabled(user.id, disabled)
             record_change("user_disabled" if disabled else "user_enabled", user=user.id)
         stopped = 0
@@ -408,7 +425,10 @@ class Service:
             stopped = self.background.stop_owner(user.id)
             self._revoke_approvals(user.id)
         with self._users_lock:
-            self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled", count=stopped)
+            if disabled:
+                self.auth_journal.append(user.id, "user_disabled", count=stopped)
+            else:
+                self._closing(user.id, "user_enabled", count=stopped)
         return {"user": {"id": user.id, "name": user.name, "disabled": disabled}, "tasks_stopped": stopped}
 
     def _revoke_approvals(self, user_id: str) -> None:
@@ -513,17 +533,21 @@ class Service:
                 if not ws.history.exists(conversation):
                     raise ApiError(404, "no such conversation")
                 session = self._session_for(ws, conversation)
+            ws.journal.check()  # a damaged journal stops the message here, before anything runs
             # #47: an approval asked in this chat is only usable again in this same conversation (one-offs get
             # a fresh scope, so their approvals can never be reused).
             scope = f"conv:{conversation}" if conversation is not None else f"oneoff:{uuid.uuid4().hex}"
             with approval_scope(scope):
                 reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
-            if conversation is not None:
-                ws.history.append(conversation, message, reply.text)
-            ws.journal.append(
-                user.id, "chat", task_id=reply.task_id, state=reply.state,
-                specialist=reply.specialist, conversation=conversation,
-            )
+            try:  # tools may have run by now, so an error here must not say that the message failed
+                if conversation is not None:
+                    ws.history.append(conversation, message, reply.text)
+                ws.journal.append(
+                    user.id, "chat", task_id=reply.task_id, state=reply.state,
+                    specialist=reply.specialist, conversation=conversation,
+                )
+            except (JournalError, OSError, sqlite3.Error) as exc:
+                print(f"chat: a reply was given, but it could not be saved ({type(exc).__name__})", file=sys.stderr)
             return {**asdict(reply), "conversation": conversation}
 
     @staticmethod
@@ -634,6 +658,8 @@ class Service:
         """Server-wide safe mode: tier 0 only for every user, and background tasks paused. Survives
         restarts. Owner command line only. Journaled."""
         from . import safe_mode
+        if not on:  # turning protection on never waits for the log; turning it off does
+            self.auth_journal.append(by[:64], "safe_mode_off_started")
         safe_mode.write(self._home, on, by, clock=self._clock)
         self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
         return self.safe_mode_status()
@@ -737,6 +763,8 @@ class Service:
         """The global switch. Reached only from the local command line or with the admin key.
         On: every active task on the server is cancelled and new tasks are refused."""
         owners = self.background.active_owners() if engaged else []
+        if not engaged:
+            self.auth_journal.append(by[:64], "kill_switch_off_started")
         cancelled = self.background.set_kill(engaged, by)
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")

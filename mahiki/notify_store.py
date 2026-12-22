@@ -7,12 +7,15 @@
   hosts of the configured adapters. Rate limits, quiet hours and retries are applied in flush().
 - Order of a send: the attempt is counted, the row leaves the queue, the audit line is written, then the message
   goes out. So an unwritable audit log pauses the sender with nothing sent, and a crash never sends a text twice.
+- One send at a time, across processes (sender.lock): the server and `notify test` never send the same row twice, and
+  a row found half-sent under the lock was left by a crash. Opening the outbox changes no row.
 - Hard limits: every attempt that may have reached a phone counts, per user, per phone number and in total.
   Security alerts have their own small limit and go first, so ordinary texts cannot hold them up.
 - Offline: Transient errors back off (1 min, doubling, capped at 6 h). A message expires after 72 h.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -30,6 +33,7 @@ from .chainlog import ChainBroken
 from .dbcheck import refuse_planted
 from .gateway import Denied, ToolGateway
 from .guardrails import default_hooks
+from .journal import file_lock
 from .notify import CONFIG_NAME, ConfigError, NotifyConfig, NotifyError, Permanent, Transient, load_config, valid_phone
 from .notify_summary import summary_for
 from .notify_templates import LANGUAGES, text_for
@@ -66,7 +70,8 @@ CREATE TABLE IF NOT EXISTS outbox (
     created REAL NOT NULL,
     sent_at REAL,
     last_error TEXT NOT NULL DEFAULT '',
-    provider_id TEXT NOT NULL DEFAULT ''
+    provider_id TEXT NOT NULL DEFAULT '',
+    unsure INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_at);
 CREATE INDEX IF NOT EXISTS outbox_rate ON outbox (owner, state, sent_at, channel);
@@ -193,8 +198,9 @@ class NotifyService:
         self.paused = ""  # why the sender is paused, or empty
         self.on_pause = None  # called with the reason when the sender pauses
         self.db.executescript(SCHEMA)
-        self.db.execute("UPDATE outbox SET state = 'failed', body = '', to_number = '', "
-                        "last_error = 'stopped while sending; it may have been sent' WHERE state = 'sending'")
+        if "unsure" not in [row["name"] for row in self.db.execute("PRAGMA table_info(outbox)")]:
+            with contextlib.suppress(sqlite3.OperationalError):  # another process added it just now
+                self.db.execute("ALTER TABLE outbox ADD COLUMN unsure INTEGER NOT NULL DEFAULT 0")
         self.db.commit()
 
     # --- config ------------------------------------------------------------
@@ -330,6 +336,22 @@ class NotifyService:
                 "SELECT * FROM outbox WHERE state = 'queued' AND next_at <= ? ORDER BY kind != ?, created LIMIT ?",
                 (now, SECURITY_KIND, BATCH)).fetchall()
 
+    def _sending(self):
+        return file_lock(self.root / "notify" / "sender.lock")
+
+    def _due_now(self, row_id: str, now: float) -> sqlite3.Row | None:
+        """The row as it is now: another process may have sent or put it off since the list was read."""
+        with self._lock:
+            return self.db.execute("SELECT * FROM outbox WHERE id = ? AND state = 'queued' AND next_at <= ?",
+                                   (row_id, now)).fetchone()
+
+    def _close_interrupted(self) -> None:
+        """Rows a crash left half-sent. Nobody is sending while this holds the lock, so no live send is touched."""
+        with self._sending(), self._lock:
+            self.db.execute("UPDATE outbox SET state = 'failed', body = '', to_number = '', "
+                            "last_error = 'stopped while sending; it may have been sent' WHERE state = 'sending'")
+            self.db.commit()
+
     def _expire(self, now: float) -> None:
         with self._lock:
             self.db.execute(
@@ -378,13 +400,16 @@ class NotifyService:
         if self.on_pause is not None:
             self.on_pause(reason)
 
-    def _reschedule(self, row_id: str, at: float, attempts: int | None = None, error: str = "") -> None:
+    def _reschedule(self, row_id: str, at: float, attempts: int | None = None, error: str = "", unsure: int = 0) -> None:
+        """Back into the queue. A row that is already closed has no text any more and stays closed."""
         with self._lock:
             if attempts is None:
-                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued' WHERE id = ?", (at, row_id))
+                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued' WHERE id = ? "
+                                "AND state IN ('queued', 'sending')", (at, row_id))
             else:
-                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued', attempts = ?, last_error = ? WHERE id = ?",
-                                (at, attempts, error[:120], row_id))
+                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued', attempts = ?, last_error = ?, unsure = ? "
+                                "WHERE id = ? AND state IN ('queued', 'sending')",
+                                (at, attempts, error[:120], unsure, row_id))
             self.db.commit()
 
     def _close_row(self, row_id: str, state: str, error: str = "", provider_id: str = "", now: float = 0.0) -> None:
@@ -420,60 +445,70 @@ class NotifyService:
         now = self.clock() if now is None else now
         counts = {"sent": 0, "deferred": 0, "retry": 0, "failed": 0}
         config = self.config()  # ConfigError propagates to the caller, who reports it
+        self._close_interrupted()
         self._expire(now)
         if not config.enabled:
             return counts
-        for row in self._rows_due(now):
-            owner = row["owner"]
-            contact = self.contacts.get(owner)
-            if not contact.enabled:
-                self._close_row(row["id"], "failed", "alerts are off for this user")
-                counts["failed"] += 1
-                continue
-            calls_bypass = row["channel"] == "call" and not contact.calls_respect_quiet
-            until = None if calls_bypass else quiet_until(contact, now)
-            if until is not None:
-                self._reschedule(row["id"], until)
-                counts["deferred"] += 1
-                continue
-            if self._over_rate(row, config, now):
-                self._reschedule(row["id"], now + RATE_RETRY_S)
-                counts["deferred"] += 1
-                continue
-            adapter = config.adapter_for(row["channel"])
-            if adapter is None:
-                self._reschedule(row["id"], now + RATE_RETRY_S)
-                counts["deferred"] += 1
-                continue
-            send = self._begin(row, now)
-            try:
-                provider_id = self._send(owner, row, adapter)
-            except (Denied, Permanent) as exc:
-                self._uncount(send)
-                self._close_row(row["id"], "failed", str(exc))
-                counts["failed"] += 1
-            except (ChainBroken, OSError):  # before the send: the audit line could not be written
-                self._uncount(send)
-                self._reschedule(row["id"], now + RATE_RETRY_S)
-                counts["deferred"] += 1
-                self._pause("the alert log failed its check or cannot be written (docs/SECURITY.md)")
-                return counts
-            except Transient as exc:
-                attempts = row["attempts"] + 1
-                if not exc.maybe_sent:
-                    self._uncount(send)
-                if attempts >= (MAX_UNSURE if exc.maybe_sent else MAX_ATTEMPTS):
-                    self._close_row(row["id"], "failed", f"gave up after {attempts} tries: {exc}")
-                    counts["failed"] += 1
-                else:
-                    wait = min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S)
-                    self._reschedule(row["id"], now + wait, attempts, str(exc))
-                    counts["retry"] += 1
-            else:
-                self._close_row(row["id"], "sent", provider_id=provider_id, now=now)
-                counts["sent"] += 1
-                self.paused = ""
+        for listed in self._rows_due(now):
+            with self._sending():
+                row = self._due_now(listed["id"], now)
+                if row is not None and not self._send_row(row, config, now, counts):
+                    break
         return counts
+
+    def _send_row(self, row: sqlite3.Row, config: NotifyConfig, now: float, counts: dict[str, int]) -> bool:
+        """One message, under the sender's lock. False when the sender must pause."""
+        owner = row["owner"]
+        contact = self.contacts.get(owner)
+        if not contact.enabled:
+            self._close_row(row["id"], "failed", "alerts are off for this user")
+            counts["failed"] += 1
+            return True
+        calls_bypass = row["channel"] == "call" and not contact.calls_respect_quiet
+        until = None if calls_bypass else quiet_until(contact, now)
+        if until is not None:
+            self._reschedule(row["id"], until)
+            counts["deferred"] += 1
+            return True
+        if self._over_rate(row, config, now):
+            self._reschedule(row["id"], now + RATE_RETRY_S)
+            counts["deferred"] += 1
+            return True
+        adapter = config.adapter_for(row["channel"])
+        if adapter is None:
+            self._reschedule(row["id"], now + RATE_RETRY_S)
+            counts["deferred"] += 1
+            return True
+        send = self._begin(row, now)
+        try:
+            provider_id = self._send(owner, row, adapter)
+        except (Denied, Permanent) as exc:
+            self._uncount(send)
+            self._close_row(row["id"], "failed", str(exc))
+            counts["failed"] += 1
+        except (ChainBroken, OSError):  # before the send: the audit line could not be written
+            self._uncount(send)
+            self._reschedule(row["id"], now + RATE_RETRY_S)
+            counts["deferred"] += 1
+            self._pause("the alert log failed its check or cannot be written (docs/SECURITY.md)")
+            return False
+        except Transient as exc:
+            attempts = row["attempts"] + 1
+            unsure = row["unsure"] + exc.maybe_sent  # counted apart, so an outage before it does not cost a retry
+            if not exc.maybe_sent:
+                self._uncount(send)
+            if attempts >= MAX_ATTEMPTS or unsure >= MAX_UNSURE:
+                self._close_row(row["id"], "failed", f"gave up after {attempts} tries: {exc}")
+                counts["failed"] += 1
+            else:
+                wait = min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S)
+                self._reschedule(row["id"], now + wait, attempts, str(exc), unsure)
+                counts["retry"] += 1
+        else:
+            self._close_row(row["id"], "sent", provider_id=provider_id, now=now)
+            counts["sent"] += 1
+            self.paused = ""
+        return True
 
     # --- background thread ---------------------------------------------------
 

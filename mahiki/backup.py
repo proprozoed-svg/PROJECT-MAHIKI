@@ -386,6 +386,20 @@ def pin_home_id(home: str | Path) -> None:
             _write_private(path, (home_id(home) or os.urandom(32).hex()).encode("ascii") + b"\n")
 
 
+def settle_home(home: str | Path) -> None:
+    """Give the data its id, and when the folder was moved or renamed, bring along the records of where its logs ended.
+    If home.id is gone or was swapped, the folder is recognised by its accounts."""
+    home = Path(home)
+    ids: set[str] = set()
+    accounts = home / "users.db"
+    if accounts.is_file():
+        with contextlib.suppress(sqlite3.Error), \
+                contextlib.closing(sqlite3.connect(f"{accounts.absolute().as_uri()}?mode=ro", uri=True)) as db:
+            ids = {row[0] for row in db.execute("SELECT id FROM users")}
+    pin_home_id(home)
+    logregister.settle(home, home_id(home), ids)
+
+
 def _archive_created(raw) -> str:
     with zipfile.ZipFile(raw if isinstance(raw, Path) else io.BytesIO(raw)) as zf:
         return str(json.loads(zf.read("manifest.json")).get("created_utc", ""))
@@ -1116,6 +1130,7 @@ def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | N
         logregister.forget_under(home)  # the owner's choice: the restored logs may be shorter than the last ones
         os.replace(data, home)
         record_logs(home)
+        logregister.bind(home, home_id(home))  # this copy stands on its own, whatever another folder's logs hold
         clear_marker(home)
         return aside
     finally:

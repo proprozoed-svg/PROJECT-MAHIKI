@@ -122,12 +122,20 @@ class ChainLog:
         with file_lock(self.path.with_name(self.path.name + ".lock")):
             return self.append_locked(record)
 
-    def append_locked(self, record: dict[str, Any]) -> dict[str, Any]:
-        """append() for a caller that already holds the log's lock (recovery)."""
+    def check(self) -> None:
+        """Raise what append() would raise for a damaged log, without writing a line."""
+        with file_lock(self.path.with_name(self.path.name + ".lock")):
+            prev, seq = self._end()
+            _check_head(self.path, load_key(KEY_NAME, KEY_ENV, create=not _head_path(self.path).is_file()), prev, seq)
+
+    def append_locked(self, record: dict[str, Any], restart: bool = False) -> dict[str, Any]:
+        """append() for a caller that already holds the log's lock (recovery). `restart` is for the first line after
+        a damaged log was set aside: the old record still stands then, and this line replaces it."""
         prev, seq = self._end()
         # A log that already has a head must be signed with the same key: a missing key is not remade.
         key = load_key(KEY_NAME, KEY_ENV, create=not _head_path(self.path).is_file())
-        _check_head(self.path, key, prev, seq)
+        if not restart:
+            _check_head(self.path, key, prev, seq)
         body = {**record, "seq": seq + 1, "prev": prev}
         line = {**body, "digest": _digest(body)}
         _write_head(self.path, key, seq, prev, following=line["digest"])
