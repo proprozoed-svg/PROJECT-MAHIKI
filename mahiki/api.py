@@ -559,6 +559,7 @@ class AdminGate:
 
 MAX_CONNECTIONS = 20  # open connections per address (loopback: 200, since a local proxy shares one address)
 MAX_CONNECTIONS_LOOPBACK = 200
+MAX_CONNECTIONS_TOTAL = 200  # all addresses together: many addresses cannot exhaust the threads either
 REQUEST_DEADLINE_S = 30.0  # the whole request, headers and body, must arrive within this
 
 
@@ -569,16 +570,18 @@ class _Server(ThreadingHTTPServer):
         super().__init__(*args, **kwargs)
         self._conn_lock = threading.Lock()
         self._conns: dict[str, int] = {}
+        self._total = 0
 
     def process_request(self, request: Any, client_address: Any) -> None:
         """One thread per connection, but never more than MAX_CONNECTIONS from one address: the extra are closed."""
         address = client_address[0]
         cap = MAX_CONNECTIONS_LOOPBACK if address in LOOPBACK_NAMES else MAX_CONNECTIONS
         with self._conn_lock:
-            if self._conns.get(address, 0) >= cap:
+            if self._conns.get(address, 0) >= cap or self._total >= MAX_CONNECTIONS_TOTAL:
                 self.shutdown_request(request)
                 return
             self._conns[address] = self._conns.get(address, 0) + 1
+            self._total += 1
         thread = threading.Thread(target=self._serve_one, args=(request, client_address, address), daemon=True)
         thread.start()
 
@@ -590,6 +593,7 @@ class _Server(ThreadingHTTPServer):
         finally:
             self.shutdown_request(request)
             with self._conn_lock:
+                self._total -= 1
                 left = self._conns.get(address, 1) - 1
                 if left <= 0:
                     self._conns.pop(address, None)

@@ -237,3 +237,41 @@ class JournalIntegrityTests(unittest.TestCase):
         with self.assertRaises(JournalBroken):  # the writer refuses to extend a cut journal
             self.journal.append("server", "login_ok")
         self.assertFalse(verify(self.path)[0])
+
+
+class UpgradeTests(unittest.TestCase):
+    """Folders written by older versions must still log in, and keep verifying."""
+
+    def test_plain_head_with_no_key_is_accepted_and_then_signed(self):
+        import hashlib
+        from mahiki.journal import Journal, head_path, key_path, verify
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "auth.jsonl"
+            Journal(path).append("server", "login_ok")
+            key_path(path).unlink()  # an older version kept no key at all
+            head = json.loads(head_path(path).read_text())
+            head_path(path).write_text(json.dumps({"seq": head["seq"], "hash": head["hash"]}))  # plain head
+            self.assertTrue(verify(path)[0])
+            Journal(path).append("server", "login_ok")  # must not raise: upgraded in place
+            self.assertTrue(verify(path)[0])
+            self.assertIn("mac", json.loads(head_path(path).read_text()))
+
+    def test_key_beside_the_log_is_moved_out_and_still_works(self):
+        from mahiki.journal import Journal, key_path, verify
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "auth.jsonl"
+            Journal(path).append("server", "login_ok")
+            legacy = Path(str(path) + ".key")
+            legacy.write_bytes(key_path(path).read_bytes())  # an older version's key beside the log
+            key_path(path).unlink()
+            Journal(path).append("server", "login_ok")
+            self.assertFalse(legacy.exists())  # moved out of the data folder
+            self.assertTrue(verify(path)[0])
+
+    def test_key_is_kept_outside_the_data_folder(self):
+        from mahiki.journal import Journal, key_path
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "auth.jsonl"
+            Journal(path).append("server", "login_ok")
+            self.assertFalse(Path(str(path) + ".key").exists())
+            self.assertFalse(str(key_path(path)).startswith(d))

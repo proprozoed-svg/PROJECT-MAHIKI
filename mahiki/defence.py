@@ -71,6 +71,8 @@ class Guard:
             addr = ipaddress.ip_address(address)
         except ValueError:
             return address
+        if addr.version == 6 and addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)  # ::ffff:1.2.3.4 is the IPv4 visitor 1.2.3.4, not a /64
         if addr.version == 6:
             return str(ipaddress.ip_network(f"{addr}/64", strict=False))
         return address
