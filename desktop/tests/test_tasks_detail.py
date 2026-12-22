@@ -40,6 +40,7 @@ class TasksDetailWindowTests(unittest.TestCase):
         task = win.api.create_task("read two files", [{"tool": "fs.read", "args": {"path": "a.txt"}},
                                                       {"tool": "fs.read", "args": {"path": "b.txt"}}],
                                    ["fs.read"], True)
+        win.tasks_view.expect(task.id)  # the user selected this task; its reply fills the pane
         win.tasks_view.show_task(task)
         dry = [win.tasks_view.dry_output.item(i).text() for i in range(win.tasks_view.dry_output.count())]
         self.assertEqual(dry, dry_run_output(task.log) or ["No dry-run output for this task."])
@@ -51,6 +52,7 @@ class TasksDetailWindowTests(unittest.TestCase):
         win.key_prompt = TEST_KEY_PROMPT
         task = win.api.create_task("read a file", [{"tool": "fs.read", "args": {"path": "a.txt"}}],
                                    ["fs.read"], False)
+        win.tasks_view.expect(task.id)  # the user selected this task; its reply fills the pane
         win.tasks_view.show_task(task)
         self.assertEqual(win.tasks_view.dry_output.item(0).text(), "No dry-run output for this task.")
 

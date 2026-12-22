@@ -1,2 +1,4 @@
 # Desktop frontend only. The core (mahiki/) stays standard library only.
 PySide6==6.12.1
+# Keeps this computer's device key in the OS keyring; without it the key is typed again after every restart.
+keyring==25.7.0

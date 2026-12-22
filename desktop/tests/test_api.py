@@ -4,7 +4,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from mahiki_desktop.api import LOCKED, SESSION_ENDED, ApiError, HttpApi, MockApi, parse_plan_line
+from mahiki_desktop.api import LOCKED, SESSION_ENDED, ApiError, HttpApi, MockApi, action_hash, parse_plan_line
 
 
 class ParsePlanTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class MockApiTests(unittest.TestCase):
         self.assertIn("notes/todo.md", pending[0].action)
         self.assertFalse(api.decide(pending[0].id, True), "an approval without the user's key is refused")
         self.assertEqual(len(api.pending()), 1)
-        self.assertTrue(api.decide(pending[0].id, True, "k_test_user_key"))
+        self.assertTrue(api.decide(pending[0].id, True, "k_test_user_key", action_hash(pending[0].action)))
         self.assertEqual(api.pending(), [])
         self.assertEqual(len(api.plan(reply.task_id)), 5)
 
@@ -44,7 +44,7 @@ class MockApiTests(unittest.TestCase):
         api.chat("explain Newton's second law", cid)
         self.assertEqual(api.list_conversations()[0].title, "explain Newton's second law")
         lines = api.open_conversation(cid)
-        self.assertEqual([line.role for line in lines], ["You", "study"])
+        self.assertEqual([line.role for line in lines], ["You", "Study"])
         self.assertTrue(api.delete_conversation(cid))
         self.assertEqual(api.list_conversations(), [])
         with self.assertRaises(ApiError):
@@ -205,7 +205,7 @@ class HttpApiTests(unittest.TestCase):
     def test_state_changing_calls_carry_the_csrf_header(self):
         api = self.logged_in()
         api.forget(4)
-        api.decide(9, True)
+        api.decide(9, False)
         for method, _, header, *_ in _Stub.seen[-2:]:
             self.assertEqual(header, "mahiki", method)
 
@@ -266,7 +266,7 @@ class HttpApiTests(unittest.TestCase):
     def test_gone_ids_return_false_not_errors(self):
         api = self.logged_in()
         self.assertFalse(api.forget(999))
-        self.assertFalse(api.decide(77, True))
+        self.assertFalse(api.decide(77, False))
 
     def test_expired_token_ends_the_session(self):
         api = HttpApi(self.base, device_key="dk_test_device_1")

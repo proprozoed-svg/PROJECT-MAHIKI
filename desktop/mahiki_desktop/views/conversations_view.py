@@ -1,6 +1,7 @@
 """Conversations sidebar: list, open, start new, and delete with a confirm. Sits beside the chat."""
 from __future__ import annotations
 
+from ..i18n import tr
 from ..text import plain_label
 
 from PySide6.QtCore import Qt, Signal
@@ -19,9 +20,9 @@ class ConversationsPanel(QWidget):
         self.setObjectName("conversations")
         self.setMinimumWidth(200)
         self.setMaximumWidth(260)
-        head = plain_label("Chats")
+        head = plain_label(tr("Chats"))
         head.setProperty("role", "muted")
-        self.new_button = QPushButton("New chat")
+        self.new_button = QPushButton(tr("New chat"))
         self.new_button.setAccessibleName("Start a new chat")
         self.new_button.clicked.connect(self.new_requested.emit)
         self.list = QListWidget()
@@ -30,7 +31,7 @@ class ConversationsPanel(QWidget):
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.itemActivated.connect(self._activated)
         self.list.currentItemChanged.connect(lambda *_: self.delete_button.setEnabled(self.selected_id() != ""))
-        self.delete_button = QPushButton("Delete chat")
+        self.delete_button = QPushButton(tr("Delete chat"))
         self.delete_button.setProperty("role", "danger")
         self.delete_button.setAccessibleName("Delete the selected chat")
         self.delete_button.setEnabled(False)

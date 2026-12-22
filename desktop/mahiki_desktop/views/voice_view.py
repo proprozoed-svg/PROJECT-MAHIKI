@@ -1,25 +1,30 @@
 """Voice screen: push to talk, a microphone level meter, and a transcript. Talks only to voice.SpeechBackend."""
 from __future__ import annotations
 
+import threading
+
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QProgressBar, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
+from ..i18n import tr
 from .. import theme
+from ..tasks import SyncRunner
 from ..text import plain_label
 from ..voice import SpeechBackend
 
 
 class VoiceView(QWidget):
-    def __init__(self, backend: SpeechBackend) -> None:
+    def __init__(self, backend: SpeechBackend, runner=None) -> None:
         super().__init__()
         self.setObjectName("voice")
         self.backend = backend
-        title = plain_label("Voice")
+        self._runner = runner or SyncRunner()  # the transcript work runs off the UI thread in the app
+        title = plain_label(tr("Voice"))
         theme.style_title(title)
-        self.status = plain_label("")
+        self.status = plain_label(tr(""))
         self.status.setProperty("role", "muted")
         self.status.setWordWrap(True)
-        self.talk = QPushButton("Hold to talk")
+        self.talk = QPushButton(tr("Hold to talk"))
         self.talk.setProperty("role", "primary")
         self.talk.setMinimumHeight(64)
         self.talk.setAccessibleName("Push to talk")
@@ -32,9 +37,9 @@ class VoiceView(QWidget):
         self.meter.setAccessibleName("Microphone level")
         self.transcript = QPlainTextEdit()
         self.transcript.setReadOnly(True)
-        self.transcript.setPlaceholderText("What you say appears here, one line per press.")
+        self.transcript.setPlaceholderText(tr("What you say appears here, one line per press."))
         self.transcript.setAccessibleName("Transcript")
-        note = plain_label("Nothing you say is sent to Mahiki from this screen yet.")
+        note = plain_label(tr("Nothing you say is sent to Mahiki from this screen yet."))
         note.setProperty("role", "muted")
         note.setWordWrap(True)
         self._timer = QTimer(self)
@@ -50,9 +55,11 @@ class VoiceView(QWidget):
         self._show_availability()
 
     def set_backend(self, backend: SpeechBackend) -> None:
-        """Called when Settings change the engine. Stops any recording in progress first."""
+        """Called when Settings change the engine. The old engine's microphone stream is closed, off the UI thread."""
         self._timer.stop()
-        self.backend = backend
+        old, self.backend = self.backend, backend
+        if old is not backend:
+            self._runner.submit(old.stop, lambda _text: None, lambda _message: None)
         self.meter.setValue(0)
         self._show_availability()
 
@@ -67,27 +74,54 @@ class VoiceView(QWidget):
     def _press(self) -> None:
         if self.backend.unavailable_reason():
             return
-        try:
-            self.backend.start()
-        except RuntimeError as exc:
-            self.status.setText(str(exc))
-            return
+        # Opening the microphone can be slow: it runs off the UI thread. Release waits for it to finish first.
+        started = threading.Event()
+        self._started = started
+        backend = self.backend
+
+        def start() -> None:
+            try:
+                backend.start()
+            finally:
+                started.set()
+
+        self._runner.submit(start, lambda _r: self._listening(), self._start_failed)
+
+    def _listening(self) -> None:
         self.status.setText("Listening... release to stop.")
         self._timer.start()
+
+    def _start_failed(self, message: str) -> None:
+        self.status.setText(message)
 
     def _release(self) -> None:
         self._timer.stop()
         self.meter.setValue(0)
-        try:
-            text = self.backend.stop().strip()
-        except RuntimeError as exc:
-            self.status.setText(str(exc))
-            return
+        self.talk.setEnabled(False)  # stays off until the transcript is ready
+        self.status.setText("Working out what you said...")
+        # Transcription can take seconds the first time the model loads: it runs off the UI thread.
+        started = getattr(self, "_started", None)
+        backend = self.backend
+
+        def stop() -> str:
+            if started is not None:
+                started.wait(10)  # never stop before the microphone has been opened
+            return backend.stop()
+
+        self._runner.submit(stop, self._transcribed, self._release_failed)
+
+    def _transcribed(self, text: str) -> None:
+        self.talk.setEnabled(not self.backend.unavailable_reason())
+        text = (text or "").strip()
         if text:
             self.transcript.appendPlainText(text)
             self.status.setText("Added to the transcript.")
         else:
             self.status.setText("Nothing heard.")
+
+    def _release_failed(self, message: str) -> None:
+        self.talk.setEnabled(not self.backend.unavailable_reason())
+        self.status.setText(message)
 
     def _tick(self) -> None:
         level = max(0.0, min(1.0, float(self.backend.level())))

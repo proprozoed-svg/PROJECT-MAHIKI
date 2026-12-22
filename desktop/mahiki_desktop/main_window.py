@@ -5,12 +5,13 @@ from PySide6.QtCore import QObject, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QInputDialog, QLineEdit, QListWidget, QListWidgetItem,
                                QMainWindow, QMenu, QMessageBox, QPushButton, QStackedWidget, QStyle,
-                               QSystemTrayIcon, QVBoxLayout, QWidget)
+                               QLabel, QSystemTrayIcon, QVBoxLayout, QWidget)
 from .text import plain_label
 
 from .alerts import ApprovalWatch, Backoff, alert_text
-from .api import (DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi, MahikiApi, MockApi,
-                  Settings, is_device_problem)
+from .api import (APPROVAL_CHANGED, DEVICE_NOT_PAIRED, LOCKED, SERVER_DOWN, SESSION_ENDED, ApiError, HttpApi,
+                  MahikiApi, MockApi, Settings, action_hash, is_device_problem, speaker)
+from .keystore import DeviceKeyStore
 from .views.tasks_view import TasksView
 from .health import (SERVER_FIX, FakeProbe, HttpProbe, OllamaState, Probe, chat_failure_notice, connection_report,
                      health_notice,
@@ -27,9 +28,12 @@ import PySide6
 from . import __version__
 from .views.voice_view import VoiceView
 from .views.audit_view import AuditView
+from .i18n import apply_language, apply_text_size, tr
+from .views.credit_view import CreditScreen
+from .views.notifications_view import NotificationsScreen
 from .views.policy_view import PolicyView
 from .voice import build_voice_backend
-from .tasks import ThreadRunner
+from .tasks import SessionRunner, ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .fatigue import FatigueCounter, fatigue_lines
 from .hotkey import build_global_hotkey
@@ -41,7 +45,10 @@ from .views.plan_view import PlanView
 from .views.settings_view import SettingsView
 from .views.sign_in import SignInView
 
-NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy")
+NAV = ("Chat", "Plan", "Memory", "Approvals", "Tasks", "Models", "Settings", "Voice", "Audit", "Policy", "Credit",
+       "Notifications")
+HEAT_TEXT = {"normal": "Heat: normal", "warm": "Heat: warm", "hot": "Heat: hot, smaller work",
+             "critical": "Heat: critical, background work paused"}
 SAFE_MODE_TEXT = "Safe mode is ON, read only. Only read tools run, and background tasks wait."
 STOP_LABEL = "Stop all my tasks"  # POST /tasks/stop: this user's tasks only; the global switch is admin-only
 POLL_MS = 5000
@@ -77,9 +84,16 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(800, 600)  # the smallest window the screens are checked at (tests/test_small_screens.py)
         self.qs = qs
         self.mock = mock
-        self.runner = runner or ThreadRunner()
+        self.runner = SessionRunner(runner or ThreadRunner())
         self.settings = load_settings(qs)
+        apply_text_size(QApplication.instance(), self.settings.text_size)  # at once
+        apply_language(QApplication.instance(), self.settings.language)  # the screens below are built in this language
         self.api = build_api(self.settings, mock)
+        self.device_keys = DeviceKeyStore()  # the OS keyring when available, else memory for this run
+        self._pending_device = ""  # the device key typed at sign-in, kept once the sign-in works
+        self._entry_stores: dict[str, DeviceKeyStore] = {}  # one per server address
+        self._pending_entry = ""
+        self._apply_device_key()
         self._mock_api = self.api if mock else None
         self._draft = ""  # a message not yet answered; kept across a session that expired
         self._cid = ""  # the open conversation; "" means the server picks one on the next send
@@ -101,20 +115,25 @@ class MainWindow(QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.setAccessibleName("Sections")
         for name in NAV:
-            self.nav.addItem(QListWidgetItem(name))
+            self.nav.addItem(QListWidgetItem(tr(name)))  # NAV keeps the English names; only the label is translated
         self.nav.currentRowChanged.connect(self._show_section)
 
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
-        self.voice_view = VoiceView(self.voice_backend)
+        self.voice_view = VoiceView(self.voice_backend, self.runner.inner)
         self.voice_view.talk.pressed.connect(lambda: self.chat.companion.set_state("listening"))
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
         self.audit_view.refresh.clicked.connect(self.refresh_audit)
         self.policy_view = PolicyView()
         self.policy_view.refresh.clicked.connect(self.refresh_policy)
+        self.credit_screen = CreditScreen()
+        self.credit_screen.refresh.clicked.connect(self.refresh_credit)
+        self.notifications_screen = NotificationsScreen()
+        self.notifications_screen.refresh.clicked.connect(self.refresh_notifications)
         for widget in (self.chat, self.plan, self.memory, self.approvals, self.tasks_view, self.models_view,
-                       self.settings_view, self.voice_view, self.audit_view, self.policy_view):
+                       self.settings_view, self.voice_view, self.audit_view, self.policy_view, self.credit_screen,
+                       self.notifications_screen):
             self.sections.addWidget(widget)
         main = QWidget()
         body = QHBoxLayout()
@@ -143,6 +162,10 @@ class MainWindow(QMainWindow):
         self._status_lines: deque[str] = deque(maxlen=50)  # the last 50 status lines, for "Report a problem"
         self._server_version: str | None = None  # from GET /status, for "Report a problem"
         self.statusBar().messageChanged.connect(self._status_lines.append)
+        self.heat_badge = QLabel("")  # the thermal limiter's level, read from GET /status; hidden when not reported
+        self.heat_badge.setAccessibleName("Heat level")
+        self.heat_badge.setVisible(False)
+        self.statusBar().addPermanentWidget(self.heat_badge)
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
 
@@ -230,6 +253,10 @@ class MainWindow(QMainWindow):
             self.refresh_audit()
         elif NAV[row] == "Policy":
             self.refresh_policy()
+        elif NAV[row] == "Credit":
+            self.refresh_credit()
+        elif NAV[row] == "Notifications":
+            self.refresh_notifications()
         elif NAV[row] == "Settings":
             self.settings_view.load(self.settings)
             self.settings_view.show_fatigue(fatigue_lines(self.fatigue.today()))
@@ -249,12 +276,32 @@ class MainWindow(QMainWindow):
         self.refresh_kill()
 
     # --- sign in and settings --------------------------------------------
+    def _apply_device_key(self) -> None:
+        if not self.mock:
+            self.api.set_device_key(self.device_keys.load())
+            self.api.set_entry_passphrase(self._entry_store().load())
+
+    def _entry_store(self) -> DeviceKeyStore:
+        """The passphrase is kept per server address, so changing the address never sends it elsewhere."""
+        address = self.settings.server_url
+        if address not in self._entry_stores:
+            self._entry_stores[address] = DeviceKeyStore(account=f"entry-passphrase {address}")
+        return self._entry_stores[address]
+
     def _signed_in(self, name: str, key: str) -> None:
-        device = self.sign_in.device.text().strip()
+        device = self.sign_in.device.text().strip() or self.device_keys.load()
         if not device and not self.mock:
-            self.sign_in.show_error(DEVICE_NOT_PAIRED)  # the device key is typed each time, never saved
+            self.sign_in.show_error(DEVICE_NOT_PAIRED)  # first run on this computer: the key is pasted once
             return
-        self.api.set_device_key(device)  # memory only, like the user's key
+        entry = self.sign_in.passphrase.text() or ("" if self.mock else self._entry_store().load())
+        if not all(" " <= ch <= "~" for ch in entry):
+            self.sign_in.show_error("The server passphrase can only hold plain English letters, digits and symbols.")
+            return
+        self.api.set_device_key(device)
+        self.api.set_entry_passphrase(entry)
+        self._pending_entry = entry
+        self.sign_in.passphrase.clear()
+        self._pending_device = device  # kept in the keyring only after the sign-in works
         self.sign_in.device.clear()
         self.statusBar().showMessage("Signing in...")
         self.sign_in.set_busy(True)
@@ -268,7 +315,13 @@ class MainWindow(QMainWindow):
             self.sign_in.show_error("That name and key do not match. Check the key and try again.")
             self.statusBar().showMessage("Sign-in refused", 5000)
             return
-        save_user(self.qs, name)  # the name only; the key is never saved
+        if self._pending_device and not self.mock:
+            self.device_keys.save(self._pending_device)  # this computer's device key, not the user's key
+        self._pending_device = ""
+        if self._pending_entry and not self.mock:
+            self._entry_store().save(self._pending_entry)
+        self._pending_entry = ""
+        save_user(self.qs, name)  # the name only; the user's key is never saved
         self.settings.user_name = name
         self.statusBar().showMessage("Signed in", 3000)
         self._enter_app()
@@ -310,7 +363,8 @@ class MainWindow(QMainWindow):
 
     def _report_problem(self) -> None:
         """Builds the report and copies it. Keys and tokens the app holds are removed before the text is made."""
-        secrets = [self.sign_in.key.text(), getattr(self.api, "_token", "")]
+        secrets = [self.sign_in.key.text(), getattr(self.api, "_token", ""), getattr(self.api, "_entry", ""),
+                   self.sign_in.passphrase.text()]
         text = build_report(app_version=__version__, python_version=platform.python_version(),
                             platform_text=platform.platform(), qt_version=PySide6.__version__,
                             server_url=self.settings.server_url, server_api="v1",
@@ -321,10 +375,24 @@ class MainWindow(QMainWindow):
         else:
             self.settings_view.show_report_result("Nothing to copy yet.")
 
+    def _new_session(self) -> None:
+        """Another user or server from here on: late replies are dropped and the old data leaves the screen."""
+        self.runner.new_session()
+        self.chat.set_busy(False)
+        self.chat.companion.set_state("idle")
+        self.approvals.show_pending([])
+        self.tasks_view.clear()
+        self.memory.show_facts([])
+        self.plan.show_steps([])
+        self.voice_view.transcript.clear()
+        for view in (self.audit_view, self.policy_view, self.credit_screen, self.notifications_screen):
+            view.lines.clear()
+
     def _sign_out(self, keep_draft: bool = False) -> None:
         old = self.api
         if not self.mock:
             self.runner.submit(old.logout, lambda _: None, lambda _: None)  # ends the server session too
+        self._new_session()
         save_user(self.qs, "")
         self.settings.user_name = ""
         self.timer.stop()  # no polling once signed out
@@ -332,6 +400,7 @@ class MainWindow(QMainWindow):
         self.backoff.reset()
         self._set_tray_tooltip(0)
         self.api = build_api(self.settings, self.mock)  # drops the in-memory login token
+        self._apply_device_key()
         self._cid = ""
         self.chat.clear_transcript()
         self.chat.panel.show_list([], "")
@@ -342,15 +411,24 @@ class MainWindow(QMainWindow):
 
     def _save_settings(self, new: Settings) -> None:
         new.user_name = self.settings.user_name
+        old_server, old_api = self.settings.server_url, self.api
+        language_changed = new.language != self.settings.language
         self.settings = new
         save_settings(self.qs, new)
+        apply_text_size(QApplication.instance(), new.text_size)
+        if language_changed:
+            self.statusBar().showMessage(tr("Restart the app to finish changing the language."), 10000)
         self.probe = build_probe(new, self.mock)
         self.chat.companion.setVisible(new.show_companion)
         self._apply_global_hotkey()
         self.voice_backend = build_voice_backend(new.speech_engine, new.speech_model, self.mock)
         self.voice_view.set_backend(self.voice_backend)
-        if not self.mock:
-            self.api = build_api(new, False)  # a new server address needs a new login
+        if not self.mock and new.server_url != old_server:
+            # A new server address needs a new login. The old session ends on the old server first.
+            self.runner.submit_urgent(old_api.logout, lambda _r: None, lambda _m: None)
+            self._new_session()
+            self.api = build_api(new, False)
+            self._apply_device_key()
         self.check_health()
         self.statusBar().showMessage("Settings saved", 4000)
 
@@ -370,7 +448,7 @@ class MainWindow(QMainWindow):
         self.chat.set_busy(False)
         self.chat.companion.speak_then_settle()
         detail = " · ".join(reply.checks) if reply.checks else ""
-        who = reply.specialist.capitalize() if reply.specialist else "Mahiki"
+        who = speaker(reply.specialist)
         self.chat.add_message(who, reply.text or "(no text)", detail)
         self.statusBar().showMessage("Ready", 3000)
         if reply.state == "failed" and "model error" in reply.text.lower():
@@ -462,9 +540,10 @@ class MainWindow(QMainWindow):
         self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
 
     def stop_my_tasks(self) -> None:
-        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick."""
+        """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick.
+        It runs on a thread of its own, so it never waits behind polls or slow calls."""
         self.statusBar().showMessage("Stopping your tasks...")
-        self.runner.submit(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
+        self.runner.submit_urgent(self.api.stop_my_tasks, self._stopped, self._failed("Stop"))
 
     def _stopped(self, count: int) -> None:
         self.statusBar().showMessage(f"Stopped {count} of your tasks." if count else "You had no active tasks.", 8000)
@@ -484,18 +563,29 @@ class MainWindow(QMainWindow):
         def created(task) -> None:
             self.tasks_view.clear_form()
             self.statusBar().showMessage("Task created" + (" as a dry run" if task.dry_run else ""), 4000)
-            self.refresh_tasks()
+            self.tasks_view.expect(task.id)  # the new task is the one the pane shows, not the old row
             self.tasks_view.show_task(task)
+            self.refresh_tasks()
         self.runner.submit(lambda: self.api.create_task(goal, steps, grants, dry_run),
                            created, self._failed("Create task"))
 
     def _decide_task(self, task_id: str, approve: bool) -> None:
+        shown = self.tasks_view.shown_action()
         key = self._key_for_approval() if approve else ""
         if approve and not key:
             return
-        self.runner.submit(lambda k=key: self.api.decide_task(task_id, approve, k),
+        if approve and not shown:
+            self.statusBar().showMessage("That task is not waiting for approval. Nothing was approved.", 6000)
+            return
+        self.runner.submit(lambda k=key: self._decide_task_checked(task_id, approve, shown, k),
                            lambda _ok: (self.refresh_tasks(), self._select_task(task_id)),
                            self._failed("Decision"))
+
+    def _decide_task_checked(self, task_id: str, approve: bool, shown: str, key: str) -> bool:
+        if approve:  # the task must still wait for the action that is shown, or nothing is approved
+            if self.api.get_task(task_id).pending_approval != shown:
+                raise ApiError(APPROVAL_CHANGED)
+        return self.api.decide_task(task_id, approve, key, action_hash(shown) if approve else "")
 
     def _cancel_task(self, task_id: str) -> None:
         self.runner.submit(lambda: self.api.cancel_task(task_id),
@@ -526,14 +616,32 @@ class MainWindow(QMainWindow):
         QApplication.alert(self)
 
     def _decide(self, approval_id: int, approve: bool) -> None:
-        key = self._key_for_approval() if approve else ""
-        if approve and not key:
+        if not approve:
+            self.runner.submit(lambda: self.api.decide(approval_id, False),
+                               lambda ok: self._decided(ok, False, approval_id), self._failed("Decision"))
+            return
+        shown = self.approvals.shown_action(approval_id)
+        if shown is None:  # the card for this id is gone: nothing approved
+            self.statusBar().showMessage("That approval is no longer waiting. Nothing was approved.", 6000)
+            self.refresh_approvals()
+            return
+        key = self._key_for_approval()
+        if not key:
             return
         # The key is passed on once and not kept: the lambda takes its own copy, then the name is cleared.
-        self.runner.submit(lambda k=key: self.api.decide(approval_id, approve, k),
-                           lambda ok: self._decided(ok, approve, approval_id),
+        self.runner.submit(lambda k=key: self._approve_checked(approval_id, shown, k),
+                           lambda ok: self._decided(ok, True, approval_id),
                            self._failed("Decision"))
         key = ""
+
+    def _approve_checked(self, approval_id: int, shown: str, key: str) -> bool:
+        """Re-reads the server first. If this id now means another action, nothing is approved.
+        The server does not yet check the action text itself, so a change in the moment between this read
+        and the approve is possible; that check belongs on the server (see docs/review)."""
+        now = {a.id: a.action for a in self.api.pending()}
+        if now.get(approval_id) != shown:
+            raise ApiError(APPROVAL_CHANGED)
+        return self.api.decide(approval_id, True, key, action_hash(shown))
 
     def _ask_user_key(self) -> str:
         """Asks for the user's key before one approval. Empty means the user cancelled."""
@@ -573,8 +681,16 @@ class MainWindow(QMainWindow):
         self.runner.submit(self.api.audit_summary, self._audit_loaded, self.audit_view.show_error)
 
     def _audit_loaded(self, summary) -> None:
-        self._set_safe_mode(summary.safe_mode is True)
+        if summary.safe_mode is not None:  # an audit reply without the field must not hide the banner
+            self._set_safe_mode(summary.safe_mode)
         self.audit_view.show_summary(summary)
+
+    def refresh_notifications(self) -> None:
+        self.runner.submit(self.api.notify_contacts, self.notifications_screen.show_contacts,
+                           self.notifications_screen.show_error)
+
+    def refresh_credit(self) -> None:
+        self.runner.submit(self.api.credit, self.credit_screen.show_credit, self.credit_screen.show_error)
 
     def refresh_policy(self) -> None:
         self.runner.submit(self.api.policy, self.policy_view.show_policy, self.policy_view.show_error)
@@ -583,6 +699,15 @@ class MainWindow(QMainWindow):
         """Keeps the safe mode banner and the server version in step with GET /status."""
         self._server_version = status.version
         self._set_safe_mode(status.safe_mode)
+        self._set_heat(status.heat)
+
+    def _set_heat(self, level: str) -> None:
+        """Read-only: shows the limiter's level. It changes nothing on the server."""
+        self.heat_badge.setText(HEAT_TEXT.get(level, ""))
+        self.heat_badge.setProperty("role", "warn" if level in ("hot", "critical") else "muted")
+        self.heat_badge.style().unpolish(self.heat_badge)
+        self.heat_badge.style().polish(self.heat_badge)
+        self.heat_badge.setVisible(level in HEAT_TEXT)
 
     def _set_safe_mode(self, on: bool) -> None:
         self.safe_bar.setVisible(bool(on))

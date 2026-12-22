@@ -4,8 +4,5 @@
 $ErrorActionPreference = "Stop"
 python -m venv .build-venv-desktop
 .\.build-venv-desktop\Scripts\python.exe -m pip install --quiet -r desktop\requirements.txt -r packaging\requirements-build.txt
-.\.build-venv-desktop\Scripts\pyinstaller.exe --noconfirm --clean --onedir --name Mahiki --windowed `
-  --paths . --paths desktop `
-  --distpath dist --workpath build --specpath build `
-  packaging\desktop_entry.py
+.\.build-venv-desktop\Scripts\pyinstaller.exe --noconfirm --clean --distpath dist --workpath build packaging\desktop.spec
 Write-Host "Built: dist\Mahiki\Mahiki.exe"

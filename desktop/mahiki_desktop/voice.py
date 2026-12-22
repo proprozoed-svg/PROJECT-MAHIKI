@@ -99,12 +99,16 @@ class FasterWhisperBackend:
         self._level = 0.0
 
     def _missing(self) -> list[str]:
+        """Packages that are absent or broken. A package that raises anything on import (a missing DLL,
+        a crash in a native library) counts as missing, so the app still opens and says what is wrong."""
         missing = []
         for module, package in ENGINE_PACKAGES:
             try:
                 self._import(module)
-            except ImportError:
-                missing.append(package)
+            except BaseException as exc:  # noqa: BLE001 - SystemExit from a native library included
+                if isinstance(exc, (KeyboardInterrupt,)):
+                    raise
+                missing.append(f"{package} (it did not load: {type(exc).__name__})")
         return missing
 
     def available(self) -> bool:
