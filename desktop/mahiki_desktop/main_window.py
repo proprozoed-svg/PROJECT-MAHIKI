@@ -33,6 +33,7 @@ from .views.credit_view import CreditScreen
 from .views.notifications_view import NotificationsScreen
 from .views.policy_view import PolicyView
 from .voice import build_voice_backend
+from .mic import MicState, indicator_text
 from .tasks import ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .fatigue import FatigueCounter, fatigue_lines
@@ -77,6 +78,8 @@ class _HotkeyBridge(QObject):
 
 
 class MainWindow(QMainWindow):
+    mic_changed = Signal(object)  # MicSnapshot; emitted when listening changes, from any thread
+
     def __init__(self, qs: QSettings, runner=None, mock: bool = False) -> None:
         super().__init__()
         self.setWindowTitle("Mahiki")
@@ -118,7 +121,8 @@ class MainWindow(QMainWindow):
 
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
-        self.voice_view = VoiceView(self.voice_backend, self.runner)
+        self.mic = MicState()  # one mic state for the whole window: the status bar and the Voice screen share it
+        self.voice_view = VoiceView(self.voice_backend, self.runner, self.mic)
         self.voice_view.talk.pressed.connect(lambda: self.chat.companion.set_state("listening"))
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
@@ -164,6 +168,16 @@ class MainWindow(QMainWindow):
         self.heat_badge.setAccessibleName("Heat level")
         self.heat_badge.setVisible(False)
         self.statusBar().addPermanentWidget(self.heat_badge)
+        self.mic_badge = QLabel("")  # the mic indicator: always visible, so the person can see when the mic is open
+        self.mic_badge.setAccessibleName("Mic indicator")
+        self.mic_switch = QPushButton("")  # one tap: off when listening is on, on again when it is off
+        self.mic_switch.setAccessibleName("Turn listening on or off")
+        self.mic_switch.clicked.connect(self._toggle_mic)
+        self.mic_changed.connect(self._show_mic)
+        self.mic.subscribe(lambda snap: self.mic_changed.emit(snap))  # emitted from any thread; Qt delivers it on the UI thread
+        self.statusBar().addPermanentWidget(self.mic_badge)
+        self.statusBar().addPermanentWidget(self.mic_switch)
+        self._show_mic(self.mic.snapshot())
         notice = self.settings.extra.get("notice", "")
         self.statusBar().showMessage(notice or "Ready")
 
@@ -502,6 +516,19 @@ class MainWindow(QMainWindow):
 
     def refresh_kill(self) -> None:
         self.runner.submit(self.api.kill_switch, self._show_kill, lambda _m: None)
+
+    def _show_mic(self, snap) -> None:
+        self.mic_badge.setText(indicator_text(snap))
+        self.mic_switch.setText("Turn listening on" if not snap.listening_allowed else "Turn listening off")
+
+    def _toggle_mic(self) -> None:
+        # Switching off closes the mic at once (the Voice screen stops its stream on the same change).
+        if self.mic.snapshot().listening_allowed:
+            self.mic.switch_off()
+            self.statusBar().showMessage("Listening is off. Your microphone is closed.", 6000)
+        else:
+            self.mic.switch_on()
+            self.statusBar().showMessage("Listening is on. Hold to talk.", 6000)
 
     def stop_my_tasks(self) -> None:
         """Stops only the signed-in user's active tasks. No confirmation: stopping is the safe direction and must be quick.

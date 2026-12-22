@@ -50,6 +50,8 @@
     <message><source>Got it</source><translation>समझ गया</translation></message>
     <message><source>Grants</source><translation>अनुमतियाँ</translation></message>
     <message><source>Here is what works today, and what is not built yet.</source><translation>आज क्या चलता है और क्या बाकी है, यहाँ है।</translation></message>
+    <message><source>Turn listening off</source><translation>सुनना बंद करें</translation></message>
+    <message><source>Turn listening on</source><translation>सुनना चालू करें</translation></message>
     <message><source>Hold to talk</source><translation>बोलने के लिए दबाए रखें</translation></message>
     <message><source>Journal lines for this task</source><translation>इस काम की जर्नल पंक्तियाँ</translation></message>
     <message><source>Key</source><translation>कुंजी</translation></message>
