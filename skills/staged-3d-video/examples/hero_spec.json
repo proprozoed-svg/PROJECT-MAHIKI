@@ -66,6 +66,18 @@
       ]
     },
     {
+      "id": "key",
+      "kind": "text",
+      "place": "center-left",
+      "size": [
+        0.22,
+        0.07
+      ],
+      "text": "Works offline",
+      "role": "key_line",
+      "underline": true
+    },
+    {
       "id": "card",
       "kind": "card",
       "place": "center-right",

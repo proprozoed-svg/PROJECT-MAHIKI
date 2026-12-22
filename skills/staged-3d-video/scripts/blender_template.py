@@ -28,6 +28,7 @@ def arg(name, default):
 
 OUT = arg("--out", "frames")
 FRAMES_LIMIT = int(arg("--frames", 0))      # 0 = whole clip
+ONE_FRAME = int(arg("--frame", 0))          # >0 = render only this frame (for stills)
 SCALE = int(arg("--scale", 100))            # percent of the plan resolution
 SAMPLES = int(arg("--samples", 0))          # 0 = plan value
 
@@ -89,6 +90,8 @@ scene.render.resolution_percentage = 100
 scene.render.fps = PLAN["fps"]
 total = PLAN["frames"] if FRAMES_LIMIT <= 0 else min(FRAMES_LIMIT, PLAN["frames"])
 scene.frame_start, scene.frame_end = 1, total
+if ONE_FRAME > 0:
+    scene.frame_start = scene.frame_end = ONE_FRAME
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = OUT.rstrip("/") + "/f_"
 scene.render.engine = "CYCLES"
@@ -99,13 +102,15 @@ scene.view_settings.view_transform = "Standard"   # keep the sRGB palette hex va
 
 
 def principled(name, base=(0.02, 0.02, 0.02, 1.0), rough=0.5, metal=0.0, coat=0.0,
-               emit=None, emit_strength=0.0):
+               emit=None, emit_strength=0.0, spec=0.5):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = base
     b.inputs["Roughness"].default_value = rough
     b.inputs["Metallic"].default_value = metal
+    if "Specular IOR Level" in b.inputs:       # low specular so light sheen does not wash out colour
+        b.inputs["Specular IOR Level"].default_value = spec
     if coat:
         for key in ("Coat Weight", "Clearcoat"):
             if key in b.inputs:
@@ -179,10 +184,15 @@ for el in SPEC["elements"]:
     base_x[eid] = cx
 
     if kind == "text":
-        mat = principled(eid + "_mat", base=hex_rgb(m["emission_color"]), rough=0.6,
+        mat = principled(eid + "_mat", base=(0.005, 0.005, 0.005, 1.0), rough=0.6, spec=0.0,
                          emit=hex_rgb(m["emission_color"]), emit_strength=m["emission_strength"])
         text_mats[eid] = (mat, m["emission_strength"])
         text_child(grp, el.get("text", eid), sw, sh, mat, local=(0, -0.01, 0))
+        if m.get("underline"):              # red underlined key line, drawn under the text
+            ul = principled(eid + "_underline", base=(0.005, 0.005, 0.005, 1.0), rough=0.5, spec=0.0,
+                            emit=hex_rgb(m["emission_color"]), emit_strength=m["emission_strength"] * 1.2)
+            box_child(grp, eid + "_underline", sw * 0.8, 0.012, 0.01, ul,
+                      local=(0, -0.012, -sh * 0.5 * 0.85))
 
     elif kind == "floor":
         bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=1.0, depth=0.02, location=(0, 0, 0))

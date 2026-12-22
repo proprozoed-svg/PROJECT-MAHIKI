@@ -283,12 +283,13 @@ def stage_plan(spec, pal):
         k = e["kind"]
         if k == "phone":
             materials[e["id"]] = {"base_color": pal["object"], "roughness": 0.2, "metallic": 0.6,
-                                  "coat": 0.5, "screen_emission": pal["heading"], "screen_strength": 0.6}
+                                  "coat": 0.5, "screen_emission": pal["heading"], "screen_strength": 0.22}
         elif k == "floor":
             materials[e["id"]] = {"base_color": pal["bg2"], "roughness": 0.8, "metallic": 0.0}
         elif k == "text":
             materials[e["id"]] = {"emission_color": pal[ROLE_TO_PALETTE.get(e.get("role", "text"), "text")],
-                                  "emission_strength": 1.5, "extrude_m": 0.02}
+                                  "emission_strength": 1.0, "extrude_m": 0.02,
+                                  "underline": bool(e.get("underline"))}
         elif k == "background":
             materials[e["id"]] = {"world_top": pal["bg2"], "world_bottom": pal["bg"]}
         else:
