@@ -398,7 +398,8 @@ class AgentTokenTests(HttpTestCase):
         self.assertEqual(self.act("c", "DELETE", "/v1/tasks/tk_b"), 403)
         self.assertEqual(self.act("a", "DELETE", "/v1/tasks/tk_b/members/c"), 403)
         self.assertEqual(self.act("c", "DELETE", "/v1/tasks/tk_b/members/c"), 200)
-        self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 200)
+        self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 409)  # c wrote in it
+        self.assertEqual(self.call("DELETE", "/v1/tasks/tk_b")[0], 200)
         self.assertEqual(self.call("GET", "/v1/tasks/tk_b")[0], 404)
         self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 404)
 
@@ -512,10 +513,19 @@ class HardeningTests(BridgeTestCase):
 
     def test_serve_refuses_a_shared_network_unless_told(self):
         from mahiki_bridge.__main__ import main
-        with mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": "t" * 32}), \
+        with mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": "0123456789abcdef" * 2}), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(main(["serve", "--host", "0.0.0.0", "--db", ":memory:"]), 2)
         self.assertIn("--accept-plain-http", err.getvalue())
+
+
+    def test_serve_refuses_a_token_that_can_be_guessed(self):
+        from mahiki_bridge.__main__ import main
+        for token in ("", "x" * 40, " " * 40, "abc" * 12, "short-but-random-8Zq1", "correct horse battery staple and more"):
+            with self.subTest(token), mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": token}), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(main(["serve", "--db", ":memory:", "--host", "0.0.0.0"]), 2)
+                self.assertIn("random secret", err.getvalue())
 
 
 class RequestFramingTests(unittest.TestCase):

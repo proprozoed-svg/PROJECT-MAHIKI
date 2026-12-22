@@ -70,6 +70,13 @@ def _family_or_maker(b: Bridge, who: str | None, task_id: str) -> None:
         raise BridgeError(403, "only the family token, or the agent that made the task, can do this")
 
 
+def _delete_task(b: Bridge, who: str | None, task_id: str):
+    _family_or_maker(b, who, task_id)
+    if who is not None and b.others_wrote_in(task_id, who):  # a "stop" must not vanish unread
+        raise BridgeError(409, "other agents wrote in this task, so only the family token can delete it; set its status instead")
+    return 200, b.delete_task(task_id)
+
+
 def _may_leave(b: Bridge, who: str | None, task_id: str, agent_id: str) -> None:
     if who != agent_id:
         _family_or_maker(b, who, task_id)
@@ -106,8 +113,7 @@ ROUTES = [
     ("GET", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: (200, b.get_task(g[0]))),
     ("PATCH", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: _family_or_member(b, who, g[0]) or (
         200, b.set_task_status(g[0], _required(body, "status")))),
-    ("DELETE", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: _family_or_maker(b, who, g[0]) or (
-        200, b.delete_task(g[0]))),
+    ("DELETE", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: _delete_task(b, who, g[0])),
     ("POST", r"/v1/tasks/([^/]+)/members", lambda b, g, body, q, who: _family_or_maker(b, who, g[0]) or (
         200, b.join_task(g[0], _required(body, "agent_id"), body.get("role", "")))),
     ("DELETE", r"/v1/tasks/([^/]+)/members/([^/]+)", lambda b, g, body, q, who: _may_leave(b, who, *g) or (

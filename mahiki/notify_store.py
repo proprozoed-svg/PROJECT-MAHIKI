@@ -374,12 +374,13 @@ class NotifyService:
         with self._lock:
             return self._security_rows("state = 'failed' AND created > ?", self.clock() - 7 * 86400)
 
-    def _expire(self, now: float) -> None:
+    def _expire(self, now: float, off: bool) -> None:
+        """With alerts turned off, an old message is closed as "off": nobody expected it, so it is not a lost alert."""
         with self._lock:
-            lost = self._security_rows("state = 'queued' AND created < ?", now - MAX_AGE_S)
+            lost = 0 if off else self._security_rows("state = 'queued' AND created < ?", now - MAX_AGE_S)
             self.db.execute(
-                "UPDATE outbox SET state = 'failed', body = '', to_number = '', last_error = 'expired: not sent in 72 hours' "
-                "WHERE state = 'queued' AND created < ?", (now - MAX_AGE_S,))
+                "UPDATE outbox SET state = ?, body = '', to_number = '', last_error = 'expired: not sent in 72 hours' "
+                "WHERE state = 'queued' AND created < ?", ("off" if off else "failed", now - MAX_AGE_S,))
             self.db.commit()
         self._undelivered(lost, "not sent in 72 hours")
 
@@ -470,7 +471,7 @@ class NotifyService:
         counts = {"sent": 0, "deferred": 0, "retry": 0, "failed": 0}
         config = self.config()  # ConfigError propagates to the caller, who reports it
         self._close_interrupted()
-        self._expire(now)
+        self._expire(now, off=not config.enabled)
         if not config.enabled:
             return counts
         for listed in self._rows_due(now):
@@ -485,7 +486,7 @@ class NotifyService:
         owner = row["owner"]
         contact = self.contacts.get(owner)
         if not contact.enabled:
-            self._close_row(row["id"], "failed", "alerts are off for this user")
+            self._close_row(row["id"], "off", "alerts are off for this user")  # the owner's choice, not a lost alert
             counts["failed"] += 1
             return True
         calls_bypass = row["channel"] == "call" and not contact.calls_respect_quiet

@@ -5,12 +5,14 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from mahiki import logregister
 from mahiki.adapters import ScriptedModel
+from mahiki.admin_key import NEVER, digest
 from mahiki.approvals import ApprovalQueue, approval_scope
 from mahiki.backup import create_backup, load_key, restore_backup
 from mahiki.journal import Journal, JournalError, head_path, verify
@@ -86,6 +88,21 @@ class ChangesAndTheirLines(ServerCase):
             self.assertTrue(self.svc.reset_key("Ana")["key"])
         self.assertEqual(err.getvalue().count("could not be written"), 2)
 
+    def test_an_admin_key_change_that_was_cut_off_leaves_the_old_key_working(self):
+        keys = self.svc.admin_keys
+        cut_off = mock.patch("mahiki.admin_key.os.replace", side_effect=KeyboardInterrupt)
+        for _ in range(2):  # the first change ever, and a second try at it
+            with cut_off, self.assertRaises(KeyboardInterrupt):
+                keys.rotate()
+            self.assertIsNone(keys.stored_digest())  # the key from the file or environment still counts
+        self.assertEqual(digest(keys.rotate()), keys.stored_digest())
+        before = keys.stored_digest()
+        with cut_off, self.assertRaises(KeyboardInterrupt):
+            keys.rotate()
+        self.assertEqual(keys.stored_digest(), before)
+        keys.path.unlink()  # deleting the file does not bring the first key back, even with a leftover change
+        self.assertIs(keys.stored_digest(), NEVER)
+
     def test_a_key_reset_ends_the_users_work_and_shows_the_key_whatever_else_fails(self):
         from mahiki.background import validate_new_task
         self.svc.background.create(self.user.id, validate_new_task({
@@ -128,6 +145,31 @@ class ChangesAndTheirLines(ServerCase):
             with self.assertRaises(OSError):
                 queue.decide(request.id, False)
             self.assertEqual(queue.pending(), [])
+
+
+class SharedConnection(ServerCase):
+    def test_the_worker_never_reads_accounts_beside_a_request(self):
+        token = self.svc.login("Ana", self.svc.reset_key("Ana")["key"])["token"]
+        stop, errors = threading.Event(), []
+
+        def worker():
+            while not stop.is_set():
+                try:
+                    if not self.svc.worker.user_exists(self.user.id):
+                        errors.append("no user")
+                except Exception as exc:
+                    errors.append(repr(exc))
+        threads = [threading.Thread(target=worker) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        try:
+            for _ in range(3000):
+                self.assertIsNotNone(self.svc.user_for_token(token))
+        finally:
+            stop.set()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(errors, [])
 
 
 class MovedFolders(ServerCase):

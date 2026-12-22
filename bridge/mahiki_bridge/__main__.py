@@ -14,6 +14,7 @@ from .core import DEFAULT_TTL, Bridge
 from .server import build_server
 
 MIN_TOKEN = 32  # wrong tokens do not lock anyone out, so the token must be too long to guess
+MIN_DIFFERENT = 8  # different characters; even 32 random hex digits have more, nearly always
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,8 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     token = os.environ.get("MAHIKI_BRIDGE_TOKEN", "")
-    if len(token) < MIN_TOKEN:
-        print(f"Set MAHIKI_BRIDGE_TOKEN to a random secret of at least {MIN_TOKEN} characters. To make one:\n"
+    if len(token) < MIN_TOKEN or len(set(token)) < MIN_DIFFERENT or not token.isprintable() or " " in token:
+        print(f"Set MAHIKI_BRIDGE_TOKEN to a random secret of at least {MIN_TOKEN} characters, without spaces. To make one:\n"
               "  python3 -c 'import secrets;print(secrets.token_urlsafe(32))'", file=sys.stderr)
         return 2
     if args.host not in ("127.0.0.1", "localhost", "::1") and not args.accept_plain_http:

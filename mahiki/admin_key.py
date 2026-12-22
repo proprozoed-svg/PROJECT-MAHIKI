@@ -32,7 +32,7 @@ class AdminKeys:
         except FileNotFoundError:
             # Deleting admin.json must not revive a retired key: once a rotation happened, a missing
             # file means fail closed, and only a new rotation (or a restore of admin.json) fixes it.
-            return NEVER if (self.path.parent / ROTATED_MARK).exists() else None
+            return NEVER if (self.path.parent / ROTATED_MARK).exists() and not self._unfinished() else None
         except OSError:
             return NEVER
         try:
@@ -40,20 +40,30 @@ class AdminKeys:
         except (ValueError, KeyError, TypeError, AttributeError):  # UnicodeDecodeError is a ValueError
             return NEVER
 
-    def rotate(self) -> str:
-        """Make a new admin key. The old key, stored or from the key file, stops working at once."""
-        key = "adm_" + secrets.token_urlsafe(32)
-        tmp = self.path.with_name(ADMIN_FILE + ".tmp")
-        tmp.write_text(json.dumps({"digest": digest(key).hex()}), encoding="utf-8")
-        mark = self.path.parent / ROTATED_MARK
-        first = not mark.exists()
+    @property
+    def _next(self) -> Path:
+        return self.path.with_name(ADMIN_FILE + ".tmp")
+
+    def _unfinished(self) -> bool:
+        """Did the first rotation ever stop before its swap? The mark names the key it was for, and that key is still
+        waiting in the temporary file, so nobody was given it and the key from the file or environment still counts."""
         try:
-            mark.write_text("rotated\n", encoding="utf-8")
-            os.replace(tmp, self.path)  # last: until here the old key works, and after it nothing can fail
-        except OSError:
-            if first:  # the mark without a stored key would refuse the old key too
-                mark.unlink(missing_ok=True)
-            raise
+            waiting = json.loads(self._next.read_text(encoding="utf-8"))["digest"]
+            return not self.path.exists() and (self.path.parent / ROTATED_MARK).read_text(encoding="utf-8").strip() == waiting
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+
+    def rotate(self) -> str:
+        """Make a new admin key. The old key, stored or from the key file, stops working at once. The swap is the last
+        step: whatever stops this before it leaves the old key working, and nothing after it can lose the new one."""
+        key = "adm_" + secrets.token_urlsafe(32)
+        stored, mark = digest(key).hex(), self.path.parent / ROTATED_MARK
+        if self._unfinished():
+            mark.unlink()
+        self._next.write_text(json.dumps({"digest": stored}), encoding="utf-8")
+        if not mark.exists():
+            mark.write_text(stored + "\n", encoding="utf-8")
+        os.replace(self._next, self.path)
         return key
 
 
