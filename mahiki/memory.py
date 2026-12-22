@@ -2,22 +2,23 @@
 
 Every entry records its text, source, author, time and confidence.
 Only accepted entries are ever recalled. A fact from a web page or a specialist starts as a
-candidate and needs either your explicit OK or the same fact from two different sources.
+candidate and needs either your explicit OK or the same fact from two different source types (for
+example web and a specialist). Two pages of one site, or two sites, are one source type.
 Recall can return nothing, and then Core must say it does not know.
 """
 from __future__ import annotations
 
-import re
 import sqlite3
 import time
+import unicodedata
 from dataclasses import dataclass
 
 from .dbcheck import refuse_planted
 
 TRUSTED_AUTHORS = {"user", "core"}
+MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
 REPEATS_TO_ACCEPT = 2  # from two different source TYPES, e.g. web and specialist
 STALE_AFTER_S = 180 * 24 * 3600
-WORD = re.compile(r"[a-z0-9]+")
 
 
 def source_type(source: str) -> str:
@@ -56,7 +57,18 @@ class Entry:
 
 
 def _norm(text: str) -> str:
-    return " ".join(WORD.findall(text.lower()))
+    """Search key. Keeps the letters and combining marks of every script, so Hindi words stay words; punctuation
+    and control characters become word breaks."""
+    out = []
+    for ch in unicodedata.normalize("NFKC", text).casefold():
+        category = unicodedata.category(ch)
+        out.append(" " if category[0] in "PZ" or category == "Cc" else ch)
+    return " ".join("".join(out).split())
+
+
+def _strict(text: str) -> str:
+    """Are two facts the same? Only case and spacing are ignored: '1.5 mg' and '1-5 mg' stay different."""
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
 class Memory:
@@ -66,6 +78,12 @@ class Memory:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.clock = clock
+        # Older builds dropped every non-Latin letter from the search key, so unrelated Hindi facts shared one.
+        stale = [(_norm(r["text"]), r["id"]) for r in self.db.execute("SELECT id, text, norm FROM memory")
+                 if r["norm"] != _norm(r["text"])]
+        if stale:
+            self.db.executemany("UPDATE memory SET norm = ? WHERE id = ?", stale)
+            self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -85,30 +103,34 @@ class Memory:
         self.db.commit()
         entry = Entry(cur.lastrowid, text, source, author, status)
         if status == "candidate":
-            self._maybe_promote(_norm(text))
+            self._maybe_promote(text)
         return entry
 
-    def _maybe_promote(self, norm: str) -> None:
-        rows = self.db.execute(
-            "SELECT id, sources FROM memory WHERE norm = ? AND status = 'candidate'", (norm,)
-        ).fetchall()
-        types = {source_type(r["sources"]) for r in rows if r["sources"]}
-        if len(types) >= REPEATS_TO_ACCEPT:
-            self.db.execute("UPDATE memory SET status = 'accepted' WHERE norm = ?", (norm,))
+    def _maybe_promote(self, text: str) -> None:
+        """Accept a candidate that two source types state in the same words."""
+        key = _strict(text)
+        if not any(ch.isalnum() for ch in key):
+            return  # nothing to compare
+        rows = self.db.execute("SELECT id, text, source FROM memory WHERE status = 'candidate'").fetchall()
+        same = [r for r in rows if _strict(r["text"]) == key]
+        if len({source_type(r["source"]) for r in same if source_type(r["source"])}) >= REPEATS_TO_ACCEPT:
+            self.db.executemany("UPDATE memory SET status = 'accepted' WHERE id = ? AND status = 'candidate'",
+                                [(r["id"],) for r in same])
             self.db.commit()
 
     def merge_source(self, entry_id: int, source: str) -> None:
-        """Record the same fact seen again from another source, then re-check promotion."""
-        row = self.db.execute("SELECT norm, sources FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        """Record the same fact seen again from another source, then re-check promotion. The new row is
+        never trusted, even when it copies one of your own facts."""
+        row = self.db.execute("SELECT text FROM memory WHERE id = ?", (entry_id,)).fetchone()
         if row is None:
             return
         self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources)"
-            " SELECT text, norm, ?, author, ?, 'candidate', ? FROM memory WHERE id = ?",
-            (source, self.clock(), source, entry_id),
+            " SELECT text, norm, ?, ?, ?, 'candidate', ? FROM memory WHERE id = ?",
+            (source, MERGED_AUTHOR, self.clock(), source, entry_id),
         )
         self.db.commit()
-        self._maybe_promote(row["norm"])
+        self._maybe_promote(row["text"])
 
     def accept(self, entry_id: int) -> None:
         """Your explicit OK on a candidate."""
@@ -126,7 +148,7 @@ class Memory:
 
         Returns [] when nothing matches, which is a valid answer. Duplicates of the same text are shown once.
         """
-        words = set(WORD.findall(query.lower()))
+        words = set(_norm(query).split())
         if not words:
             return []
         rows = self.db.execute("SELECT * FROM memory WHERE status = 'accepted'").fetchall()
@@ -139,9 +161,10 @@ class Memory:
         scored.sort(key=lambda x: (-x[0], x[1]))
         out, seen = [], set()
         for _, _, r in scored:
-            if r["norm"] in seen:
+            key = _strict(r["text"])
+            if key in seen:
                 continue
-            seen.add(r["norm"])
+            seen.add(key)
             stale = now - r["created"] > STALE_AFTER_S
             out.append(Entry(r["id"], r["text"], r["source"], r["author"], r["status"], stale))
             if len(out) == limit:

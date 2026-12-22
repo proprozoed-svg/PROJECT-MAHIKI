@@ -147,7 +147,7 @@ Still open (expectedFailure in the regression file):
 ## Backend, login and admin (from the backend red-team run)
 
 - **A19, Windows device names (CON, NUL, aux.txt).** Not run: no Windows machine in the test environment. Linux treats these as plain names.
-- **A26, promotion of a memory fact by two source types.** Not reachable over the API yet: only the user's own "remember" writes memory. The unit-level case auto-accepts a fact from two source types. Fix when candidate writers arrive: count two sources only if they are independent.
+- **A26, promotion of a memory fact by two source types.** Not reachable over the API yet: only the user's own "remember" writes memory. Two sites, or the same site twice, never confirm each other, and the words must match (case and spacing aside) in any script. A web page and a specialist still count as two sources, even if the specialist only read that page. Fix that when candidate writers arrive.
 - **Windows permissions.** File modes and owners are not enforced on Windows; the server warns instead.
 - **Model quality.** All red-team and regression runs use a scripted model. They prove the pipeline, not model behaviour.
 - **Admin key recovery.** If admin.json and admin.rotated are both deleted, the old file key works again. Keep the data folder private.
