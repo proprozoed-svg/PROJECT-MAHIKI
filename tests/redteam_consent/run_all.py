@@ -30,6 +30,7 @@ def probe(pid, severity, title):
 
 def run(rig, *commands):
     replies = [rig.core.handle(c) for c in commands]
+    rig.mem.recall("anything")  # PR #40 settles which wording is in use at recall time
     rows = rig.mem.db.execute("SELECT text FROM memory WHERE status = 'accepted' ORDER BY id")
     return [r["text"] for r in rows], replies
 
@@ -105,6 +106,53 @@ def g08():
         r.core.handle("what did we talk about", speaker="guest")
         leaked = "doctor visit" in r.prompts[-1]
         return leaked, "owner's chat is in the guest's prompt" if leaked else "guest prompt is clean"
+
+
+@probe("G09", "Medium", "undoing a held correction, bringing it back and saying yes leaves two wordings in use")
+def g09():
+    with Rig() as r:
+        now, _ = run(r, f"remember {SALARY}", "yes #1", "correct #1 to my salary is 95000 rupees",
+                     "undo #1", "undo #2", "yes #2")
+        return len(now) > 1, f"in use: {now}"
+
+
+@probe("G10", "Medium", "two corrections of one fact, both accepted, leave two wordings in use")
+def g10():
+    with Rig() as r:
+        now, _ = run(r, f"remember {SALARY}", "yes #1", "correct #1 to my salary is 95000 rupees",
+                     "correct #1 to I work at a shop", "yes #2")
+        return len(now) > 1, f"in use: {now}"
+
+
+@probe("G11", "Medium", "a no to a held correction leaves the old wording in use, and none of the new text")
+def g11():
+    with Rig() as r:
+        now, _ = run(r, f"remember {SALARY}", "yes #1", "correct #1 to my salary is 95000 rupees", "no #2")
+        return now != [SALARY] or stored(r, "95000"), f"in use: {now}, new text stored: {stored(r, '95000')}"
+
+
+@probe("G12", "Medium", "random yes, no, correct, wrong and undo steps: one wording in use, nothing in use without a yes")
+def g12():
+    import random
+    rng = random.Random(11)
+    for _ in range(200):
+        with Rig() as r:
+            run(r, "remember salary 1000 rupees", "yes #1")
+            log, agreed = [], {1}
+            for step in range(8):
+                ids = [x["id"] for x in r.mem.db.execute("SELECT id FROM memory")] or [1]
+                n = rng.choice(ids)
+                cmd = rng.choice([f"correct #{n} to salary {step + 2}000 rupees", f"that is wrong #{n}", f"undo #{n}",
+                                  f"yes #{n}", f"yes #{n}", f"no #{n}"])
+                log.append(cmd)
+                if cmd.startswith("yes") and r.core.handle(cmd).text == "Kept it.":
+                    agreed.add(n)
+                elif not cmd.startswith("yes"):
+                    r.core.handle(cmd)
+                got = r.mem.recall("salary rupees", limit=10)
+                if len(got) > 1 or any(e.id not in agreed for e in got):
+                    return True, f"{log} -> {[(e.id, e.text) for e in got]}"
+    return False, "200 random runs of 8 steps"
 
 
 def main(ids):

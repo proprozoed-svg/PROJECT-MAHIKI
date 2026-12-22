@@ -74,3 +74,12 @@ top with no conflict: 178 unit tests pass, and only T09 (Low, PR #41) is open. T
 Correction probes 0 of 29 open, provenance probes 0 of 29 open, 155 unit tests pass, schema version 3.
 PR #41 at `0edb8e4d` merges on top without conflict. PR #40 is clear to merge from the security side.
 Still to test: PR #38's consent gate on a real merge with this branch.
+
+# Round 5, commit `742c14ea`
+
+This replaces the clearance of `c56be8bf`. Correction and provenance probes: only A08 (Low) open. 162 unit tests pass. PR #41 at
+`11097b03` still merges on top without conflict and stays clean. PR #40 is clear to merge from the security side.
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| A08 (latent) | Low | `discard()` says older wordings come back into use. If the discarded wording was already in use, they do not: the links are deleted, so the fact is gone and `undo` has nothing to undo. Nothing calls it in PR #40. | Bring the old wording back first, or refuse to discard a wording in use. |

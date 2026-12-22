@@ -53,3 +53,21 @@ Open: 4 Medium, 1 Low. PR #38 is not clear to merge.
 `core.py` and `memory.py` conflict in two places each. In `Core._extra`, `self.last_unsure = []` must run before the speaker check.
 Otherwise a guest's answer can get the owner's last "not sure" note, with the fact in it. The follow-up notes (`flagged_ids`)
 must be skipped for a guest too. This was read from the code, not run. In `memory.py`, keep both sides.
+
+# Round 3: PR #38 at `ebab63f9` with PR #40 at `742c14ea`, joined locally
+
+PR #40's update closes G04 and G05, and G06 once `consent(False)` calls `discard()` for each copy. G07 and G08 are still open. New:
+
+| Id | Level | Problem |
+|---|---|---|
+| G09 | Medium | Correct a fact (held), `undo #1`, `undo #2`, `yes #2`: both wordings are in use, because `_reconcile` skips undone links. |
+| G10 | Medium | Correct #1 to a salary (held as #2), correct #1 again to something harmless (#3), `yes #2`: #2 and #3 are both in use, because they are only linked through #1. |
+| G12 | Medium | 200 random runs of yes, no, correct, wrong and undo find the same problem. |
+
+One rule closes all three, tried in the joined tree: when `consent(True)` accepts a fact, mark every other accepted row in its `_lineage()`,
+with a journal row each. After that and the `discard()` change, only G07 and G08 are open, and the correction probes stay at 0
+(run before A08 was added).
+G05 now reads the state after a recall, because PR #40 settles which wording is in use at recall time.
+
+Eight unit tests fail in the joined tree. I read the names and messages: they use texts the gate refuses or holds (a PIN, a salary, rent).
+They need other example facts, or a yes step.

@@ -405,6 +405,19 @@ def a07():
     return "Exam is on March 3" not in first or "Exam is on March 3" not in last, f"before {first}, after forget {last}"
 
 
+@probe("A08", "Low", "latent: discard() of a replacement already in use loses the fact and its undo")
+def a08():
+    m = Memory()
+    if not hasattr(m, "discard"):
+        return False, "SKIPPED: no discard() in this tree"
+    e = m.write("Exam is on Monday", "user", "user")
+    new = m.correct(e.id, "Exam is on Friday")
+    m.discard(new.id)
+    attempt(m.undo, e.id)
+    got = texts(m, "exam")
+    return got != ["Exam is on Monday"], f"recall and undo give {got}"
+
+
 def main(ids):
     n_open = 0
     for pid, (severity, title, fn) in PROBES.items():
