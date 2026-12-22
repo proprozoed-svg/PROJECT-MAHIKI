@@ -24,6 +24,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterator
 
+from .dbcheck import PlantedCode, refuse_planted
+
 DEFAULT_PER_MINUTE = 30
 PER_TOOL_PER_MINUTE = {"net.fetch": 6}
 TIER3_PER_DAY = 5  # total across every tier-3 tool for one user
@@ -65,6 +67,10 @@ class RateLimits:
             raise LimitExceeded(f"limit counters unavailable ({type(exc).__name__}); refused") from None
         try:
             conn.execute("BEGIN IMMEDIATE")
+            try:
+                refuse_planted(conn, self.path.name)
+            except PlantedCode as exc:
+                raise LimitExceeded(str(exc)) from None
             for stmt in _statements():
                 conn.execute(stmt)  # CREATE ... IF NOT EXISTS, inside the same transaction
             self._seed_from_sidecar(conn)

@@ -32,6 +32,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from .dbcheck import refuse_planted
 from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, HashRequired, action_hash, fingerprint
 from .desktop import APP_RE, DesktopTools, set_deadline
 from .egress import EgressPolicy
@@ -274,6 +275,7 @@ class BackgroundStore:
         self._turn = 0
         self._key = _load_task_key(Path(key_path) if key_path else Path(path).with_name("task.key"))
         self.db = sqlite3.connect(str(path), check_same_thread=False)
+        refuse_planted(self.db, Path(path).name)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         # Databases made before the urgent flag: add the column once.

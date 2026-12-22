@@ -25,6 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .dbcheck import refuse_planted
+
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
 TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
 IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
@@ -96,6 +98,7 @@ class Users:
 
     def __init__(self, path: str | Path, clock=time.time) -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
+        refuse_planted(self.db, Path(path).name)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(
             """

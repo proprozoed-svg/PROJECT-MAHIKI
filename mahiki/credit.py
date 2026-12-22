@@ -37,6 +37,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
+from .dbcheck import refuse_planted
 from .payments import GatewayTimeout, RailError, UnverifiedGateway, ONLINE_METHODS
 from .serverkey import load_key
 
@@ -181,6 +182,7 @@ class Credit:
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.folder / DB_FILE, timeout=30, isolation_level=None)
+        refuse_planted(conn, DB_FILE)
         conn.row_factory = sqlite3.Row
         conn.execute(f"PRAGMA synchronous={self.synchronous}")
         return conn

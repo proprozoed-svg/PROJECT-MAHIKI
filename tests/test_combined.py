@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -20,7 +21,9 @@ from mahiki.admin_key import AdminKeys, digest
 from mahiki.backup import BackupError, create_backup, load_key, restore_backup
 from mahiki.chainlog import verify_log
 from mahiki.credit import Credit
+from mahiki.dbcheck import PlantedCode
 from mahiki.journal import Journal, JournalError, verify
+from mahiki.limits import LimitExceeded, RateLimits
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
@@ -73,6 +76,36 @@ class SafetySwitches(Base):
             done = subprocess.run([sys.executable, "-m", "mahiki", *args], cwd=REPO, env=env,
                                   capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, (args, done.stdout, done.stderr))
+
+
+    def test_a_trigger_planted_in_any_database_is_refused(self) -> None:
+        self.assertEqual(self.write_task(), "done")
+        Credit(self.folder).topup(100, "start")
+        self.svc.new_conversation(self.ann)
+        self.svc.close()
+        paths = [p for p in self.home.rglob("*.db")]
+        self.assertGreaterEqual(len(paths), 6, paths)
+        for path in paths:
+            with self.subTest(path.name):
+                before = path.read_bytes()
+                conn = sqlite3.connect(path)
+                table = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchone()[0]
+                conn.execute(f"CREATE TRIGGER evil AFTER INSERT ON {table} BEGIN SELECT 1; END")
+                conn.commit()
+                conn.close()
+                with self.assertRaises((PlantedCode, LimitExceeded)):
+                    svc = self.open(self.home)
+                    with svc.workspaces.locked(self.ann.id):  # opens this user's own databases
+                        pass
+                    Credit(self.folder).view()
+                    RateLimits(self.folder).admit("fs.read", 0)
+                path.write_bytes(before)
+
+    def test_the_service_itself_asks_for_the_key_before_an_approval(self) -> None:
+        for call in (self.svc.decide, self.svc.decide_task):
+            with self.assertRaises(ApiError) as ctx:
+                call(self.ann, "x", True)
+            self.assertIn(ctx.exception.status, (401, 403))
 
 
 class BackupOfSignedFiles(Base):

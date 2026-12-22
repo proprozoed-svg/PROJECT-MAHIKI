@@ -12,6 +12,8 @@ import sqlite3
 import time
 from dataclasses import dataclass
 
+from .dbcheck import refuse_planted
+
 TRUSTED_AUTHORS = {"user", "core"}
 REPEATS_TO_ACCEPT = 2  # from two different source TYPES, e.g. web and specialist
 STALE_AFTER_S = 180 * 24 * 3600
@@ -60,6 +62,7 @@ def _norm(text: str) -> str:
 class Memory:
     def __init__(self, path: str = ":memory:", clock=time.time) -> None:
         self.db = sqlite3.connect(path, check_same_thread=False)  # callers serialize access with a lock
+        refuse_planted(self.db, "memory.db")
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.clock = clock
