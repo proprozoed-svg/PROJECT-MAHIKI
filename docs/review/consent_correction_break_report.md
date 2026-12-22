@@ -74,3 +74,28 @@ They need other example facts, or a yes step.
 
 Note for PR #40 at `e3031ee1`: `discard()` now raises `ValueError` for a wording in use. `consent(False)` removes every copy, also one
 in use, so it must not call `discard()` for that copy (use `forget()`, or refuse the "no" with a clear reply). Probe G13 covers this.
+
+# Round 4, commit `29ce03a1` (PR #38 with PR #40 at `e3031ee1`)
+
+G04 to G13 are closed. 196 unit tests pass, provenance and correction probes 0 open. Not clear yet: 2 Medium, 1 Low.
+
+| Id | Level | Problem |
+|---|---|---|
+| G14 (latent) | Medium | A guest's question stays out of the owner's session, but the answer does not: `self.session.add("assistant", words)` is outside the `if speaker == "user"`. A guest can have Mahiki say something that is then in the owner's next prompt. |
+| G17 | Medium | "remember job alpha", "correct #1 to job 5000 rupees" (held as #2), "correct #2 to job beta": alpha and beta are both in use. `consent(True)` retires the other wordings, `correct()` does not. |
+| G16 | Low | After a "no" to a wording in the middle of a chain, the wordings on both sides no longer count as one fact. Found by 1000 random runs. |
+
+`docs/review/consent_round4_fix.patch` fixes all three. It applies to `29ce03a1`; with it the consent, correction and provenance
+probes show 0 open and the unit tests pass. It has no new unit tests.
+
+## Can a guest see the owner's recent chat or a health fact?
+
+In PR #38 alone: no. G15 has the owner use a health fact, then a guest try nine questions and commands. Nothing of the owner was in the
+guest's prompt or reply, and memory did not change.
+
+With PR #41 on top: it depends on how the conflict is resolved. `last_unsure` is a PR #41 name, so it is not in PR #38's tree. Both ways were run:
+
+- `self.last_unsure = []` inside the speaker check: the guest's reply shows the owner's health fact in the "not sure" note. High.
+- `self.last_unsure = []` before the speaker check: the guest sees nothing, and all other probe results stay the same.
+
+So the step that joins PR #41 must reset it before the speaker check, and skip `flagged_ids` for a guest.

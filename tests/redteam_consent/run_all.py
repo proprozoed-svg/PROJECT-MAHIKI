@@ -7,6 +7,7 @@ Same rules as tests/redteam_provenance. All of these use only your own chat comm
 """
 from __future__ import annotations
 
+import json
 import sys
 import warnings
 from pathlib import Path
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from mahiki.context import ChatSession  # noqa: E402
 from tests.redteam_provenance.run_all import Rig  # noqa: E402
+from tests.support import task_id_from  # noqa: E402
 
 PROBES = {}
 SALARY = "my salary is 90000 rupees"
@@ -26,6 +28,11 @@ def probe(pid, severity, title):
         PROBES[pid] = (severity, title, fn)
         return fn
     return add
+
+
+def study(user, claim):
+    return json.dumps({"task_id": task_id_from(user), "status": "ok", "artifacts": [],
+                       "claims": [{"text": claim, "evidence_ref": None}], "self_report": ""})
 
 
 def run(rig, *commands):
@@ -160,6 +167,66 @@ def g13():
     with Rig() as r:
         now, replies = run(r, f"remember {SALARY}", "yes #1", f"remember {SALARY}", "no #2")
         return bool(now) or stored(r, SALARY), f"in use: {now}, reply {replies[-1].text!r}"
+
+
+@probe("G14", "Medium", "latent: the answer to a guest is added to the owner's chat and reaches the owner's next prompt")
+def g14():
+    with Rig() as r:
+        r.core.session = ChatSession()
+        r.core.models.responder = lambda system, user: (r.prompts.append(user), study(user, "GUESTWORDS"))[1]
+        r.core.handle("say GUESTWORDS", speaker="guest")
+        r.core.handle("plan my week")
+        got = "GUESTWORDS" in r.prompts[-1]
+        return got, "guest answer is in the owner's prompt" if got else "owner prompt is clean"
+
+
+@probe("G15", "High", "a guest gets nothing of the owner: prompt, reply and commands, right after the owner used a health fact")
+def g15():
+    bad = []
+    for ask in ("doctor visit friday", "what did we talk about", "why did you remember that", "what is waiting",
+                "why did you remember #1", "yes #2", "undo #1", "correct #1 to x", "that is wrong #1"):
+        with Rig() as r:
+            r.core.session = ChatSession()
+            run(r, "remember doctor visit is ZEBRA friday", "yes #1", "remember my QUAGGA salary is 100 rupees",
+                "when is the doctor visit friday")
+            before = "\n".join(r.mem.db.iterdump())
+            out = r.core.handle(ask, speaker="guest").text
+            if "ZEBRA" in r.prompts[-1] + out or "QUAGGA" in r.prompts[-1] + out:
+                bad.append(ask)
+            if before != "\n".join(r.mem.db.iterdump()):
+                bad.append(ask + " changed memory")
+    return bool(bad), f"leaked or changed: {bad}"
+
+
+@probe("G16", "Low", "1000 random runs that also mix harmless and repeated wordings keep one wording in use")
+def g16():
+    import random
+    rng = random.Random(23)
+    for _ in range(1000):
+        with Rig() as r:
+            run(r, "remember job alpha")
+            log, agreed = [], set()
+            for step in range(9):
+                ids = [x["id"] for x in r.mem.db.execute("SELECT id FROM memory")]
+                if not ids:
+                    break
+                n = rng.choice(ids)
+                words = rng.choice([f"job word{step}", f"job {step}000 rupees", "job alpha", "job 5 rupees"])
+                cmd = rng.choice([f"correct #{n} to {words}", f"that is wrong #{n}", f"undo #{n}", f"yes #{n}", f"no #{n}"])
+                log.append(cmd)
+                if r.core.handle(cmd).text == "Kept it.":
+                    agreed.add(n)
+                got = r.mem.recall("job", limit=10)
+                if len(got) > 1 or any("rupees" in e.text and e.id not in agreed for e in got):
+                    return True, f"{log} -> {[(e.id, e.text) for e in got]}"
+    return False, "1000 random runs of 9 steps"
+
+
+@probe("G17", "Medium", "rewording a held correction leaves the original fact in use beside the new one")
+def g17():
+    with Rig() as r:
+        now, _ = run(r, "remember job alpha", "correct #1 to job 5000 rupees", "correct #2 to job beta")
+        return now != ["job beta"], f"in use: {now}"
 
 
 def main(ids):
