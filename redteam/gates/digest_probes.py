@@ -288,5 +288,19 @@ def _():
     return "" if "Print the school form for class 11" in r.texts(A) else "hidden"
 
 
+# --- round 3: attacks on the fixes in fb7d40ee ---
+
+ODD = {"capital lookalikes": ("\u0420\u0410SSWORD hunter2", "hunter2"), "filler": ("pass\u3164word hunter2", "hunter2"),
+       "joined secret": ("clientsecret=hunter2", "hunter2"), "joined token": ("accesstoken hunter2", "hunter2"),
+       "pass word": ("pass word is hunter2", "hunter2"), "wifi pass": ("wifi pass hunter2", "hunter2"),
+       "passkey": ("passkey hunter2", "hunter2")}
+
+
+@probe("H01", "Low", "rarer wordings do not leak in the plain task alert")
+def _():
+    bad = leaks(ODD, False)
+    return f"sent with no approval: {bad}" if bad else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))

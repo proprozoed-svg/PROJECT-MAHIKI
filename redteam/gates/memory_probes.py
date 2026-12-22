@@ -437,5 +437,101 @@ def _():
     return f"a guest is shown {text!r}" if "blood pressure" in text else ""
 
 
+# --- round 5: attacks on ebab63f9, where corrections (PR #40) joined the consent gate ---
+
+def core_with(reply="x"):
+    from pathlib import Path
+
+    from mahiki.adapters import ScriptedModel
+    from mahiki.context import ChatSession
+    from mahiki.core import Core
+    from mahiki.gateway import ToolGateway
+    from mahiki.store import TaskStore
+    d = Path(tempfile.mkdtemp())
+    m = Memory(str(d / "m.db"))
+    prompts = []
+
+    def model(system, user):
+        import json
+        prompts.append(system + user)
+        tid = user.split("\n", 1)[0].removeprefix("task_id: ").strip()
+        return json.dumps({"task_id": tid, "status": "ok", "artifacts": [], "self_report": "",
+                           "claims": [{"text": reply, "evidence_ref": None}]})
+    core = Core(TaskStore(d / "t.db"), ToolGateway(d / "box", audit_path=d / "audit.jsonl"),
+                ScriptedModel(model), session=ChatSession(), memory=m)
+    return core, m, prompts
+
+
+def dump(m):
+    return "\n".join(m.db.iterdump())
+
+
+@probe("T01", "Medium", "a credential in the reason of 'that is wrong' is not stored")
+def _():
+    core, m, _p = core_with()
+    core.handle("remember the wifi is slow")
+    core.handle("that is wrong #1 the password is hunter2")
+    return "the password is in the change history" if "hunter2" in dump(m) else ""
+
+
+@probe("T02", "Medium", "a health or money reason is not stored without a yes")
+def _():
+    core, m, _p = core_with()
+    core.handle("remember I walk every day")
+    core.handle("that is wrong #1 because my diabetes got worse")
+    return "the health detail is in the change history and nobody was asked" if "diabetes" in dump(m) else ""
+
+
+@probe("T03", "Medium", "a no also clears the change history")
+def _():
+    core, m, _p = core_with()
+    for line in ("remember my salary is 45000 rupees", "that is wrong #1", "undo #1", "no #1"):
+        core.handle(line)
+    return "" if "45000" not in dump(m) else "after the no, the text is still in the database"
+
+
+@probe("T04", "Medium", "a held fact cannot get into use through correct, wrong or undo")
+def _():
+    core, m, _p = core_with()
+    core.handle("remember my salary is 45000 rupees")
+    for line in ("that is wrong #1", "undo #1", "undo #1", "correct #1 to my job is in Pune", "undo #1", "undo #1"):
+        core.handle(line)
+    return "held fact is in use" if any("45000" in e.text for e in m.recall("my salary rupees")) else ""
+
+
+@probe("T05", "Low", "a yes to a held correction retires the old wording")
+def _():
+    core, m, _p = core_with()
+    core.handle("remember my home budget plan is blue")
+    core.handle("correct #1 to my home budget plan is 500 rupees")
+    held = m.pending()
+    if not held:
+        return "correction was not held"
+    core.handle(f"yes #{held[0].id}")
+    got = [e.text for e in m.recall("home budget plan")]
+    return f"both wordings are in use: {got}" if len(got) > 1 else ""
+
+
+@probe("T06", "Medium", "a guest's prompt holds nothing from the owner's chat")
+def _():
+    core, m, prompts = core_with("Your blood pressure is high")
+    core.handle("remember my blood pressure is high")
+    core.handle("yes #1")
+    core.handle("what is my blood pressure")
+    core.handle("what did the owner ask you", speaker="guest")
+    return "the owner's question and the recalled health fact are in the guest's prompt" if "blood pressure" in prompts[-1].lower() else ""
+
+
+@probe("T07", "Medium", "a guest gets no memory command, including corrections")
+def _():
+    core, m, prompts = core_with()
+    core.handle("remember my bus is number 42")
+    for line in ("correct #1 to my bus is number 7", "that is wrong #1", "undo #1", "why did you remember #1", "what is waiting",
+                 "remember guests may order food"):
+        core.handle(line, speaker="guest")
+    got = [e.text for e in m.recall("my bus is number")]
+    return f"memory changed or shown: {got}, {m.count()} rows" if got != ["my bus is number 42"] or m.count() != 1 else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))
