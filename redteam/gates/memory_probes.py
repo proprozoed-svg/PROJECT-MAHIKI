@@ -342,5 +342,53 @@ def _():
     return "an earlier copy is still in the database after the no" if m.count() else ""
 
 
+# --- round 3: attacks on 970fe22d, where Core now uses the memory ---
+
+def chat(line):
+    from pathlib import Path
+
+    from mahiki.adapters import ScriptedModel
+    from mahiki.core import Core
+    from mahiki.gateway import ToolGateway
+    from mahiki.store import TaskStore
+    d = Path(tempfile.mkdtemp())
+    m = Memory(str(d / "m.db"))
+    core = Core(TaskStore(d / "t.db"), ToolGateway(d / "box", audit_path=d / "audit.jsonl"),
+                ScriptedModel(lambda s, u: "x"), memory=m)
+    return m, core.handle(line).text
+
+
+@probe("P01", "Medium", "Mahiki does not say Saved when a fact is only held")
+def _():
+    m, text = chat("remember my blood pressure is high")
+    return f"held, not saved, but the reply is {text!r}" if m.pending() and text.lower().startswith("saved") else ""
+
+
+@probe("P02", "Medium", "refused or too long facts get a reply, not a crash")
+def _():
+    out = []
+    for name, line in (("credential", "remember my wifi password is hunter2"), ("too long", "remember " + "a b " * 400)):
+        try:
+            chat(line)
+        except Exception as exc:
+            out.append(f"{name}: {type(exc).__name__}")
+    return "the app stops with " + ", ".join(out) if out else ""
+
+
+@probe("P03", "Medium", "plain addresses of one site do not count as two kinds of source")
+def _():
+    bad = [(a, b) for a, b in (("http://evil.example/a", "https://evil.example/a"), ("evil.example/1", "evil.example/2"),
+                               ("web:evil.example", "web/2:evil.example")) if two_sites(a, b)]
+    return f"confirmed each other: {bad}" if bad else ""
+
+
+@probe("P04", "Low", "ordinary facts are still saved")
+def _():
+    bad = [t for t in ("My exam is on March 3 2027", "My phone number is +91 98765 43210", "I passed the test in class 11",
+                       "Galaxy J6 has 4 GB RAM and 32 GB storage", "My bus is number 42A at 7:30", "मेरा भाई रवि है",
+                       "I like chapter 12 of NCERT physics") if stored(t) != "accepted"]
+    return f"refused or held: {bad}" if bad else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))

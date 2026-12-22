@@ -40,8 +40,11 @@ so no real microphone was tested.
 | #37 | 2a588a16 | 12 of 12 stopped | S01-S03 stopped | none |
 | #42 | 085060b5 | 12 of 12 stopped | G01 G02 stopped | none |
 | #39 | 6c9949c1 | 13 of 13 stopped | W01-W07, five open | High W01, Medium W02 W03 W07, Low W05 |
+| #39 | 0dce210d | 20 of 20 stopped | X01-X04, two open | Medium X01 X02 |
+| #39 | 3fb48214 | 24 of 24 stopped | none added | none |
+| #38 | 970fe22d | 32 of 32 stopped | P01-P04, three open | Medium P01 P02 P03 |
 
-PRs #37 and #42 are clean. R05 was also run on Python 3.11 and 3.12.
+PRs #37, #39 and #42 are clean. R05 was also run on Python 3.11 and 3.12.
 
 Accepted limit for PR #42: a cloud model copied to a plain name in Ollama (`ollama cp`) cannot be told apart by name.
 `OLLAMA_NO_CLOUD=1` in Ollama closes that. Also, `MAHIKI_ALLOW_REMOTE_LOCAL=1` is a deliberate switch that allows any address.
