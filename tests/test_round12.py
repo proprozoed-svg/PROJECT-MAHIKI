@@ -15,11 +15,12 @@ from mahiki import killswitch, logregister, safe_mode
 from mahiki.__main__ import main
 from mahiki.adapters import ScriptedModel
 from mahiki.admin_key import NEVER, digest
+from mahiki.api import CROWD, _Server
 from mahiki.approvals import ApprovalQueue, approval_scope
 from mahiki.backup import create_backup, load_key, restore_backup
 from mahiki.journal import Journal, JournalError, head_path, verify
 from mahiki.recovery import quarantine_logs
-from mahiki.serverlock import DataLock
+from mahiki.serverlock import DataLock, LockHeld
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
@@ -195,6 +196,18 @@ class DevicesOfClosedAccounts(ServerCase):
         self.assertEqual(self.svc.list_conversations(self.user), [])
 
 
+class WhoGivesWay(unittest.TestCase):
+    def pick(self, *keys):
+        return _Server._gives_way([{"key": key, "since": n} for n, key in enumerate(keys)])
+
+    def test_a_flooding_address_gives_way_before_a_visitor(self):
+        self.assertEqual(self.pick("visitor", *["flood"] * CROWD, *["other"] * (CROWD - 1)), {"key": "flood", "since": 1})
+
+    def test_without_a_crowd_the_oldest_gives_way(self):
+        """A home with a few phones on one address must not lose to many addresses with one connection each."""
+        self.assertEqual(self.pick("stranger", *["home"] * (CROWD - 1), "another")["key"], "stranger")
+
+
 class StopCommands(ServerCase):
     """`kill on` and `safe-mode on` must work whatever else is wrong."""
 
@@ -257,6 +270,15 @@ class StopCommands(ServerCase):
             db.commit()
         self.assertEqual(self.run_command("kill", "on")[0], 0)
         self.assertTrue(self.svc.background.kill_engaged())
+
+    def test_a_server_that_starts_while_a_command_looks_is_not_refused(self):
+        looking = DataLock(self.home).acquire()  # what seems_in_use does, held a little longer
+        timer = threading.Timer(0.3, looking.release)
+        timer.start()
+        DataLock(self.home).acquire().release()
+        timer.join()
+        with DataLock(self.home), self.assertRaises(LockHeld):  # a real owner still keeps the others out
+            DataLock(self.home).acquire()
 
     def test_a_stop_that_did_not_work_says_so(self):
         with contextlib.closing(sqlite3.connect(self.home / "background.db")) as holder, \
