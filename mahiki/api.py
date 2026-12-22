@@ -25,7 +25,7 @@ import ssl
 import sys
 import threading
 import time
-from collections import Counter
+from collections import Counter, OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -476,8 +476,9 @@ class Handler(BaseHTTPRequestHandler):
     def _source(self) -> str:
         # Every X-Forwarded-For line counts, not only the first: a proxy that adds a line must not
         # let the client's own line decide the address.
-        forwarded = ", ".join(self.headers.get_all("X-Forwarded-For") or []) or None
-        return source_address(self.client_address[0], forwarded,
+        headers = getattr(self, "headers", None)  # a broken request line is refused before there are any
+        forwarded = ", ".join(headers.get_all("X-Forwarded-For") or []) if headers is not None else None
+        return source_address(self.client_address[0], forwarded or None,
                               getattr(self.server, "trusted_proxies", frozenset()))
 
     def _check_admin_key(self, refusal: str) -> None:
@@ -786,6 +787,9 @@ MAX_CONNECTIONS_SHARED = 200  # from this machine or a trusted proxy, which many
 MAX_CONNECTIONS_TOTAL = 200  # on the whole server; each unread request also holds a timer thread
 MAX_CONNECTIONS_OUTSIDE = 180  # of the total: the rest is kept for the server's own machine
 CROWD = 10  # an address with this many unread requests gives way first when the server is full; a home stays below it
+UNFINISHED = 20  # so many connections without one whole request in UNFINISHED_S: gives way before all others
+UNFINISHED_S = 60.0
+UNFINISHED_KEPT = 4096  # addresses remembered for this; the one that is quiet the longest is forgotten first
 IDLE_REQUEST_S = 5.0  # a new connection must send its request line and headers within this
 
 
@@ -804,6 +808,7 @@ class _Server(ThreadingHTTPServer):
         self._conns: dict[str, int] = {}  # address -> open connections
         self._total = self._outside = 0
         self._waiting: dict[int, dict[str, Any]] = {}  # connections whose request has not fully arrived
+        self._unfinished: OrderedDict[str, deque[float]] = OrderedDict()  # address -> when its last ones ended
         self._ids = itertools.count(1)
         self._local = threading.local()
 
@@ -811,6 +816,12 @@ class _Server(ThreadingHTTPServer):
         if entry["released"]:
             return
         entry["released"] = True
+        if not entry["whole"]:
+            times = self._unfinished.setdefault(entry["key"], deque(maxlen=UNFINISHED))
+            times.append(time.monotonic())
+            self._unfinished.move_to_end(entry["key"])
+            if len(self._unfinished) > UNFINISHED_KEPT:
+                self._unfinished.popitem(last=False)
         self._waiting.pop(entry["id"], None)
         self._total -= 1
         self._outside -= entry["outside"]
@@ -820,12 +831,20 @@ class _Server(ThreadingHTTPServer):
         else:
             self._conns.pop(entry["key"], None)
 
-    @staticmethod
-    def _gives_way(pool: list[dict[str, Any]]) -> dict[str, Any]:
-        """The oldest connection of the address with the most unread requests, so a few flooding addresses push out each
+    def _never_finishes(self, key: str) -> bool:
+        times = self._unfinished.get(key, ())
+        return len(times) == UNFINISHED and time.monotonic() - times[0] <= UNFINISHED_S
+
+    def _gives_way(self, pool: list[dict[str, Any]]) -> dict[str, Any]:
+        """First the oldest connection of an address that keeps opening connections without ever sending a whole request.
+        That bans nobody: it counts only while the server is full, so the owner's key still works from there.
+        Then the oldest connection of the address with the most unread requests, so a few flooding addresses push out each
         other and not a visitor with one. Without such a crowd it is the oldest of all: a home where many phones share
         an address must not lose to a flood from many addresses with one connection each."""
         waiting = Counter(e["key"] for e in pool)
+        known = {key for key in waiting if self._never_finishes(key)}
+        if known:
+            return min((e for e in pool if e["key"] in known), key=lambda e: e["since"])
         most = max(waiting.values())
         if most >= CROWD:
             pool = [e for e in pool if waiting[e["key"]] == most]
@@ -847,7 +866,7 @@ class _Server(ThreadingHTTPServer):
                 with contextlib.suppress(OSError, ValueError):
                     victim["request"].shutdown(socket.SHUT_RDWR)
             entry = {"id": next(self._ids), "key": key, "outside": outside, "since": time.monotonic(),
-                     "request": request, "released": False}
+                     "request": request, "released": False, "whole": False}
             self._waiting[entry["id"]] = entry
             self._conns[key] = self._conns.get(key, 0) + 1
             self._total += 1
@@ -885,6 +904,7 @@ class _Server(ThreadingHTTPServer):
             return
         with self._conn_lock:
             if not waiting:
+                entry["whole"] = True
                 self._waiting.pop(entry["id"], None)
             elif not entry["released"]:
                 entry["since"] = time.monotonic()

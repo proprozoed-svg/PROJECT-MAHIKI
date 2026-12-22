@@ -45,6 +45,7 @@ def m02():
                 s.sendall(b"G\r\n\r\n")
                 with contextlib.suppress(OSError):
                     first = first or s.recv(200)
+        wait_for(lambda: b.server.guard.banned_for(STRANGER) > 0, 10)  # a busy server may not have taken them all in yet
         wait_for(lambda: b.server._total == 0, 10)
         banned = b.server.guard.banned_for(STRANGER) > 0
     lines = noise.getvalue().count("failed:")

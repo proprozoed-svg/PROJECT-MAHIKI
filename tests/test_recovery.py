@@ -7,6 +7,7 @@ import os
 import tempfile
 import threading
 import unittest
+from collections import OrderedDict
 from email.message import Message
 from pathlib import Path
 from unittest import mock
@@ -97,6 +98,7 @@ class LoopbackEvictionTests(unittest.TestCase):
         srv._total = 0
         srv._outside = 0
         srv._waiting = {}
+        srv._unfinished = OrderedDict()
         srv._ids = itertools.count(1)
         srv._local = threading.local()
         srv._serve_one = lambda *a, **k: None  # no handler threads: the connections just stay open
