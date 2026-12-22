@@ -8,8 +8,9 @@ The head file says where the log must end, signed with a key kept outside the da
 twice per line: first with the line that is about to be written as `next`, then as settled. A crash at any
 point therefore leaves a log that matches its head, and an unsigned extra line never does.
 
-Limits: whoever can read the key can forge a head. Someone who deletes the log and its head together
-leaves nothing to compare; only a copy kept on another machine (a backup) shows that.
+The key folder also records where each log ended (logregister.py), so a log deleted together with its head is found.
+
+Limit: whoever can read the key can forge a head.
 Lines written before chaining existed (no digest) are tolerated only at the top of the file.
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from . import logregister
 from .journal import file_lock, last_span, missing_final_newline, quarantine
 from .serverkey import key_path, load_key
 
@@ -36,8 +38,7 @@ def _digest(body: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
-KEY_NAME = "audit.key"
-KEY_ENV = "MAHIKI_AUDIT_KEY"
+KEY_NAME, KEY_ENV = logregister.AUDIT_KEY
 
 
 def audit_key_path() -> Path:
@@ -83,7 +84,10 @@ def _head_matches(path: Path, key: bytes, seq: int, digest: str) -> bool:
 
 
 def _check_head(path: Path, key: bytes, prev: str, seq: int) -> None:
-    """Refuse to append when the log and its head disagree (checked under the file lock)."""
+    """Refuse to append when the log, its head and its record disagree (checked under the file lock)."""
+    wrong = logregister.problem(path, seq, prev, lambda n: _line_digest(path, n))
+    if wrong:
+        raise ChainBroken(f"{path.name}: {wrong}; not appending")
     if not _head_path(path).is_file():
         if seq:
             raise ChainBroken(f"{path.name}: its signed head is missing; not appending")
@@ -96,6 +100,19 @@ def _check_head(path: Path, key: bytes, prev: str, seq: int) -> None:
         raise ChainBroken(f"{path.name} does not match its head (cut, deleted or replaced); not appending")
 
 
+def _line_digest(path: Path, number: int) -> str | None:
+    """The digest of the chained line with this number."""
+    with path.open("rb") as fh:
+        for raw in fh:
+            try:
+                line = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(line, dict) and line.get("seq") == number and "digest" in line:
+                return str(line["digest"])
+    return None
+
+
 class ChainLog:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
@@ -103,18 +120,23 @@ class ChainLog:
 
     def append(self, record: dict[str, Any]) -> dict[str, Any]:
         with file_lock(self.path.with_name(self.path.name + ".lock")):
-            prev, seq = self._end()
-            # A log that already has a head must be signed with the same key: a missing key is not remade.
-            key = load_key(KEY_NAME, KEY_ENV, create=not _head_path(self.path).is_file())
-            _check_head(self.path, key, prev, seq)
-            body = {**record, "seq": seq + 1, "prev": prev}
-            line = {**body, "digest": _digest(body)}
-            _write_head(self.path, key, seq, prev, following=line["digest"])
-            with self.path.open("ab") as fh:
-                fh.write((json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8"))
-                fh.flush()
-                os.fsync(fh.fileno())
-            _write_head(self.path, key, line["seq"], line["digest"])
+            return self.append_locked(record)
+
+    def append_locked(self, record: dict[str, Any]) -> dict[str, Any]:
+        """append() for a caller that already holds the log's lock (recovery)."""
+        prev, seq = self._end()
+        # A log that already has a head must be signed with the same key: a missing key is not remade.
+        key = load_key(KEY_NAME, KEY_ENV, create=not _head_path(self.path).is_file())
+        _check_head(self.path, key, prev, seq)
+        body = {**record, "seq": seq + 1, "prev": prev}
+        line = {**body, "digest": _digest(body)}
+        _write_head(self.path, key, seq, prev, following=line["digest"])
+        with self.path.open("ab") as fh:
+            fh.write((json.dumps(line, sort_keys=True, default=str) + "\n").encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
+        _write_head(self.path, key, line["seq"], line["digest"])
+        logregister.record(self.path, line["seq"], line["digest"])
         return line
 
     def _end(self) -> tuple[str, int]:
@@ -144,7 +166,7 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
     if not path.is_file():
         if head_file.is_file():
             return False, 0  # the log was deleted after it had a head
-        return True, 0
+        return logregister.problem(path, 0, GENESIS, lambda n: None) is None, 0
     prev, seq, chained = GENESIS, 0, False
     for raw in path.read_text(encoding="utf-8").splitlines():
         if not raw.strip():
@@ -162,6 +184,8 @@ def verify_log(path: str | Path) -> tuple[bool, int]:
         if rec.get("prev") != prev or rec.get("seq") != seq + 1 or rec["digest"] != _digest(body):
             return False, seq
         prev, seq = rec["digest"], seq + 1
+    if logregister.problem(path, seq, prev, lambda n: _line_digest(path, n)):
+        return False, seq
     if not head_file.is_file():
         return seq == 0, seq  # every chained line is written with a head, so a missing head was removed
     try:

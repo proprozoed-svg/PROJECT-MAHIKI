@@ -154,10 +154,8 @@ Still open (expectedFailure in the regression file):
 
 ## Combined backend
 
-- **A log and its head deleted together look like a new log.** The signature proves what is there, not that something
-  was there. Only a backup kept elsewhere shows the loss.
-- **A head names its file, not its user.** Someone who can write the data folder can swap two users' journals along
-  with their heads.
+- **Logs are recorded in the key folder by path.** A deleted or swapped log is found there, but only from the first start
+  after the upgrade, and a data folder that is moved is recorded afresh at its new place.
 - **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
   someone who has only the data folder or a backup.
 - **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.

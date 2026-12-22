@@ -10,7 +10,9 @@ message and sends it by SMS (or WhatsApp). Everything is **off** until you turn 
 - Sends go through the tool gateway as the tier-2 tool `notify.send`, and only to hosts of the adapters you enabled (the egress allow-list).
 - The outbox is in SQLite. A message is written before any send, so it waits through restarts and outages.
 - Offline: retries back off from 1 minute, doubling, capped at 6 hours. Messages expire after 72 hours.
-- Rate limits: 6 per user per hour and 30 total per hour by default (set in `notify.json`).
+- Rate limits: 6 per user (and per phone number) per hour and 30 total per hour by default (set in `notify.json`). Every try that may have reached the phone counts. Attack alerts have their own limit of 3 per hour and go first.
+- Links in a task's text are replaced with [hidden].
+- If the alert log cannot be written, nothing is sent until it can (docs/SECURITY.md).
 - Quiet hours (per user, local time) hold messages until the window ends.
 - Sent and failed messages lose their text and phone number. The outbox keeps only an id, state, and a short reason.
 - The audit log records `notify.send` with argument names only, never values.

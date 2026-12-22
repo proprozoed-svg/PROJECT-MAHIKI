@@ -39,7 +39,12 @@ class NotifyError(Exception):
 
 
 class Transient(NotifyError):
-    """Try again later: offline, timeout, too many requests, or a server error."""
+    """Try again later: offline, timeout, too many requests, or a server error.
+    maybe_sent: the request had gone out before it failed, so the message may have been delivered."""
+
+    def __init__(self, message: str = "", maybe_sent: bool = False) -> None:
+        super().__init__(message)
+        self.maybe_sent = maybe_sent
 
 
 class Permanent(NotifyError):
@@ -89,8 +94,10 @@ def _post(url: str, headers: dict[str, str], data: bytes) -> dict:
         if exc.code == 429 or exc.code >= 500:
             raise Transient(f"provider answered {exc.code}") from None
         raise Permanent(f"provider refused the message ({exc.code})") from None
-    except (urllib.error.URLError, http.client.HTTPException, socket.timeout, OSError):
+    except urllib.error.URLError:  # urllib uses this for connecting and sending: the request never arrived whole
         raise Transient("gateway or network unreachable") from None
+    except (http.client.HTTPException, socket.timeout, OSError):  # it was sent, and no answer came back
+        raise Transient("no answer from the gateway", maybe_sent=True) from None
     try:
         parsed = json.loads(raw.decode("utf-8") or "{}")
     except ValueError:

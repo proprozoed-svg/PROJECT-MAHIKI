@@ -23,6 +23,11 @@ Rules this command follows:
 - It creates the server key (`credit.key`, mode 0600, in the OS config folder) on first use. Back that file
   up with the server. Losing it means every ledger needs `adopt-head` again, after a check.
 
+## Log records
+
+The first start after this upgrade records every signed log in `log-heads` in the key folder. From then on, do not put
+an old data folder back by hand: use `python -m mahiki restore`. The server's account must be able to write that folder.
+
 ## Audit key and credit key
 
 Two separate server keys, both in the OS config folder:

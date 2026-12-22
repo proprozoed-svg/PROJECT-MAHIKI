@@ -190,9 +190,14 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True  # cut off to make room: what arrived is not a whole request
             return False
         self._start_deadline(3 * self.timeout)  # now the body
-        refusal = self.server.guard.admit(self._source())  # type: ignore[attr-defined]
-        if refusal is not None and not (
-                self._admin_key_given() or self._signed_in() or self._known_device()):
+        guard = self.server.guard  # type: ignore[attr-defined]
+        refusal, device = guard.admit(self._source()), self._registered_device()
+        own_machine = guard.key_for(self._source()) in guard.exempt
+        if device is not None and not own_machine and not self._signed_in():
+            # A registered device passes the ban on its network, but with no login it has the same limit of its own,
+            # so a lost device's key cannot send without end.
+            refusal = guard.admit(self._device_name(device))
+        if refusal is not None and not (self._admin_key_given() or self._signed_in()):
             self._send_error(429, refusal)
             return False
         return True
@@ -304,7 +309,15 @@ class Handler(BaseHTTPRequestHandler):
         """A registered device is not a stranger probing. Its app keeps asking after a session ends, and those
         refusals must not ban the whole home network, or stop that person from logging in again. Guessing from
         it is still limited: names, approvals, the entry passphrase and the admin key each have their own lock."""
-        return self.service.device_for_key(self.headers.get("X-Device-Key")) is not None
+        return self._registered_device() is not None
+
+    def _registered_device(self) -> dict | None:
+        return self.service.device_for_key(self.headers.get("X-Device-Key"))
+
+    @staticmethod
+    def _device_name(device: dict) -> str:
+        """What a device is counted under, instead of the address that it shares with others."""
+        return "device:" + device["id"][:12]
 
     def _admin_key_given(self) -> bool:
         """The admin key in force now: after a rotation the old one no longer passes a ban or the entry gate."""
@@ -317,7 +330,9 @@ class Handler(BaseHTTPRequestHandler):
         gate = self.server.entry_passphrase  # type: ignore[attr-defined]
         if gate is None or urlsplit(self.path).path.rstrip("/") in entry_gate.OPEN_PATHS or self._admin_key_given():
             return None
-        limiter, address = self.server.entry_limiter, self._source()  # type: ignore[attr-defined]
+        limiter, device = self.server.entry_limiter, self._registered_device()  # type: ignore[attr-defined]
+        # A registered device has its own count of wrong guesses: a stranger on the same network cannot lock it out.
+        address = self._source() if device is None else self._device_name(device)
         if limiter.locked(address):
             return None if self._signed_in() else (429, "too many wrong passphrases from this address; wait")
         if entry_gate.matches(self.headers.get(entry_gate.HEADER), gate):

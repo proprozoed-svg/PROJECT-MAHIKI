@@ -158,6 +158,9 @@ class Memory:
         self.db.commit()
         return cur.rowcount == 1
 
+    def exists(self, entry_id: int) -> bool:
+        return self.db.execute("SELECT 1 FROM memory WHERE id = ?", (entry_id,)).fetchone() is not None
+
     def recall(self, query: str, limit: int = 3, min_ratio: float = 0.5) -> list[Entry]:
         """Accepted entries only. At least half the query words must match.
 

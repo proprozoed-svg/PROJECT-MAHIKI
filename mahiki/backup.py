@@ -40,6 +40,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from . import logregister
 from .chainlog import verify_log
 from .journal import file_lock, head_ends_at, head_mac, read_head, verify_chain
 from .journal import verify as verify_journal
@@ -56,7 +57,7 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 MIN_PASSPHRASE = 12
 JOURNAL_PATH = re.compile(r"auth\.jsonl|users/[^/]+/journal\.jsonl")  # the server's own; not a user's file so named
-AUDIT_PATH = re.compile(r"users/[^/]+/audit\.jsonl")  # signed by its own key, so it is copied with its head
+AUDIT_PATH = re.compile(r"(?:users/[^/]+|notify)/audit\.jsonl")  # signed by its own key, so it is copied with its head
 CREDIT_PATH = re.compile(r"users/[^/]+/credit\.db")
 CREDIT_HEAD = "credit.head.json"
 DB_COPY_DEADLINE_S = 10  # a database held exclusively this long fails the backup instead of hanging it
@@ -357,14 +358,32 @@ def record_change(event: str, **fields: str) -> None:
               "After restoring an older backup, make the change again.", file=sys.stderr)
 
 
+HOME_ID = "home.id"
+
+
 def home_id(home: str | Path) -> str:
-    """Tells one server's data from another's: the hash of the first line of its login journal."""
+    """Tells one server's data from another's. Kept in home.id, so that starting a new login journal (recovery) does
+    not change it. Data from before that file existed is named by the hash of the first line of its login journal."""
+    try:
+        saved = (Path(home) / HOME_ID).read_text(encoding="ascii").strip()
+        if re.fullmatch(r"[0-9a-f]{64}", saved):
+            return saved
+    except (OSError, ValueError):
+        pass
     try:
         with (Path(home) / "auth.jsonl").open("rb") as fh:
             first = fh.readline()
     except OSError:
         return ""
     return hashlib.sha256(first).hexdigest() if first.endswith(b"\n") else ""
+
+
+def pin_home_id(home: str | Path) -> None:
+    """Write home.id once: the id this data already has, or a new one for an empty home."""
+    path = Path(home) / HOME_ID
+    if not os.path.lexists(path):
+        with contextlib.suppress(FileExistsError):  # another process was first
+            _write_private(path, (home_id(home) or os.urandom(32).hex()).encode("ascii") + b"\n")
 
 
 def _archive_created(raw) -> str:
@@ -482,6 +501,9 @@ def _carry_switches(old: Path, new: Path, notes: list[str]) -> None:
     if safe_mode.read(old)["engaged"]:
         safe_mode.write(new, True, "restore")
         notes.append("safe mode was on and stays on")
+    if (old / "bans.json").is_file():  # who is banned now, not who was when the backup was made
+        _write_private_over(new / "bans.json", (old / "bans.json").read_bytes())
+        notes.append("bans on addresses stay as they were")
     if _kill_is_on(old / "background.db") and (new / "background.db").is_file():
         conn = sqlite3.connect(str(new / "background.db"))
         try:
@@ -551,6 +573,9 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
     that is not SQLite (a user's own file) is copied as bytes, so it cannot break the backup.
     """
     entries: dict[str, dict[str, Any]] = {}
+    for path, lines in logregister.missing(home).items():
+        raise BackupError(f"{path} was deleted ({lines} lines): run `python -m mahiki quarantine-auth-log`, then back up "
+                          "again; nothing kept")
     for dirpath, dirnames, filenames in os.walk(home, followlinks=False):
         here = Path(dirpath)
         if skip is not None and here.resolve() == skip:
@@ -657,6 +682,11 @@ def _entry(body: bytes) -> dict[str, Any]:
     return {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)}
 
 
+def _digest_of_line(data: bytes, number: int) -> str | None:
+    lines = data.splitlines()
+    return hashlib.sha256(lines[number - 1]).hexdigest() if len(lines) >= number else None
+
+
 def _checked_head(journal: Path, data: bytes, key: bytes | None) -> dict[str, Any] | None:
     """The settled head for a journal's whole lines. Refuses a journal that lost lines, gained lines the
     server did not write, or was rewritten, so a backup never blesses a change. Call with its lock held."""
@@ -668,6 +698,9 @@ def _checked_head(journal: Path, data: bytes, key: bytes | None) -> dict[str, An
         whole, seq, digest = verify_chain(data.decode("utf-8"))
     except UnicodeDecodeError:
         raise BackupError(f"{name} is not valid text; nothing kept") from None
+    wrong = logregister.problem(journal, seq, digest, lambda n: _digest_of_line(data, n)) if key is not None else None
+    if wrong:
+        raise BackupError(f"{name}: {wrong}; nothing kept")
     if not whole:
         raise BackupError(f"{name} hash chain is broken; nothing kept")
     if head is None:
@@ -1056,6 +1089,7 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
 
 def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | None,
                    notes: list[str]) -> Path | None:
+    from .recovery import record_logs
     from .serverlock import clear_marker, write_marker
 
     if _has_data(home) and not overwrite:
@@ -1079,7 +1113,9 @@ def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | N
             else:
                 (home / INSIDE_LOCK).unlink(missing_ok=True)
                 home.rmdir()
+        logregister.forget_under(home)  # the owner's choice: the restored logs may be shorter than the last ones
         os.replace(data, home)
+        record_logs(home)
         clear_marker(home)
         return aside
     finally:

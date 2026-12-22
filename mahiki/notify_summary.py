@@ -2,7 +2,7 @@
 
 Only these fields are used: goal, state, step counts, the internal reason and the time. Step results
 are left out on purpose: they can hold window titles or file text. Anything that looks like a secret,
-a long token, a card or phone-like number, or an email is replaced with [hidden]. Other users' data
+a link, a long token, a card or phone-like number, or an email is replaced with [hidden]. Other users' data
 never reaches this function, because the caller passes one task view that its owner fetched.
 Text comes from notify_templates, in the contact's language.
 """
@@ -20,13 +20,15 @@ SECRET_WORD = re.compile(r"(?i)\b(key|token|password|passwd|secret|pin|otp|cvv|c
 LONG_TOKEN = re.compile(r"[A-Za-z0-9_\-+/=]{20,}")
 NUMBER_LIKE = re.compile(r"\+?\d[\d\s-]{7,}\d")
 EMAIL = re.compile(r"\S+@\S+")
+# A text from MAHIKI is trusted, so it never carries a link: with a scheme, or any name.tld with an optional path.
+LINK = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*:/{1,2}\S*|\b(?:[\w-]+[.\u3002\uff0e\uff61])+[^\W\d_]{2,}(?:[:/?#]\S*)?")
 
 
 def clean(text: object, limit: int) -> str:
     """One line, printable characters only, secret-looking parts hidden, then capped."""
     value = "".join(ch if ch.isprintable() else " " for ch in str(text or ""))
     value = " ".join(value.split())
-    for pattern in (SECRET_WORD, LONG_TOKEN, NUMBER_LIKE, EMAIL):
+    for pattern in (LINK, SECRET_WORD, LONG_TOKEN, NUMBER_LIKE, EMAIL):
         value = pattern.sub("[hidden]", value)
     return value[:limit]
 

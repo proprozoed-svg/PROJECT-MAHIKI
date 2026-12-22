@@ -5,6 +5,10 @@
   Sent and failed rows lose their text and number. Only ids, state and a short reason stay.
 - Sending goes through a ToolGateway tool, notify.send (tier 2). An egress hook allows only the
   hosts of the configured adapters. Rate limits, quiet hours and retries are applied in flush().
+- Order of a send: the attempt is counted, the row leaves the queue, the audit line is written, then the message
+  goes out. So an unwritable audit log pauses the sender with nothing sent, and a crash never sends a text twice.
+- Hard limits: every attempt that may have reached a phone counts, per user, per phone number and in total.
+  Security alerts have their own small limit and go first, so ordinary texts cannot hold them up.
 - Offline: Transient errors back off (1 min, doubling, capped at 6 h). A message expires after 72 h.
 """
 from __future__ import annotations
@@ -22,6 +26,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .chainlog import ChainBroken
 from .dbcheck import refuse_planted
 from .gateway import Denied, ToolGateway
 from .guardrails import default_hooks
@@ -33,7 +38,11 @@ from .workspace import USER_DIR
 CHANNELS = ("sms", "whatsapp")
 URGENT_KINDS = ("approval_needed", "kill_switch", "credit_low", "approval_locked")
 SECURITY_KINDS = ("banned", "entry_locked", "entry_spike")  # event kinds from the intrusion defence
+SECURITY_KIND = "security_alert"  # the outbox kind of a text about an attack
+SECURITY_PER_HOUR = 3  # its own limit per user; the alert itself is queued at most once an hour
+MAX_QUEUED_SECURITY = 10
 MAX_ATTEMPTS = 40
+MAX_UNSURE = 3  # tries that ended without an answer: each of them may have been delivered
 MAX_AGE_S = 72 * 3600
 MAX_BACKOFF_S = 6 * 3600
 MAX_QUEUED_PER_USER = 200
@@ -61,6 +70,14 @@ CREATE TABLE IF NOT EXISTS outbox (
 );
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox (state, next_at);
 CREATE INDEX IF NOT EXISTS outbox_rate ON outbox (owner, state, sent_at, channel);
+CREATE TABLE IF NOT EXISTS sends (
+    id INTEGER PRIMARY KEY,
+    at REAL NOT NULL,
+    owner TEXT NOT NULL,
+    to_number TEXT NOT NULL,
+    call INTEGER NOT NULL,
+    security INTEGER NOT NULL
+);
 """
 
 
@@ -173,7 +190,11 @@ class NotifyService:
         self.db = sqlite3.connect(str(self.root / "notify" / "outbox.db"), check_same_thread=False)
         refuse_planted(self.db, "outbox.db")
         self.db.row_factory = sqlite3.Row
+        self.paused = ""  # why the sender is paused, or empty
+        self.on_pause = None  # called with the reason when the sender pauses
         self.db.executescript(SCHEMA)
+        self.db.execute("UPDATE outbox SET state = 'failed', body = '', to_number = '', "
+                        "last_error = 'stopped while sending; it may have been sent' WHERE state = 'sending'")
         self.db.commit()
 
     # --- config ------------------------------------------------------------
@@ -203,9 +224,11 @@ class NotifyService:
         if config.adapter_for(channel) is None:
             return "no_adapter"
         with self._lock:
+            security = kind == SECURITY_KIND
             queued = self.db.execute(
-                "SELECT COUNT(*) FROM outbox WHERE owner = ? AND state = 'queued'", (owner,)).fetchone()[0]
-            if queued >= MAX_QUEUED_PER_USER:
+                "SELECT COUNT(*) FROM outbox WHERE owner = ? AND state = 'queued' AND (kind = ?) = ?",
+                (owner, SECURITY_KIND, security)).fetchone()[0]
+            if queued >= (MAX_QUEUED_SECURITY if security else MAX_QUEUED_PER_USER):
                 return "full"
             now = self.clock()
             cur = self.db.execute(
@@ -245,7 +268,7 @@ class NotifyService:
         try:
             if event.get("kind") not in SECURITY_KINDS:
                 return "ignored"
-            return self._owner_note("security", "security_alert")
+            return self._owner_note("security", SECURITY_KIND)
         except Exception as exc:  # called while a request is being answered: it must not break it
             print(f"notify: could not queue a security alert ({type(exc).__name__})", file=sys.stderr)
             return "error"
@@ -271,6 +294,7 @@ class NotifyService:
         """Remove every message of a deleted account, sent or not."""
         with self._lock:
             gone = self.db.execute("DELETE FROM outbox WHERE owner = ?", (owner,)).rowcount
+            self.db.execute("DELETE FROM sends WHERE owner = ?", (owner,))
             self.db.commit()
         return gone
 
@@ -303,8 +327,8 @@ class NotifyService:
     def _rows_due(self, now: float) -> list[sqlite3.Row]:
         with self._lock:
             return self.db.execute(
-                "SELECT * FROM outbox WHERE state = 'queued' AND next_at <= ? ORDER BY created LIMIT ?",
-                (now, BATCH)).fetchall()
+                "SELECT * FROM outbox WHERE state = 'queued' AND next_at <= ? ORDER BY kind != ?, created LIMIT ?",
+                (now, SECURITY_KIND, BATCH)).fetchall()
 
     def _expire(self, now: float) -> None:
         with self._lock:
@@ -313,26 +337,53 @@ class NotifyService:
                 "WHERE state = 'queued' AND created < ?", (now - MAX_AGE_S,))
             self.db.commit()
 
-    def _over_rate(self, owner: str, config: NotifyConfig, now: float, channel: str) -> bool:
-        """Texts count against per-user and total limits. Calls have their own, lower, per-user limit."""
-        since = now - 3600
+    def _over_rate(self, row: sqlite3.Row, config: NotifyConfig, now: float) -> bool:
+        """Attempts in the last hour. Texts count per user, per phone number and in total. Calls and security alerts
+        each have their own, lower, limit."""
+        call, security = row["channel"] == "call", row["kind"] == SECURITY_KIND
         with self._lock:
+            self.db.execute("DELETE FROM sends WHERE at < ?", (now - 3600,))
+            self.db.commit()
             mine = self.db.execute(
-                "SELECT COUNT(*) FROM outbox WHERE owner = ? AND state = 'sent' AND sent_at >= ? "
-                "AND (channel = 'call') = ?", (owner, since, channel == "call")).fetchone()[0]
-            if channel == "call":
-                return mine >= config.calls_per_user_per_hour
-            total = self.db.execute(
-                "SELECT COUNT(*) FROM outbox WHERE state = 'sent' AND sent_at >= ? AND channel != 'call'",
-                (since,)).fetchone()[0]
+                "SELECT COUNT(*) FROM sends WHERE (owner = ? OR to_number = ?) AND call = ? AND security = ?",
+                (row["owner"], row["to_number"], call, security)).fetchone()[0]
+            total = self.db.execute("SELECT COUNT(*) FROM sends WHERE call = 0 AND security = 0").fetchone()[0]
+        if security:
+            return mine >= SECURITY_PER_HOUR
+        if call:
+            return mine >= config.calls_per_user_per_hour
         return mine >= config.per_user_per_hour or total >= config.total_per_hour
+
+    def _begin(self, row: sqlite3.Row, now: float) -> int:
+        """Count the attempt and take the row out of the queue, before anything is sent."""
+        with self._lock:
+            send = self.db.execute(
+                "INSERT INTO sends (at, owner, to_number, call, security) VALUES (?, ?, ?, ?, ?)",
+                (now, row["owner"], row["to_number"], row["channel"] == "call", row["kind"] == SECURITY_KIND)).lastrowid
+            self.db.execute("UPDATE outbox SET state = 'sending' WHERE id = ?", (row["id"],))
+            self.db.commit()
+        return send
+
+    def _uncount(self, send: int) -> None:
+        """Nothing reached the phone, so the attempt does not use up the limit."""
+        with self._lock:
+            self.db.execute("DELETE FROM sends WHERE id = ?", (send,))
+            self.db.commit()
+
+    def _pause(self, reason: str) -> None:
+        if self.paused == reason:
+            return
+        self.paused = reason
+        print(f"notify: alerts are paused: {reason}", file=sys.stderr)
+        if self.on_pause is not None:
+            self.on_pause(reason)
 
     def _reschedule(self, row_id: str, at: float, attempts: int | None = None, error: str = "") -> None:
         with self._lock:
             if attempts is None:
-                self.db.execute("UPDATE outbox SET next_at = ? WHERE id = ?", (at, row_id))
+                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued' WHERE id = ?", (at, row_id))
             else:
-                self.db.execute("UPDATE outbox SET next_at = ?, attempts = ?, last_error = ? WHERE id = ?",
+                self.db.execute("UPDATE outbox SET next_at = ?, state = 'queued', attempts = ?, last_error = ? WHERE id = ?",
                                 (at, attempts, error[:120], row_id))
             self.db.commit()
 
@@ -345,12 +396,21 @@ class NotifyService:
                 (state, error[:120], provider_id[:64], now if state == "sent" else None, row_id))
             self.db.commit()
 
+    @staticmethod
+    def _deliver(adapter, args: dict[str, Any]) -> str:
+        try:
+            return adapter.send(args["to"], args["text"], args["lang"])
+        except NotifyError:
+            raise
+        except Exception as exc:  # unknown: treated as sent without an answer, so it is not repeated for long
+            raise Transient(f"sender error ({type(exc).__name__})", maybe_sent=True) from None
+
     def _send(self, owner: str, row: sqlite3.Row, adapter) -> str:
         gateway = ToolGateway(
             self.root / "notify" / "sandbox",
             audit_path=self.root / "notify" / "audit.jsonl",
             hooks=[*default_hooks(), _egress_hook(self.config().allowed_hosts())],
-            handlers={"notify.send": lambda args: adapter.send(args["to"], args["text"], args["lang"])},
+            handlers={"notify.send": lambda args: self._deliver(adapter, args)},
         )
         args = {"to": row["to_number"], "text": row["body"], "lang": row["lang"], "host": adapter.host}
         return gateway.call(row["id"], "notify.send", args, frozenset({"notify.send"}))
@@ -376,7 +436,7 @@ class NotifyService:
                 self._reschedule(row["id"], until)
                 counts["deferred"] += 1
                 continue
-            if self._over_rate(owner, config, now, row["channel"]):
+            if self._over_rate(row, config, now):
                 self._reschedule(row["id"], now + RATE_RETRY_S)
                 counts["deferred"] += 1
                 continue
@@ -385,23 +445,34 @@ class NotifyService:
                 self._reschedule(row["id"], now + RATE_RETRY_S)
                 counts["deferred"] += 1
                 continue
+            send = self._begin(row, now)
             try:
                 provider_id = self._send(owner, row, adapter)
+            except (Denied, Permanent) as exc:
+                self._uncount(send)
+                self._close_row(row["id"], "failed", str(exc))
+                counts["failed"] += 1
+            except (ChainBroken, OSError):  # before the send: the audit line could not be written
+                self._uncount(send)
+                self._reschedule(row["id"], now + RATE_RETRY_S)
+                counts["deferred"] += 1
+                self._pause("the alert log failed its check or cannot be written (docs/SECURITY.md)")
+                return counts
             except Transient as exc:
                 attempts = row["attempts"] + 1
-                if attempts >= MAX_ATTEMPTS:
+                if not exc.maybe_sent:
+                    self._uncount(send)
+                if attempts >= (MAX_UNSURE if exc.maybe_sent else MAX_ATTEMPTS):
                     self._close_row(row["id"], "failed", f"gave up after {attempts} tries: {exc}")
                     counts["failed"] += 1
                 else:
                     wait = min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S)
                     self._reschedule(row["id"], now + wait, attempts, str(exc))
                     counts["retry"] += 1
-            except (Permanent, Denied, NotifyError) as exc:
-                self._close_row(row["id"], "failed", str(exc))
-                counts["failed"] += 1
             else:
                 self._close_row(row["id"], "sent", provider_id=provider_id, now=now)
                 counts["sent"] += 1
+                self.paused = ""
         return counts
 
     # --- background thread ---------------------------------------------------

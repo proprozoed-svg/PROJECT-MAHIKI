@@ -262,7 +262,8 @@ class EgressPolicy:
     def request(self, url: str, method: str, body: bytes | None, headers: dict[str, str],
                 record: Record, scrubbed: int = 0, follow: bool = True,
                 open_web: bool = False) -> tuple[int, bytes]:
-        """Send one request with every hop checked and pinned. Writes exactly one record.
+        """Send one request with every hop checked and pinned. Writes an "attempt" record before anything leaves this
+        machine, and sends nothing when that record cannot be written. Then one record of how it ended.
 
         Headers (which may hold an API key) and the body go only to the first hop. A redirect is followed
         with no headers, and 301, 302 and 303 turn the request into a GET with no body, as browsers do.
@@ -272,6 +273,9 @@ class EgressPolicy:
             status, data = 0, b""
             for hop in range(MAX_REDIRECTS + 1):
                 host, pin = self.check(current, open_web=open_web)
+                if hop == 0:
+                    record({"decision": "attempt", "host": host, "bytes_out": len(body or b""), "bytes_in": 0,
+                            "scrubbed": scrubbed})
                 status, location, data = self.transport(current, method, body, MAX_RESPONSE_BYTES, pin, headers)
                 if status not in REDIRECT_CODES or not location:
                     break

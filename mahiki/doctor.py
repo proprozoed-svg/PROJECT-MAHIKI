@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping
 
+from . import logregister
 from .admin_key import NEVER, AdminKeys, read_admin_key_file
 from .api import is_loopback, parse_trusted_proxies, urlsplit
 from .devices import DEFAULT_MAX_DEVICES
@@ -285,6 +286,9 @@ def _databases(home: Path) -> list[Check]:
                              "restore this file from a copy of the data folder"))
     key = _server_key()
     journals = [p for p in [home / "auth.jsonl", *sorted((home / "users").glob("*/journal.jsonl"))] if p.is_file()]
+    for path, lines in logregister.missing(home).items():
+        out.append(Check(FAIL, f"log {path.name}", f"deleted: {lines} line(s) were in {path}",
+                         "someone removed it; run `mahiki quarantine-auth-log` to go on (docs/SECURITY.md)"))
     for journal in journals:
         label = journal.relative_to(home).as_posix()
         ok, seq = verify_journal(journal, key)

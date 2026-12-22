@@ -9,7 +9,16 @@
 - **Approvals:** approving an action needs the user's key again and the hash of the exact action shown.
   Chat approvals lapse after 5 minutes. Five wrong keys lock approvals for 15 minutes; logins still work.
 - **Tamper evidence:** the auth log and each user's journal are hash-chained, and their heads are signed with a key
-  kept in the OS config folder (not beside the data). Edits, cuts, deletions and re-chaining are detected.
+  kept in the OS config folder (not beside the data). Edits, cuts, deletions and re-chaining are detected. The same
+  folder records where every log and credit ledger ended (`log-heads/`), so one that is deleted, swapped or put back to
+  an older copy together with its signature is refused too.
+- **Log first:** a file change, delete, payment, text or web request writes an `attempt` line before it runs. If that
+  line cannot be written, the action does not run. A second line says how it ended.
+- **Texts and calls:** hard hourly limits per user, per phone number and in total. A text that may have arrived is tried
+  three times at most. Attack alerts have their own small limit and go first. If the alert log fails its check, the
+  sender pauses, and the server's console, the login log and `/status` say so.
+- **Registered devices:** a stranger's bans and wrong passphrases on the same network do not lock them out. Without a
+  login they have the same request and guess limits as an address, counted per device.
 - **Connections:** at most 20 per address (200 for this machine or a trusted proxy). 200 in total, of which 180 at most
   come from outside, so the owner's machine always has 20 slots. A connection must send its headers within 5 seconds and
   its whole request within 30. When a cap is full, a new arrival takes the place of the oldest connection whose request
@@ -21,8 +30,10 @@
 If a log does not match its signed head, Mahiki does not add to it. While the server runs, sign-in (auth log), or that
 user's chat and tools (their own logs), answer 503. When it starts, it refuses with a message. Causes:
 
-- The log was edited, cut, or deleted.
-- The data was restored on a new computer without its key folder. Renaming or moving the data folder is fine.
+- The log was edited, cut, deleted, or replaced with an older copy. This includes putting an old data folder back by hand:
+  use `python -m mahiki restore`, which records the restored logs.
+- The data was restored on a new computer without its key folder. Renaming or moving the data folder is fine
+  (the logs are recorded again at the new place).
 - The head file is damaged.
 
 This is deliberate: a log that cannot be checked must not be trusted, and no one can switch the check off remotely.
@@ -34,9 +45,11 @@ Right and wrong keys get the same answer, so a broken log does not show which ke
 2. It checks the auth log, the alert sender's log, and every user's journal and audit log. Only the ones that fail are
    touched. Each failing file and its head are renamed `<name>.quarantined-<time>` (never deleted or overwritten), and a
    fresh signed log starts. Its first line, `log_quarantined`, holds the SHA-256 of the file set aside. The command
-   prints a report of what it checked and moved.
+   prints a report of what it checked and moved. For a log that was deleted, the first line and the report say how many
+   lines are gone.
 3. Credit is never reset. Each ledger is checked and reported. If one fails, read the output of
-   `python -m mahiki credit verify` and decide yourself.
+   `python -m mahiki credit verify` and decide yourself: restore a backup, or accept the ledger as it is by moving
+   `credit.head.json` away and running `python -m mahiki credit adopt-head --user NAME`.
 4. Logs listed under `unsigned` are from before heads were signed. They are not damaged: run
    `python -m mahiki sign-journals` once.
 5. Keep the `quarantined-` files as evidence.
@@ -53,7 +66,7 @@ above. The old files stay on disk as evidence.
 
 - Whoever can read the server's config folder can forge a head. Protect that folder as you would a password file.
 - A trusted proxy: set `MAHIKI_TRUSTED_PROXIES` only to the proxy's own address. Otherwise every visitor shares one address.
-- A log deleted together with its head looks like a new log. Only a backup kept elsewhere shows it.
+- A log that was deleted before this server first recorded it (before the upgrade) looks like a new log.
 - Alerts reach the owner's phone only when family alerts are set up (docs/NOTIFY.md). Otherwise they print to the
   server's console.
 - More limits: docs/KNOWN_WEAKNESSES.md.

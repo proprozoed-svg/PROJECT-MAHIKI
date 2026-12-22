@@ -63,6 +63,8 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
     for rec in _records(folder / "audit.jsonl"):
         decision = str(rec.get("decision", ""))
         tool = str(rec.get("tool", ""))
+        if decision == "attempt":
+            continue  # written before the action; the line after it says how it went
         if "host" in rec:  # an egress or cloud record: one per remote call
             bucket = "allowed" if decision == "allow" else "refused"
             label = _host_label(rec.get("host"))

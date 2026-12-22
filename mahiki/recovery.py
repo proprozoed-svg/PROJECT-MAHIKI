@@ -5,19 +5,21 @@ Causes: lines were cut or edited, a head file was damaged, or the data was resto
 
 Every log is checked, and only those that fail are touched. A failing log and its head are renamed
 <name>.quarantined-<time>, never deleted or overwritten, and the first line of the new log holds the SHA-256 of the
-old one. Money is never reset here: each credit ledger is checked and reported, and the owner decides.
+old one. A log that was deleted (logregister.py) starts again with a line that says how many lines are gone. Money is never reset here: each credit ledger is checked and reported, and the owner decides.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
+import sqlite3
 import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import chainlog, journal
-from .journal import Journal, file_lock
+from . import chainlog, journal, logregister
+from .journal import file_lock
 
 
 def _unused(path: Path, suffix: str) -> Path:
@@ -30,14 +32,49 @@ def _unused(path: Path, suffix: str) -> Path:
 def _needs_signing(path: Path) -> bool:
     """A journal from before heads were signed is not damaged: `sign-journals` is the step for it."""
     head = journal.read_head(path)
-    return head is not None and "mac" not in head and journal.verify(path)[0]
+    return (head is not None and "mac" not in head and logregister.recorded(path) is None
+            and journal.verify(path)[0])
 
 
-def _set_aside(path: Path, label: str, intact: Callable[[], bool], restart: Callable[[str], Any],
+def record_logs(home: str | Path) -> None:
+    """Record every signed log that has no record yet: after an upgrade, a move or a restore. A damaged log is
+    recorded as it is; its own check still refuses it."""
+    from .credit import DB_FILE, last_entry
+
+    home = Path(home)
+    for path in [home / "auth.jsonl", home / "notify" / "audit.jsonl", *sorted((home / "users").glob("*/*"))]:
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.name in ("auth.jsonl", "journal.jsonl"):
+            signed = "mac" in (journal.read_head(path) or {})
+            end = journal.Journal(path)._tail
+        elif path.name == "audit.jsonl":
+            signed, end = journal.head_path(path).is_file(), chainlog.ChainLog(path)._end
+        elif path.name == DB_FILE:
+            signed, end = True, lambda path=path: last_entry(path)
+        else:
+            continue
+        try:
+            if signed and logregister.recorded(path) is None:
+                with file_lock(path.with_name(path.name + ".lock")) if path.name != DB_FILE else contextlib.nullcontext():
+                    digest, seq = end()
+                    if seq:
+                        logregister.record(path, seq, digest)
+        except (OSError, ValueError, KeyError, sqlite3.Error):
+            continue  # reported when that log is opened
+
+
+def _set_aside(path: Path, label: str, intact: Callable[[], bool], restart: Callable[[str, int], Any],
                report: dict[str, Any], stamp: str) -> None:
     head = journal.head_path(path)
-    if not path.exists() and not head.exists():
-        return
+    try:
+        lines = (logregister.recorded(path) or (0, ""))[0]
+    except OSError:
+        lines = 0  # an unreadable record: the check below fails, and the record is made again
+    else:
+        if not path.exists() and not head.exists() and not lines:
+            return
+    path.parent.mkdir(parents=True, exist_ok=True)
     report["checked"].append(label)
     with file_lock(path.with_name(path.name + ".lock")):  # the lock every writer takes
         try:
@@ -45,6 +82,7 @@ def _set_aside(path: Path, label: str, intact: Callable[[], bool], restart: Call
                 return
         except (OSError, ValueError):
             pass  # unreadable counts as damaged
+        gone = not path.is_file()
         digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
         moved = []
         for source in (path, head):
@@ -52,15 +90,24 @@ def _set_aside(path: Path, label: str, intact: Callable[[], bool], restart: Call
                 target = _unused(source, f".quarantined-{stamp}")
                 os.replace(source, target)
                 moved.append(target.name)
-    restart(digest)
+        logregister.forget(path)
+        restart(digest, lines if gone else 0)  # under the same lock, so this is the first line of the new log
     report["quarantined"].extend(moved)
-    report["details"].append({"file": label, "sha256": digest, "moved": moved})
+    detail = {"file": label, "sha256": digest, "moved": moved}
+    report["details"].append({**detail, "deleted_lines": lines} if gone else detail)
+
+
+def _reason(gone: int, by: str) -> str:
+    return f"the log was deleted; restarted by {by}" if gone else f"set aside by {by}"
 
 
 def _credit(folder: Path) -> dict[str, Any]:
-    from .credit import LAG, Credit
+    from .credit import DB_FILE, LAG, Credit
 
     out: dict[str, Any] = {"user": folder.name}
+    if not (folder / DB_FILE).is_file():
+        return {**out, "last_good_seq": 0, "intact": False, "problem": "the ledger was deleted",
+                "next": "restore a backup; see docs/SECURITY.md"}
     try:
         ledger = Credit(folder)
         intact, out["last_good_seq"] = ledger.verify()
@@ -80,6 +127,8 @@ def _credit(folder: Path) -> dict[str, Any]:
 
 def quarantine_logs(home: str | Path, key: bytes, by: str) -> dict[str, Any]:
     """Check the auth log, every user's journal and audit log, and the alert sender's audit log."""
+    from .backup import pin_home_id
+
     home = Path(home)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     report: dict[str, Any] = {"checked": [], "quarantined": [], "details": [], "unsigned": [], "credit": []}
@@ -89,23 +138,28 @@ def quarantine_logs(home: str | Path, key: bytes, by: str) -> dict[str, Any]:
             report["unsigned"].append(label)
             return
         _set_aside(path, label, lambda: journal.verify(path, key)[0],
-                   lambda digest: Journal(path, key).append("server", "log_quarantined", digest=digest,
-                                                            reason=f"set aside by {by}"), report, stamp)
+                   lambda digest, gone: journal.start_fresh(path, key, "server", "log_quarantined", digest=digest or None,
+                                                            count=gone or None, reason=_reason(gone, by)), report, stamp)
 
     def check_chain(path: Path, label: str) -> None:
         _set_aside(path, label, lambda: chainlog.verify_log(path)[0],
-                   lambda digest: chainlog.ChainLog(path).append({"event": "log_quarantined", "sha256": digest,  # `digest` is the line's own
-                                                                  "reason": f"set aside by {by}"}), report, stamp)
+                   lambda digest, gone: chainlog.ChainLog(path).append_locked(
+                       {"event": "log_quarantined", "sha256": digest,  # `digest` is the line's own
+                        "deleted_lines": gone, "reason": _reason(gone, by)}), report, stamp)
 
+    pin_home_id(home)  # before the log whose first line gave the id is moved
     check_journal(home / "auth.jsonl", "auth")
     check_chain(home / "notify" / "audit.jsonl", "alerts audit")
     users = home / "users"
-    for folder in sorted(users.iterdir()) if users.is_dir() else []:
-        if folder.is_symlink() or not folder.is_dir():
+    lost = {users / p.relative_to(logregister.normal(users)) for p in logregister.missing(users)}
+    folders = {users / p.relative_to(users).parts[0] for p in lost}
+    folders |= set(users.iterdir()) if users.is_dir() else set()
+    for folder in sorted(folders):  # also a user's folder that was deleted whole
+        if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
             continue
         check_journal(folder / "journal.jsonl", f"{folder.name} journal")
         check_chain(folder / "audit.jsonl", f"{folder.name} audit")
-        if (folder / "credit.db").exists():
+        if (folder / "credit.db").exists() or folder / "credit.db" in lost:
             report["credit"].append(_credit(folder))
     if report["unsigned"]:
         report["next"] = "python -m mahiki sign-journals"
@@ -118,6 +172,6 @@ def run_command(home: Path) -> int:
 
     report = quarantine_logs(home, load_key(None, create=True), by="owner command line")
     print(json.dumps(report, indent=2))
-    if not report["quarantined"]:
+    if not report["details"]:
         print("Every signed log passed its check: nothing was set aside.")
     return 0
