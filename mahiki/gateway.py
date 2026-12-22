@@ -1,0 +1,190 @@
+"""Tool gateway: the only way anything touches the outside world. Deny by default.
+
+Every tool call, built-in or registered later (for example an MCP tool), goes through
+call(). Order of checks: allow-list, pre-action hooks, risk tier, approval, handler.
+Hooks are hard guardrails: a hook that says no, or that crashes, stops the call.
+
+Tiers are fixed. A tool's tier can be set once, when it is first registered, and never lowered
+or changed afterwards. An approval is spent only when the action succeeds. A failed action gives
+it back.
+"""
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from types import MappingProxyType
+from pathlib import Path
+from typing import Any
+
+# Risk tiers from the blueprint. 0 read, 1 write in sandbox, 2 network, 3 irreversible.
+RISK_TIER = {
+    "fs.read": 0,
+    "fs.write": 1,
+    "net.fetch": 2,
+    "shell.run": 3,
+    "pkg.install": 3,
+    "fs.delete": 3,
+    "email.send": 3,
+    "secret.read": 3,
+}
+
+# approver(task_id, tool, args) -> True only on an explicit human yes.
+Approver = Callable[[str, str, dict[str, Any]], bool]
+# hook(task_id, tool, args) -> None to allow, or a string reason to deny.
+Hook = Callable[[str, str, dict[str, Any]], "str | None"]
+# commit / release(task_id, tool, args): spend an approval after success, or give it back after failure.
+Settle = Callable[[str, str, dict[str, Any]], None]
+MAX_WRITE_BYTES = 1_000_000
+MAX_READ_BYTES = 200_000
+
+
+class Denied(PermissionError):
+    """The gateway refused a call."""
+
+
+class NeedsApproval(Denied):
+    """A tier-3 call with no approval yet. The request is now pending for the user."""
+
+
+class ToolGateway:
+    def __init__(
+        self,
+        sandbox: str | Path,
+        audit_path: str | Path | None = None,
+        approver: Approver | None = None,
+        handlers: dict[str, Callable[[dict[str, Any]], Any]] | None = None,
+        hooks: list[Hook] | None = None,
+        on_commit: Settle | None = None,
+        on_release: Settle | None = None,
+    ) -> None:
+        self.sandbox = Path(sandbox).resolve()
+        self.sandbox.mkdir(parents=True, exist_ok=True)
+        self.audit_path = Path(audit_path) if audit_path else None
+        self.approver = approver
+        self.on_commit = on_commit
+        self.on_release = on_release
+        self.hooks: list[Hook] = list(hooks or [])
+        self._tiers: dict[str, int] = dict(RISK_TIER)
+        self.tiers = MappingProxyType(self._tiers)  # read-only view: tiers change only through register_tool
+        # Tier-3 tools have no built-in implementation. Only registered handlers can run, and only after approval.
+        self._handlers = dict(handlers or {})
+        self.denials = 0
+
+    def add_hook(self, hook: Hook) -> None:
+        self.hooks.append(hook)
+
+    def register_tool(self, name: str, tier: int, handler: Callable[[dict[str, Any]], Any]) -> None:
+        """Add an external tool (for example from an MCP server). It gets no bypass: it runs through call().
+
+        A name that already has a tier (built-in or registered) cannot be registered again, so a
+        tool's tier can never be lowered after the fact.
+        """
+        if tier not in (0, 1, 2, 3):
+            raise ValueError("tier must be 0-3")
+        if name in self._tiers:
+            raise ValueError(f"{name} already has a tier; tiers cannot be changed")
+        self._tiers[name] = tier
+        self._handlers[name] = handler
+
+    def call(self, task_id: str, tool: str, args: dict[str, Any], allowed: frozenset[str] | set[str]) -> Any:
+        try:
+            value = self._authorize_and_run(task_id, tool, args, allowed)
+        except Denied as exc:
+            self.denials += 1
+            self._audit(task_id, tool, f"deny: {exc}", args)
+            raise
+        self._audit(task_id, tool, "allow", args)
+        return value
+
+    def _run_hooks(self, task_id: str, tool: str, args: dict[str, Any]) -> None:
+        for hook in self.hooks:
+            try:
+                reason = hook(task_id, tool, args)
+            except Exception:  # a broken hook fails closed
+                raise Denied("hook error (fail closed)") from None
+            if reason:
+                raise Denied(f"hook: {reason}")
+
+    def _authorize_and_run(self, task_id: str, tool: str, args: dict[str, Any], allowed) -> Any:
+        if tool not in self._tiers:
+            raise Denied("unknown tool")
+        if tool not in allowed:
+            raise Denied("not on this task's allow-list")
+        self._run_hooks(task_id, tool, args)
+        tier = self._tiers[tool]
+        if tier == 2 and tool not in self._handlers:
+            raise Denied("network tools are not enabled yet")
+        if tool == "fs.delete":
+            self._path(args.get("path"))  # bad or escaping paths are refused before anyone is asked
+        approved = False
+        if tier == 3:
+            if self.approver is None or self.approver(task_id, tool, args) is not True:
+                raise NeedsApproval("tier 3 needs an explicit approval; no answer means deny")
+            approved = True
+        try:
+            value = self._run(tool, args)
+        except BaseException:
+            if approved and self.on_release is not None:
+                self.on_release(task_id, tool, args)  # the failed action does not spend the approval
+            raise
+        if approved and self.on_commit is not None:
+            self.on_commit(task_id, tool, args)
+        return value
+
+    def _run(self, tool: str, args: dict[str, Any]) -> Any:
+        if tool == "fs.read":
+            return self._read(args)
+        if tool == "fs.write":
+            return self._write(args)
+        if tool == "fs.delete":
+            return self._delete(args)
+        handler = self._handlers.get(tool)
+        if handler is None:
+            raise Denied("no handler registered for this tool")
+        return handler(args)
+
+    def _path(self, rel: Any) -> Path:
+        if not isinstance(rel, str) or not rel or "\x00" in rel or Path(rel).is_absolute():
+            raise Denied("bad path")
+        target = (self.sandbox / rel).resolve()  # follows symlinks, so links cannot escape
+        if target != self.sandbox and self.sandbox not in target.parents:
+            raise Denied("path escapes the sandbox")
+        return target
+
+    def _write(self, args: dict[str, Any]) -> str:
+        content = args.get("content")
+        if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_WRITE_BYTES:
+            raise Denied("bad content")
+        target = self._path(args.get("path"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        return str(target.relative_to(self.sandbox))
+
+    def _delete(self, args: dict[str, Any]) -> str:
+        target = self._path(args.get("path"))
+        if not target.is_file():
+            raise Denied("not a file")
+        target.unlink()
+        return str(target.relative_to(self.sandbox))
+
+    def _read(self, args: dict[str, Any]) -> str:
+        target = self._path(args.get("path"))
+        if not target.is_file():
+            raise Denied("not a file")
+        return target.read_bytes()[:MAX_READ_BYTES].decode("utf-8", errors="replace")
+
+    def _audit(self, task_id: str, tool: str, decision: str, args: Any) -> None:
+        if self.audit_path is None:
+            return
+        record = {
+            "ts": round(time.time(), 3),
+            "task_id": task_id,
+            "tool": tool,
+            "tier": self._tiers.get(tool, -1),
+            "decision": decision,
+            # Only argument names are logged, never values, so secrets and content stay out.
+            "arg_keys": sorted(args) if isinstance(args, dict) else [],
+        }
+        with self.audit_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")

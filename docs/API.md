@@ -1,0 +1,271 @@
+# MAHIKI local API (v1)
+
+The MAHIKI backend runs as a local server process. The desktop app (any OS) talks to it over
+HTTP with JSON. The server binds to `127.0.0.1` by default. Another address needs TLS (docs/SERVER.md)
+(see "Binding" below). Nothing here is a web page: the app is the UI.
+
+Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server starts).
+
+## Conventions
+
+- All bodies are JSON (`Content-Type: application/json`). Bodies are capped at 16 KB.
+- Every state-changing request (POST, PUT, DELETE) must send the header
+  `X-Requested-With: mahiki`. A plain cross-site form cannot send it.
+- Every route except `GET /health`, `POST /users` and `POST /login` needs
+  `Authorization: Bearer <token>`. The token comes from `POST /login`.
+- The `Host` header must be `127.0.0.1`, `localhost`, or the configured bind host.
+- Errors use one shape: `{"error": "<short text>"}` with an HTTP status.
+- A user's data is only ever reached through that user's token. Ids of another user's
+  tasks, memory entries or approvals return `404`, the same as an id that does not exist.
+
+## Users and login
+
+A user has a **name** (shown to people) and a **key** (the lock). The name alone does not
+identify a user. Anyone who can reach the local port could otherwise log in as any name.
+
+| Status | Meaning |
+|---|---|
+| 201 | created |
+| 400 | bad input (name rules below) |
+| 409 | name already taken |
+
+Key reset is admin only: `python -m mahiki reset-key NAME` on the server's machine. It is not
+an API route. It prints a new key once. The reset is stored in the database, so a server running
+in another process refuses that user's old sessions on their next request. It also clears their
+pending approvals.
+
+Name rules: 1 to 40 characters, letters, digits, space, `.`, `'`, `-`, `_`. Names are unique
+ignoring case and extra spaces.
+
+### `POST /users`
+
+Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
+the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
+or the server refuses to start. Five wrong admin keys within 10 minutes lock this route for 15
+minutes, for every caller, with `429`, even for the right key. Without a valid admin key, the answer is
+the same `403` for every name, so the route cannot be used to find out which names exist. With
+the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
+
+Users can also be made on the server machine with `python -m mahiki adduser NAME`.
+
+Request: `{"name": "Prozoe"}`, with header `X-Admin-Key: <admin key>`
+
+Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
+Response 403: `{"error": "user creation needs the admin key"}`
+
+### `POST /login`
+
+Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
+
+Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
+
+Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
+Response 429 when the name is locked: 5 wrong logins within 10 minutes lock it for 15 minutes.
+The lock also applies to names that do not exist, and it blocks the right key too.
+
+Sessions end after 30 minutes without a request (`expires_in` is 1800 seconds, and each request
+resets it). They also end 12 hours after login, whatever the activity. Tokens live in server
+memory. A restart ends them, so log in again.
+
+### `POST /logout`
+
+Ends the current token at once. Response 200: `{"ok": true}`.
+
+### `GET /me`
+
+Response 200: `{"user": {"id": "...", "name": "Prozoe"}}`
+
+### `GET /status`
+
+Shows whether the server is up, whether Ollama answers, which configured models are installed,
+and each model route's circuit breaker. It probes Ollama's `/api/tags` with a 2-second timeout.
+It sends no prompt to any model. It never includes keys, environment values, or any user's data.
+
+Response 200:
+
+```json
+{
+  "server": {"up": true, "api": "v1"},
+  "ollama": {"url": "http://localhost:11434", "reachable": true},
+  "models": [
+    {"name": "qwen3.5:9b", "roles": ["study"], "installed": true, "pull": null},
+    {"name": "phi4-mini", "roles": ["coder", "study"], "installed": false, "pull": "ollama pull phi4-mini"}
+  ],
+  "routes": [
+    {"role": "study", "route": "local-main", "model": "qwen3.5:9b", "circuit": "closed", "failures": 0}
+  ]
+}
+```
+
+- `ollama.reachable` is `null` when no local model is configured. `installed` is `null` when Ollama does not answer.
+- `circuit`: `closed`, `open` or `half_open`, as of the last call on that route. `failures` counts failures since it last succeeded.
+- The cloud route, if enabled, shows its route name and model only. Its key is never shown.
+
+## Health
+
+### `GET /health`
+
+No auth. Response 200: `{"ok": true, "api": "v1", "server": "mahiki"}`
+
+## Chat
+
+### `POST /chat`
+
+Request: `{"message": "write add(a, b) in python"}` (text, up to 4000 characters)
+
+Response 200:
+
+```json
+{
+  "task_id": "9c1e...",
+  "specialist": "coder",
+  "state": "done",
+  "text": "Done. I wrote solution.py and it compiles. ...",
+  "checks": ["schema pass: schema", "command pass: command"],
+  "plan": ["[done] Read the goal", "[done] coder specialist drafts output", "..."]
+}
+```
+
+- `specialist`: `coder` or `study`.
+- `state`: `done`, `failed`, `rejected`, or `needs_approval`.
+- `delete <path>` is a tier-3 action. The first send returns `needs_approval` and creates a
+  pending approval (see Approvals). Nothing is deleted yet. After you approve that exact action,
+  send the same command again: it runs once. Deny, or no answer, blocks it. Paths must stay
+  inside the user's sandbox. Folders cannot be deleted.
+- `conversation` (optional): a conversation id from `POST /conversations`. With it, the message
+  and reply are saved to that conversation, and the next message in it sees the earlier turns.
+  Without it, the message is a one-off and nothing is saved. Response 404 if the id is not this
+  user's. The reply echoes `conversation`.
+- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
+- A specialist may ask for a tool by returning `tool_request` in its result. Only `fs.delete`
+  (path inside the user's sandbox) can be requested, and only by the `coder` specialist. A request
+  is never run by itself. It goes to the gateway, which creates a pending approval (see Approvals).
+  The chat then returns `needs_approval`. Once the user approves that exact action, sending the
+  request again runs it once. A malformed request (unknown tool or key, bad path, control
+  characters, reason over 200 characters, a reply over 16,000 characters, or a request on a
+  failed result) is rejected before anyone is asked. Study answers cannot request tools.
+- Model text is data. It never changes the rules, the allow-list or approvals. Text in a file or a
+  goal cannot approve an action: only the user's Approve on that exact action does.
+
+### `GET /tasks/{task_id}/plan`
+
+Response 200: `{"plan": [{"idx": 0, "title": "Read the goal", "state": "done"}, ...]}`
+Response 404 if the task is not this user's.
+
+## Conversations
+
+Each user's conversations are stored in their own folder. Nobody else can read or change them.
+
+- At most 100 conversations per user (409 when full: delete one first).
+- At most 200 turns per conversation. The oldest turns go first.
+- Each turn is cut to 4000 characters.
+- Before saving, key-shaped tokens (`k_...`, `t_...`, `sk-...`) and `password is X` style pairs
+  are replaced with `[redacted]`.
+- The history is stored as plain text on disk. Encryption at rest is not built yet.
+
+### `GET /conversations`
+
+Response 200: `{"conversations": [{"id": "...", "title": "explain verbs", "updated": 1797848429.7, "turns": 4}]}`
+Newest first. The title is the first message, cut to 60 characters, after redaction.
+
+### `POST /conversations`
+
+Starts an empty conversation. Response 201: `{"id": "...", "title": "", "turns": 0}`. 409 when the limit is reached.
+
+### `GET /conversations/{id}`
+
+Response 200: `{"id": "...", "title": "...", "created": 1.0, "updated": 1.0, "turns": [{"role": "user", "text": "...", "created": 1.0}, {"role": "assistant", "text": "...", "created": 1.0}]}`
+Response 404 if the id is not this user's.
+
+### `DELETE /conversations/{id}`
+
+Removes the conversation, its turns, and any summary of it. The freed bytes are overwritten in the
+file. Response 200: `{"ok": true}`. Response 404 if the id is not this user's.
+
+A deleted conversation leaves no summary behind: the compacted view is rebuilt from stored turns for
+each message, and nothing is cached.
+
+## Memory
+
+Facts are stored per user. A fact from a web page or a specialist is a **candidate** until
+you accept it or the same fact comes from two different source types. Only accepted facts
+are listed and used.
+
+### `GET /memory`
+
+Response 200: `{"facts": [{"id": 4, "text": "My exam is on 3 March", "source": "user"}]}`
+
+### `DELETE /memory/{id}`
+
+Deletes the fact for good (the row is removed from storage).
+
+Response 200: `{"ok": true}`. Response 404 if the id is not this user's.
+
+## Approvals (tier 3)
+
+Irreversible actions (tier 3: run a shell command, install a package, delete a file, send an
+email, read a secret) are denied by default. Each one waits here as a request. Approving it
+covers only that exact action, once. No answer means deny.
+
+### `GET /approvals`
+
+Response 200:
+
+```json
+{"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
+              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+```
+
+### `POST /approvals/{id}`
+
+Request: `{"decision": "approve"}` or `{"decision": "deny"}`
+
+Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+
+## Settings
+
+Per user. Only the keys below are accepted.
+
+### `GET /settings`
+
+Response 200: `{"rules": "Answer in short bullets."}`
+
+### `PUT /settings`
+
+Request: `{"rules": "Answer in short bullets."}`
+
+- `rules`: text, up to 200 lines (the same limit as `RULES.md`). It is read first in every
+  prompt for this user, and it takes effect right away.
+
+Response 200: the saved settings. Response 400 for an unknown key or too many lines.
+
+## Status codes used
+
+| Code | Meaning |
+|---|---|
+| 200 | done |
+| 201 | created |
+| 400 | bad input |
+| 401 | no token, expired token, or wrong login |
+| 429 | this name is locked after too many wrong logins, or the admin route is locked; wait 15 minutes |
+| 403 | bad Host header or missing `X-Requested-With` |
+| 404 | not found (also for another user's ids) |
+| 409 | name taken |
+| 413 | body over 16 KB |
+
+## Binding
+
+- Default: `127.0.0.1:8765`, plain HTTP, no extra steps.
+- Another address needs TLS (`--tls-cert` and `--tls-key`), or `--accept-plain-http` with a loud
+  warning. See docs/SERVER.md for the rules and for making a certificate.
+
+## Start the server
+
+```
+python -m mahiki serve            # 127.0.0.1:8765
+python -m mahiki chat --user NAME # terminal chat for one user (needs their key in MAHIKI_KEY)
+```
+
+Data lives in `MAHIKI_HOME` (default: `~/.mahiki`). Each user has a folder of their own under
+`users/<user id>/`: memory, tasks, audit log, sandbox and settings. Nothing is shared between
+users.
