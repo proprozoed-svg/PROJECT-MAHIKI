@@ -76,7 +76,8 @@ above. The old files stay on disk as evidence.
 - A log that was deleted before this server first recorded it (before the upgrade) looks like a new log.
 - Alerts reach the owner's phone only when family alerts are set up (docs/NOTIFY.md). Otherwise they print to the
   server's console.
-- The server reads at most 180 unfinished requests from outside at once, and makes room by dropping some. A flood from very
-  many addresses, or one on a computer that is already overloaded, can still cut off slow visitors, and so can any
-  flood that fills those places, for a home with 10 or more unfinished requests on one address. Only a proxy or VPN in front stops that.
+- The server reads at most 180 unfinished requests from outside at once, and makes room by dropping one: first from an
+  address with 20 or more connections in the last minute that never sent a whole request, then from one with 10 or more
+  unfinished requests, then the oldest. A flood from so many addresses that each stays below 20 a minute (more than a
+  thousand of them), or one on an overloaded computer, can still cut off slow visitors. Only a proxy or VPN in front stops that.
 - More limits: docs/KNOWN_WEAKNESSES.md.

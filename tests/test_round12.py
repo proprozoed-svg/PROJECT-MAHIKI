@@ -4,9 +4,11 @@ import errno
 import io
 import os
 import shutil
+import socket
 import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -15,7 +17,7 @@ from mahiki import killswitch, logregister, safe_mode
 from mahiki.__main__ import main
 from mahiki.adapters import ScriptedModel
 from mahiki.admin_key import NEVER, digest
-from mahiki.api import CROWD, _Server
+from mahiki.api import CROWD, UNFINISHED, UNFINISHED_KEPT, UNFINISHED_S, Handler, _Server
 from mahiki.approvals import ApprovalQueue, approval_scope
 from mahiki.backup import create_backup, load_key, restore_backup
 from mahiki.journal import Journal, JournalError, head_path, verify
@@ -197,11 +199,43 @@ class DevicesOfClosedAccounts(ServerCase):
 
 
 class WhoGivesWay(unittest.TestCase):
+    def setUp(self):
+        self.server = _Server(("127.0.0.1", 0), Handler)
+        self.addCleanup(self.server.server_close)
+
+    def ended(self, key, times=UNFINISHED, whole=False):
+        for _ in range(times):
+            self.server._release_locked({"id": 0, "key": key, "outside": True, "released": False, "whole": whole})
+
     def pick(self, *keys):
-        return _Server._gives_way([{"key": key, "since": n} for n, key in enumerate(keys)])
+        return self.server._gives_way([{"key": key, "since": n} for n, key in enumerate(keys)])
 
     def test_a_flooding_address_gives_way_before_a_visitor(self):
         self.assertEqual(self.pick("visitor", *["flood"] * CROWD, *["other"] * (CROWD - 1)), {"key": "flood", "since": 1})
+
+    def test_an_address_that_never_finishes_a_request_gives_way_before_all(self):
+        self.ended("half", UNFINISHED - 1)
+        self.ended("visitor", whole=True)
+        self.assertEqual(self.pick("visitor", "half")["key"], "visitor")  # one is still missing
+        self.ended("half", 1)
+        self.assertEqual(self.pick("visitor", *["home"] * CROWD, "half")["key"], "half")
+        with mock.patch("mahiki.api.time.monotonic", return_value=time.monotonic() + UNFINISHED_S + 1):
+            self.assertEqual(self.pick("visitor", "half")["key"], "visitor")  # forgotten after a while
+
+    def test_the_memory_of_addresses_is_bounded(self):
+        for n in range(UNFINISHED_KEPT + 50):
+            self.ended(f"a{n}", 1)
+        self.assertEqual(len(self.server._unfinished), UNFINISHED_KEPT)
+
+    def test_a_broken_request_line_gets_an_answer_and_is_counted(self):
+        self.server.guard = mock.Mock()
+        self.server.trusted_proxies = frozenset({"127.0.0.1"})
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        with socket.create_connection(self.server.server_address, timeout=5) as s:
+            s.sendall(b"G\r\n\r\n")
+            self.assertIn(b"400", s.recv(400))
+        self.server.guard.refused.assert_called_once_with("127.0.0.1", 400)
 
     def test_without_a_crowd_the_oldest_gives_way(self):
         """A home with a few phones on one address must not lose to many addresses with one connection each."""
