@@ -330,6 +330,7 @@ class QuarantineRoundTwoTests(unittest.TestCase):
             try:
                 for _ in range(2):
                     svc.auth_journal.append("server", "login_ok")
+                    svc.auth_journal.append("server", "login_ok")  # two lines, so the cut below removes real data
                     p = svc.auth_journal.path
                     p.write_text("\n".join(p.read_text().splitlines()[:1]) + "\n")
                     svc.quarantine_auth_log()

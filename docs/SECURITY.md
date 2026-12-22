@@ -10,8 +10,10 @@
   Chat approvals lapse after 5 minutes. Five wrong keys lock approvals for 15 minutes; logins still work.
 - **Tamper evidence:** the auth log and each user's journal are hash-chained, and their heads are signed with a key
   kept in the OS config folder (not beside the data). Edits, cuts, deletions and re-chaining are detected.
-- **Connections:** at most 20 per address (200 for localhost), 150 from outside in total, idle connections closed
-  after 5 seconds, and a whole request must arrive within 30 seconds.
+- **Connections:** at most 20 per address (200 for localhost). 200 in total, of which 180 at most come from outside, so
+  the owner's machine always has 20 slots. Idle connections are closed after 5 seconds. When a cap is full, a new arrival
+  closes the oldest connection that has not yet sent its request, so idle sockets cannot lock anyone out. A whole request
+  must arrive within 30 seconds.
 - **Child processes** (apps and commands) get a short list of environment variables. API keys and Mahiki secrets are not passed on.
 
 ## Fail-closed behaviour (accepted, owner-recoverable)
@@ -27,14 +29,21 @@ This is deliberate: a log that cannot be checked must not be trusted, and no one
 
 ### Recovery (owner, on the server machine)
 
-1. Stop nothing. Run on the server machine, in the Mahiki folder:
+1. Run, in the Mahiki folder on the server machine:
    `python -m mahiki quarantine-auth-log`
-2. It moves the damaged log, head and pending head aside as `auth.jsonl.quarantined-<time>` (never deleted),
-   retires the old key, and starts a fresh signed log. Its first record, `log_quarantined`, holds the SHA-256 of the set-aside file.
-3. Keep the `quarantined-` files as evidence. Sign-in works again at once.
+2. It checks the auth log, every user's journal and every user's audit log. Only the ones that fail are touched.
+   Each failing file, with its head and pending head, is renamed `<name>.quarantined-<time>` (never deleted or overwritten),
+   its journal key is retired, and a fresh signed log starts. The first record of each fresh log, `log_quarantined`,
+   holds the SHA-256 of the set-aside file. The command prints a JSON report of what it checked and moved.
+3. Credit is never reset by this command. Each user's credit ledger is checked against its signed head and reported.
+   If one fails, read `python -m mahiki credit verify --user <name>` and decide yourself.
+4. Keep the `quarantined-` files as evidence. Sign-in and chat work again at once for logs that now verify.
 
 Over the network the same recovery is `POST /api/v1/admin/quarantine-auth-log` with the admin key (see docs/API.md).
 Without the admin key that route refuses. The command line needs access to the server machine itself.
+
+While a log is broken, sign-in and chat answer 503 with "paused: the owner must recover it". Right and wrong
+guesses give the same answer, so a broken log does not reveal which passwords are right.
 
 ### Restoring a backup on a new computer
 
