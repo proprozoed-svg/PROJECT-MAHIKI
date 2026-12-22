@@ -570,6 +570,29 @@ flood runs could not fill the server and ended as setup errors. This fits an ove
 **Attacks changed.** O01, O02 and O10 now report a machine that is too busy as an error, not as a hole, and accept fewer requests (60, was
 100) and commands (6, was 11) as enough. J02 picks a port that outgoing connections do not use.
 
+## Round 20 (`afe7b4e6`, PR #34 and the agent bridge)
+
+Verdict: not cleared. No High open, 1 Medium. 218 attacks: 215 pass, 2 accepted (S04, S05), 1 not safe. M01 and M02 of round 19 are
+fixed. 2 are new (group D, `atk_round20.py`): 1 pass, 1 fails. Other suites on the same commit: 1,530 unit tests run, none failed (5
+skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| D01 | Medium | A way around the fix for M01. One whole request marks a connection as fine for good. 60 addresses that send one `/health` request on each connection and then hold it open stay below 600 requests a minute, are never banned and never counted. In a full server, visitors who need 0.7 s to send were shut out: 0 of 40 answered in two recorded runs, 16 of 40 in a third, and 0 of 48 still after 35 s | When the server is full, a connection that already had an answer and waits for its next request gives way first, oldest first. Then the rules of today. A browser opens a new connection by itself when an idle one is closed |
+
+**Tried out.** With only that rule patched into a running copy, D01, D02, M01, M02, I01, I02 and I03 passed 3 of 3 times. The unit tests
+were not run against that patch.
+
+**Known limit, not counted as open.** The server's own losses can mark a home as a flooder. Eight phones on one address that each need
+0.7 s and try again at once, from the first second of a flood, got 0 of 48 answers for 23 s. With 2 s between tries the home gets
+through (D02), and so does a home that arrives when the flood is already known. Letting the address with the most unfinished
+connections go first did not help the phones that try again at once, since they then lose more often than each flooding address.
+
+**Three full runs at once, twice.** No attack got through. The flood attacks D01, I01, I02 and I03 could not fill the server in some of
+those runs and ended as setup errors, so D01 shows itself only on a machine that is not overloaded.
+
+**Attack changed by the backend side.** M02 now waits up to 10 s for the ban. That is right: it still demands the ban.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -583,7 +606,7 @@ flood runs could not fill the server and ended as setup errors. This fits an ove
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 19 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 20 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
