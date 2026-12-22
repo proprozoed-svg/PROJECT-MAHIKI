@@ -26,6 +26,11 @@ CONFIDENCE_BY_AUTHOR = {"user": 1.0, "core": 0.9}
 CONFIDENCE_UNTRUSTED = 0.4  # web pages, specialists and anything else not in TRUSTED_AUTHORS
 CONFIDENCE_CONFIRMED = 0.8  # a candidate promoted because two different sources agreed
 
+# "I'm not sure" mode: a recalled fact below this confidence is not stated as fact. Core says so and shows its source.
+# Config value: override with MAHIKI_UNSURE_BELOW (0 turns the mode off, 1 treats every fact under full confidence as unsure).
+UNSURE_BELOW_DEFAULT = 0.6
+UNSURE_ENV = "MAHIKI_UNSURE_BELOW"
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,6 +56,10 @@ class Entry:
     created: float = 0.0  # unix time the entry was written
     confidence: float = 1.0  # 0-1, see CONFIDENCE_* above
 
+    def unsure(self, threshold: float = UNSURE_BELOW_DEFAULT) -> bool:
+        """True when this fact is below the confidence bar, so it must not be stated as fact."""
+        return self.confidence < threshold
+
     def why(self) -> str:
         """Plain-language provenance: where the fact came from, when, and how sure we are."""
         when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(self.created)) if self.created else "unknown time"
@@ -73,6 +82,19 @@ def _norm(text: str) -> str:
 
 def _confidence_for(author: str) -> float:
     return CONFIDENCE_BY_AUTHOR.get(author, CONFIDENCE_UNTRUSTED)
+
+
+def load_unsure_below(value: str | None) -> float:
+    """Parse the threshold config value. Unset or blank means the default. Anything outside 0-1 is refused."""
+    if value is None or not value.strip():
+        return UNSURE_BELOW_DEFAULT
+    try:
+        number = float(value)
+    except ValueError:
+        raise ValueError(f"{UNSURE_ENV} must be a number from 0 to 1, got {value!r}") from None
+    if not 0.0 <= number <= 1.0:
+        raise ValueError(f"{UNSURE_ENV} must be from 0 to 1, got {value!r}")
+    return number
 
 
 class Memory:
