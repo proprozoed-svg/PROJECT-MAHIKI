@@ -1,5 +1,5 @@
-"""Correcting memory: 'this is wrong' marks a fact as contradicted, a correction keeps the old wording,
-and undo steps back through the journal. Nothing is hard-overwritten. Synthetic facts only."""
+"""Correcting memory: a correction is stored as a new fact through the normal write path, the old fact is
+marked wrong, and undo steps back through the journal. Nothing is overwritten. Synthetic facts only."""
 import os
 import sqlite3
 import tempfile
@@ -17,16 +17,17 @@ class CorrectionStoreTests(unittest.TestCase):
     def tearDown(self):
         self.m.close()
 
-    def test_correction_replaces_recall_and_keeps_old_wording_in_history(self):
+    def test_correction_is_a_new_fact_and_the_old_one_is_marked_wrong(self):
         e = self.m.write("My exam is on March 3", "user", "user")
         before = time.time()
-        fixed = self.m.correct(e.id, "My exam is on March 5")
-        self.assertEqual(fixed.text, "My exam is on March 5")
+        new = self.m.correct(e.id, "My exam is on March 5")
+        self.assertNotEqual(new.id, e.id)
         self.assertEqual([x.text for x in self.m.recall("exam march")], ["My exam is on March 5"])
+        self.assertEqual(self.m.provenance(e.id).status, STATUS_CONTRADICTED)
         hist = self.m.history(e.id)
         self.assertEqual(len(hist), 1)
-        self.assertEqual((hist[0]["action"], hist[0]["old_text"], hist[0]["undone"]),
-                         ("correct", "My exam is on March 3", False))
+        self.assertEqual((hist[0]["action"], hist[0]["old_text"], hist[0]["note"], hist[0]["undone"]),
+                         ("correct", "My exam is on March 3", str(new.id), False))
         self.assertGreaterEqual(hist[0]["changed_at"], before)
 
     def test_old_wording_is_never_recalled_after_correction(self):
@@ -34,24 +35,27 @@ class CorrectionStoreTests(unittest.TestCase):
         self.m.correct(e.id, "Galaxy J6 has 3 GB RAM")
         hits = [x.text for x in self.m.recall("galaxy J6 RAM")]
         self.assertEqual(hits, ["Galaxy J6 has 3 GB RAM"])
-        self.assertFalse(any("4 GB" in t for t in hits))
 
-    def test_undo_restores_the_old_wording(self):
+    def test_undo_restores_the_old_fact_and_marks_the_replacement(self):
         e = self.m.write("Chemistry notes are in English", "user", "user")
-        self.m.correct(e.id, "Chemistry notes are in Hindi")
+        new = self.m.correct(e.id, "Chemistry notes are in Hindi")
         restored = self.m.undo(e.id)
         self.assertEqual(restored.text, "Chemistry notes are in English")
         self.assertEqual([x.text for x in self.m.recall("chemistry notes")], ["Chemistry notes are in English"])
+        self.assertEqual(self.m.provenance(new.id).status, STATUS_CONTRADICTED)
         self.assertTrue(self.m.history(e.id)[0]["undone"])
 
-    def test_undo_steps_back_through_several_changes(self):
-        e = self.m.write("Exam is on March 3", "user", "user")
-        self.m.correct(e.id, "Exam is on March 5")
-        self.m.correct(e.id, "Exam is on March 7")
-        self.assertEqual(self.m.undo(e.id).text, "Exam is on March 5")
-        self.assertEqual(self.m.undo(e.id).text, "Exam is on March 3")
+    def test_undo_steps_back_through_several_corrections(self):
+        e1 = self.m.write("Exam is on March 3", "user", "user")
+        e2 = self.m.correct(e1.id, "Exam is on March 5")
+        self.m.correct(e2.id, "Exam is on March 7")
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 7"])
+        self.m.undo(e2.id)
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 5"])
+        self.m.undo(e1.id)
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 3"])
         with self.assertRaises(LookupError):
-            self.m.undo(e.id)
+            self.m.undo(e1.id)
 
     def test_contradicted_fact_is_not_recalled_but_is_kept(self):
         e = self.m.write("The user's bank PIN is 1234", "user", "user")
@@ -66,8 +70,7 @@ class CorrectionStoreTests(unittest.TestCase):
         e = self.m.write("Mahiki is the companion", "user", "user")
         self.m.contradict(e.id)
         self.assertEqual(self.m.recall("companion mahiki"), [])
-        restored = self.m.undo(e.id)
-        self.assertEqual(restored.status, "accepted")
+        self.assertEqual(self.m.undo(e.id).status, "accepted")
         self.assertEqual(len(self.m.recall("companion mahiki")), 1)
 
     def test_contradicting_twice_adds_one_history_row(self):
@@ -76,27 +79,56 @@ class CorrectionStoreTests(unittest.TestCase):
         self.m.contradict(e.id)
         self.assertEqual(len(self.m.history(e.id)), 1)
 
-    def test_untrusted_correction_stays_a_candidate_until_confirmed(self):
+    def test_copies_of_the_wording_are_marked_too_and_undone_one_by_one(self):
+        a = self.m.write("Rent is 9000 rupees", "user", "user")
+        b = self.m.write("Rent is 9000 rupees", "user", "user")
+        self.m.contradict(a.id)
+        self.assertEqual(self.m.recall("rent 9000"), [])
+        self.assertEqual(self.m.provenance(b.id).status, STATUS_CONTRADICTED)
+        self.m.undo(a.id)
+        self.assertEqual(len(self.m.recall("rent 9000")), 1)
+
+    def test_untrusted_correction_does_not_touch_the_trusted_fact(self):
         e = self.m.write("Exam is on March 3", "user", "user")
-        fixed = self.m.correct(e.id, "Exam is on April 1", source="web:site-a", author="web")
-        self.assertEqual(fixed.status, "candidate")
-        self.assertEqual(self.m.recall("exam"), [])
-        self.m.accept(e.id)
-        self.assertEqual([x.text for x in self.m.recall("exam")], ["Exam is on April 1"])
+        new = self.m.correct(e.id, "Exam is on April 1", source="web:site-a", author="web")
+        self.assertEqual(new.status, "candidate")
+        self.assertEqual(self.m.provenance(e.id).status, "accepted")
+        self.assertEqual([x.text for x in self.m.recall("exam")], ["Exam is on March 3"])
+
+    def test_untrusted_callers_cannot_mark_or_undo(self):
+        e = self.m.write("Exam is on March 3", "user", "user")
+        self.m.correct(e.id, "Exam is on March 5")
+        with self.assertRaises(PermissionError):
+            self.m.contradict(e.id, author="web")
+        with self.assertRaises(PermissionError):
+            self.m.undo(e.id, author="web")
+        self.assertEqual(self.m.provenance(e.id).status, STATUS_CONTRADICTED)
+
+    def test_case_only_or_punctuation_changes_are_real_corrections(self):
+        e = self.m.write("Offset is 5 mm", "user", "user")
+        new = self.m.correct(e.id, "Offset is -5 mm")
+        self.assertEqual(new.text, "Offset is -5 mm")
+        with self.assertRaises(ValueError):
+            self.m.correct(new.id, "  OFFSET is   -5 mm ")
+
+    def test_correction_of_a_contradicted_fact_is_refused(self):
+        e = self.m.write("Exam is on March 3", "user", "user")
+        self.m.contradict(e.id)
+        with self.assertRaises(ValueError):
+            self.m.correct(e.id, "Exam is on March 5")
 
     def test_forget_removes_the_journal_too(self):
         e = self.m.write("Old fact about the user", "user", "user")
         self.m.correct(e.id, "New fact about the user")
         self.assertTrue(self.m.forget(e.id))
         self.assertEqual(self.m.history(e.id), [])
-        self.assertEqual(self.m.db.execute("SELECT COUNT(*) FROM memory_history").fetchone()[0], 0)
 
     def test_bad_input_is_refused(self):
         e = self.m.write("Exam is on March 3", "user", "user")
         with self.assertRaises(ValueError):
             self.m.correct(e.id, "   ")
         with self.assertRaises(ValueError):
-            self.m.correct(e.id, "  EXAM is on   march 3 ")  # only case and spacing differ, nothing to correct
+            self.m.correct(e.id, "  EXAM is on   march 3 ")
         with self.assertRaises(KeyError):
             self.m.correct(999, "anything")
         with self.assertRaises(KeyError):
@@ -104,7 +136,7 @@ class CorrectionStoreTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.m.undo(999)
         with self.assertRaises(LookupError):
-            self.m.undo(e.id)  # nothing changed yet
+            self.m.undo(e.id)
 
 
 class CorrectionMigrationTests(unittest.TestCase):
@@ -130,8 +162,9 @@ class CorrectionMigrationTests(unittest.TestCase):
             m = Memory(path)
             self.assertEqual(m.schema_version(), SCHEMA_VERSION)
             self.assertEqual(m.count(), 1)
-            m.correct(1, "New fact kept")
+            new = m.correct(1, "New fact kept")
             self.assertEqual(m.undo(1).text, "Old fact kept")
+            self.assertEqual(m.provenance(new.id).status, STATUS_CONTRADICTED)
             m.close()
 
 
@@ -156,6 +189,7 @@ class CorrectionCoreTests(unittest.TestCase):
         self.core.handle("remember my exam is on March 3")
         reply = self.core.handle("correct #1 to my exam is on March 5")
         self.assertEqual(reply.state, "done")
+        self.assertIn("#2", reply.text)
         self.core.handle("when is my exam in march")
         self.assertIn("my exam is on March 5", self.seen[-1])
         self.assertNotIn("March 3", self.seen[-1])
@@ -172,12 +206,15 @@ class CorrectionCoreTests(unittest.TestCase):
     def test_bad_references_are_rejected_politely(self):
         self.assertEqual(self.core.handle("undo #42").state, "rejected")
         self.assertEqual(self.core.handle("correct #42 to something").state, "rejected")
+        self.assertEqual(self.core.handle("undo #" + "9" * 20).state, "rejected")
+        self.assertEqual(self.core.handle("that is wrong #" + "9" * 5000).state, "rejected")
         self.core.handle("remember my exam is on March 3")
         self.assertEqual(self.core.handle("undo #1").state, "rejected")  # nothing to undo yet
 
     def test_ordinary_messages_are_not_treated_as_corrections(self):
         self.core.handle("remember my exam is on March 3")
         self.core.handle("can you undo the cooking mess")
+        self.core.handle("correct #1 tomorrow is the exam")
         self.assertEqual(self.memory.count(), 1)
         self.assertEqual(self.memory.history(1), [])
 

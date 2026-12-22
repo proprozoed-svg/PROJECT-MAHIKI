@@ -291,43 +291,56 @@ class Memory:
         return r
 
     def correct(self, entry_id: int, new_text: str, source: str = "user", author: str = "user") -> Entry:
-        """Replace the wording of a fact. The old wording goes to the journal, so undo can bring it back.
+        """Store the new wording as a new fact, then mark the old fact replaced.
 
-        The gate still applies: a correction from an untrusted author starts as a candidate.
+        The new wording goes through write(), so every gate on write() applies to it too. If the new
+        fact is not accepted (untrusted author, or held for consent), the old fact stays in use and
+        nothing is marked. The old row is journaled first, so undo can bring it back.
         """
+        r = self._row(entry_id)
+        if r["status"] == STATUS_CONTRADICTED:
+            raise ValueError("that fact is marked wrong; undo the mark first")
         new_text = new_text.strip()
         if not new_text:
             raise ValueError("empty correction")
-        r = self._row(entry_id)
         if _strict(new_text) == _strict(r["text"]):
             raise ValueError("the correction is the same as the stored fact")
-        self._journal(r, "correct")
-        status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
-        self.db.execute(
-            "UPDATE memory SET text = ?, norm = ?, source = ?, author = ?, status = ?, confidence = ?,"
-            " sources = ? WHERE id = ?",
-            (new_text, _norm(new_text), source, author, status, _confidence_for(author), source, entry_id),
-        )
+        new = self.write(new_text, source, author)
+        if new.status != "accepted":
+            return new
+        self._journal(r, "correct", note=str(new.id))
+        self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
         self.db.commit()
-        if status == "candidate":
-            self._maybe_promote(new_text)
-        return self.provenance(entry_id)
+        return new
 
-    def contradict(self, entry_id: int, reason: str = "") -> Entry:
-        """Mark a fact as wrong. It stops being recalled as truth but stays in storage for undo."""
+    def contradict(self, entry_id: int, reason: str = "", author: str = "user") -> Entry:
+        """Mark a fact as wrong. Copies of the same wording that are in use are marked too, each journaled."""
+        if author not in TRUSTED_AUTHORS:
+            raise PermissionError("only you can mark a fact wrong")
         r = self._row(entry_id)
         if r["status"] == STATUS_CONTRADICTED:
             return self.provenance(entry_id)
+        key = _strict(r["text"])
+        siblings = [
+            s for s in self.db.execute("SELECT * FROM memory WHERE status = 'accepted' AND id <> ?", (entry_id,))
+            if _strict(s["text"]) == key
+        ]
         self._journal(r, "contradict", reason.strip())
         self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+        for s in siblings:
+            self._journal(s, "contradict", f"copy of #{entry_id}")
+            self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, s["id"]))
         self.db.commit()
         return self.provenance(entry_id)
 
-    def undo(self, entry_id: int) -> Entry:
-        """Undo the most recent change to one fact by restoring its journaled state.
+    def undo(self, entry_id: int, author: str = "user") -> Entry:
+        """Undo the most recent change to one fact. Each call steps back one change.
 
-        Each call steps back one change. The undone journal row is kept, marked with the time it was undone.
+        Undoing a correction restores the old fact and marks the replacement wrong, so the replacement
+        can be undone in turn. The undone journal row is kept, marked with the time it was undone.
         """
+        if author not in TRUSTED_AUTHORS:
+            raise PermissionError("only you can undo a change")
         self._row(entry_id)
         j = self.db.execute(
             "SELECT * FROM memory_history WHERE memory_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 1",
@@ -341,6 +354,11 @@ class Memory:
             (j["old_text"], j["old_norm"], j["old_source"], j["old_author"], j["old_status"],
              j["old_confidence"], j["old_sources"], entry_id),
         )
+        if j["action"] == "correct":
+            rep = self.db.execute("SELECT * FROM memory WHERE id = ?", (int(j["note"]),)).fetchone()
+            if rep is not None and rep["status"] != STATUS_CONTRADICTED:
+                self._journal(rep, "contradict", f"undo of correction #{entry_id}")
+                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, rep["id"]))
         self.db.execute("UPDATE memory_history SET undone_at = ? WHERE id = ?", (time.time(), j["id"]))
         self.db.commit()
         return self.provenance(entry_id)

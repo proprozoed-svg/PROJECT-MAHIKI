@@ -123,7 +123,7 @@ class Core:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
 
-    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to|:)\s*(.+)$", re.IGNORECASE | re.DOTALL)
+    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to\s+|:\s*)(.+)$", re.IGNORECASE | re.DOTALL)
     WRONG = re.compile(r"^(?:that|this)\s*(?:'s|is)\s+wrong\s*#(\d+)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
     UNDO = re.compile(r"^undo\s+#(\d+)\s*$", re.IGNORECASE)
 
@@ -137,20 +137,27 @@ class Core:
                 break
         else:
             return None
-        entry_id = int(match.group(1))
+        entry_id = parse_entry_id(match.group(1))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a valid fact number.")
         try:
             if action == "correct":
-                entry = self.memory.correct(entry_id, match.group(2))
-                msg = f"Corrected #{entry_id}. The old wording is kept, so you can undo this."
+                new = self.memory.correct(entry_id, match.group(2))
+                if new.status == "accepted":
+                    msg = (f"Corrected #{entry_id}. The new wording is #{new.id}: {safe_text(new.text)}. "
+                           "The old wording is kept, so you can undo this.")
+                else:
+                    msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
+                           f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
             elif action == "wrong":
                 entry = self.memory.contradict(entry_id, match.group(2))
                 msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
             else:
                 entry = self.memory.undo(entry_id)
-                msg = f"Undid the last change to #{entry_id}. Now it reads: \"{entry.text}\"."
+                msg = f"Undid the last change to #{entry_id}. It now reads: {safe_text(entry.text)}."
         except KeyError:
             return Reply("", "memory", "rejected", f"There is no stored fact #{entry_id}.")
-        except (LookupError, ValueError) as exc:
+        except (LookupError, ValueError, PermissionError) as exc:
             return Reply("", "memory", "rejected", str(exc).capitalize() + ".")
         return Reply("", "memory", "done", msg)
 
