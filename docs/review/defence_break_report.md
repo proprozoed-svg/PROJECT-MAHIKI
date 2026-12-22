@@ -292,6 +292,27 @@ recover, and that a remote attacker cannot cause it. I found no way for a remote
   computer, their audit log) stays blocked, so chat answers 500 and no command fixes it.
 - S07 needs no access to the server at all.
 
+## Round 8 (`c15b2a9f`)
+
+Verdict: no High open, one Medium open. 95 attacks: 90 pass, 4 accepted, 1 not safe {'High': 0, 'Medium': 1, 'Low': 0}.
+T01, T03 and S07 are confirmed fixed. Regression: 693 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+ACCEPT  S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+ACCEPT  S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 503
+ACCEPT  S04  High    Restoring the data on a new computer locks every user out
+         login gives 503, a tool call ends as None
+ACCEPT  S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [503, 503]
+FAIL    U01  Medium  Connections that send headers but never the body fill the cap and cannot be evicted
+         240 requests waiting for a body, from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 200}
+```
+
+- U01 is what is left of S07: a connection can no longer be evicted once its headers arrive, even if its body never does.
+- Q04 was wrong as written: it cut a one-line log, so nothing was removed. It now cuts a two-line log, and passes.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct

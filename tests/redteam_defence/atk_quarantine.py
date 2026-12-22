@@ -62,7 +62,8 @@ def q03():
 @probe("Q04", "Low", "The log set aside can be changed later without anyone knowing")
 def q04():
     with box() as b:
-        b.user()
+        _, key = b.user()
+        b.login("Ana", key)  # at least two lines, so the cut really damages the log
         path = _cut(b)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         out = b.call("POST", ROUTE, {}, X_Admin_Key=ADMIN)[1]
