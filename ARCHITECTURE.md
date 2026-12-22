@@ -83,6 +83,7 @@ Rust version can replace one file without touching Core.
 
 - The core (`mahiki/`) stays standard library only. The desktop app is a separate frontend in `desktop/`.
 - **Why PySide6:** the user asked for a native desktop app on Windows, Linux and macOS with no web UI. Qt is the one mature Python toolkit that gives native windows on all three. The standard library has no GUI toolkit (`tkinter` is too thin for the chat, plan and approval screens). Nothing in `mahiki/` imports it.
+- **Why keyring** (`desktop/requirements.txt`): the computer's device key has to survive a restart, and the standard library cannot reach the Windows, macOS or Linux credential stores. Without it the key is held in memory and typed again each start. Desktop only; the user's own key is never stored.
 - The UI talks to the backend only through `desktop/mahiki_desktop/api.py`, so the Qt dependency does not leak into the core.
 - **Optional `keyring` (desktop only):** keeps this computer's device key in the OS keyring. Why: the device key is typed once, not on every launch. Not required: without it the key is kept in memory for the run (`desktop/mahiki_desktop/keystore.py`).
 
