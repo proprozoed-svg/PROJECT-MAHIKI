@@ -515,6 +515,24 @@ instructions aimed at agents, fetch-and-run commands, credential or cookie reads
 and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
 exact hash, so the owner must review the text again after every edit.
 
+## Intrusion defence (bans and alerts)
+
+Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.
+
+- Rate limit: more than 600 requests from one address in 60 seconds gets `429` ("slow down").
+- Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
+- Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
+  A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
+- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook.
+- Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
+  like loopback, so this guard does not protect that setup: put the proxy's own limits in front.
+- Bans are kept in memory. A restart clears them.
+
+`GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
+
+`POST /api/v1/admin/unban` with `X-Admin-Key`, body `{"address": "203.0.113.7"}`: lifts that ban now.
+Response: `{"unbanned": true}`, or `false` when the address was not banned.
+
 ## Status codes used
 
 | Code | Meaning |
@@ -523,7 +541,7 @@ exact hash, so the owner must review the text again after every edit.
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes. Also a temporary ban for intrusion (see above) |
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |

@@ -16,7 +16,7 @@ import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .audit_summary import summarize
 from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
@@ -56,6 +56,9 @@ class Service:
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
         self.users = Users(root / "users.db", clock=clock)
         self.auth_journal = Journal(root / "auth.jsonl")
+        # Owner's alert hook for intrusion events: called with (kind, fields). Set by the app or the
+        # notify system. None means events are only journaled.
+        self.on_alert: Callable[[dict[str, Any]], None] | None = None
         self.workspaces = Workspaces(root / "users", models)
         self.background = BackgroundStore(root / "background.db")
         self.worker = BackgroundWorker(self.background, self.workspaces,
@@ -327,6 +330,21 @@ class Service:
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def security_event(self, kind: str, fields: dict[str, Any]) -> None:
+        """Intrusion defence events (bans, unbans). Journaled to auth.jsonl, then sent to the owner's
+        alert hook. A failing hook is journaled and never changes an answer to a request."""
+        address = str(fields.get("address", ""))[:64]
+        self.auth_journal.append("server", "security_" + kind, address=address,
+                                 reason=str(fields.get("reason", ""))[:120],
+                                 seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
+        hook = self.on_alert
+        if hook is None:
+            return
+        try:
+            hook({"kind": kind, "address": address, **{k: v for k, v in fields.items() if k != "address"}})
+        except Exception:
+            self.auth_journal.append("server", "security_alert_failed", address=address)
 
     def close(self) -> None:
         self.worker.stop()

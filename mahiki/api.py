@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from . import __version__
 from .audit_summary import route_contract
+from .defence import Guard
 from .service import ApiError, Service
 
 API = "/api/v1"
@@ -67,6 +68,8 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/audit/summary", "audit_summary", True),
     ("GET", API + "/policy", "policy", True),
     ("GET", API + "/credit", "credit", True),
+    ("GET", API + "/admin/bans", "admin_bans", False),  # admin key header; see docs/API.md
+    ("POST", API + "/admin/unban", "admin_unban", False),  # admin key header; see docs/API.md
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
 ]
@@ -104,6 +107,7 @@ class Handler(BaseHTTPRequestHandler):
     # --- responses ------------------------------------------------------
 
     def _send_json(self, status: int, obj: Any) -> None:
+        self.server.guard.refused(self.client_address[0], status)  # type: ignore[attr-defined]
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -147,8 +151,16 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- dispatch -------------------------------------------------------
 
+    def _admin_key_given(self) -> bool:
+        admin = self.server.admin_key  # type: ignore[attr-defined]
+        given = self.headers.get("X-Admin-Key") or ""
+        return bool(admin) and hmac.compare_digest(_digest(given), _digest(admin))
+
     def _dispatch(self, method: str) -> None:
         try:
+            refusal = self.server.guard.admit(self.client_address[0])  # type: ignore[attr-defined]
+            if refusal is not None and not self._admin_key_given():
+                return self._send_error(429, refusal)
             if not self._host_ok():
                 return self._send_error(403, "bad host")
             path = urlsplit(self.path).path
@@ -223,6 +235,17 @@ class Handler(BaseHTTPRequestHandler):
         # so the route cannot be used to find out which names exist.
         self._check_admin_key("user creation needs the admin key")
         return 201, self.service.create_user(body.get("name"))
+
+    def _h_admin_bans(self, user, body, found):
+        self._check_admin_key("admin key needed")
+        return 200, {"bans": self.server.guard.bans()}  # type: ignore[attr-defined]
+
+    def _h_admin_unban(self, user, body, found):
+        self._check_admin_key("admin key needed")
+        address = body.get("address")
+        if not isinstance(address, str) or not address or len(address) > 64:
+            raise ApiError(400, "address must be a text address")
+        return 200, {"unbanned": self.server.guard.unban(address)}  # type: ignore[attr-defined]
 
     def _h_login(self, user, body, found):
         return 200, self.service.login(body.get("name"), body.get("key"), self.client_address[0])
@@ -452,4 +475,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
     server.admin_key = admin_key  # type: ignore[attr-defined]
     server.admin_gate = AdminGate()  # type: ignore[attr-defined]
+    server.guard = Guard(on_event=service.security_event)  # type: ignore[attr-defined]
     return server
