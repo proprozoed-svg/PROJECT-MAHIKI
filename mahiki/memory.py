@@ -57,6 +57,11 @@ CONFIDENCE_CONFIRMED = 0.8  # a candidate promoted because two source types agre
 # Approver(task_id, tool, args) -> True only on an explicit human yes (same contract as gateway.Approver)
 Approver = Callable[[str, str, dict[str, Any]], bool]
 
+# "I'm not sure" mode: a recalled fact below this confidence is not stated as fact. Core says so and shows its source.
+# Config value: override with MAHIKI_UNSURE_BELOW (0 turns the mode off, 1 treats every fact under full confidence as unsure).
+UNSURE_BELOW_DEFAULT = 0.6
+UNSURE_ENV = "MAHIKI_UNSURE_BELOW"
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -117,6 +122,10 @@ class Entry:
     status: str  # "accepted", "candidate" or "pending_consent"
     created: float = 0.0  # unix time the entry was written
     confidence: float = 1.0  # 0-1, see CONFIDENCE_* above
+
+    def unsure(self, threshold: float = UNSURE_BELOW_DEFAULT) -> bool:
+        """True when this fact is below the confidence bar, so it must not be stated as fact."""
+        return self.confidence < threshold
 
     def why(self) -> str:
         """Plain-language provenance: where the fact came from, when, and how sure we are."""
@@ -318,6 +327,19 @@ def _entry_from_row(r: sqlite3.Row) -> Entry:
 
 
 LINK_KINDS = ("correct", "copy-of", "correct-held")  # every journal link that ties wordings of one fact together
+
+
+def load_unsure_below(value: str | None) -> float:
+    """Parse the threshold config value. Unset or blank means the default. Anything outside 0-1 is refused."""
+    if value is None or not value.strip():
+        return UNSURE_BELOW_DEFAULT
+    try:
+        number = float(value)
+    except ValueError:
+        raise ValueError(f"{UNSURE_ENV} must be a number from 0 to 1, got {value!r}") from None
+    if not 0.0 <= number <= 1.0:
+        raise ValueError(f"{UNSURE_ENV} must be from 0 to 1, got {value!r}")
+    return number
 
 
 class Memory:
@@ -821,6 +843,21 @@ class Memory:
         ).fetchall()
         return [self._entry(r) for r in rows]
 
+    def still_unsure(self, entry_id: int, threshold: float) -> Entry | None:
+        """The fact as it is now, if it still exists, is still accepted and is still below the bar.
+
+        None when it was deleted, raised above the bar, or an accepted copy with the same text is above the bar.
+        """
+        e = self.provenance(entry_id)
+        if e is None or e.status != "accepted" or not e.unsure(threshold):
+            return None
+        key = _strict(e.text)  # same rule as promotion: '5' and '-5' are different facts
+        rows = self.db.execute(
+            "SELECT text FROM memory WHERE status = 'accepted' AND confidence >= ?", (threshold,)
+        ).fetchall()
+        raised = any(_strict(r["text"]) == key for r in rows)
+        return None if raised else e
+
     def provenance(self, entry_id: int) -> Entry | None:
         """Where one entry came from, whatever its status. None when it does not exist."""
         r = self.db.execute("SELECT * FROM memory WHERE id = ?", (entry_id,)).fetchone()
@@ -841,7 +878,8 @@ class Memory:
             ratio = len(words & set(r["norm"].split())) / len(words)
             if ratio >= min_ratio:
                 scored.append((ratio, r["id"], r))
-        scored.sort(key=lambda x: (-x[0], x[1]))
+        # Highest confidence first among equal matches, so a copy you saved yourself wins over an older web copy.
+        scored.sort(key=lambda x: (-x[0], -self._entry(x[2]).confidence, x[1]))
         out, seen = [], set()
         for _, _, r in scored:
             key = _strict(r["text"])
