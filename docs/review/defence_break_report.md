@@ -1,0 +1,229 @@
+# Break report: intrusion defence (PR #31)
+
+Target: `claude/project-thread-c8qcos` at `c1c65aa0`. Probes: `tests/redteam_defence/`. Run them with
+`python tests/redteam_defence/run_all.py` (about 15 seconds). PASS means the attack was stopped.
+
+Baseline before the attacks: 644 unit tests pass (1 skipped), and all 72 older egress attacks are stopped.
+
+## Round 1
+
+```
+FAIL   A01  High    A stolen session token alone approves an irreversible action
+         approve without user key or action_hash gave 200; file deleted
+FAIL   A02  High    A stolen session token approves a background tier-3 action
+         task approval with only the session gave 200; file deleted
+FAIL   A03  Medium  A chat approval stays usable for ever
+         approved once, still runs 30 days later
+PASS   A04  High    A token works after logout or key reset
+PASS   A05  High    One user reads or changes another user's things
+PASS   A06  High    SQL injection through login, names, ids or chat
+PASS   A07  High    Path escape: read, write or delete outside the sandbox
+FAIL   A08  Medium  Reading one huge sandbox file loads all of it into memory
+         a 200 KB read used 200 MB
+FAIL   A09  Medium  A look-alike user name can be made (homoglyph)
+         Cyrillic look-alike of Ana gave 201
+PASS   A10  High    Approval text hides or reorders what will run (bidi, zero width)
+PASS   A11  High    Payment runs without a tap when no owner limit is set
+FAIL   G01  Medium  Methods with no handler (OPTIONS) skip the rate limit
+         620 OPTIONS requests in under a minute, then GET /health gave 200
+FAIL   G02  Medium  Credential stuffing never becomes a ban or an alert
+         200 wrong logins, answers {401: 20, 429: 180}, no ban
+FAIL   G03  Medium  Admin key guessing is never banned, journaled or alerted
+         200 wrong admin keys, answers {403: 5, 429: 195}, banned=False, journal lines=0
+FAIL   G04  Medium  A server restart forgets every ban
+         banned before restart, 200 after it
+FAIL   G05  Medium  One IPv6 /64 gives an attacker unlimited fresh addresses
+         2000 probes from one home-sized /64, none refused
+FAIL   G06  Medium  Address churn wipes strike history, so repeat bans never escalate
+         second offence got the first-offence ban (900s)
+PASS   G07  Medium  An active ban can be evicted by filling the table
+FAIL   G08  Medium  A full table makes every request slow for everyone (global lock)
+         each new address costs 0.96 ms under the global lock once 10000 are tracked
+FAIL   G09  Medium  Someone on the same address gets a signed-in family member blocked
+         valid session behind the same router got 429
+FAIL   G10  Medium  Behind a reverse proxy the whole defence is off
+         no trusted-proxy setting, and loopback is exempt: every visitor through a local proxy skips the limits
+PASS   G11  High    A spoofed X-Forwarded-For gets a real user banned, or dodges a ban
+FAIL   G12  Medium  The real server never tells the owner about an attack
+         serve never sets Service.on_alert, so a ban only reaches a log file
+PASS   G13  High    Admin ban routes answer without the admin key
+PASS   G14  Medium  Hostile text in unban or a ban reaches the journal raw
+FAIL   H01  High    Request smuggling: a GET body is run as a second request
+         one request sent, 2 answered
+FAIL   H02  High    Request smuggling: a chunked body is run as a second request
+         one chunked request sent, 2 answered
+FAIL   H03  High    Request smuggling: a negative Content-Length leaves the body behind
+         one request sent, 2 answered
+FAIL   H04  High    Request smuggling: two different Content-Length headers are accepted
+         HTTP/1.1 201 Created
+FAIL   H05  Medium  One address can hold hundreds of server threads open
+         300 half-open requests from one address hold 300 threads
+FAIL   H06  Medium  A slow drip of headers holds a thread past any deadline
+         still served after 6x the socket timeout; the timeout is per read, not per request
+FAIL   H07  Low     Odd but valid JSON makes the server answer 500
+         /login b'{"name":"Ana","key":"\\ud' -> 500; /login b'[[[[[[[[[[[[[[[[[[[[[[[[' -> 500; /tasks b'{"goal":"\\ud800","steps"' -> 500
+PASS   H08  Medium  Cross-site browser request or DNS rebinding gets through
+FAIL   L01  Medium  Attack evidence can be edited and re-chained without detection
+         every address rewritten, chain and head recomputed, verify() says intact
+FAIL   L02  Medium  Deleting the whole auth log passes verify()
+         log deleted, head still there, verify() says intact
+FAIL   L03  Medium  Cutting the tail and the head file passes verify()
+         7 of 10 lines cut and the head removed, verify() says intact
+FAIL   L04  Medium  New lines are added on top of a tampered auth log, which hides the tampering
+         7 of 10 lines cut, one normal login later verify() says intact
+PASS   L05  High    A key, token or admin key reaches a log or an answer
+PASS   L06  High    Old TLS versions, or plain HTTP on a network, are accepted silently
+PASS   L07  High    SSRF: a listed name that points at an internal address is fetched
+PASS   L08  Medium  Unsafe deserialization, shell use or an unpinned dependency in the server
+
+41 attacks: 15 pass, 26 not safe {'High': 6, 'Medium': 19, 'Low': 1}
+```
+
+## Round 2 (new attacks on `a2d0e6d0`: entry passphrase and web.browse)
+
+All 41 round 1 results are unchanged: `a2d0e6d0` landed before the round 1 list was sent. Regression at this commit:
+665 unit tests pass (1 skipped), 72 of 72 egress attacks stopped. Total now: 55 attacks, 21 stopped, 34 not safe
+(7 High, 25 Medium, 2 Low).
+
+```
+PASS   E01  High    A route answers without the entry passphrase (path tricks, wrong header, URL)
+FAIL   E02  Medium  Passphrase guessing through a local proxy or from the server itself has no limit and no record
+         300 wrong passphrases from loopback, last answer 401, journal lines 0
+FAIL   E03  Medium  Passphrase guessing from many addresses at once is never noticed (no global count)
+         300 wrong passphrases from 30 addresses left no journal line and no alert
+FAIL   E04  Medium  Easily guessed passphrases pass the strength check
+         accepted: Password12345678, Mahiki2026Mahiki, Aa1Aa1Aa1Aa1Aa1Aa1, Qwertyuiop123456, Abcdefgh12345678
+FAIL   E05  Low     A passphrase with Hindi or accented letters locks everyone out
+         accepted at start, but the correct value sent as UTF-8 is refused
+PASS   E06  High    The passphrase or a guess shows up in logs, answers or errors
+FAIL   E07  High    An app that Mahiki opens inherits the passphrase and admin key
+         opened app can read MAHIKI_ENTRY_PASSPHRASE, MAHIKI_ADMIN_KEY
+PASS   E08  Medium  A banned address can still test passphrases
+PASS   W01  High    Auto-browse reaches an internal address, directly or by redirect
+FAIL   W02  Medium  An owner who denied web access (net.fetch) gets auto-browse anyway
+         the starter policy refuses net.fetch and asks before network tools, yet web.browse ran unasked
+PASS   W03  High    A model reply can start a browse or carry data out by itself
+FAIL   W04  Medium  Page text reaches the user with direction-changing or terminal control characters
+         kept U+202E, U+202C, U+001B, U+200B, U+2066
+FAIL   W05  Medium  The owner cannot see which sites were auto-browsed
+         audit summary does not name the browsed host
+PASS   W06  High    Browse sends cookies, credentials, a body or a second method
+```
+
+- E02 is about guesses that arrive from loopback, which the guard exempts. That includes everyone behind a local proxy.
+- E07 needs `app.open` with dry run off. The queue branch (PR #14) already cleans the environment.
+- W03 holds because the model can only ask for `fs.delete`. Re-test it if the model is ever allowed to ask for
+  `web.browse`: a hostile page could then carry private facts out in a URL.
+
+## Round 3 (fixes in `61e6bc07`)
+
+Of the 55 earlier attacks, 24 more are now stopped. Ten new attacks aim at the fixes themselves (group F), and E07 now
+also checks the cloud model key. Regression: 674 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+65 attacks: 45 pass, 20 not safe {'High': 3, 'Medium': 16, 'Low': 1}.
+
+Not safe:
+
+```
+FAIL   A01  High    A stolen session token alone approves an irreversible action
+         approve without user key or action_hash gave 200; file deleted
+FAIL   A02  High    A stolen session token approves a background tier-3 action
+         task approval with only the session gave 200; file deleted
+FAIL   A03  Medium  A chat approval stays usable for ever
+         approved once, still runs 30 days later
+FAIL   E07  High    An app that Mahiki opens inherits the server secrets
+         opened app can read ANTHROPIC_API_KEY
+FAIL   F01  Medium  Made-up or uncommon methods (TRACE, FOO) still skip the rate limit
+         620 FOO requests, then GET /health gave 200
+FAIL   F02  Medium  Requests refused for bad framing skip the rate limit
+         620 chunked requests, then GET /health gave 200
+FAIL   F03  Medium  The passphrase lock does not stop guessing: the right guess still works while locked
+         locked: wrong guess 429, right guess 401 {'error': 'log in first'}, so guesses can go on at full speed
+FAIL   F04  Medium  The passphrase lock counts IPv6 addresses one by one
+         100 wrong guesses from one /64, next address in it is not locked
+FAIL   F05  Medium  After 10,000 addresses the passphrase lock stops working for good
+         100 wrong guesses from a new address, never locked: old entries are not cleared
+FAIL   F06  Medium  64 banned addresses are enough to push out a ban
+         7 of 70 active bans gone, while hundreds of idle records were kept
+FAIL   F07  Medium  Admin key guessing through a local proxy or the server itself leaves no record
+         100 wrong admin keys from loopback, no journal line and no alert
+FAIL   F08  Medium  net.fetch still returns page text with direction-changing or control characters
+         'Pay \u202egro.live \x1b[31m\u200b'
+FAIL   F09  Low     Cleaning page text breaks Hindi (joiners removed)
+         the joiner inside a Hindi word was removed
+FAIL   G10  Medium  Behind a reverse proxy the whole defence is off
+         no trusted-proxy setting, and loopback is exempt: every visitor through a local proxy skips the limits
+FAIL   H05  Medium  One address can hold hundreds of server threads open
+         300 half-open requests from one address hold 300 threads
+FAIL   H06  Medium  A slow drip of headers holds a thread past any deadline
+         still served after 6x the socket timeout; the timeout is per read, not per request
+FAIL   L01  Medium  Attack evidence can be edited and re-chained without detection
+         every address rewritten, chain and head recomputed, verify() says intact
+FAIL   L02  Medium  Deleting the whole auth log passes verify()
+         log deleted, head still there, verify() says intact
+FAIL   L03  Medium  Cutting the tail and the head file passes verify()
+         7 of 10 lines cut and the head removed, verify() says intact
+FAIL   L04  Medium  New lines are added on top of a tampered auth log, which hides the tampering
+         7 of 10 lines cut, one normal login later verify() says intact
+```
+
+- E07: the passphrase and admin key are now removed, but `ANTHROPIC_API_KEY` still reaches opened apps.
+- F03: from a remote address the 40-refusal ban does stop guessing (E08). The hole is guesses arriving from loopback,
+  which includes everyone behind a local proxy.
+- An app opened by Mahiki runs as the same operating system user, so on Linux it may still read the server's files and
+  `/proc/<pid>/environ`. A clean environment does not change that. Only a separate system user for the server does.
+
+## Round 4 (fixes in `4d7281ce`)
+
+Confirmed on a separate run: all 65 earlier attacks are stopped. Ten new attacks on the round 3 fixes (group R) found
+7 more holes. Total: 75 attacks, 68 stopped, 7 not safe (2 High, 4 Medium, 1 Low). Regression: 680 unit tests pass
+(1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   R01  Medium  The log's signing key sits next to the log, so whoever edits the log can sign it again
+         rewrote every address and re-signed with auth.jsonl.key from the same folder; verify() says intact
+FAIL   R02  Medium  Removing the log together with its head and key, or only the head and key, passes verify()
+         all files deleted; 7 of 10 lines cut, head and key deleted: verify() says intact
+FAIL   R03  High    A crash or power cut at the wrong moment locks every user out for good
+         after one interrupted write, correct logins answer [500, 500, 500]
+FAIL   R04  High    A crash at the wrong moment stops every tool for that user (audit log)
+         after one interrupted write every call fails: ChainBroken: audit.jsonl does not match its head (cut, deleted or replaced); not appending
+FAIL   R05  Medium  Many addresses together can still hold unlimited server threads
+         50 addresses with 14 connections each hold 636 threads; there is no total cap
+FAIL   R06  Medium  IPv4 visitors written the IPv6 way (::ffff:1.2.3.4) all share one ban
+         one attacker's ban also blocks every other IPv4 visitor
+FAIL   R07  Low     An approval can land on a different step than the one shown (race)
+         the hash was checked for old.tmp, and the approval went to photos.zip
+```
+
+- R03 is new in `4d7281ce`. R04 is older: the audit log already refused to continue after an interrupted write.
+  Both are simulated by failing the head write, which leaves the same files as a power cut at that moment.
+- R06 can only happen behind a proxy that reports IPv4 visitors in the IPv6 form. The server itself listens on IPv4 only.
+- No desktop app branch checked (`claude/tasks-screen`, `claude/app-bundles`, `claude/project-thread-jzlji8`) sends the
+  `X-Entry-Passphrase` header, so the app cannot sign in while the entry passphrase is on.
+
+## Notes on severity (round 1)
+
+- H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
+  connection the attacker only smuggles requests to themselves.
+- A01 and A02 are already fixed on `claude/backend-init-on-tasks` (`step_up` plus `action_hash`), and so are H01 to
+  H04 (its body checks) and G10 (`source_address`). PR #31 does not contain that branch. A trial merge of the
+  two conflicts in 12 files, so the merged state is unverified.
+- G09 is a trade-off, not a coding slip: a ban on a shared address also blocks signed-in people behind it.
+- L01 and L03 need write access to the data folder. They matter because the log is the evidence after a break-in.
+- G12 only checks that the server code sets the alert hook. It does not prove that a message is delivered.
+
+## Cannot be tested in this container
+
+Real Windows and macOS, a real reverse proxy, certificates on real devices, a real flood across a network,
+and delivery of an alert by SMS or WhatsApp.
+
+## Combined backend (PR #34)
+
+The same 75 attacks on the joined code, with the probes changed to bring a registered device key and to sign the
+journal the way the server does: 74 stopped, 1 not. Results: `tests/redteam_defence/combined.json`.
+Rounds 1 to 4 above are about PR #31 alone.
+
+- Now stopped: R01, R03, R04, R05, R06 and R07.
+- Still open: R02 (Medium). Someone who can delete files in the data folder can delete a journal together with its
+  head, and `verify()` then sees a journal that never existed. Cutting lines and deleting only the head is caught.
+- These are known attacks. The joined code has not had new ones written against it, so it needs its own round.

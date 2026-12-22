@@ -95,7 +95,7 @@ class Settings:
 
 class Workspace:
     def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
-                 server_safe=None) -> None:
+                 server_safe=None, on_low=None) -> None:
         self.folder = folder
         self.user_id = user_id
         self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
@@ -115,7 +115,7 @@ class Workspace:
             egress=EgressPolicy(folder),
             limits=RateLimits(folder),
             policy=self.policy,
-            handlers={"payment.intent": payment_handler(folder)},
+            handlers={"payment.intent": payment_handler(folder, on_low=on_low)},
             auto_approve=lambda tool, args: auto_ok(folder, tool, args),
         )
         self.memory = Memory(str(folder / "memory.db"))
@@ -155,6 +155,7 @@ class Workspaces:
         self.home = Path(home) if home is not None else self.root.parent  # where safe_mode.json lives
         self.models = models
         self.approval_ttl = approval_ttl
+        self.on_low = None  # low-balance alert, same shape as NotifyService.enqueue; the service sets it
         self.journal_key = journal_key  # signs each user's journal head (see journal.py)
         self._lock = threading.Lock()  # guards the dicts below, briefly
         self._user_locks: dict[str, threading.Lock] = {}
@@ -281,7 +282,7 @@ class Workspaces:
             if ws is None:
                 journal, approvals = self._state_for(user_id)
                 ws = Workspace(self.root / user_id, self._models_for(user_id), user_id, journal, approvals,
-                               server_safe=self.safe_mode_engaged)
+                               server_safe=self.safe_mode_engaged, on_low=self.on_low)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
             self._open.move_to_end(user_id)

@@ -31,12 +31,17 @@
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
     python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
     python -m mahiki thermal status          read the temperature sensors once; the level and its limits (docs/THERMAL.md)
+    python -m mahiki notify test --user NAME       send one test alert to that user's phone (off by default)
+    python -m mahiki notify outbox                 family alerts: queue and recent results (no text, no numbers)
+    python -m mahiki notify contact --user NAME [--phone +E164] [--channel sms|whatsapp]
+                                    [--quiet 22:00-07:00] [--offset-min 330] [--on|--off]
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import getpass
 import json
 import os
@@ -48,6 +53,7 @@ from .model_config import TASK_ENV, ModelConfigError, describe, load_config, sav
 from .desktop_x11 import ConfigError, build_desktop, extra_blocklist
 from .journal import JournalError
 from .models import build_models
+from .notify_templates import text_for
 from .devices import DEFAULT_MAX_DEVICES
 from .users import IDLE_TTL_S
 from .service import ApiError, Service
@@ -124,6 +130,25 @@ def build_parser() -> argparse.ArgumentParser:
     dsub.add_parser("doctor", help="show the active backend, prompts and a dry-run self-test")
     therm = sub.add_parser("thermal", help="thermal limiter: status reads the sensors once and shows the level")
     therm.add_argument("action", choices=["status"])
+    notify = sub.add_parser("notify", help="family alerts: what MAHIKI did, by SMS or WhatsApp")
+    nsub = notify.add_subparsers(dest="notify_cmd")
+    ntest = nsub.add_parser("test", help="send one test alert to a user's phone")
+    ntest.add_argument("--user", required=True)
+    ntest.add_argument("--call", action="store_true", help="test a voice call instead of a text")
+    nsub.add_parser("outbox", help="queued and recent alerts (no text, no numbers)")
+    ncon = nsub.add_parser("contact", help="set a user's phone, channel, quiet hours and on/off")
+    ncon.add_argument("--user", required=True)
+    ncon.add_argument("--phone", help="E.164, for example +919812345678")
+    ncon.add_argument("--channel", choices=["sms", "whatsapp"])
+    ncon.add_argument("--quiet", help="quiet hours in local time, for example 22:00-07:00")
+    ncon.add_argument("--offset-min", type=int, help="the user's UTC offset in minutes, for example 330 for India")
+    ncon.add_argument("--language", choices=["en", "hi"], help="text language: en or hi")
+    ncon.add_argument("--calls", choices=["on", "off"], help="urgent voice calls for this user (off by default)")
+    ncon.add_argument("--calls-respect-quiet", choices=["on", "off"],
+                      help="on: urgent calls also wait for quiet hours (default off: calls ignore quiet hours)")
+    onoff = ncon.add_mutually_exclusive_group()
+    onoff.add_argument("--on", action="store_true", help="turn alerts on")
+    onoff.add_argument("--off", action="store_true", help="turn alerts off")
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("selftest", help="run 20 safety probes in temporary folders; PASS or FAIL each")
@@ -614,6 +639,8 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "task":
         return _task(service, args)
+    if args.cmd == "notify":
+        return _notify(service, args)
     if args.cmd == "desktop":
         from .desktop_doctor import run_doctor
 
@@ -739,10 +766,11 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         recovered = service.worker.recover()  # only the server recovers tasks, and only expired leases
         if recovered:
             print(f"Recovered {recovered} background task step(s) left by an earlier run.")
-        service.on_alert = _print_alert
+        service.on_alert = lambda event: _owner_alert(service, event)
         if entry is None:
             print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one from everyone.")
         service.worker.start()
+        service.notify.start()
         service.start_thermal()
         warning = plain_http_warning(args.host, tls is not None)
         if warning:
@@ -750,6 +778,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             print(warning)
             print("=" * 72)
         print(f"Desktop tools: {service.desktop_reason}")
+        print("Family alerts: " + _alerts_state(service))
         print(f"MAHIKI API: {scheme}://{args.host}:{server.server_address[1]}/api/v1  (Ctrl+C to stop)")
         if proxies:
             print("Trusted proxies (X-Forwarded-For read only from these): " + ", ".join(sorted(set(proxies))))
@@ -766,10 +795,26 @@ def _run(service: Service, args: argparse.Namespace) -> int:
     return _chat(service, args.user)
 
 
-def _print_alert(event: dict) -> None:
-    """Until the notifier is wired in, the owner sees intrusion alerts in the server's own output."""
-    print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: {event.get('reason', '')}",
-          file=sys.stderr, flush=True)
+def _owner_alert(service, event: dict) -> None:
+    """An intrusion event: printed on the server, and texted to the owner when family alerts are part of
+    this build (NotifyService.security_alert; off until notify.json turns alerts on)."""
+    print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
+          f"{event.get('reason', '')}", file=sys.stderr, flush=True)
+    notify = getattr(service, "notify", None)
+    if notify is not None:
+        notify.security_alert(event)
+
+
+def _alerts_state(service: Service) -> str:
+    from .notify import ConfigError as NotifyConfigError
+
+    try:
+        config = service.notify.config()
+    except NotifyConfigError as exc:  # the server still runs: only the alerts are off
+        return f"off, because {exc}"
+    if not config.enabled:
+        return "off (notify.json)"
+    return "on" if config.owner_contact else "on, but no owner_contact in notify.json: nobody is told about attacks"
 
 
 def _thermal(home: Path) -> int:
@@ -819,6 +864,95 @@ def _task(service: Service, args: argparse.Namespace) -> int:
     print(f"Task {task['id']} created: {task['goal']} [{mode}]")
     print("Check it with the API: GET /api/v1/tasks/" + task["id"])
     return 0
+
+
+def _notify(service: Service, args: argparse.Namespace) -> int:
+    from .notify import ConfigError
+    from .notify_store import Contact, ContactError
+
+    if args.notify_cmd in (None, "outbox"):
+        try:
+            config = service.notify.config()
+        except ConfigError as exc:
+            print(f"Refusing to send: {exc}.")
+            return 2
+        print("Family alerts: " + ("on" if config.enabled else "off (set enabled in notify.json)"))
+        rows = service.notify.status()
+        if not rows:
+            print("Outbox is empty.")
+        for row in rows:
+            owner = service.users.get(row["owner"])
+            name = owner.name if owner else "?"
+            when = datetime.fromtimestamp(row["sent_at"] or row["next_at"], timezone.utc).strftime("%d %b %H:%M UTC")
+            made = datetime.fromtimestamp(row["created"], timezone.utc).strftime("%d %b %H:%M UTC")
+            note = f"  {row['last_error']}" if row["last_error"] else ""
+            label = "sent" if row["sent_at"] else "next try"
+            print(f"{row['id'][:8]}  {name:14} {row['channel']:9} {row['state']:7} tries {row['attempts']}  "
+                  f"made {made}  {label} {when}{note}")
+        return 0
+    key = os.environ.get("MAHIKI_KEY") or getpass.getpass("key: ")
+    try:
+        session = service.login(args.user, key)
+    except ApiError as exc:
+        print(exc.message)
+        return 1
+    user_id = session["user"]["id"]
+    if args.notify_cmd == "contact":
+        current = service.notify.contacts.get(user_id)
+        if args.phone is not None:
+            current.phone = args.phone
+        if args.channel is not None:
+            current.channel = args.channel
+        if args.quiet is not None:
+            start, _, end = args.quiet.partition("-")
+            current.quiet_start, current.quiet_end = start.strip(), end.strip()
+        if args.offset_min is not None:
+            current.utc_offset_min = args.offset_min
+        if args.language is not None:
+            current.language = args.language
+        if args.calls is not None:
+            current.call_enabled = args.calls == "on"
+        if args.calls_respect_quiet is not None:
+            current.calls_respect_quiet = args.calls_respect_quiet == "on"
+        if args.on or args.off:
+            current.enabled = bool(args.on)
+        try:
+            service.notify.contacts.set(user_id, current)
+        except ContactError as exc:
+            print(str(exc))
+            return 2
+        print(f"Saved. Alerts {'on' if current.enabled else 'off'}, channel {current.channel}, "
+              f"quiet {current.quiet_start}-{current.quiet_end}.")
+        return 0
+    # notify test
+    dedupe = f"test:{user_id}:{os.urandom(6).hex()}"
+    try:
+        lang = service.notify.contacts.get(user_id).language
+        if args.call:
+            queued = service.notify.enqueue(user_id, dedupe, "test_call", text_for(lang, "test"), urgent=True)
+        else:
+            queued = service.notify.enqueue(user_id, dedupe, "test", text_for(lang, "test"))
+        if queued != "queued":
+            reasons = {"off": "alerts are off in notify.json",
+                       "no_contact": "no phone is set, or alerts are off for this user (notify contact)",
+                       "no_adapter": "no sender is enabled for this user's channel",
+                       "no_call": "voice calls are off for this user (notify contact --calls on)",
+                       "full": "too many messages are waiting"}
+            print(f"Not queued: {reasons.get(queued, queued)}.")
+            return 1
+        counts = service.notify.flush()
+        row = service.notify.latest_for(dedupe)
+    except ConfigError as exc:
+        print(f"Refusing to send: {exc}.")
+        return 2
+    if row and row["state"] == "sent":
+        print("Sent.")
+        return 0
+    if row and row["state"] == "queued":
+        print("Queued. Not sent yet (the phone or gateway may be offline). It will retry on its own.")
+        return 0
+    print(f"Not sent: {row['last_error'] if row else 'unknown'}.")
+    return 1
 
 
 def _chat(service: Service, name: str) -> int:

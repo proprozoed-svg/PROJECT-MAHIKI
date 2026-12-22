@@ -210,7 +210,7 @@ class GuardApiTests(unittest.TestCase):
                 (self.svc._home / name).unlink()
 
     def test_one_address_cannot_take_every_connection(self):
-        with mock.patch("mahiki.api.is_loopback", lambda host: False), mock.patch("mahiki.api.MAX_CONNECTIONS", 3):
+        with mock.patch("mahiki.api.LOOPBACK", frozenset()), mock.patch("mahiki.api.MAX_CONNECTIONS", 3):
             held = [socket.create_connection(("127.0.0.1", self.port), timeout=5) for _ in range(6)]
             try:
                 deadline = time.monotonic() + 5

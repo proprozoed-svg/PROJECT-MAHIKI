@@ -21,6 +21,7 @@ Stdlib only.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import json
@@ -30,7 +31,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .dbcheck import refuse_planted
 from .approvals import DEFAULT_NO_ANSWER_S, ActionChanged, HashRequired, action_hash, fingerprint
@@ -295,6 +296,23 @@ class BackgroundStore:
         with self._lock:
             self.db.close()
 
+    # Listeners. They are called after the store's lock is released, so a slow or blocked listener never holds
+    # up the queue, and an error in one never reaches it.
+    # on_finish(owner, task_id): a task ended (done, failed or cancelled). Family alerts use it.
+    on_finish: Callable[[str, str], Any] | None = None
+    # on_urgent(owner, kind, key): "approval_needed", "kill_switch" or "kill_switch_idle".
+    on_urgent: Callable[[str, str, str], Any] | None = None
+
+    def _announce(self, *ended: tuple[str, str]) -> None:
+        for owner, task_id in ended if self.on_finish is not None else ():
+            with contextlib.suppress(Exception):
+                self.on_finish(owner, task_id)
+
+    def _urgent(self, owner: str, kind: str, key: str) -> None:
+        if self.on_urgent is not None:
+            with contextlib.suppress(Exception):
+                self.on_urgent(owner, kind, key)
+
     # --- low-level ------------------------------------------------------
 
     def _log(self, task_id: str, event: str, detail: str = "") -> None:
@@ -470,7 +488,8 @@ class BackgroundStore:
             self._update_if(task_id, ACTIVE, state="cancelled", detail=detail, pending=None, in_flight=0)
             self._log(task_id, "cancelled", "by you")
             self.db.commit()
-            return True
+        self._announce((owner, task_id))
+        return True
 
     def decide(self, owner: str, task_id: str, approve: bool, expect_hash: str | None = None,
                require_hash: bool = False) -> bool:
@@ -531,7 +550,8 @@ class BackgroundStore:
             for _, task_id in late:
                 self._expire(task_id)
             self.db.commit()
-            return late
+        self._announce(*late)
+        return late
 
     def purge_owner(self, owner: str) -> int:
         """Remove every task row and log line of one user, for a deleted account. Returns the task count."""
@@ -621,7 +641,8 @@ class BackgroundStore:
                                 detail="stopped by you")
                 self._log(task_id, "cancelled", "stop: your tasks")
             self.db.commit()
-            return len(ids)
+        self._announce(*((owner, task_id) for task_id in ids))
+        return len(ids)
 
     def step_done(self, task_id: str, elapsed: float, tool: str = "", value: object = None, *, owner: str) -> None:
         """A finished step. Ignored unless `owner` still holds the lease (a stale worker cannot advance a task)."""
@@ -687,10 +708,13 @@ class BackgroundStore:
 
     def finish(self, task_id: str, state: str, detail: str, owner: str | None = None) -> None:
         with self._lock:
+            row = self._row(task_id)
             ok = self._update_if(task_id, ACTIVE, owner, state=state, detail=detail, in_flight=0, pending=None)
             if ok:
                 self._log(task_id, f"task_{state}", detail)
             self.db.commit()
+        if ok and row is not None:
+            self._announce((row["owner"], task_id))
 
     def request_approval(self, task_id: str, tool: str, args: dict[str, Any], fp: str,
                          owner: str | None = None) -> None:
@@ -698,12 +722,15 @@ class BackgroundStore:
         pending = json.dumps({"tool": tool, "action": action, "fp": fp,
                               "seal": self._seal("asked", task_id, action, fp)})
         with self._lock:
+            row = self._row(task_id)
             ok = self._update_if(task_id, ("running",), owner, state="needs_approval", pending=pending, in_flight=0,
                                  approval_asked=self.clock(),
                                  detail="waiting for your approval of one action")
             if ok:
                 self._log(task_id, "approval_requested", f"{tool} (tier {RISK_TIER[tool]})")
             self.db.commit()
+        if ok and row is not None:
+            self._urgent(row["owner"], "approval_needed", f"{task_id}:{fp}")
 
     def take_approval(self, task_id: str, fp: str) -> bool:
         """Reserve the approval for this exact action. It is spent only if the action succeeds."""
@@ -731,7 +758,7 @@ class BackgroundStore:
         """Reclaim running tasks whose lease has expired, meaning their process stopped renewing it.
         A task another live process owns is never touched. A reclaimed step counts as one failed
         attempt, and any approval it held is dropped, so the action must be approved again."""
-        count = 0
+        count, ended = 0, []
         with self._lock:
             rows = self.db.execute("SELECT * FROM bg_tasks WHERE state = 'running'").fetchall()
             for row in rows:
@@ -749,12 +776,14 @@ class BackgroundStore:
                     self._update_if(row["id"], ("running",), state="failed", in_flight=0, lease_owner=None,
                                     detail="interrupted by restart; no retries left")
                     self._log(row["id"], "task_failed", log_detail)
+                    ended.append((row["owner"], row["id"]))
                 else:
                     self._update_if(row["id"], ("running",), state="queued", attempts=attempts, in_flight=0,
                                     lease_owner=None, approval_state="none", approved_fp=None, pending=None)
                     self._log(row["id"], "step_retry", log_detail)
                 count += 1
             self.db.commit()
+        self._announce(*ended)
         return count
 
     # --- kill switch ----------------------------------------------------
@@ -771,27 +800,33 @@ class BackgroundStore:
     def set_kill(self, engaged: bool, by: str) -> int:
         """Turn the switch on or off. On: every active task is cancelled in the same transaction, which
         also keeps a create on another process out until this commits. Returns how many were cancelled."""
-        cancelled = 0
+        ended: list[tuple[str, str]] = []
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
             try:
                 self.db.execute("UPDATE bg_kill SET engaged = ?, changed = ?, by_whom = ? WHERE id = 1",
                                 (int(engaged), self.clock(), by[:64]))
                 if engaged:
-                    ids = [r[0] for r in self.db.execute(
-                        f"SELECT id FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE)]
+                    ended = [(r[0], r[1]) for r in self.db.execute(
+                        f"SELECT owner, id FROM bg_tasks WHERE state IN ({','.join('?' * len(ACTIVE))})", ACTIVE)]
                     now = self.clock()
-                    for task_id in ids:
+                    for _, task_id in ended:
                         self.db.execute(
                             "UPDATE bg_tasks SET state = 'cancelled', in_flight = 0, pending = NULL,"
                             " detail = 'kill switch is on', updated = ? WHERE id = ?", (now, task_id))
                         self._log(task_id, "cancelled", "kill switch")
-                    cancelled = len(ids)
                 self.db.commit()
             except BaseException:
                 self.db.rollback()
                 raise
-        return cancelled
+        if engaged:
+            self._announce(*ended)
+            key = f"kill:{self.clock()}"
+            for owner in sorted({owner for owner, _ in ended}):
+                self._urgent(owner, "kill_switch", key)
+            if not ended:  # no task affected: the listener decides who hears about it (owner_contact)
+                self._urgent("", "kill_switch_idle", key)
+        return len(ended)
 
 
 class BackgroundWorker:
@@ -969,7 +1004,7 @@ class BackgroundWorker:
                     audit_path=folder / "audit.jsonl",
                     approver=lambda tid, name, a: self._approve(tid, name, a),
                     handlers=self._guard({**self.desktop.handlers(owner, self.workspaces.journal_for(owner), scope),
-                                          "payment.intent": payment_handler(folder)},
+                                          "payment.intent": payment_handler(folder, on_low=getattr(self.workspaces, "on_low", None))},
                                          task_id, time.monotonic() + remaining),
                     auto_approve=lambda tool, args: auto_ok(folder, tool, args),
                     hooks=[*default_hooks(), self._still_running, self._scope_hook(scope)],

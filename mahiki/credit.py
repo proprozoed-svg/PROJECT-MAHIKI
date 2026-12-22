@@ -782,9 +782,10 @@ def auto_ok(folder: str | Path, tool: str, args: Any) -> bool:
     return rules.auto_approve > 0 and amount <= rules.auto_approve
 
 
-def payment_handler(folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time):
+def payment_handler(folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time,
+                    on_low: Callable[..., Any] | None = None):
     """The payment.intent tool. Tier 3 in the gateway. Needs an idem_key, so a retried call never pays twice."""
-    credit = Credit(folder, gateway=gateway, clock=clock)
+    credit = Credit(folder, gateway=gateway, clock=clock, on_low=on_low)
 
     def handle(args: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(args, dict) or set(args) - {"amount_paise", "merchant", "idem_key", "note"}:

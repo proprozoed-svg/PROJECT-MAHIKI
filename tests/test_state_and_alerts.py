@@ -87,8 +87,8 @@ class ApprovalLock(unittest.TestCase):
         alerts = [x for x in lines if x.get("event") == "approval_locked"]
         self.assertEqual(len(alerts), 1)
 
-    def test_the_alert_hook_is_off_by_default(self):
-        self.assertIsNone(self.svc.on_urgent)
+    def test_with_no_alert_hook_a_lock_is_not_an_error(self):
+        self.svc.on_urgent = None
         for _ in range(5):
             with self.assertRaises(ApiError):
                 self.svc.step_up(self.ann, "wrong-key")  # no hook set: nothing to call, no error

@@ -30,6 +30,8 @@ from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, Task
 from . import policy as policy_module
 from .policy import explain as explain_policy
 from .context import ChatSession
+from .notify import ConfigError as NotifyConfigError
+from .notify_store import NotifyService
 from .export import ExportTooLarge, build_user_export
 from .desktop import DesktopTools
 from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
@@ -92,9 +94,9 @@ class Service:
                                      journal_key=journal_key)
         self.admin_keys = AdminKeys(root)
         self._home = root
-        # The urgent-alert hook, same shape as the notifier's: on_urgent(owner_id, kind, key). Off (None)
-        # until something sets it. A hook error never reaches a request.
-        self.on_urgent = None
+        # The urgent-alert hook, on_urgent(owner_id, kind, key): set to the notifier below. A hook error never
+        # reaches a request.
+        self.on_urgent: Callable[[str, str, str], None] | None = None
         self.ban_store = root / "bans.json"  # intrusion bans survive a restart
         # The owner's alert hook for intrusion events: called with one dict. None means journal only.
         self.on_alert: Callable[[dict[str, Any]], None] | None = None
@@ -110,9 +112,13 @@ class Service:
         self.thermal = ThermalController(thermal_config or ThermalConfig(enabled=False),
                                          thermal_hub or SensorHub([]), on_change=self._thermal_changed,
                                          on_critical=self._thermal_critical)
-        # Owner alert hook: called with no arguments when the level reaches critical. Nothing is attached yet;
-        # the family notifier (PR #18) can set it. Until then the journal and the status flag are the alert.
-        self.alert_hook = None
+        # Family alerts. Off until notify.json turns them on; every message goes through its own egress check.
+        self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
+        self.background.on_finish = self.notify.on_task_finished  # a task ended: summary text
+        self.on_urgent = self.background.on_urgent = self.notify.on_urgent_event
+        self.workspaces.on_low = self.notify.enqueue  # low credit balance, once a day
+        # Called with no arguments when the heat level reaches critical. True means the owner's note is queued.
+        self.alert_hook = self.notify.thermal_alert
         self.gate = ModelGate(lambda: self.thermal.policy().model_slots)
         for model in (models.values() if isinstance(models, dict) else []):
             if isinstance(model, RoutedModel):
@@ -131,6 +137,10 @@ class Service:
         if self.startup_report["fixed"]:
             self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
 
+    def _user_id_by_name(self, name: str) -> str | None:
+        user = self.find_user(name)
+        return user.id if user else None
+
     # --- users and sessions ----------------------------------------------
 
     def create_user(self, name: object) -> dict[str, Any]:
@@ -144,6 +154,28 @@ class Service:
                 raise ApiError(400, str(exc)) from None
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
+
+    def is_notify_owner(self, user: User) -> bool:
+        """Only the user named by owner_contact in notify.json may read the family's alert settings."""
+        try:
+            owner = self.notify.config().owner_contact
+        except NotifyConfigError:  # a broken file names no owner
+            return False
+        return bool(owner) and user.name == owner
+
+    def notify_contacts(self) -> list[dict[str, Any]]:
+        """Each family member's alert settings. Owner only (see is_notify_owner). The phone number is cut to its
+        last four digits, and nothing else about the contact (addresses, keys, offsets) is included."""
+        with self._users_lock:
+            users = self.users.all()
+        out = []
+        for u in users:
+            c = self.notify.contacts.get(u.id)
+            out.append({"name": u.name, "enabled": c.enabled, "channel": c.channel,
+                        "phone_tail": c.phone[-4:] if c.phone else "", "language": c.language,
+                        "quiet_start": c.quiet_start, "quiet_end": c.quiet_end,
+                        "calls": c.call_enabled, "calls_respect_quiet": c.calls_respect_quiet})
+        return out
 
     def find_user(self, name: object) -> User | None:
         """Used by the local command line only. Login still needs the key."""
@@ -408,6 +440,7 @@ class Service:
             raise ApiError(500, "some of the user's files could not be deleted; run "
                                 "'python -m mahiki delete-user NAME --finish' once they are free") from None
         self.background.purge_owner(user.id)
+        self.notify.forget(user.id)  # waiting messages hold their phone number
         with self._users_lock:
             self.users.delete_row(user.id, user.name)
         self.auth_journal.append("server", "user_deleted", count=files)
@@ -438,12 +471,13 @@ class Service:
         self.thermal.start()
 
     def _thermal_critical(self) -> None:
-        notified = self.alert_hook is not None
+        try:
+            notified = self.alert_hook is not None and self.alert_hook() is not False
+        except Exception:  # a failing hook must not stop the limiter
+            notified = False
         with contextlib.suppress(JournalError):  # an unusable journal must not cost the owner the alert
             self.auth_journal.append("server", "thermal_alert", state="critical",
-                                     reason="owner alert " + ("sent to hook" if notified else "no hook attached"))
-        if notified:
-            self.alert_hook()
+                                     reason="owner alert " + ("queued" if notified else "not sent"))
 
     def _thermal_changed(self, old: str, new: str, source: str, value: float | None) -> None:
         # Server-wide event: no user, no temperature value, only the two levels and the source name.
@@ -733,6 +767,7 @@ class Service:
     def close(self) -> None:
         self.thermal.stop()
         self.worker.stop()
+        self.notify.stop()
         self.background.close()
         self.workspaces.close()
         with self._users_lock:

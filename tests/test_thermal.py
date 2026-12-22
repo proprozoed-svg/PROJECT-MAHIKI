@@ -466,7 +466,7 @@ class CriticalAlertTests(unittest.TestCase):
             finally:
                 svc.close()
 
-    def test_no_hook_still_journals_the_alert(self):
+    def test_an_alert_that_is_not_sent_is_still_journaled(self):
         with tempfile.TemporaryDirectory() as tmp:
             svc = Service(tmp, {}, thermal_config=ThermalConfig(),
                           thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
@@ -474,7 +474,7 @@ class CriticalAlertTests(unittest.TestCase):
                 svc.thermal.poll(now=0)
                 text = (Path(tmp) / "auth.jsonl").read_text()
                 self.assertIn("thermal_alert", text)
-                self.assertIn("no hook attached", text)
+                self.assertIn("not sent", text)
             finally:
                 svc.close()
 

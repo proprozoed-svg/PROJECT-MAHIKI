@@ -31,7 +31,7 @@ from . import __version__
 from .admin_key import digest
 from .audit_summary import route_contract
 from . import entry_gate
-from .defence import PROBE_STATUSES, Guard
+from .defence import LOOPBACK, PROBE_STATUSES, Guard
 from .service import ApiError, Service
 from .workspace import UserGone
 
@@ -70,6 +70,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("POST", API + "/tasks/" + HEX32 + "/decide", "task_decide", True),
     ("POST", API + "/tasks/stop", "task_stop_mine", True),
     ("GET", API + "/kill-switch", "kill_get", True),
+    ("GET", API + "/notify/contacts", "notify_contacts", True),
     ("PUT", API + "/kill-switch", "kill_put", False),  # the admin key is the gate, not a session
     ("POST", API + "/logout", "logout", True),
     ("GET", API + "/me", "me", True),
@@ -510,6 +511,11 @@ class Handler(BaseHTTPRequestHandler):
         # Stops only the caller's own active tasks. Other users' tasks are not touched.
         return 200, {"stopped": self.service.stop_my_tasks(user)}
 
+    def _h_notify_contacts(self, user, body, found):
+        if not self.service.is_notify_owner(user):
+            raise ApiError(403, "only the owner can see the family's notification settings")
+        return 200, {"contacts": self.service.notify_contacts()}
+
     def _h_kill_get(self, user, body, found):
         return 200, self.service.kill_status()
 
@@ -727,7 +733,7 @@ class AdminGate:
 
 
 MAX_CONNECTIONS = 20  # open connections from one address; past it, new ones are closed at once
-MAX_CONNECTIONS_TOTAL = 1000  # on the whole server, and for this machine or a proxy, which many people share
+MAX_CONNECTIONS_TOTAL = 250  # on the whole server; each open request also holds a timer thread
 
 
 class _Server(ThreadingHTTPServer):
@@ -741,7 +747,7 @@ class _Server(ThreadingHTTPServer):
 
     def process_request(self, request: Any, client_address: Any) -> None:
         address = client_address[0]
-        shared = is_loopback(address) or address in self.trusted_proxies
+        shared = address in LOOPBACK or address in self.trusted_proxies
         key = Guard.key_for(address)
         with self._conn_lock:
             full = sum(self._conns.values()) >= MAX_CONNECTIONS_TOTAL or (

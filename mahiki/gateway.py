@@ -30,6 +30,7 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "notify.send": 2,  # family alerts: one message through the egress allow-list (notify_store.py)
     "web.browse": 1,  # a plain GET of a public https page, auto-approved; see egress.EgressPolicy.browse
     "model.cloud": 2,  # the cloud model route. The model cannot call it as a tool; the name exists so
                        # the owner's policy can deny it. See mahiki/remote.py.

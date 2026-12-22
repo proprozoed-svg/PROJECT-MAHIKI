@@ -432,7 +432,26 @@ def reapply_resets(home: Path, backup_created: str, notes: list[str] | None = No
     stopped = _stop_restored_tasks(home / "background.db")
     if stopped:
         notes.append(f"{stopped} task(s) that were active in this backup were stopped, so nothing runs twice")
+    dropped = _drop_restored_alerts(home / "notify" / "outbox.db")
+    if dropped:
+        notes.append(f"{dropped} waiting alert(s) in this backup were dropped, so none is sent twice")
     return reapplied
+
+
+def _drop_restored_alerts(db_path: Path) -> int:
+    """Alerts that were waiting when the backup was made were probably sent since."""
+    if not db_path.is_file():
+        return 0
+    conn = sqlite3.connect(str(db_path))
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'outbox'").fetchone():
+            return 0
+        dropped = conn.execute("UPDATE outbox SET state = 'failed', body = '', to_number = '', last_error = ?"
+                               " WHERE state = 'queued'", ("dropped by a restore",)).rowcount
+        conn.commit()
+        return dropped
+    finally:
+        conn.close()
 
 
 def _write_private_over(path: Path, data: bytes) -> None:
