@@ -328,6 +328,12 @@ Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks
   `_send_json` counts the same answer again. An address is banned after 21 cut-off requests, not 40, which can hit a
   phone on a bad signal. Fix: drop the call in `_body`.
 
+## Round 10 (`f2a8cf31`)
+
+Verdict: nothing open at any level. 100 attacks: 96 pass, 4 accepted (S01, S03, S04, S05), 0 not safe. V01 is fixed.
+Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks stopped.
+This covers PR #31 alone, not the code joined with PR #34, which needs its own run.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
