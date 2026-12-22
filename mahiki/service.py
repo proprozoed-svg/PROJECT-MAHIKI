@@ -21,7 +21,7 @@ import time
 import uuid
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
@@ -95,6 +95,9 @@ class Service:
         # The urgent-alert hook, same shape as the notifier's: on_urgent(owner_id, kind, key). Off (None)
         # until something sets it. A hook error never reaches a request.
         self.on_urgent = None
+        self.ban_store = root / "bans.json"  # intrusion bans survive a restart
+        # The owner's alert hook for intrusion events: called with one dict. None means journal only.
+        self.on_alert: Callable[[dict[str, Any]], None] | None = None
         self.devices = DeviceStore(self.users.db)  # device keys, in the users database
         # Live slots. Wall-clock time, so the saved last-seen times stay comparable across restarts.
         self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.time)
@@ -157,7 +160,7 @@ class Service:
         except Exception:
             self.auth_journal.append("server", "urgent_hook_failed", reason=kind)
 
-    def _auth_fail(self, who: str, event: str, reason: str) -> None:
+    def _auth_fail(self, who: str, event: str, reason: str, **fields: Any) -> None:
         """Write a failed-login line, at most AUTH_LINES_PER_MINUTE a minute. A flood of wrong
         keys cannot fill the disk: the lines past the cap are counted and written as one summary."""
         now = self._clock()
@@ -169,7 +172,7 @@ class Service:
                 start, written, suppressed = now, 0, 0
             if written < AUTH_LINES_PER_MINUTE:
                 written += 1
-                self.auth_journal.append(who, event, reason=reason)
+                self.auth_journal.append(who, event, reason=reason, **fields)
             else:
                 suppressed += 1
             self._fail_window = [start, written, suppressed]
@@ -711,6 +714,21 @@ class Service:
         with self.workspaces.locked(user.id) as ws:
             ws.journal.append(user.id, "export_created", reason=f"{len(data)} bytes")
         return data, manifest
+
+    def security_event(self, kind: str, fields: dict[str, Any]) -> None:
+        """An intrusion defence event (a ban, an unban, a wrong admin key): one journal line, under the same cap as
+        failed logins, then the owner's alert hook. Neither a full cap nor an unusable journal stops the alert."""
+        address = str(fields.get("address", ""))[:64]
+        with contextlib.suppress(JournalError, OSError):
+            self._auth_fail("server", "security_" + kind, str(fields.get("reason", ""))[:120], address=address,
+                            seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
+        if self.on_alert is None:
+            return
+        try:
+            self.on_alert({**fields, "kind": kind, "address": address})
+        except Exception:  # a failing hook never changes the answer to a request
+            with contextlib.suppress(JournalError, OSError):
+                self._auth_fail("server", "security_alert_failed", "the alert hook failed", address=address)
 
     def close(self) -> None:
         self.thermal.stop()

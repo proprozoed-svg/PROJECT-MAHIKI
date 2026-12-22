@@ -355,6 +355,8 @@ class BackgroundStore:
         if row["state"] == "needs_approval" and row["pending"]:
             pending = json.loads(row["pending"])
             view["pending_approval"] = {"tool": pending["tool"], "action": pending["action"],
+                                        # The owner sends this back to approve exactly the action shown.
+                                        "action_hash": hashlib.sha256(str(pending["action"]).encode("utf-8")).hexdigest(),
                                         "expires_in": max(0, int(row["approval_asked"] + self.approval_ttl - self.clock()))}
         if with_log:
             logs = self.db.execute(

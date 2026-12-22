@@ -100,6 +100,15 @@ Known test gaps and weaknesses are in [docs/KNOWN_WEAKNESSES.md](docs/KNOWN_WEAK
 
 Things this round does not do, and what would be needed.
 
+- **Interactive web (clicks, forms, logins, POST).** Not built. `web.browse` (tier 1, auto-approved)
+  is a plain GET of a public https page: no headers, cookies, body or login. Clicking and filling forms
+  needs a real browser engine and a one-tap approval on every send, because a form submit can be
+  irreversible. Until both exist, interactions are refused rather than opened.
+- **Interactive app use beyond opening listed apps.** Not built. `app.open` stays tier 2 with one-tap
+  approval. Typing, clicking and reading other apps' screens need the desktop backend on Windows and
+  macOS and a gate per action.
+- **Entry passphrase is per server, not per user.** `MAHIKI_ENTRY_PASSPHRASE` is one value for all
+  users, supplied by the owner at deploy. Rotating it needs a restart. Not built: a passphrase per user.
 - **Desktop control.** Off by default. `screen.list_windows` and `app.open` exist, with a Linux X11
   backend (`wmctrl`) that is off until `desktop.json` enables it. See docs/DESKTOP_CONTROL.md for
   tiers, setup and what is not built. Not built: app opening on Windows and macOS, Wayland, typing and

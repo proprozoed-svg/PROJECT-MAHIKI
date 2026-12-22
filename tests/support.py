@@ -102,3 +102,17 @@ def approve_all(directory, approvals) -> None:
 
     for path in sorted(Path(directory).glob("*.md")):
         approve(directory, approvals, path.name, digest_of(path.read_bytes()))
+
+
+def approve_pending(svc, user, request_id, approve=True):
+    """Chat approval as the owner does it: the hash of the action they were shown. Nothing when not shown."""
+    from mahiki.approvals import action_hash
+    shown = next((i["action"] for i in svc.approvals(user) if i["id"] == request_id), None)
+    return svc.decide(user, request_id, approve, action_hash(shown) if (approve and shown) else None)
+
+
+def approve_task(svc, user, task_id, approve=True):
+    """Task approval as the owner does it: the hash the task view shows for the waiting action."""
+    view = svc.get_task(user, task_id) or {}
+    shown = (view.get("pending_approval") or {}).get("action_hash") if approve else None
+    return svc.decide_task(user, task_id, approve, shown)

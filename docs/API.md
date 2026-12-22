@@ -706,3 +706,44 @@ python -m mahiki chat --user NAME # terminal chat for one user (needs their key 
 Data lives in `MAHIKI_HOME` (default: `~/.mahiki`). Each user has a folder of their own under
 `users/<user id>/`: memory, tasks, audit log, sandbox and settings. Nothing is shared between
 users.
+
+## Entry passphrase (optional, one value for the whole server)
+
+Set `MAHIKI_ENTRY_PASSPHRASE` in the server's environment. Every request except `/` and `/api/v1/health`
+must send it in the `X-Entry-Passphrase` header, or gets `401` ("entry passphrase needed").
+The value must be at least 16 characters, mix at least three kinds of character, and not repeat one
+character 8 times in a row. A weak value stops the server from starting. The value is never written to
+a log, journal, audit line or response. Unset means the gate is off, and the server says so at start.
+
+## Web browsing (web.browse, tier 1)
+
+`web.browse` takes one argument, `url`. It is a plain GET of a public https page on port 443. Any host
+is allowed, but every address it resolves to must be public, and every redirect gets the same checks.
+No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
+Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
+
+## Proxies and connections
+
+- `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
+  addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
+- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 1,000. Extra connections are closed at once.
+- A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
+- Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
+
+## Intrusion defence (bans and alerts)
+
+Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.
+
+- Rate limit: more than 600 requests from one address in 60 seconds gets `429` ("slow down").
+- Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
+- Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
+  A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
+- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook.
+- Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
+  like loopback unless the proxy is listed in `MAHIKI_TRUSTED_PROXIES`.
+- Bans are kept in `bans.json`, so a restart does not clear them.
+
+`GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
+
+`POST /api/v1/admin/unban` with `X-Admin-Key`, body `{"address": "203.0.113.7"}`: lifts that ban now.
+Response: `{"unbanned": true}`, or `false` when the address was not banned.

@@ -717,10 +717,16 @@ def _run(service: Service, args: argparse.Namespace) -> int:
                 print("Note: on Windows the admin key file's permissions are not checked. Restrict it yourself.")
         env_proxies = [p for p in os.environ.get("MAHIKI_TRUSTED_PROXIES", "").split(",") if p.strip()]
         proxies = (args.trusted_proxy or []) + env_proxies
+        from . import entry_gate
+
         try:
+            entry = entry_gate.load()  # a weak value refuses to start; the value itself is never printed
             server = make_server(service, args.host, args.port, tls=tls,
                                  accept_plain_http=args.accept_plain_http, admin_key=admin_key,
-                                 trusted_proxies=proxies)
+                                 trusted_proxies=proxies, entry_passphrase=entry)
+        except entry_gate.WeakPassphrase as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
@@ -733,6 +739,9 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         recovered = service.worker.recover()  # only the server recovers tasks, and only expired leases
         if recovered:
             print(f"Recovered {recovered} background task step(s) left by an earlier run.")
+        service.on_alert = _print_alert
+        if entry is None:
+            print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one from everyone.")
         service.worker.start()
         service.start_thermal()
         warning = plain_http_warning(args.host, tls is not None)
@@ -755,6 +764,12 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server.server_close()
         return 0
     return _chat(service, args.user)
+
+
+def _print_alert(event: dict) -> None:
+    """Until the notifier is wired in, the owner sees intrusion alerts in the server's own output."""
+    print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: {event.get('reason', '')}",
+          file=sys.stderr, flush=True)
 
 
 def _thermal(home: Path) -> int:

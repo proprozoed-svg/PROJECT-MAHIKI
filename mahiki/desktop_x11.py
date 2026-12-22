@@ -156,7 +156,8 @@ class SubprocessRunner:
     def run(self, argv: list[str], timeout: float = TIMEOUT_S, max_output: int = MAX_OUTPUT) -> str:
         argv = _check_argv(argv)
         proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True)
+                                stderr=subprocess.DEVNULL, shell=False, close_fds=True, start_new_session=True,
+                                env=app_environment(os.environ))  # no keys or MAHIKI_* secrets
         timed_out = threading.Event()
 
         def expire() -> None:

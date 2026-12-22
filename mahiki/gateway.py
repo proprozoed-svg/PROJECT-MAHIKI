@@ -30,6 +30,7 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "web.browse": 1,  # a plain GET of a public https page, auto-approved; see egress.EgressPolicy.browse
     "model.cloud": 2,  # the cloud model route. The model cannot call it as a tool; the name exists so
                        # the owner's policy can deny it. See mahiki/remote.py.
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
@@ -189,6 +190,7 @@ class ToolGateway:
         if verdict == "deny":
             raise Denied(reason)
         net_fetch = tool == "net.fetch" and self.egress is not None
+        browse = tool == "web.browse" and self.egress is not None
         if tier == 2 and tool not in self._handlers and not net_fetch:
             raise Denied("network tools are not enabled yet")
         if self.limits is not None:
@@ -218,7 +220,12 @@ class ToolGateway:
                     self.limits.admit(tool, tier, stage="execute")  # the daily total counts what really runs
                 except LimitExceeded as exc:
                     raise Denied(str(exc)) from None
-            value = self._egress_fetch(task_id, args) if net_fetch else self._run(tool, args)
+            if net_fetch:
+                value = self._egress_fetch(task_id, args)
+            elif browse:
+                value = self._egress_browse(task_id, args)
+            else:
+                value = self._run(tool, args)
         except BaseException:
             if approved and self.on_release is not None:
                 self.on_release(task_id, tool, args)  # the failed action does not spend the approval
@@ -226,6 +233,16 @@ class ToolGateway:
         if approved and self.on_commit is not None:
             self.on_commit(task_id, tool, args)
         return value
+
+    def _egress_browse(self, task_id: str, args: dict[str, Any]) -> Any:
+        def record(extra: dict[str, Any]) -> None:
+            decision = extra.pop("decision")
+            self._audit(task_id, "web.browse", decision, {}, extra=extra)
+
+        try:
+            return self.egress.browse(args, record)
+        except EgressDenied as exc:
+            raise Denied(f"egress: {exc}") from None
 
     def _egress_fetch(self, task_id: str, args: dict[str, Any]) -> Any:
         def record(extra: dict[str, Any]) -> None:
@@ -338,7 +355,8 @@ class ToolGateway:
         target = self._path(args.get("path"))
         if not target.is_file():
             raise Denied("not a file")
-        return target.read_bytes()[:MAX_READ_BYTES].decode("utf-8", errors="replace")
+        with target.open("rb") as fh:  # at most the cap is read, whatever the file size
+            return fh.read(MAX_READ_BYTES).decode("utf-8", errors="replace")
 
     def _audit(self, task_id: str, tool: str, decision: str, args: Any, extra: dict[str, Any] | None = None) -> None:
         if self.audit_path is None:
