@@ -431,14 +431,17 @@ class NotifyService:
         for entry in users.iterdir():
             if not USER_DIR.fullmatch(entry.name) or not (entry / "notify_contact.json").is_file():
                 continue
-            contact = self.contacts.get(entry.name)
-            if not contact.digest:
-                continue
-            local = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=contact.utc_offset_min)
-            if local.hour < contact.digest_hour:
-                continue
-            if self.queue_digest(entry.name, now) == "queued":
-                queued += 1
+            try:  # one person's broken settings file must not stop anyone else's digest or alerts
+                contact = self.contacts.get(entry.name)
+                if not contact.digest:
+                    continue
+                local = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=contact.utc_offset_min)
+                if local.hour < contact.digest_hour:
+                    continue
+                if self.queue_digest(entry.name, now) == "queued":
+                    queued += 1
+            except Exception as exc:  # type only: no settings text or numbers in the log
+                print(f"notify: digest not prepared for one user ({type(exc).__name__})", file=sys.stderr)
         return queued
 
     def _digest_pass(self, now: float, config: NotifyConfig) -> int:
@@ -454,30 +457,39 @@ class NotifyService:
         sent = 0
         for row in rows:
             owner = row["owner"]
-            contact = self.contacts.get(owner)
-            approvals = self.approvals_for(owner) if self.approvals_for is not None else None
-            if approvals is None or not contact.enabled or not contact.digest:
+            try:
+                contact = self.contacts.get(owner)
+                approvals = self.approvals_for(owner) if self.approvals_for is not None else None
+            except Exception as exc:  # one person's broken settings must not stop the others
+                print(f"notify: digest skipped for one user ({type(exc).__name__})", file=sys.stderr)
                 continue
-            if quiet_until(contact, now) is not None or self._over_rate(owner, config, now, row["channel"]):
-                self._reschedule(row["id"], now + RATE_RETRY_S)
+            if approvals is None or not contact.enabled or not contact.digest:
                 continue
             adapter = config.adapter_for(row["channel"])
             if adapter is None:
                 self._reschedule(row["id"], now + RATE_RETRY_S)
                 continue
             args = {"to": row["to_number"], "text": row["body"], "lang": row["lang"], "host": adapter.host}
+            # A no is final: close the row and clear its text. No new question is ever filed for it.
+            if approvals.status_for(DIGEST_TOOL, args) == "denied":
+                self._close_row(row["id"], "failed", "declined by the recipient")
+                continue
+            # The yes covers one number. If the person changed their number since, nothing goes out.
+            if row["to_number"] != contact.phone:
+                self._close_row(row["id"], "failed", "number changed since the digest was prepared")
+                continue
+            if quiet_until(contact, now) is not None or self._over_rate(owner, config, now, row["channel"]):
+                self._reschedule(row["id"], now + RATE_RETRY_S)
+                continue
             if approvals.approver(row["id"], DIGEST_TOOL, args) is not True:
-                continue  # not approved (the request is now listed for the recipient to decide)
+                continue  # not approved yet: the request is now listed for the recipient to decide
             try:
                 provider_id = self._send(owner, row, adapter)
             except Transient as exc:
-                approvals.release(row["id"], DIGEST_TOOL, args)
-                attempts = row["attempts"] + 1
-                if attempts >= MAX_ATTEMPTS:
-                    self._close_row(row["id"], "failed", f"gave up after {attempts} tries: {exc}")
-                else:
-                    self._reschedule(row["id"], now + min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S),
-                                     attempts, str(exc))
+                # The provider may have accepted the message before the reply failed. Never resend on a
+                # guess: the yes is spent and the outbox says the delivery is unknown.
+                approvals.commit(row["id"], DIGEST_TOOL, args)
+                self._close_row(row["id"], "failed", f"delivery unknown, not resent: {exc}")
             except (Permanent, Denied, NotifyError) as exc:
                 approvals.release(row["id"], DIGEST_TOOL, args)
                 self._close_row(row["id"], "failed", str(exc))

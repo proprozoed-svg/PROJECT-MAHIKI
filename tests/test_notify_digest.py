@@ -122,22 +122,59 @@ class ParkedUntilApproved(DigestCase):
         self.notify.flush()
         self.notify.flush()
         self.assertEqual(self.fake.sent, [])
-        self.assertEqual(self.digest_row()["state"], "awaiting_approval")
+        row = self.notify.status()[0]
+        self.assertEqual(row["state"], "failed")
+        self.assertEqual(row["last_error"], "declined by the recipient")
+        self.assertEqual(self.approvals_for(OWNER).pending(), [])  # a no does not ask again
 
-    def test_a_failed_send_gives_the_approval_back_and_retries(self) -> None:
+    def test_an_unknown_delivery_is_not_resent_on_a_guess(self) -> None:
         self.fake.fail = ["transient"]
         finished_task(self.bg, OWNER, "Print the school form")
         self.notify.queue_digest(OWNER)
         self.notify.flush()
         self.approve_all()
         self.notify.flush()
-        self.assertEqual(self.fake.sent, [])
-        self.assertEqual(self.digest_row()["state"], "awaiting_approval")
-        self.assertEqual([r.status for r in self.approvals_for(OWNER)._requests.values()], ["approved"])
         self.clock.now += 3600
         self.notify.flush()
-        self.assertEqual(len(self.fake.sent), 1)
+        self.notify.flush()
+        self.assertEqual(self.fake.sent, [])  # the fake raised before recording: nothing resent either
+        row = self.notify.status()[0]
+        self.assertEqual(row["state"], "failed")
+        self.assertIn("delivery unknown", row["last_error"])
         self.assertEqual([r.status for r in self.approvals_for(OWNER)._requests.values()], ["used"])
+
+    def test_a_retry_after_a_late_reply_sends_one_copy_only(self) -> None:
+        class Late(FakeNotifier):
+            def send(self, to, text, lang="en"):
+                self.sent.append((to, text))
+                raise Transient("gateway or network unreachable")
+        from mahiki.notify import Transient
+        self.notify._fixed_config = NotifyConfig(enabled=True, adapters={"android_sms": Late()})
+        finished_task(self.bg, OWNER, "Print the school form")
+        self.notify.queue_digest(OWNER)
+        self.notify.flush()
+        self.approve_all()
+        for _ in range(8):
+            self.notify.flush()
+            self.clock.now += 1200
+        self.assertEqual(len(self.notify.config().adapters["android_sms"].sent), 1)
+
+    def test_a_changed_number_stops_the_digest(self) -> None:
+        finished_task(self.bg, OWNER, "Print the school form")
+        self.notify.queue_digest(OWNER)
+        self.notify.flush()
+        self.approve_all()
+        self.notify.contacts.set(OWNER, Contact(phone="+919800000000", channel="sms", enabled=True, digest=True))
+        self.notify.flush()
+        self.assertEqual(self.fake.sent, [])
+        self.assertEqual(self.notify.status()[0]["last_error"], "number changed since the digest was prepared")
+
+    def test_one_broken_settings_file_does_not_stop_others(self) -> None:
+        self.notify.contacts.set(OTHER, Contact(phone=OTHER_PHONE, channel="sms", enabled=True, digest=True,
+                                                digest_hour=0))
+        finished_task(self.bg, OTHER, "Book the dentist")
+        (self.root / "users" / OWNER / "notify_contact.json").write_text("{broken")
+        self.assertEqual(self.notify.queue_due_digests(NOON), 1)
 
     def test_a_permanent_refusal_fails_the_row_and_keeps_the_approval_unspent(self) -> None:
         self.fake.fail = ["permanent"]
@@ -209,6 +246,16 @@ class Scoping(DigestCase):
 
 
 class TextRules(unittest.TestCase):
+    def test_credential_words_hide_the_whole_goal(self) -> None:
+        from mahiki.notify_summary import clean
+        for goal in ("my wifi password is hunter2", "set db_password=hunter2", "use access_token abc123",
+                     "card PIN is 4321", "mpin 4321", "door passcode 4321", "pass\u200bword hunter2",
+                     "password: hunter2"):
+            value = clean(goal, 160)
+            self.assertEqual(value, "[hidden]", goal)
+        self.assertEqual(clean("Print the school form", 160), "Print the school form")
+        self.assertEqual(clean("Open keyboard settings", 160), "Open keyboard settings")
+
     def test_secret_looking_goal_text_is_hidden(self) -> None:
         now = NOON
         views = [{"goal": "Log in with password: hunter2 now", "state": "done", "updated": now,

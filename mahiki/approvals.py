@@ -94,6 +94,16 @@ class ApprovalQueue:
         self._emit("approval_requested", approval_id=req.id, tool=tool, task_id=task_id)
         return req
 
+    def status_for(self, tool: str, args: dict[str, Any]) -> str | None:
+        """Latest status of the request for this exact action, or None if there is none."""
+        fp = fingerprint(tool, args)
+        with self._lock:
+            found = None
+            for req in self._requests.values():
+                if req.fingerprint == fp:
+                    found = req.status
+            return found
+
     def pending(self) -> list[Request]:
         with self._lock:
             return [r for r in self._requests.values() if r.status == "pending"]
