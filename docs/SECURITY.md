@@ -17,6 +17,7 @@
   or device, turning an account on, and turning the kill switch or safe mode off. Turning things off never waits for a log.
   `kill on` and `safe-mode on` throw the switch first, by themselves, so they work beside a busy server and also when a
   log, a config file or a key is damaged. They always end with ON, or with a line that says it is not confirmed.
+  They name the data folder, and refuse one without Mahiki data, so a mistyped `MAHIKI_HOME` cannot look like a stop.
   When an action has run and only its second line fails, the caller still gets the result, so nobody pays twice.
 - **Texts and calls:** hard hourly limits per user, per phone number and in total. A text that may have arrived is tried
   three times at most, an attack alert five times over 19 hours, so in the worst case the same text comes that often. An

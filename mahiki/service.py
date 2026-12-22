@@ -182,6 +182,14 @@ class Service:
         except (JournalError, OSError) as exc:
             print(f"log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
 
+    def _closing_for(self, user_id: str, event: str, **fields: Any) -> None:
+        """The same in the user's own journal, when it is not open yet. Opening a damaged one fails too."""
+        try:
+            with self.workspaces.locked(user_id) as ws:
+                self._closing(user_id, event, ws.journal, **fields)
+        except (JournalError, OSError) as exc:
+            print(f"log: {event} happened, but the user's log could not be opened ({type(exc).__name__})", file=sys.stderr)
+
     @contextlib.contextmanager
     def _goes_on(self, what: str) -> Iterator[None]:
         """One step after a key was changed: a failure is printed, and the steps after it still run."""
@@ -721,8 +729,7 @@ class Service:
         try:
             self.background.create(user.id, fields, task_id=task_id)
         except TaskError as exc:
-            with self.workspaces.locked(user.id) as ws:
-                self._closing(user.id, "task_refused", ws.journal, reason=str(exc)[:80])
+            self._closing_for(user.id, "task_refused", reason=str(exc)[:80])
             conflict = "kill switch" in str(exc) or "too many" in str(exc)
             raise ApiError(409 if conflict else 400, str(exc)) from None
         return self.background.get(user.id, task_id)
@@ -753,8 +760,7 @@ class Service:
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""
         stopped = self.background.stop_owner(user.id)
-        with self.workspaces.locked(user.id) as ws:
-            self._closing(user.id, "tasks_stopped", ws.journal, count=stopped)
+        self._closing_for(user.id, "tasks_stopped", count=stopped)
         return stopped
 
     def kill_status(self) -> dict[str, Any]:

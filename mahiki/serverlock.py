@@ -103,6 +103,20 @@ class DataLock:
         self.release()
 
 
+def seems_in_use(home: str | Path) -> bool:
+    """True when a server or a restore holds this folder, also when it was started under the folder's real path."""
+    for folder in {Path(home), Path(home).resolve()}:
+        if not lock_path(folder).exists() and not inside_lock_path(folder).exists():
+            continue  # never locked, and asking must not leave a file
+        try:
+            DataLock(folder).acquire().release()
+        except LockHeld:
+            return True
+        except OSError:
+            continue
+    return False
+
+
 def write_marker(home: str | Path, aside: str) -> None:
     marker_path(home).write_text(json.dumps({"home": str(home), "aside": aside}), encoding="utf-8")
 

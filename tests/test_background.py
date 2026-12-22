@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -389,8 +390,12 @@ class Limits(Base):
     def test_time_limit_stops_a_running_step(self) -> None:
         t = self.task(self.alice, max_seconds=1, max_retries=2)
 
+        release, returned = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
         def hung_call(gateway, task_id, tool, args, allowed):
-            time.sleep(2.0)  # longer than the whole time limit
+            release.wait(60)  # far longer than the whole time limit
+            returned.set()
 
         with mock.patch.object(ToolGateway, "call", hung_call):
             started = time.monotonic()
@@ -400,7 +405,8 @@ class Limits(Base):
         self.assertEqual(got["state"], "failed")
         self.assertIn("time limit reached during a step", got["detail"])
         self.assertNotIn("step_retry", [e["event"] for e in got["log"]])  # a timed-out step is not retried
-        self.assertLess(elapsed, 1.9)  # the worker moved on at the limit, not when the step returned
+        self.assertFalse(returned.is_set())  # the worker moved on at the limit, not when the step returned
+        self.assertLess(elapsed, 20)  # the limit is 1 s; the rest is room for a slow disk
 
     def test_retries_per_step_then_fail(self) -> None:
         t = self.task(self.alice, max_retries=2)
