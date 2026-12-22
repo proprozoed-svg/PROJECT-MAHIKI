@@ -31,6 +31,7 @@ from .workspace import USER_DIR
 
 CHANNELS = ("sms", "whatsapp")
 URGENT_KINDS = ("approval_needed", "kill_switch", "credit_low")
+SECURITY_KINDS = ("banned", "entry_locked", "entry_spike")  # event kinds from the intrusion defence
 MAX_ATTEMPTS = 40
 MAX_AGE_S = 72 * 3600
 MAX_BACKOFF_S = 6 * 3600
@@ -235,6 +236,22 @@ class NotifyService:
             self.urgent(owner, kind, key)
         except Exception as exc:
             print(f"notify: could not queue an urgent call ({type(exc).__name__})", file=sys.stderr)
+
+    def security_alert(self, event: dict) -> str:
+        """Text the owner (owner_contact) about an intrusion ban or a passphrase attack. At most one an hour,
+        so an attacker cannot use up the owner's message limit. The address is not sent. Never raises."""
+        try:
+            if event.get("kind") not in SECURITY_KINDS:
+                return "ignored"
+            name = self.config().owner_contact
+            owner = self.resolve_user(name) if name and self.resolve_user is not None else None
+            if not owner:
+                return "no_contact"
+            text = text_for(self.contacts.get(owner).language, "security")
+            return self.enqueue(owner, f"security:{owner}:{int(self.clock() // 3600)}", "security_alert", text)
+        except Exception as exc:  # called while a request is being answered: it must not break it
+            print(f"notify: could not queue a security alert ({type(exc).__name__})", file=sys.stderr)
+            return "error"
 
     def on_task_finished(self, owner: str, task_id: str) -> None:
         """Called by the background store after a task ends. Never raises: it must not break the queue."""

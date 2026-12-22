@@ -56,6 +56,10 @@ Only the person who asked for a task is messaged about it. Other family members 
 
 Tests that prove this are in `tests/test_notify_calls.py` (`OnlyTheRequesterIsMessaged`).
 
+## Security alerts
+
+When the server's intrusion defence bans an address, or wrong entry passphrases pile up, `NotifyService.security_alert` texts `owner_contact`, at most once an hour. The server must call it from its `on_alert` hook, which comes with the intrusion defence (PR #31).
+
 ## Hindi and English
 
 - Each contact has one language: `--language hi` or `--language en` (default en). Every message to that contact is in that language: task summaries, test messages, and urgent calls.
