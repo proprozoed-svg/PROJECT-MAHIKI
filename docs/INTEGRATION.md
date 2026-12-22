@@ -5,7 +5,8 @@ Nothing here merges to `main`. Each part lands through its own PR.
 
 ## Merge order
 
-The parts no longer merge one after another by hand: the pieces of PRs #13, #14, #16, #17, #19 and #24 are joined and
+The parts no longer merge one after another by hand: the pieces of PRs #13, #14, #16, #17, #18, #19, #23, #24,
+#26, #31 and #35 are joined and
 tested together on `claude/project-thread-7fvhs4`. Merging the branches with git alone is not safe. It leaves
 no conflict marker at these places, and each one turned a protection off without an error:
 
@@ -16,8 +17,11 @@ no conflict marker at these places, and each one turned a protection off without
 - The thermal limiter was set on the shared model, but each user now has their own copy, so chats ignored the limit.
 - `load_config` came from two modules, and the later import hid the model settings.
 
-`tests/test_combined.py` and `tests/test_thermal.py` hold these rules. Still separate, to be merged after it by hand:
-PR #18 (`claude/notify`, conflicts in 4 files, with #23 and #26 on top) and PR #31 (conflicts in 7 files).
+- PR #31 compared the admin key it was started with, so a rotated-out key still passed a ban and the entry gate.
+
+`tests/test_combined.py`, `tests/test_thermal.py`, `tests/test_defence.py` and `tests/test_alerts_reach_owner.py`
+hold these rules. The desktop app (PRs #15, #20, #25) sends the headers this server asks for: `X-Device-Key`
+always, and `X-Entry-Passphrase` when the entry gate is on.
 `mahiki task selftest` is the queue load test (`queue_selftest.py`); `mahiki selftest` is the 20-probe safety check.
 
 ## Wiring lines in `Service.__init__`
@@ -28,11 +32,14 @@ self.background.on_finish = self.notify.on_task_finished          # a task ended
 self.on_urgent = self.notify.on_urgent_event                      # approval_needed, kill_switch, approval_locked
 self.background.on_urgent = self.on_urgent
 self.workspaces.on_low = self.notify.enqueue                      # credit low balance, once a day
-self.alert_hook = self._thermal_alert                             # thermal critical: one note an hour
+self.alert_hook = self.notify.thermal_alert                       # thermal critical: one note an hour
 self.worker.idle_hook = self.run_due_jobs                         # daily credit report, once a day
 ```
 
-`_thermal_alert` returns True only when a note was queued. The journal records whether it was.
+The listeners of the task queue run after its lock is released. The intrusion alert is set by `serve`:
+`service.on_alert = lambda event: _owner_alert(service, event)`.
+
+`thermal_alert` returns True only when a note was queued. The journal records whether it was.
 
 ## Notes for whoever merges
 

@@ -278,7 +278,7 @@ Request: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or
 Approving needs the user's key again, in `key`, even with a valid session: a stolen session token
 cannot approve on its own. Denying needs no key. A wrong key gets `403`. Five wrong approval keys
 in a row lock approvals for that user for 15 minutes (`429`); logins still work, and the owner is
-alerted (an `approval_locked` line in `auth.jsonl`, and a WARN from `mahiki doctor`). The server also has an urgent-alert hook, `Service.on_urgent(owner, kind, key)`, with the same shape as the notifier's. It is off (`None`) by default. When set, it is called once per lock with kind `approval_locked` and key = the lock's end time, so one lock sends one alert. A failing hook is journaled and never breaks the request. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+alerted (an `approval_locked` line in `auth.jsonl`, and a WARN from `mahiki doctor`). The server also has an urgent-alert hook, `Service.on_urgent(owner, kind, key)`, with the same shape as the notifier's. The family alerts use it (docs/NOTIFY.md). It is called once per lock with kind `approval_locked` and key = the lock's end time, so one lock sends one alert. A failing hook is journaled and never breaks the request. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
 
 `action_hash` is the hex SHA-256 (UTF-8) of the exact `action` text the server showed. It is
 **required for tier 2 and tier 3** (`400` without it, and nothing is approved). If the action waiting
@@ -418,6 +418,10 @@ touches a live task.
 ### `POST /tasks/stop`
 Cancels **your** active tasks only. Other users' tasks are not touched. Returns `{"stopped": n}`.
 Use this to stop your own work from the app.
+
+### `GET /notify/contacts`
+Each family member's alert settings, for the user named by `owner_contact` in `notify.json` only (403 for anyone
+else). Phone numbers are cut to the last four digits.
 
 ### `GET /kill-switch`
 The global switch: `{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
@@ -726,7 +730,7 @@ Audit lines record the host only. Limit: 20 per minute per user. Policy can deny
 
 - `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
   addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
-- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 1,000. Extra connections are closed at once.
+- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 250. Extra connections are closed at once.
 - A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
 - Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
 
@@ -738,10 +742,14 @@ Defence only: the server detects, blocks, logs and alerts. It never probes or ac
 - Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
 - Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
   A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
-- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook.
+- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook. With family
+  alerts on (`notify.json` with an `owner_contact`), a ban texts the owner, at most once an hour. The text does
+  not hold the address, and it waits for the end of the owner's quiet hours.
 - Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
   like loopback unless the proxy is listed in `MAHIKI_TRUSTED_PROXIES`.
 - Bans are kept in `bans.json`, so a restart does not clear them.
+
+- A registered device that is refused (an app whose session ended) is not counted as a probe.
 
 `GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
 

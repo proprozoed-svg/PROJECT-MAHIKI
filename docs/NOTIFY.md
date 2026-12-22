@@ -17,13 +17,15 @@ message and sends it by SMS (or WhatsApp). Everything is **off** until you turn 
 
 ## Urgent voice calls (off by default)
 
-A voice call is used only for three urgent events. Nothing else calls:
+A voice call is used only for these urgent events. Nothing else calls:
 
 | Event | When |
 |---|---|
 | `approval_needed` | A task pauses and needs the owner's OK for one action |
 | `kill_switch` | The kill switch is turned on while the user has an active task |
-| `credit_low` | Trigger exists (`NotifyService.urgent`). **Nothing calls it yet**: the code has no credit-balance source |
+| `approval_locked` | Five wrong keys in a row stopped approvals on this account |
+
+A low credit balance (`credit_low`) is sent as a text, once a day, not as a call.
 
 Two switches must both be on: the contact's calls (`notify contact --calls on`) and a call sender in `notify.json`.
 Calls go out at most `limits.calls_per_user_per_hour` per user (default 3). **Urgent calls ignore quiet hours by default.** To make a contact's calls wait for quiet hours too, run `notify contact --user NAME --calls-respect-quiet on`.
@@ -52,13 +54,15 @@ Only the person who asked for a task is messaged about it. Other family members 
 - An approval call goes to the owner of the task that needs approval.
 - The kill switch calls each owner who has an active task, once, for their own tasks.
 - A kill switch that affects no task texts the user named by `owner_contact` in `notify.json`. If it is not set, nobody is messaged. Add `"owner_contact": "Asha"` (a user name) to `notify.json` to set it.
+- A ban of an intruder, a passphrase attack, or a critically hot server computer also texts `owner_contact`, at
+  most once an hour each. Without `owner_contact` nobody is told, and `serve` says so when it starts.
 - `credit_low` and test messages go to the one named user.
 
 Tests that prove this are in `tests/test_notify_calls.py` (`OnlyTheRequesterIsMessaged`).
 
 ## Security alerts
 
-When the server's intrusion defence bans an address, or wrong entry passphrases pile up, `NotifyService.security_alert` texts `owner_contact`, at most once an hour. The server must call it from its `on_alert` hook, which comes with the intrusion defence (PR #31).
+When the server's intrusion defence bans an address, or wrong entry passphrases pile up, `NotifyService.security_alert` texts `owner_contact`, at most once an hour. `serve` calls it from its `on_alert` hook.
 
 ## Hindi and English
 
@@ -68,7 +72,6 @@ When the server's intrusion defence bans an address, or wrong entry passphrases 
 
 ## Not built yet
 
-- **Credit-balance check.** The `credit_low` event exists, but nothing measures credit.
 - **More languages.** Only English and Hindi.
 - **Reaching the phone from far away.** Use Tailscale (below), or the server cannot reach the phone's gateway.
 - **Printing, ordering, and payments.** Not part of this feature.
@@ -212,6 +215,9 @@ Alerts also send in the background while `python3 -m mahiki serve` runs (every 3
 
 ## Limits to know
 
+- An attack alert is a text, so it waits for the end of the owner's quiet hours.
+- `notify.json` holds the sender's password or token, and a backup copies it. Encrypt backups that leave the machine.
+- A restore drops alerts that were waiting in the backup, so none is sent twice.
 - If the server is off, nothing is sent. Messages wait in the outbox and go out when the server runs again.
 - If the phone or gateway is unreachable, messages retry for up to 72 hours.
 - The summary is a plain line. It is not a full log. Full history stays in the task log in the app.

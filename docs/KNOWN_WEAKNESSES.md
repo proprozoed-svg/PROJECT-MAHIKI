@@ -161,5 +161,10 @@ Still open (expectedFailure in the regression file):
 - **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
   someone who has only the data folder or a backup.
 - **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.
+- **The joined code has had only known attacks run against it.** Each part was attacked on its own, and the same
+  attacks were run again on the joined code. Nobody has yet written new attacks for how the parts work together
+  (bans, device keys, the entry passphrase, web browsing and phone alerts). Do that before relying on it.
+- **Many addresses can fill the server.** 13 addresses with 20 slow connections each use all 250 places until each
+  one times out after 30 seconds. A firewall or a proxy in front is the fix.
 - **The bridge uses one shared token.** An agent names itself, so one agent can post as another, and messages are
   kept until the database is cleaned.
