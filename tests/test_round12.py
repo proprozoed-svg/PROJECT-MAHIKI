@@ -86,6 +86,18 @@ class ChangesAndTheirLines(ServerCase):
             self.assertTrue(self.svc.reset_key("Ana")["key"])
         self.assertEqual(err.getvalue().count("could not be written"), 2)
 
+    def test_a_key_reset_ends_the_users_work_and_shows_the_key_whatever_else_fails(self):
+        from mahiki.background import validate_new_task
+        self.svc.background.create(self.user.id, validate_new_task({
+            "goal": "later", "grants": ["fs.write"], "steps": [{"tool": "fs.write", "args": {"path": "a", "content": "x"}}]}))
+        with mock.patch.object(self.svc.workspaces, "approvals_for", side_effect=JournalError("damaged")), \
+                mock.patch("mahiki.service.record_change", side_effect=OSError(28, "full")), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            key = self.svc.reset_key("Ana")["key"]
+        self.assertTrue(self.svc.users.check_key(self.user.id, key))
+        self.assertEqual(self.svc.background.active_owners(), [])
+        self.assertIn("noting it for a later restore failed", err.getvalue())
+
     def test_a_reply_is_given_when_its_line_cannot_be_written_but_a_damaged_journal_stops_it_first(self):
         real = Journal.append
 
@@ -210,6 +222,25 @@ class MovedFolders(ServerCase):
         lost = quarantine_logs(self.home, self.key, "test")["details"][0]["deleted_lines"]
         self.assertGreaterEqual(lost, 2)
         self.open()
+
+
+class LostAlerts(ServerCase):
+    def test_an_alert_that_is_given_up_is_reported(self):
+        from mahiki.notify import FakeNotifier, NotifyConfig, Transient
+        from mahiki.notify_store import Contact
+        phone = FakeNotifier()
+        phone.send = mock.Mock(side_effect=Transient("provider answered 503", maybe_sent=True))
+        config = NotifyConfig(enabled=True, adapters={"android_sms": phone}, owner_contact="Ana")
+        notify, now = self.svc.notify, self.svc.notify.clock()
+        notify.config = lambda: config
+        notify.contacts.set(self.user.id, Contact(phone="+15550100123", enabled=True, quiet_start="00:00", quiet_end="00:00"))
+        self.assertEqual(notify.security_alert({"kind": "banned"}), "queued")
+        with contextlib.redirect_stderr(io.StringIO()):
+            for minute in range(0, 24 * 60, 5):
+                notify.flush(now + 60 * minute)
+        self.assertEqual(phone.send.call_count, 5)
+        self.assertEqual(self.svc.status()["alerts"]["undelivered"], 1)
+        self.assertIn("alerts_undelivered", (self.home / "auth.jsonl").read_text())
 
 
 class OldOutbox(unittest.TestCase):

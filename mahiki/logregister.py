@@ -138,13 +138,14 @@ def bind(home: str | Path, home_id: str) -> None:
 
 
 def _moved_from(here: str, home_id: str, accounts: set[str], known: dict[str, tuple[int, str]]) -> str | None:
-    """Where this data was before, or None. By its id; and when that id is new, by a recorded folder that no longer
-    exists and held logs of the same accounts."""
+    """Where this data was before, or None. By its id; and when that id is new, by a recorded folder that held logs of
+    the same accounts, first of all one that holds no data any more."""
     if HOME + home_id in known:
         return known[HOME + home_id][1]
-    for old in {path for name, (_, path) in known.items() if name.startswith(HOME)}:
+    homes = {path for name, (_, path) in known.items() if name.startswith(HOME)}
+    for old in sorted(homes, key=lambda path: (os.path.isfile(os.path.join(path, "users.db")), path)):
         users = os.path.join(old, "users") + os.sep
-        if old != here and not os.path.isdir(old) and any(
+        if old != here and any(
                 name.startswith(users) and name[len(users):].split(os.sep)[0] in accounts for name in known):
             return old
     return None

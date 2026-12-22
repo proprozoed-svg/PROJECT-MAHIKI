@@ -37,7 +37,8 @@ MAX_BODY_BYTES = 8192
 MAX_INBOX = 200
 MESSAGES_PER_MINUTE = 120  # from one agent
 MAX_KEPT_PER_SENDER = 2000  # an agent's own oldest messages make room for its new ones, never another agent's
-MAX_TASKS = 5000
+MAX_TASKS = 5000  # agents can use nine tenths of these; the rest is kept for the family
+MAX_TASKS_PER_AGENT = 100  # made by one agent and still on the board
 CLOCK_SLACK_S = 5.0  # a heartbeat may be this far in the future; more means the clock was set back
 AGENT_STATES = frozenset({"idle", "working", "waiting", "blocked", "done"})
 ACTIVE_STATES = frozenset({"working"})
@@ -65,7 +66,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     goal TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'open',
     created_at REAL NOT NULL,
-    updated_at REAL NOT NULL
+    updated_at REAL NOT NULL,
+    created_by TEXT
 );
 CREATE TABLE IF NOT EXISTS members (
     task_id TEXT NOT NULL REFERENCES tasks(id),
@@ -186,8 +188,9 @@ class Bridge:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute("PRAGMA busy_timeout=5000")
         self._db.executescript(_SCHEMA_SQL)
-        if "token_hash" not in [row["name"] for row in self._db.execute("PRAGMA table_info(agents)")]:
-            self._db.execute("ALTER TABLE agents ADD COLUMN token_hash TEXT")  # a file from before agent tokens
+        for table, column in (("agents", "token_hash"), ("tasks", "created_by")):  # a file from before agent tokens
+            if column not in [row["name"] for row in self._db.execute(f"PRAGMA table_info({table})")]:
+                self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
 
     def close(self) -> None:
         with self._lock:
@@ -288,6 +291,11 @@ class Bridge:
             row = self._execute("SELECT id FROM agents WHERE token_hash = ?", (_token_hash(token),)).fetchone()
             return row["id"] if row else None
 
+    def made_by(self, task_id: str) -> str | None:
+        """The agent that made this task, or None when the family did."""
+        with self._lock:
+            return self._get_task_row(task_id)["created_by"]
+
     def is_member(self, task_id: str, agent_id: str) -> bool:
         with self._lock:
             return self._execute("SELECT 1 FROM members WHERE task_id = ? AND agent_id = ?",
@@ -319,19 +327,23 @@ class Bridge:
             return [self._agent_dict(r, now) for r in rows]
 
     # ------------------------------------------------------------ tasks
-    def create_task(self, label=None, goal="", task_id=None) -> dict:
+    def create_task(self, label=None, goal="", task_id=None, created_by=None) -> dict:
         task_id = _check_id(task_id, "task id") if task_id is not None else _new_id("tk")
         label = _check_text(label, "label", 120, required=True)
         goal = _check_text(goal, "goal", 2000, lines=True)
         with self._lock:
             now = self._now()
-            if self._execute("SELECT COUNT(*) FROM tasks").fetchone()[0] >= MAX_TASKS:
-                raise BridgeError(507, f"the board holds {MAX_TASKS} tasks, its limit")
+            room = MAX_TASKS if created_by is None else MAX_TASKS * 9 // 10
+            if self._execute("SELECT COUNT(*) FROM tasks").fetchone()[0] >= room:
+                raise BridgeError(507, f"the board holds {room} tasks, its limit; delete some")
+            if created_by is not None and self._execute(
+                    "SELECT COUNT(*) FROM tasks WHERE created_by = ?", (created_by,)).fetchone()[0] >= MAX_TASKS_PER_AGENT:
+                raise BridgeError(429, f"at most {MAX_TASKS_PER_AGENT} tasks from one agent; delete finished ones")
             try:
                 self._execute(
-                    "INSERT INTO tasks (id, label, goal, status, created_at, updated_at)"
-                    " VALUES (?, ?, ?, 'open', ?, ?)",
-                    (task_id, label, goal, now, now),
+                    "INSERT INTO tasks (id, label, goal, status, created_at, updated_at, created_by)"
+                    " VALUES (?, ?, ?, 'open', ?, ?, ?)",
+                    (task_id, label, goal, now, now, created_by),
                 )
             except sqlite3.IntegrityError:
                 raise BridgeError(409, f"task already exists: {task_id}") from None
@@ -377,6 +389,20 @@ class Bridge:
                 (status, self._now(), task_id),
             )
             return self.get_task(task_id)
+
+    def delete_task(self, task_id: str) -> dict:
+        """Remove a task with its members and its messages."""
+        with self._lock:
+            self._get_task_row(task_id)
+            self._execute("BEGIN IMMEDIATE")
+            try:
+                for table, column in (("messages", "to_task"), ("members", "task_id"), ("tasks", "id")):
+                    self._execute(f"DELETE FROM {table} WHERE {column} = ?", (task_id,))
+                self._execute("COMMIT")
+            except BaseException:
+                self._execute("ROLLBACK")
+                raise
+            return {"deleted": task_id}
 
     def join_task(self, task_id: str, agent_id: str, role: str = "") -> dict:
         """Attach an agent to a task. Joining again just updates the role."""

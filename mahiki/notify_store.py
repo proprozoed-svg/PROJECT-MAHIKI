@@ -46,7 +46,9 @@ SECURITY_KIND = "security_alert"  # the outbox kind of a text about an attack
 SECURITY_PER_HOUR = 3  # its own limit per user; the alert itself is queued at most once an hour
 MAX_QUEUED_SECURITY = 10
 MAX_ATTEMPTS = 40
-MAX_UNSURE = 3  # tries that ended without an answer: each of them may have been delivered
+MAX_UNSURE = 3  # tries that ended without a clear answer: each of them may have been delivered
+MAX_UNSURE_SECURITY = 5  # an attack alert that comes twice is better than one that is lost
+UNSURE_WAITS_S = (300, 3600, 6 * 3600, 12 * 3600)  # spread out, so a gateway that is down for hours does not use them up
 MAX_AGE_S = 72 * 3600
 MAX_BACKOFF_S = 6 * 3600
 MAX_QUEUED_PER_USER = 200
@@ -197,6 +199,7 @@ class NotifyService:
         self.db.row_factory = sqlite3.Row
         self.paused = ""  # why the sender is paused, or empty
         self.on_pause = None  # called with the reason when the sender pauses
+        self.on_undelivered = None  # called with (count, reason) when attack alerts are given up
         self.db.executescript(SCHEMA)
         if "unsure" not in [row["name"] for row in self.db.execute("PRAGMA table_info(outbox)")]:
             with contextlib.suppress(sqlite3.OperationalError):  # another process added it just now
@@ -347,17 +350,38 @@ class NotifyService:
 
     def _close_interrupted(self) -> None:
         """Rows a crash left half-sent. Nobody is sending while this holds the lock, so no live send is touched."""
+        reason = "stopped while sending; it may have been sent"
         with self._sending(), self._lock:
+            lost = self._security_rows("state = 'sending'")
             self.db.execute("UPDATE outbox SET state = 'failed', body = '', to_number = '', "
-                            "last_error = 'stopped while sending; it may have been sent' WHERE state = 'sending'")
+                            "last_error = ? WHERE state = 'sending'", (reason,))
             self.db.commit()
+        self._undelivered(lost, reason)
+
+    def _security_rows(self, where: str, *args: Any) -> int:
+        return self.db.execute(f"SELECT COUNT(*) FROM outbox WHERE kind = ? AND {where}", (SECURITY_KIND, *args)).fetchone()[0]
+
+    def _undelivered(self, count: int, reason: str) -> None:
+        """An attack alert is never given up in silence: the console, the login log and /status say so."""
+        if not count:
+            return
+        print(f"notify: {count} attack alert(s) could not be delivered: {reason}", file=sys.stderr)
+        if self.on_undelivered is not None:
+            self.on_undelivered(count, reason)
+
+    def undelivered(self) -> int:
+        """Attack alerts given up in the last 7 days."""
+        with self._lock:
+            return self._security_rows("state = 'failed' AND created > ?", self.clock() - 7 * 86400)
 
     def _expire(self, now: float) -> None:
         with self._lock:
+            lost = self._security_rows("state = 'queued' AND created < ?", now - MAX_AGE_S)
             self.db.execute(
                 "UPDATE outbox SET state = 'failed', body = '', to_number = '', last_error = 'expired: not sent in 72 hours' "
                 "WHERE state = 'queued' AND created < ?", (now - MAX_AGE_S,))
             self.db.commit()
+        self._undelivered(lost, "not sent in 72 hours")
 
     def _over_rate(self, row: sqlite3.Row, config: NotifyConfig, now: float) -> bool:
         """Attempts in the last hour. Texts count per user, per phone number and in total. Calls and security alerts
@@ -485,6 +509,7 @@ class NotifyService:
         except (Denied, Permanent) as exc:
             self._uncount(send)
             self._close_row(row["id"], "failed", str(exc))
+            self._undelivered(row["kind"] == SECURITY_KIND, str(exc))
             counts["failed"] += 1
         except (ChainBroken, OSError):  # before the send: the audit line could not be written
             self._uncount(send)
@@ -497,11 +522,13 @@ class NotifyService:
             unsure = row["unsure"] + exc.maybe_sent  # counted apart, so an outage before it does not cost a retry
             if not exc.maybe_sent:
                 self._uncount(send)
-            if attempts >= MAX_ATTEMPTS or unsure >= MAX_UNSURE:
+            security = row["kind"] == SECURITY_KIND
+            if attempts >= MAX_ATTEMPTS or unsure >= (MAX_UNSURE_SECURITY if security else MAX_UNSURE):
                 self._close_row(row["id"], "failed", f"gave up after {attempts} tries: {exc}")
+                self._undelivered(security, f"gave up after {attempts} tries: {exc}")
                 counts["failed"] += 1
             else:
-                wait = min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S)
+                wait = UNSURE_WAITS_S[unsure - 1] if exc.maybe_sent else min(60 * 2 ** min(attempts, 20), MAX_BACKOFF_S)
                 self._reschedule(row["id"], now + wait, attempts, str(exc), unsure)
                 counts["retry"] += 1
         else:

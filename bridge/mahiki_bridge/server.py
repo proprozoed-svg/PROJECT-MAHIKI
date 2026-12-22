@@ -28,7 +28,7 @@ from .core import ORB_SCHEMA, SCHEMA, Bridge, BridgeError
 MAX_REQUEST_BYTES = 64 * 1024
 SOCKET_TIMEOUT_S = 30  # a client that stops sending frees its thread, and a whole request must arrive within this
 MAX_CONNECTIONS = 100
-WRONG_TOKENS_PER_MINUTE = 100  # from one address; past this it gets 429, and the family token is refused there too
+WRONG_TOKENS_PER_MINUTE = 100  # from one address; past this they get 429 and a line in the console
 MAX_ADDRESSES = 1000  # remembered for that count
 
 
@@ -65,9 +65,18 @@ def _family_or_self(who: str | None, agent_id) -> None:
         _self(who, agent_id)
 
 
+def _family_or_maker(b: Bridge, who: str | None, task_id: str) -> None:
+    if who is not None and b.made_by(task_id) != who:
+        raise BridgeError(403, "only the family token, or the agent that made the task, can do this")
+
+
+def _may_leave(b: Bridge, who: str | None, task_id: str, agent_id: str) -> None:
+    if who != agent_id:
+        _family_or_maker(b, who, task_id)
+
+
 def _family_or_member(b: Bridge, who: str | None, task_id: str) -> None:
-    if who is not None and not b.is_member(task_id, who):
-        b.get_task(task_id)  # 404 when there is no such task
+    if who is not None and b.made_by(task_id) != who and not b.is_member(task_id, who):
         raise BridgeError(403, "only members of the task can change it")
 
 
@@ -91,15 +100,17 @@ ROUTES = [
     ("POST", r"/v1/agents/([^/]+)/ack", lambda b, g, body, q, who: _self(who, g[0]) or (200, b.ack(
         g[0], _required(body, "seq")))),
     ("POST", r"/v1/tasks", lambda b, g, body, q, who: (201, b.create_task(
-        body.get("label"), body.get("goal", ""), body.get("id")))),
+        body.get("label"), body.get("goal", ""), body.get("id"), created_by=who))),
     ("GET", r"/v1/tasks", lambda b, g, body, q, who: (200, {"tasks": b.list_tasks(
         q.get("status", [None])[0])})),
     ("GET", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: (200, b.get_task(g[0]))),
     ("PATCH", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: _family_or_member(b, who, g[0]) or (
         200, b.set_task_status(g[0], _required(body, "status")))),
-    ("POST", r"/v1/tasks/([^/]+)/members", lambda b, g, body, q, who: _family_or_self(
-        who, _required(body, "agent_id")) or (200, b.join_task(g[0], body["agent_id"], body.get("role", "")))),
-    ("DELETE", r"/v1/tasks/([^/]+)/members/([^/]+)", lambda b, g, body, q, who: _family_or_self(who, g[1]) or (
+    ("DELETE", r"/v1/tasks/([^/]+)", lambda b, g, body, q, who: _family_or_maker(b, who, g[0]) or (
+        200, b.delete_task(g[0]))),
+    ("POST", r"/v1/tasks/([^/]+)/members", lambda b, g, body, q, who: _family_or_maker(b, who, g[0]) or (
+        200, b.join_task(g[0], _required(body, "agent_id"), body.get("role", "")))),
+    ("DELETE", r"/v1/tasks/([^/]+)/members/([^/]+)", lambda b, g, body, q, who: _may_leave(b, who, *g) or (
         200, b.leave_task(g[0], g[1]))),
     ("GET", r"/v1/tasks/([^/]+)/orb", lambda b, g, body, q, who: (200, b.orb(g[0]))),
     ("GET", r"/v1/orbs", lambda b, g, body, q, who: (200, {
@@ -114,8 +125,9 @@ _COMPILED = [(method, re.compile(pattern), fn) for method, pattern, fn in ROUTES
 
 
 class _WrongTokens:
-    """Counts wrong tokens per address for a minute. Agent tokens are long and random, so they still work when the
-    count is full. The family token is chosen by a person, so past the count it is refused there without a look."""
+    """Counts wrong tokens per address for a minute, to report them. A right token always works: programs on one computer
+    and everyone behind a local tunnel share an address, so refusing it would let any of them lock the owner out. Long
+    random tokens are what stops guessing (see MIN_TOKEN)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -245,11 +257,10 @@ def make_handler(bridge: Bridge, token: str):
             agent = bridge.agent_for_token(given) if given.startswith("agt_") else None
             if agent is not None:
                 return agent
-            full = wrong.full(address)
-            if not full and hmac.compare_digest(given.encode("utf-8", "surrogateescape"), token_bytes):
+            if hmac.compare_digest(given.encode("utf-8", "surrogateescape"), token_bytes):
                 return None
-            if full:
-                raise BridgeError(429, "too many wrong tokens from this address; wait a minute")
+            if wrong.full(address):
+                raise BridgeError(429, "too many wrong tokens from this address")
             if given:
                 wrong.add(address)
             raise BridgeError(401, "missing or wrong bearer token")

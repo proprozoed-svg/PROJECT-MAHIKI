@@ -23,7 +23,7 @@ import time
 import uuid
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
@@ -125,6 +125,7 @@ class Service:
         # Family alerts. Off until notify.json turns them on; every message goes through its own egress check.
         self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
         self.notify.on_pause = self._alerts_paused
+        self.notify.on_undelivered = self._alerts_undelivered
         self.background.on_finish = self.notify.on_task_finished  # a task ended: summary text
         self.on_urgent = self.background.on_urgent = self.notify.on_urgent_event
         self.workspaces.on_low = self.notify.enqueue  # low credit balance, once a day
@@ -174,6 +175,14 @@ class Service:
             self.auth_journal.append(who, event, **fields)
         except (JournalError, OSError) as exc:
             print(f"auth log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
+
+    @contextlib.contextmanager
+    def _goes_on(self, what: str) -> Iterator[None]:
+        """One step after a key was changed: a failure is printed, and the steps after it still run."""
+        try:
+            yield
+        except Exception as exc:
+            print(f"WARNING: the key was changed, but {what} failed ({type(exc).__name__})", file=sys.stderr)
 
     def is_notify_owner(self, user: User) -> bool:
         """Only the user named by owner_contact in notify.json may read the family's alert settings."""
@@ -391,11 +400,15 @@ class Service:
                 raise ApiError(404, "no such user") from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            # The old key is gone from here on, so nothing below may keep the new one from being shown.
+            with self._goes_on("stopping their background tasks"):  # and their approvals
+                self.background.stop_owner(user.id)
+            with self._goes_on("ending their chat approvals"):
+                self._revoke_approvals(user.id)
             # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
-            record_change("key_reset", user=user.id, key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
+            with self._goes_on("noting it for a later restore"):
+                record_change("key_reset", user=user.id, key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
             self._closing(user.id, "key_reset", reason="admin reset; sessions ended")
-            self.workspaces.approvals_for(user.id).revoke_all()
-            self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
             return {"user": asdict(user), "key": key}
 
     def rotate_admin_key(self) -> str:
@@ -404,7 +417,8 @@ class Service:
         self.auth_journal.append("server", "admin_key_rotate_started")  # first: no line, no new key
         key = self.admin_keys.rotate()
         self._closing("server", "admin_key_rotated")
-        record_change("admin_key", home=home_id(self._home), key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
+        with self._goes_on("noting it for a later restore"):
+            record_change("admin_key", home=home_id(self._home), key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
         return key
 
     # --- user management (admin only: CLI, or the API with the admin key) ----
@@ -434,8 +448,8 @@ class Service:
     def _revoke_approvals(self, user_id: str) -> None:
         try:
             self.workspaces.approvals_for(user_id).revoke_all()
-        except UserGone:
-            pass  # a deleted account's approvals went with its state
+        except (UserGone, JournalError):
+            pass  # gone with the account; or their journal is damaged and was never opened, so there are none in memory
 
     def delete_user(self, name: object, confirm: object, finish: bool = False) -> dict[str, Any]:
         """Delete a user and every file they have. The caller must type the exact name again as
@@ -498,7 +512,8 @@ class Service:
         # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
         out = build_status(self.models)
         out["thermal"] = self.thermal.snapshot()
-        out["alerts"] = {"paused": self.notify.paused}  # why, or an empty string
+        out["alerts"] = {"paused": self.notify.paused,  # why, or an empty string
+                         "undelivered": self.notify.undelivered()}  # attack alerts given up in the last 7 days
         return out
 
     def start_thermal(self) -> None:
@@ -507,6 +522,10 @@ class Service:
     def _alerts_paused(self, reason: str) -> None:
         with contextlib.suppress(JournalError, OSError):
             self.auth_journal.append("server", "alerts_paused", reason=reason)
+
+    def _alerts_undelivered(self, count: int, reason: str) -> None:
+        with contextlib.suppress(JournalError, OSError):
+            self.auth_journal.append("server", "alerts_undelivered", count=count, reason=reason)
 
     def _thermal_critical(self) -> None:
         try:

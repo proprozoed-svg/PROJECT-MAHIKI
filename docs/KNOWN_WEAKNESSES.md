@@ -157,8 +157,10 @@ Still open (expectedFailure in the regression file):
 - **Logs are recorded in the key folder by path.** A deleted or swapped log is found there, but only from the first start
   after the upgrade. The records follow a moved folder, known by `home.id` or by its accounts. Someone who can write
   the data folder and changes both `home.id` and every account before the move can still hide a deletion.
-- **A text can come up to three times** when the gateway sends it and then answers with an error. The gateway gives no
-  sure way to ask whether it was sent, and an attack alert that comes twice is better than one that is lost.
+- **A text can come up to three times, an attack alert up to five,** when the gateway sends it and then answers with an
+  error. Nobody has confirmed a way to ask the gateway whether it was sent, and an alert that comes twice is better than one
+  that is lost. An alert that is given up is reported on the console, in the login log and as `alerts.undelivered` in
+  `/status`. The desktop app does not show that yet.
 - **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
   someone who has only the data folder or a backup.
 - **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.
@@ -167,4 +169,4 @@ Still open (expectedFailure in the regression file):
 - **A large flood still slows newcomers.** Idle and slow connections give way to new ones, but an attacker with many
   addresses can open new ones as fast. A firewall or a proxy in front is the fix.
 - **The bridge trusts whoever holds the family token** to register agents and hand out their tokens, so an agent must
-  never get it. An agent can join any task on the board and then read that task's messages. Messages are not signed.
+  never get it. Messages are not signed.

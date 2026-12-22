@@ -371,7 +371,7 @@ class AgentTokenTests(HttpTestCase):
     def test_an_agent_cannot_act_as_another(self):
         for request in (("POST", "/v1/messages", {"from_agent": "a", "body": "x"}), ("POST", "/v1/agents/a/ack", {"seq": 1}),
                         ("POST", "/v1/agents/a/heartbeat", {"state": "done"}), ("GET", "/v1/agents/a/inbox"),
-                        ("POST", "/v1/tasks/tk_t/members", {"agent_id": "b"}), ("DELETE", "/v1/tasks/tk_t/members/a"),
+                        ("POST", "/v1/tasks/tk_t/members", {"agent_id": "c"}), ("DELETE", "/v1/tasks/tk_t"), ("DELETE", "/v1/tasks/tk_t/members/a"),
                         ("PATCH", "/v1/tasks/tk_t", {"status": "cancelled"}), ("POST", "/v1/agents", {"id": "a", "name": "x"}),
                         ("POST", "/v1/agents", {"id": "new", "name": "x"}), ("POST", "/v1/agents/a/token"),
                         ("POST", "/v1/agents/c/token")):
@@ -390,6 +390,26 @@ class AgentTokenTests(HttpTestCase):
         self.assertEqual(self.call("POST", "/v1/messages", {"from_agent": "a", "body": "x"})[0], 403)
         self.assertEqual(self.call("POST", "/v1/agents/a/ack", {"seq": 1})[0], 403)
 
+    def test_the_agent_that_made_a_task_runs_it(self):
+        self.assertEqual(self.act("b", "POST", "/v1/tasks", {"id": "tk_b", "label": "B"}), 201)
+        self.assertEqual(self.act("b", "PATCH", "/v1/tasks/tk_b", {"status": "blocked"}), 200)
+        self.assertEqual(self.act("b", "POST", "/v1/tasks/tk_b/members", {"agent_id": "c"}), 200)
+        self.assertEqual(self.act("c", "POST", "/v1/messages", {"body": "x", "to_task": "tk_b"}), 201)
+        self.assertEqual(self.act("c", "DELETE", "/v1/tasks/tk_b"), 403)
+        self.assertEqual(self.act("a", "DELETE", "/v1/tasks/tk_b/members/c"), 403)
+        self.assertEqual(self.act("c", "DELETE", "/v1/tasks/tk_b/members/c"), 200)
+        self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 200)
+        self.assertEqual(self.call("GET", "/v1/tasks/tk_b")[0], 404)
+        self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 404)
+
+    def test_one_agent_cannot_fill_the_board(self):
+        with mock.patch.object(core, "MAX_TASKS_PER_AGENT", 2):
+            got = [self.act("c", "POST", "/v1/tasks", {"id": f"tk_c{n}", "label": "x"}) for n in range(3)]
+            self.assertEqual(got, [201, 201, 429])
+            self.assertEqual(self.act("c", "DELETE", "/v1/tasks/tk_c0"), 200)
+            self.assertEqual(self.act("c", "POST", "/v1/tasks", {"label": "x"}), 201)
+            self.assertEqual(self.call("POST", "/v1/tasks", {"label": "the owner's"})[0], 201)
+
     def test_a_token_is_shown_once_and_a_new_one_ends_the_old(self):
         again = self.call("POST", "/v1/agents", {"id": "a", "name": "A"})[1]
         self.assertNotIn("token", again)
@@ -407,7 +427,7 @@ class AgentTokenTests(HttpTestCase):
             with mock.patch.object(self, "base", f"http://127.0.0.1:{server.server_address[1]}", create=True):
                 got = [self.call("GET", "/v1/agents", token=f"wrong-{n:020d}")[0] for n in range(7)]
                 self.assertEqual(got, [401] * 5 + [429] * 2)
-                self.assertEqual(self.call("GET", "/v1/agents")[0], 429)  # guessing the family token stops here
+                self.assertEqual(self.call("GET", "/v1/agents")[0], 200)  # others on this address are not locked out
                 self.assertEqual(self.act("a", "GET", "/v1/agents"), 200)
         self.assertEqual(log.getvalue().count("wrong token"), 2)
         self.assertNotIn("wrong-0", log.getvalue())
@@ -455,6 +475,7 @@ class HardeningTests(BridgeTestCase):
             bridge = Bridge(path)
             bridge.register_agent("ag_a", "A")
             bridge._db.execute("ALTER TABLE agents DROP COLUMN token_hash")
+            bridge._db.execute("ALTER TABLE tasks DROP COLUMN created_by")
             bridge.close()
             bridge = Bridge(path)
             self.assertEqual(bridge.agent_for_token(bridge.issue_token("ag_a")), "ag_a")
@@ -491,7 +512,7 @@ class HardeningTests(BridgeTestCase):
 
     def test_serve_refuses_a_shared_network_unless_told(self):
         from mahiki_bridge.__main__ import main
-        with mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": TOKEN}), \
+        with mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": "t" * 32}), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(main(["serve", "--host", "0.0.0.0", "--db", ":memory:"]), 2)
         self.assertIn("--accept-plain-http", err.getvalue())
