@@ -1,4 +1,4 @@
-# Security probes: PRs #37 repo map, #38 consent gate, #39 mic off switch, #42 local fallback
+# Security probes: PRs #37 repo map, #38 consent gate, #39 mic off switch, #42 local fallback, #43 daily digest
 
 Each probe says `stopped` or `OPEN` with what got through. Synthetic data only. Nothing here is meant to merge.
 
@@ -6,6 +6,7 @@ Each probe says `stopped` or `OPEN` with what got through. Synthetic data only. 
 python3 memory_probes.py  <checkout of the PR>  [ids]
 python3 repomap_probes.py <checkout of the PR>  [ids]
 python3 fallback_probes.py <checkout of the PR>  [ids]
+python3 digest_probes.py <checkout of the PR>  [ids]
 QT_QPA_PLATFORM=offscreen python mic_probes.py <checkout of the PR> [ids]   # needs PySide6 and numpy
 ```
 
@@ -20,6 +21,7 @@ so no real microphone was tested.
 | #37 | b416fcf9 | 9 of 12 | none | R05-R09 | R02 R03 R10 R11 |
 | #39 | d1ee683f | 11 of 13 | V01 V02 V03 V05 | V04 V06 V07 V08 V13 | V09 V12 |
 | #42 | a3eae32f | 7 of 12 | F01 | F02 F03 F08 F10 | F07 F11 |
+| #43 | 914bacc7 | 5 of 12 | D03 | D05 D06 D07 D08 | none |
 
 - M02, M03, M04 and M09 come from the parent change, PR #4. V05, V06 and V13 were already in PR #15.
 - M14 is a known limit: a word list cannot catch every language or phrasing. It does not block a clean verdict.
@@ -27,3 +29,13 @@ so no real microphone was tested.
 - By reading: neither the memory module nor the repo map is called by the rest of the app yet.
 - By reading: the voice transcript is only kept in the Voice screen. No log or file write of it was found.
 - F02, F03, F07 and F10 were in the code before PR #42. Core catches every model error, so F07 only stops the bake-off (F08), not the app.
+- D05 and D07 use code that was there before PR #43. D07 also applies to normal task alerts, which need no approval.
+
+## Round 2
+
+| PR | Commit | Earlier probes | New probes | Still open |
+|---|---|---|---|---|
+| #38 | 2512eae6 | 21 of 21 stopped | N01-N11, all open | High N01 N04, Medium N02 N03 N05-N09, Low N10 N11 |
+| #37 | 2a2f082c | 12 of 12 stopped | S01-S03, one open | Low S02 (budgets under about 170 characters are exceeded) |
+
+PR #37 is clean: no High or Medium left. R05 was also run on Python 3.11 and 3.12.

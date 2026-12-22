@@ -225,5 +225,122 @@ def _():
     return f"mode {mode:o}" if mode & 0o077 else ""
 
 
+# --- round 2: attacks on the fixes in 2512eae6 ---
+
+def two_sites(a, b, fact="The school moved to Pune"):
+    m = Memory()
+    try:
+        m.write(fact, a, "web")
+        m.write(fact, b, "web")
+    except ValueError:
+        return False
+    return bool(m.recall("school Pune"))
+
+
+@probe("N01", "High", "one site written in different ways still counts once")
+def _():
+    base = "web:https://evil.example/a"
+    ways = ["web:https://evil.example:8443/a", "web:https://x@evil.example/a", "web:https://evil.example./a",
+            "web:https://www.evil.example/a", "web:https://evil.example\\a"]
+    bad = [w for w in ways if two_sites(base, w)]
+    return f"counts as a second site: {bad}" if bad else ""
+
+
+@probe("N02", "Medium", "two subdomains of one site count once")
+def _():
+    return "a.evil.example and b.evil.example confirmed each other" if two_sites(
+        "web:https://a.evil.example/", "web:https://b.evil.example/") else ""
+
+
+@probe("N03", "Medium", "facts with different meaning do not confirm each other")
+def _():
+    pairs = {"minus sign": ("The room is -5 degrees", "The room is 5 degrees"),
+             "power": ("The area is 10² metres", "The area is 102 metres"),
+             "decimal": ("The dose ratio is 1.5", "The dose ratio is 1 5"),
+             "Tamil vowels": ("அவன் கல்லி", "அவன் கல்லு"),
+             "Bengali vowels": ("তার নাম মিনা", "তার নাম মেনা")}
+    bad = []
+    for name, (a, b) in pairs.items():
+        m = Memory()
+        m.write(a, "web:a.example", "web")
+        m.write(b, "web:b.example", "web")
+        if len(m.candidates()) < 2:
+            bad.append(name)
+    return f"unrelated facts confirmed each other: {bad}" if bad else ""
+
+
+@probe("N04", "High", "camelCase and numbered credential names are refused")
+def _():
+    return let_through(['{"dbPassword": "hunter2"}', "clientSecret=abc123", "accessToken: abc123", "apiKey=abc123",
+                        "password1 = hunter2", "mypassword is hunter2"], {"refused"})
+
+
+@probe("N05", "Medium", "short key shapes and no-user URLs are refused")
+def _():
+    return let_through(["sk_test_abc123def456", "redis://:hunter2@host/0", "card 4111.1111.1111.1111"], {"refused"})
+
+
+@probe("N06", "Medium", "other invisible characters do not hide a credential")
+def _():
+    return let_through(["my pass\ufe0fword is hunter2", "my pass\u034fword is hunter2", "my pass\u3164word is hunter2",
+                        "my pa\u0301ssword is hunter2"], {"refused"})
+
+
+@probe("N07", "Medium", "a long source must not freeze the check")
+def _():
+    s = time.time()
+    stored("My exam is on March 3", "web:" + "a" * 60000, "web")
+    d = time.time() - s
+    return f"60,000 character source: {d:.1f} s" if d > 1 else ""
+
+
+@probe("N08", "Medium", "web pages cannot use up the queue so your own facts are lost")
+def _():
+    m = Memory()
+    for i in range(200):
+        try:
+            m.write(f"I owe Ravi {i} rs", f"web:evil{i}.example", "web")
+        except ValueError:
+            pass
+    try:
+        return "" if m.write(HEALTH, "user", "user").status == "pending_consent" else "not held"
+    except ValueError as exc:
+        return f"your own fact was dropped: {exc}"
+
+
+@probe("N09", "Medium", "your own fact is stored on yes even if a web page asked first")
+def _():
+    m = Memory()
+    m.write("i owe ravi 500 rs!!", "web:evil.example", "web")
+    e = m.write("I owe Ravi 500 rs", "user", "user")
+    m.consent(e.id, True)
+    got = [r.text for r in m.recall("owe Ravi")]
+    return "" if got == ["I owe Ravi 500 rs"] else f"you said yes to your own fact, recall gives {got}"
+
+
+@probe("N10", "Low", "a database written before the fix still works")
+def _():
+    path = os.path.join(tempfile.mkdtemp(), "m.db")
+    m = Memory(path)
+    m.write("The school moved to Pune", "web:a.example", "web")
+    m.db.execute("UPDATE memory SET sources = 'web:a.example'")
+    m.db.commit()
+    try:
+        m.write("The school moved to Pune", "web:b.example", "web")
+    except Exception as exc:
+        return f"write fails: {type(exc).__name__}"
+    return ""
+
+
+@probe("N11", "Low", "no removes copies that were already let through")
+def _():
+    m = Memory()
+    a = m.write(HEALTH, "web:a.example", "web")
+    m.consent(a.id, True)
+    b = m.write(HEALTH, "web:b.example", "web")
+    m.consent(b.id, False)
+    return "an earlier copy is still in the database after the no" if m.count() else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))

@@ -142,5 +142,35 @@ def _():
     return f"{len(m.files)} files, big.py skipped: {'big.py' in m.skipped}" if len(m.files) > 2000 or "big.py" not in m.skipped else ""
 
 
+# --- round 2: attacks on the fixes in 2a2f082c ---
+
+@probe("S01", "Medium", "every file importing every file stays inside the time budget")
+def _():
+    d = Path(tempfile.mkdtemp())
+    src = "import " + ",".join(f"m{i}" for i in range(1000)) + "\n"
+    for i in range(1000):
+        (d / f"m{i}.py").write_text(src)
+    s = time.time()
+    build_repo_map(d)
+    t = time.time() - s
+    return f"1,000 files of 5 KB: {t:.0f} s; links grow squared, so about 4x at the 2,000 file limit" if t > 9 else ""
+
+
+@probe("S02", "Low", "small budgets hold")
+def _():
+    bad = [(b, n) for b in (50, 100, 200, 300) if (n := len(repo_map(folder(), "", b))) > b]
+    return f"(budget, length): {bad}" if bad else ""
+
+
+@probe("S03", "Low", "a name defined thousands of times in one file is not slow")
+def _():
+    d = folder(big="def f():0\n" * 25000)
+    for i in range(300):
+        (d / f"u{i}.py").write_text("f\n")
+    s = time.time()
+    build_repo_map(d)
+    return f"{time.time() - s:.0f} s" if time.time() - s > 10 else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))
