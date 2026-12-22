@@ -201,6 +201,35 @@ FAIL   R07  Low     An approval can land on a different step than the one shown 
 - No desktop app branch checked (`claude/tasks-screen`, `claude/app-bundles`, `claude/project-thread-jzlji8`) sends the
   `X-Entry-Passphrase` header, so the app cannot sign in while the entry passphrase is on.
 
+## Round 5 (fixes in `b47143dc`)
+
+Confirmed on a separate run: all 75 earlier attacks are stopped. Eight new attacks (group S) aim at the new log signing,
+the crash recovery and the total connection cap. 83 attacks: 76 pass, 7 not safe {'High': 4, 'Medium': 3, 'Low': 0}.
+Regression: 683 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+FAIL   S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 500
+FAIL   S04  High    Restoring the data on a new computer locks every user out
+         login gives 500, a tool call ends as None
+FAIL   S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [500, 500]
+FAIL   S06  Medium  Every log write reads the whole log, so a big log slows every login
+         one write takes 1.4 ms with 100 lines and 44 ms with 60,000, under the lock all logins share
+FAIL   S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
+         7 of 10 lines cut: verify says intact=True, and after one more write intact=True
+```
+
+- S01 and S02 stop a write before each file operation in turn, then check that the next write works. The audit log
+  (S02) recovers at every step.
+- S03 and S04 are ordinary owner actions: renaming a folder, or restoring a backup on a new computer.
+- L04 used to rule out setting a damaged log aside. It now accepts that, as long as the damaged file is kept as
+  `<name>.broken*` and the first line of the new log is a `log_broken` record.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct

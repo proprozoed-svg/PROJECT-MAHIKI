@@ -116,3 +116,10 @@ def wait_for(check, seconds=5.0):
             return True
         time.sleep(0.02)
     return False
+
+
+def set_aside(path: Path) -> bool:
+    """True when a damaged log was kept as <name>.broken* and the new log's first line records the break."""
+    kept = [p for p in path.parent.glob(path.name + ".broken*") if p.stat().st_size]
+    first = path.read_text(encoding="utf-8").splitlines()[:1] if path.is_file() else []
+    return bool(kept) and bool(first) and "log_broken" in first[0]

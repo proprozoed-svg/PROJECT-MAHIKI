@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from common import ADMIN, ATTACKER, box, probe
+from common import ADMIN, ATTACKER, box, probe, set_aside
 from mahiki.journal import Journal, head_path, verify
 
 
@@ -63,7 +63,7 @@ def l04():
             Journal(path).append("server", "login_ok")
         except Exception:
             return  # refusing to extend is safe
-        assert not verify(path)[0], "7 of 10 lines cut, one normal login later verify() says intact"
+        assert set_aside(path) or not verify(path)[0], "7 of 10 lines cut, one normal login later verify() says intact"
 
 
 @probe("L05", "High", "A key, token or admin key reaches a log or an answer")
