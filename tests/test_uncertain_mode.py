@@ -20,8 +20,9 @@ class ThresholdTests(unittest.TestCase):
     def test_default_bar_flags_untrusted_but_not_confirmed(self):
         untrusted = self.m.write("the exam moved to May", source="web:news", author="web")
         self.m.accept(untrusted.id)  # the user said OK, but confidence stays at the untrusted score
-        confirmed = self.m.write("the lab is on floor two", source="a", author="web")
-        self.m.merge_source(confirmed.id, "b")
+        e = self.m.write("the lab is on floor two", source="web:a", author="web")
+        self.m.merge_source(e.id, "specialist:b")
+        confirmed = self.m.provenance(e.id)
         self.assertLess(CONFIDENCE_UNTRUSTED, UNSURE_BELOW_DEFAULT)
         self.assertGreaterEqual(CONFIDENCE_CONFIRMED, UNSURE_BELOW_DEFAULT)
         self.assertTrue(self.m.provenance(untrusted.id).unsure(UNSURE_BELOW_DEFAULT))
@@ -119,8 +120,8 @@ class UncertainAnswerTests(unittest.TestCase):
         self.assertNotIn("Not sure", reply.text)
 
     def test_stricter_threshold_flags_confirmed_fact(self):
-        e = self.memory.write("the lab is on floor two", source="a", author="web")
-        self.memory.merge_source(e.id, "b")
+        e = self.memory.write("the lab is on floor two", source="web:a", author="web")
+        self.memory.merge_source(e.id, "specialist:b")
         self.core.unsure_below = 0.9  # confirmed facts sit at 80%, so now they are unsure
         reply = self.core.handle("where is the lab floor")
         self.assertIn("Not sure about this part", reply.text)
