@@ -230,6 +230,38 @@ FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
 - L04 used to rule out setting a damaged log aside. It now accepts that, as long as the damaged file is kept as
   `<name>.broken*` and the first line of the new log is a `log_broken` record.
 
+## Round 6 (`b5ae90ff`, the admin route that sets a damaged login log aside)
+
+Verdict: not at zero. 88 attacks: 78 pass, 10 not safe {'High': 5, 'Medium': 4, 'Low': 1}.
+The first 75 attacks are still stopped. The new route cannot be used without the admin key (Q01, Q02), and it moves the
+log instead of deleting it, but two uses in the same second overwrite the first copy (Q03).
+Regression: 685 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   Q03  Medium  Pressing it twice in one second destroys the evidence kept the first time
+         the damaged log was overwritten by the second one
+FAIL   Q04  Low     The log set aside can be changed later without anyone knowing
+         the new log does not record a hash of the old one
+FAIL   Q05  High    With the default setup (no admin key) a damaged login log has no way back
+         correct login gives 500, the route needs a key nobody set, and there is no command for it
+FAIL   S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+FAIL   S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 500
+FAIL   S04  High    Restoring the data on a new computer locks every user out
+         login gives 500, a tool call ends as None
+FAIL   S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [500, 500]
+FAIL   S06  Medium  Every log write reads the whole log, so a big log slows every login
+         one write takes 1.5 ms with 100 lines and 45 ms with 60,000, under the lock all logins share
+FAIL   S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
+         7 of 10 lines cut: verify says intact=True, and after one more write intact=True
+```
+
+All five High results share one cause: a log that cannot be checked stops people from signing in.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
