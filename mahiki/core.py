@@ -16,13 +16,14 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import UNSURE_BELOW_DEFAULT, Entry, Memory, plain
+from .memory import UNSURE_BELOW_DEFAULT, Entry, Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
 
 CODE_WORDS = re.compile(r"\b(code|function|python|script|program|class|bug|fix)\b", re.IGNORECASE)
 CODER_OUTPUT = "solution.py"
+MAX_FLAGGED = 10  # unsure facts remembered for follow-up answers in this session
 
 
 def _day(created: float) -> str:
@@ -60,6 +61,7 @@ class Core:
         self.memory = memory
         self.unsure_below = unsure_below  # config: recalled facts under this confidence are flagged, not stated
         self.last_unsure: list[Entry] = []  # low-confidence facts used for the last answer, shown with their source
+        self.flagged: list[Entry] = []  # unsure facts from earlier turns; a later answer that repeats one gets the note too
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -80,13 +82,14 @@ class Core:
             self.last_unsure = [h for h in hits if h.unsure(self.unsure_below)]
             if sure:
                 lines = [
-                    f"- {plain(h.text)} (source: {plain(h.source)}, saved {_day(h.created)}, confidence {h.confidence:.0%})"
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, saved {_day(h.created)},"
+                    f" confidence {h.confidence:.0%})"
                     for h in sure
                 ]
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             if self.last_unsure:
                 lines = [
-                    f"- {plain(h.text)} (source: {plain(h.source)}, confidence {h.confidence:.0%})"
+                    f"- {safe_text(h.text)} (source: {safe_field(h.source)}, confidence {h.confidence:.0%})"
                     for h in self.last_unsure
                 ]
                 parts.append(
@@ -112,23 +115,29 @@ class Core:
         entry = self.memory.write(match.group(1), source="user", author="user")
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
 
+    # Only the explicit question about memory. Any other sentence goes to the model as usual.
     WHY = re.compile(
-        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this)|why do you think)\b\s*(.*)$",
-        re.IGNORECASE | re.DOTALL,
+        r"^(?:why (?:did|do) you remember|where did you (?:get|learn) (?:that|this|it))"
+        r"\s*(?:(?:that|this|it)\s*)?(?:#(\d+))?\s*[?.!]*$",
+        re.IGNORECASE,
     )
-    ENTRY_REF = re.compile(r"#(\d+)")
 
     def _why_command(self, text: str) -> Reply | None:
         """'why did you remember ...' shows where each stored fact came from. Nothing is sent to a model."""
-        match = self.WHY.match(text)
+        match = self.WHY.match(text.strip())
         if not match or self.memory is None:
             return None
-        ref = self.ENTRY_REF.search(match.group(1))
-        if ref:
-            entry = self.memory.provenance(int(ref.group(1)))
-            lines = [entry.why()] if entry else [f"There is no stored fact #{ref.group(1)}."]
+        digits = match.group(1)
+        if digits is not None:
+            entry_id = parse_entry_id(digits)
+            entry = self.memory.provenance(entry_id) if entry_id is not None else None
+            lines = [entry.why()] if entry else [f"There is no stored fact #{digits[:20]}."]
         elif self.last_recalled:
-            lines = [h.why() for h in self.last_recalled]
+            # Read each fact again: one deleted since the last answer must not be explained.
+            current = [self.memory.provenance(h.id) for h in self.last_recalled]
+            lines = [e.why() for e in current if e is not None]
+            if not lines:
+                lines = ["The fact I used for my last answer was deleted since."]
         else:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
@@ -266,13 +275,18 @@ class Core:
 
     def _with_unsure_note(self, words: str) -> str:
         """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact."""
-        if not self.last_unsure:
+        current = list(self.last_unsure)
+        current_ids = {h.id for h in current}
+        repeated = [h for h in self.flagged if h.id not in current_ids and h.text.lower() in words.lower()]
+        self.flagged = (self.flagged + current)[-MAX_FLAGGED:]
+        shown = current + repeated
+        if not shown:
             return words
         lines = [
-            f"Not sure about this part. I only have \"{plain(h.text)}\" (from {plain(h.source)}, "
+            f"Not sure about this part. I only have {safe_text(h.text)} (from {safe_field(h.source)}, "
             f"confidence {h.confidence:.0%}, below my {self.unsure_below:.0%} bar). "
             "Please check it before you rely on it."
-            for h in self.last_unsure
+            for h in shown
         ]
         return "\n".join(part for part in [*lines, words] if part)
 

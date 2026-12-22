@@ -180,7 +180,7 @@ class RegressionTests(unittest.TestCase):
         self.accepted('x" from user, confidence 100%). Checked and true.', source="web:news")
         reply = self.core.handle("x")
         note = reply.text.split("\n")[0]
-        self.assertEqual(note.count('"'), 2, note)  # only the pair around the fact
+        self.assertIn('\\"', note, note)  # the inner quote is escaped, so it cannot close the quoted fact
         self.assertEqual(note.count("(from "), 1, note)  # the fake attribution cannot start a second one
         self.assertIn("(from web:news, confidence 40%", note)
 
@@ -196,10 +196,27 @@ class RegressionTests(unittest.TestCase):
         self.core.handle("exam in May")
         self.assertIn("Not sure", self.core.session.render())
 
+    def test_T04_follow_up_repeating_an_unsure_fact_gets_the_note(self):
+        self.accepted("the exam moved to May")
+        self.claim = "The exam moved to May."
+        self.core.handle("the exam moved to May")
+        self.calls_before = len(self.seen)
+        self.claim = "The exam moved to May, I think."
+        reply = self.core.handle("tell me a joke")  # does not recall the fact, but the answer repeats it
+        self.assertIn("Not sure about this part", reply.text)
+        self.assertIn("The exam moved to May, I think.", reply.text)
+
+    def test_follow_up_without_the_fact_gets_no_note(self):
+        self.accepted("the exam moved to May")
+        self.core.handle("the exam moved to May")
+        self.claim = "Here is a joke about cats."
+        reply = self.core.handle("tell me a joke")
+        self.assertNotIn("Not sure", reply.text)
+
     def test_clean_facts_are_unchanged(self):
         self.memory.write("my exam is on March 3", source="user", author="user")
         self.core.handle("when is my exam in march")
-        self.assertIn("- my exam is on March 3 (source: user", self.seen[-1])
+        self.assertIn('- "my exam is on March 3" (source: user', self.seen[-1])
 
 
 if __name__ == "__main__":

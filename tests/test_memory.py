@@ -65,8 +65,14 @@ class MemoryGateTests(unittest.TestCase):
     def test_repeat_from_two_sources_promotes_candidate(self):
         e = self.m.write("Galaxy J6 has 4 GB RAM", source="web:site-a", author="web")
         self.assertEqual(e.status, "candidate")
-        self.m.write("Galaxy J6 has 4 GB RAM", source="web:site-b", author="web")
+        self.m.write("Galaxy J6 has 4 GB RAM", source="specialist:study", author="study")
         self.assertEqual([x.text for x in self.m.recall("galaxy RAM")], ["Galaxy J6 has 4 GB RAM"])
+
+    def test_two_sites_of_one_type_do_not_promote(self):
+        e = self.m.write("Galaxy J6 has 4 GB RAM", source="web:site-a", author="web")
+        self.m.write("Galaxy J6 has 4 GB RAM", source="web:site-b", author="web")
+        self.assertEqual(self.m.recall("galaxy RAM"), [])
+        self.assertEqual(self.m.provenance(e.id).status, "candidate")
 
     def test_same_source_repeating_does_not_promote(self):
         for _ in range(5):

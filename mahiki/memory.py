@@ -2,29 +2,34 @@
 
 Every entry records its text, source, author, time and confidence.
 Only accepted entries are ever recalled. A fact from a web page or a specialist starts as a
-candidate and needs either your explicit OK or the same fact from two different sources.
+candidate and needs either your explicit OK or the same fact from two different source types
+(for example web and a specialist). Two pages of one site are one source.
 Recall can return nothing, and then Core must say it does not know.
 
 Provenance (schema version 2): each entry carries a confidence value, set from who wrote it.
-Old databases are migrated in place; their rows keep their source and time, and get a
-confidence from their author. Nothing is deleted by the migration.
+Old databases are migrated in place under a lock; their rows keep their source and time, and get
+a confidence from their author. Nothing is deleted by the migration.
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import time
+import unicodedata
 from dataclasses import dataclass
 
 TRUSTED_AUTHORS = {"user", "core"}
+MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
 REPEATS_TO_ACCEPT = 2
-WORD = re.compile(r"[a-z0-9]+")
 SCHEMA_VERSION = 2
+MAX_SHOWN = 300  # characters of fact text shown in a prompt or in 'why'
+SAFE_FIELD = re.compile(r"[A-Za-z0-9._:/@-]{1,120}")
 
 # Confidence is a plain 0-1 score chosen from who wrote the fact. These are design choices, not measurements.
 CONFIDENCE_BY_AUTHOR = {"user": 1.0, "core": 0.9}
-CONFIDENCE_UNTRUSTED = 0.4  # web pages, specialists and anything else not in TRUSTED_AUTHORS
-CONFIDENCE_CONFIRMED = 0.8  # a candidate promoted because two different sources agreed
+CONFIDENCE_UNTRUSTED = 0.4  # web pages, specialists, merged rows and anything else not trusted
+CONFIDENCE_CONFIRMED = 0.8  # a candidate promoted because two source types agreed
 
 # "I'm not sure" mode: a recalled fact below this confidence is not stated as fact. Core says so and shows its source.
 # Config value: override with MAHIKI_UNSURE_BELOW (0 turns the mode off, 1 treats every fact under full confidence as unsure).
@@ -44,6 +49,13 @@ CREATE TABLE IF NOT EXISTS memory (
     confidence REAL
 );
 """
+
+# Characters that must never appear raw in a prompt or a terminal: controls, format marks, line and paragraph separators.
+_ESCAPED_CATEGORIES = {"Cc", "Cf", "Zl", "Zp", "Cs"}
+
+
+class MemoryFormatError(RuntimeError):
+    """The file was written by a newer build. It is refused, not rewritten."""
 
 
 @dataclass(frozen=True)
@@ -68,30 +80,61 @@ class Entry:
         elif self.author == "core":
             origin = "I saved this myself"
         else:
-            origin = f"it came from {self.source}, which I do not fully trust"
+            origin = f"it came from {safe_field(self.source)}, which I do not fully trust"
         state = "in use" if self.status == "accepted" else "not used yet, waiting for your OK or a second source"
         return (
-            f"#{self.id} \"{self.text}\": {origin}. Saved {when}. "
+            f"#{self.id} {safe_text(self.text)}: {origin}. Saved {when}. "
             f"Confidence {self.confidence:.0%}. {state.capitalize()}."
         )
 
 
-CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+def safe_text(text: str, cap: int = MAX_SHOWN) -> str:
+    """Show stored text as one quoted, escaped string, so it cannot start a new line or close a bracket."""
+    body = json.dumps(text[:cap], ensure_ascii=False)[1:-1]  # escapes quotes, backslashes and newlines
+    out = []
+    for ch in body:
+        if unicodedata.category(ch) in _ESCAPED_CATEGORIES:
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
 
 
-def plain(text: str, limit: int = 300) -> str:
-    """One line of plain text for a prompt or a reply: no newlines, no control codes, no double quotes.
+def safe_field(value: str) -> str:
+    """Plain words stay as they are; anything else is quoted and escaped like safe_text."""
+    return value if SAFE_FIELD.fullmatch(value) else safe_text(value, 120)
 
-    Stored facts come from users, web pages and specialists, so they must not start a new prompt section,
-    print terminal codes, or fake the end of a note that quotes them.
-    """
-    cleaned = CONTROL.sub(" ", str(text))
-    cleaned = " ".join(cleaned.split()).replace('"', "'")
-    return cleaned[:limit]
+
+MAX_ENTRY_ID_DIGITS = 15  # SQLite row ids are 64-bit; a longer number cannot be a stored fact
+
+
+def parse_entry_id(digits: str) -> int | None:
+    """'#<digits>' from a user message -> an id to look up, or None when it cannot be one."""
+    if not digits.isdigit() or len(digits) > MAX_ENTRY_ID_DIGITS:
+        return None
+    return int(digits)
 
 
 def _norm(text: str) -> str:
-    return " ".join(WORD.findall(text.lower()))
+    """Search key: Unicode-aware, case-folded, punctuation and spaces become word breaks.
+
+    Keeps letters and combining marks of every script, so Hindi words stay words.
+    """
+    out = []
+    for ch in unicodedata.normalize("NFKC", text).casefold():
+        cat = unicodedata.category(ch)
+        out.append(" " if cat[0] in "PZ" or cat == "Cc" else ch)
+    return " ".join("".join(out).split())
+
+
+def _strict(text: str) -> str:
+    """Promotion key: only case and spacing are ignored. '1.5 mg' and '1-5 mg' stay different."""
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def source_type(source: str) -> str:
+    """'web:site-a' -> 'web'. Two sites of one type are still one independent source."""
+    return source.split(":", 1)[0].strip().lower()
 
 
 def _confidence_for(author: str) -> float:
@@ -116,26 +159,46 @@ class Memory:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
-        self._migrate()
+        try:
+            self._migrate()
+        except Exception:
+            self.db.close()  # a refused or failed file must not stay open
+            raise
 
     def close(self) -> None:
         self.db.close()
 
     def _migrate(self) -> None:
-        """Bring an older database up to SCHEMA_VERSION. Safe to run more than once."""
-        columns = {r["name"] for r in self.db.execute("PRAGMA table_info(memory)")}
-        if "confidence" not in columns:
-            self.db.execute("ALTER TABLE memory ADD COLUMN confidence REAL")
-        # Backfill rows written before provenance existed, from the author that wrote them.
-        for author, value in CONFIDENCE_BY_AUTHOR.items():
-            self.db.execute(
-                "UPDATE memory SET confidence = ? WHERE confidence IS NULL AND author = ?", (value, author)
-            )
-        self.db.execute(
-            "UPDATE memory SET confidence = ? WHERE confidence IS NULL", (CONFIDENCE_UNTRUSTED,)
-        )
-        self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-        self.db.commit()
+        """Bring an older database up to SCHEMA_VERSION. Runs under a write lock, so two openers cannot race."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if version > SCHEMA_VERSION:
+                raise MemoryFormatError(f"memory file is schema {version}; this build knows {SCHEMA_VERSION}")
+            columns = {r["name"] for r in self.db.execute("PRAGMA table_info(memory)")}
+            if "confidence" not in columns:
+                self.db.execute("ALTER TABLE memory ADD COLUMN confidence REAL")
+            if version < SCHEMA_VERSION:
+                # Older rows: trusted authors first, then rows accepted by two sources, then the rest.
+                for author, value in CONFIDENCE_BY_AUTHOR.items():
+                    self.db.execute(
+                        "UPDATE memory SET confidence = ? WHERE confidence IS NULL AND author = ?", (value, author)
+                    )
+                self.db.execute(
+                    "UPDATE memory SET confidence = ? WHERE confidence IS NULL AND status = 'accepted'",
+                    (CONFIDENCE_CONFIRMED,),
+                )
+                self.db.execute(
+                    "UPDATE memory SET confidence = ? WHERE confidence IS NULL", (CONFIDENCE_UNTRUSTED,)
+                )
+                # The old search key dropped every non-Latin letter, so rebuild it for all rows.
+                for r in self.db.execute("SELECT id, text FROM memory").fetchall():
+                    self.db.execute("UPDATE memory SET norm = ? WHERE id = ?", (_norm(r["text"]), r["id"]))
+                self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def schema_version(self) -> int:
         return self.db.execute("PRAGMA user_version").fetchone()[0]
@@ -151,41 +214,46 @@ class Memory:
         cur = self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources, confidence)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (text, _norm(text), source, author, created, status, source, confidence),
+            (text, _norm(text), source, author, created, status, source_type(source), confidence),
         )
         self.db.commit()
         entry = Entry(cur.lastrowid, text, source, author, status, created, confidence)
         if status == "candidate":
-            self._maybe_promote(_norm(text))
+            self._maybe_promote(text)
         return entry
 
-    def _maybe_promote(self, norm: str) -> None:
-        rows = self.db.execute(
-            "SELECT id, sources FROM memory WHERE norm = ? AND status = 'candidate'", (norm,)
-        ).fetchall()
-        distinct = set()
-        for r in rows:
-            distinct.update(s for s in r["sources"].split("|") if s)
-        if len(distinct) >= REPEATS_TO_ACCEPT:
-            # Two sources agreeing raises confidence, but never lowers a score that was already higher.
-            self.db.execute(
-                "UPDATE memory SET status = 'accepted', confidence = MAX(confidence, ?) WHERE norm = ?",
-                (CONFIDENCE_CONFIRMED, norm),
-            )
+    def _maybe_promote(self, text: str) -> None:
+        key = _strict(text)
+        if not any(ch.isalnum() for ch in key):
+            return  # nothing to compare, so never promote on it
+        rows = self.db.execute("SELECT id, text, source FROM memory WHERE status = 'candidate'").fetchall()
+        matching = [r for r in rows if _strict(r["text"]) == key]
+        types = {source_type(r["source"]) for r in matching}
+        if len(types) >= REPEATS_TO_ACCEPT:
+            # Two source types agreeing raises confidence, but never lowers a score that was already higher.
+            for r in matching:
+                self.db.execute(
+                    "UPDATE memory SET status = 'accepted', confidence = MAX(confidence, ?)"
+                    " WHERE id = ? AND status = 'candidate'",
+                    (CONFIDENCE_CONFIRMED, r["id"]),
+                )
             self.db.commit()
 
     def merge_source(self, entry_id: int, source: str) -> None:
-        """Record the same fact seen again from another source, then re-check promotion."""
-        row = self.db.execute("SELECT norm, sources FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        """Record the same fact seen again from another source, then re-check promotion.
+
+        The new row is always untrusted, even when it copies one of your own facts.
+        """
+        row = self.db.execute("SELECT text FROM memory WHERE id = ?", (entry_id,)).fetchone()
         if row is None:
             return
         self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources, confidence)"
-            " SELECT text, norm, ?, author, ?, 'candidate', ?, confidence FROM memory WHERE id = ?",
-            (source, time.time(), source, entry_id),
+            " SELECT text, norm, ?, ?, ?, 'candidate', ?, ? FROM memory WHERE id = ?",
+            (source, MERGED_AUTHOR, time.time(), source_type(source), _confidence_for(MERGED_AUTHOR), entry_id),
         )
         self.db.commit()
-        self._maybe_promote(row["norm"])
+        self._maybe_promote(row["text"])
 
     def accept(self, entry_id: int) -> None:
         """Your explicit OK on a candidate."""
@@ -205,16 +273,20 @@ class Memory:
 
     @staticmethod
     def _entry(r: sqlite3.Row) -> Entry:
-        return Entry(
-            r["id"], r["text"], r["source"], r["author"], r["status"], r["created"], r["confidence"]
-        )
+        confidence = r["confidence"]
+        if confidence is None:  # a row written by an older build after the upgrade: never show a blank
+            if r["status"] == "accepted" and r["author"] not in TRUSTED_AUTHORS:
+                confidence = CONFIDENCE_CONFIRMED
+            else:
+                confidence = _confidence_for(r["author"])
+        return Entry(r["id"], r["text"], r["source"], r["author"], r["status"], r["created"], confidence)
 
     def recall(self, query: str, limit: int = 3, min_ratio: float = 0.5) -> list[Entry]:
         """Accepted entries only. At least half the query words must match.
 
         Returns [] when nothing matches, which is a valid answer. Duplicates of the same text are shown once.
         """
-        words = set(WORD.findall(query.lower()))
+        words = set(_norm(query).split())
         if not words:
             return []
         rows = self.db.execute("SELECT * FROM memory WHERE status = 'accepted'").fetchall()
@@ -226,9 +298,10 @@ class Memory:
         scored.sort(key=lambda x: (-x[0], x[1]))
         out, seen = [], set()
         for _, _, r in scored:
-            if r["norm"] in seen:
+            key = _strict(r["text"])
+            if key in seen:
                 continue
-            seen.add(r["norm"])
+            seen.add(key)
             out.append(self._entry(r))
             if len(out) == limit:
                 break
