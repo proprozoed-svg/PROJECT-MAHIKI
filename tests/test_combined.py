@@ -72,7 +72,7 @@ class SafetySwitches(Base):
 
     def test_every_command_line_entry_loads(self) -> None:
         env = {**os.environ, "MAHIKI_HOME": str(self.root / "cli")}
-        for args in (["--help"], ["safe-mode", "on"], ["safe-mode", "status"], ["health"], ["kill", "status"]):
+        for args in (["--help"], ["health"], ["safe-mode", "on"], ["safe-mode", "status"], ["kill", "status"]):  # health makes the data
             done = subprocess.run([sys.executable, "-m", "mahiki", *args], cwd=REPO, env=env,
                                   capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, (args, done.stdout, done.stderr))

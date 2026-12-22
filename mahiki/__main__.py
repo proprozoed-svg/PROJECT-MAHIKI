@@ -273,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         return _run_backup(args)
     if args.cmd == "sign-journals":
         return _run_sign_journals(default_home(), args.without_head)
-    from .serverlock import startup_problem
+    from .serverlock import seems_in_use, startup_problem
 
     problem = startup_problem(default_home())  # any command that opens the data folder waits for a finished restore
     if problem:
@@ -300,8 +300,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Note: {TASK_ENV[args.task]} is set in the environment and still wins. "
                   "Unset it to use the saved value.")
         return 0
-    if args.cmd in ("kill", "safe-mode") and args.state == "on":
-        return _protect(home, args)
+    if args.cmd in ("kill", "safe-mode"):  # the answer names the folder: a mistyped one must not look like the server's
+        if not any((home / name).exists() for name in ("background.db", "users.db", "auth.jsonl")):
+            print(f"NOT confirmed: data folder not found. There is no Mahiki data in {home.absolute()}, and nothing was "
+                  "changed. Set MAHIKI_HOME to the folder that "
+                  "the server uses, and run this as the account that runs the server.")
+            return 1
+        print(f"Data folder: {home.absolute()}")
+        if args.state == "on":
+            code = _protect(home, args)
+            if not seems_in_use(home):
+                print("Note: no running server was found on this folder. If yours is running now, it uses another folder "
+                      "and was NOT stopped: set MAHIKI_HOME to that one and run this again.")
+            return code
     return _with_service(home, args)
 
 

@@ -19,6 +19,7 @@ from mahiki.approvals import ApprovalQueue, approval_scope
 from mahiki.backup import create_backup, load_key, restore_backup
 from mahiki.journal import Journal, JournalError, head_path, verify
 from mahiki.recovery import quarantine_logs
+from mahiki.serverlock import DataLock
 from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
@@ -164,7 +165,10 @@ class DevicesOfClosedAccounts(ServerCase):
         self.svc.sweep_revoked_devices()
         self.assertEqual(self.svc.active_devices(), [])
         self.assertIsNone(self.svc.device_for_key(keys["Gone"]))
+        self.assertIsNone(self.svc.device_for_key(keys["Off"]))
         self.assertEqual([d["user_name"] for d in self.svc.list_devices()], ["Off"])
+        other.set_user_disabled("Off", False)
+        self.assertIsNotNone(self.svc.device_for_key(keys["Off"]))
 
     def test_a_file_that_goes_away_while_the_folder_is_checked_is_no_error(self):
         from mahiki.perms import secure_tree
@@ -225,8 +229,27 @@ class StopCommands(ServerCase):
     def test_a_stop_is_not_reported_as_failed_when_only_its_line_fails(self):
         task = self.task()
         cut(self.home / "users" / self.user.id / "journal.jsonl")
-        self.assertEqual(self.svc.stop_my_tasks(self.user), 1)
-        self.assertEqual(self.svc.get_task(self.user, task)["state"], "cancelled")
+        fresh = self.open()  # it has not opened this user's log yet
+        self.assertEqual(fresh.stop_my_tasks(self.user), 1)
+        self.assertEqual(self.svc.background.get(self.user.id, task)["state"], "cancelled")
+
+    def test_a_folder_without_a_server_is_refused_and_not_made(self):
+        real, self.home = self.home, self.home.parent / "typo"
+        for args in (("kill", "on"), ("kill", "off"), ("kill", "status"), ("safe-mode", "on"), ("safe-mode", "status")):
+            code, out = self.run_command(*args)
+            self.assertEqual((code, str(self.home) in out, " ON" in out), (1, True, False), out)
+            self.assertIn("NOT confirmed: data folder not found", out)
+        self.assertFalse(self.home.exists())
+        self.home = real
+        for args in (("kill", "on"), ("safe-mode", "on")):
+            code, out = self.run_command(*args)
+            self.assertEqual((code, str(real) in out, " ON" in out), (0, True, True), out)
+            self.assertIn("no running server was found", out)
+        link = real.parent / "link"
+        link.symlink_to(real)
+        with DataLock(real):  # as `serve` holds it
+            for self.home in (real, link):
+                self.assertNotIn("no running server", self.run_command("kill", "on")[1])
 
     def test_a_planted_trigger_does_not_undo_the_stop(self):
         with contextlib.closing(sqlite3.connect(self.home / "background.db")) as db:

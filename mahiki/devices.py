@@ -82,12 +82,12 @@ class DeviceStore:
         return device_id, key
 
     def for_key(self, key: object) -> dict[str, Any] | None:
-        """The device with this key, or None when it was revoked or its account is deleted."""
+        """The device with this key, or None when it was revoked or its account is disabled or deleted."""
         if not isinstance(key, str) or not key.startswith(DEVICE_KEY_PREFIX):
             return None
         digest = _hash(key)
         row = self.db.execute("SELECT * FROM devices WHERE key_hash = ? AND revoked = 0 AND user_id IN "
-                              "(SELECT id FROM users WHERE deleting = 0)", (digest,)).fetchone()
+                              "(SELECT id FROM users WHERE disabled = 0 AND deleting = 0)", (digest,)).fetchone()
         if row is None or not hmac.compare_digest(row["key_hash"], digest):
             return None
         return dict(row)
