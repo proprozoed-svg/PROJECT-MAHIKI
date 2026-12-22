@@ -17,7 +17,6 @@ from pathlib import Path
 warnings.simplefilter("ignore", ResourceWarning)
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from mahiki import memory as memory_module  # noqa: E402
 from mahiki.memory import Memory  # noqa: E402
 from tests.redteam_provenance.run_all import Rig  # noqa: E402
 
@@ -144,42 +143,49 @@ def u02():
     return n != 0, f"{n} journal row for a change that never happened"
 
 
-@probe("U03", "Medium", "undo of repeated changes returns to the first state, never past it")
+@probe("U03", "Medium", "undo returns a corrected fact and a fact marked wrong to their first state, never past it")
 def u03():
     m = Memory()
     e = m.write("v1 fact", "user", "user")
-    m.correct(e.id, "v2 fact")
     m.contradict(e.id)
-    m.correct(e.id, "v3 fact")
-    seen = []
-    for _ in range(5):
-        try:
-            x = m.undo(e.id)
-        except LookupError:
-            break
-        seen.append((x.text, x.status))
-    want = [("v2 fact", "contradicted"), ("v2 fact", "accepted"), ("v1 fact", "accepted")]
-    return seen != want, str(seen)
+    m.undo(e.id)
+    m.correct(e.id, "v2 fact")
+    first = m.undo(e.id)
+    again = "no error"
+    try:
+        m.undo(e.id)
+    except LookupError:
+        again = "refused"
+    return (first.text, first.status, again) != ("v1 fact", "accepted", "refused"), f"{first.text}, {first.status}, then {again}"
 
 
-@probe("C01", "High", "credential and consent rules (PR #38) cover corrections. Skipped until both are in one tree")
+@probe("C01", "High", "a gate inside write() (as PR #38 adds) also covers corrections")
 def c01():
-    if not hasattr(memory_module, "classify"):
-        return False, "SKIPPED: this tree has no consent rules"
+    class Gated(Memory):  # stands in for PR #38, so this runs in every tree
+        def write(self, text, source, author):
+            if "PIN" in text:
+                raise ValueError("credential refused")
+            entry = super().write(text, source, author)
+            if "salary" in text:
+                self.db.execute("UPDATE memory SET status = 'pending_consent' WHERE id = ?", (entry.id,))
+                self.db.commit()
+                return self.provenance(entry.id)
+            return entry
     bad = []
     for new in ("my bank PIN is 1234", "my salary is 90000 rupees"):
-        m = Memory()
+        m = Gated()
         e = m.write("a plain fact", "user", "user")
         attempt(m.correct, e.id, new)
-        if m.provenance(e.id).status == "accepted" and m.provenance(e.id).text == new:
-            bad.append(new)
-    m = Memory()
+        in_use = [r["text"] for r in m.db.execute("SELECT text FROM memory WHERE status = 'accepted'")]
+        if in_use != ["a plain fact"]:
+            bad.append((new, in_use))
+    m = Gated()
     held = m.write("my salary is 90000 rupees", "user", "user")
     m.contradict(held.id)
     m.undo(held.id)
-    if m.provenance(held.id).status == "accepted":
+    if m.provenance(held.id).status != "pending_consent":
         bad.append("wrong then undo skips consent")
-    return bool(bad), f"stored and in use without consent: {bad}"
+    return bool(bad), f"got past the gate: {bad}"
 
 
 def v2_file(folder):
@@ -198,8 +204,9 @@ def m11():
     with tempfile.TemporaryDirectory() as t:
         path = v2_file(t)
         m = Memory(path)
+        m.write("second", "user", "user")
+        m.contradict(2, "note '); DROP TABLE memory; --")
         m.correct(1, "changed '); DROP TABLE memory_history; --")
-        m.contradict(1, "note '); DROP TABLE memory; --")
         before = "\n".join(m.db.iterdump())
         m.close()
         for _ in range(3):
@@ -207,10 +214,9 @@ def m11():
             after = "\n".join(m.db.iterdump())
             m.close()
         m = Memory(path)
-        m.undo(1)
-        text = m.undo(1).text
+        got = (m.undo(1).text, m.undo(2).text)
         m.close()
-        return before != after or text != "keep me", f"unchanged: {before == after}, undone to {text!r}"
+        return before != after or got != ("keep me", "second"), f"unchanged: {before == after}, undone to {got}"
 
 
 @probe("M12", "Low", "a forget done by the older build leaves the text in the journal after the next upgrade")
@@ -284,6 +290,55 @@ def l11():
         audit = Path(r.tmp.name) / "audit.jsonl"
         blob = "\n".join(r.core.store.db.iterdump()) + (audit.read_text() if audit.exists() else "")
         return "ZEBRA" in blob, "nothing found" if "ZEBRA" not in blob else "text found"
+
+
+@probe("A05", "Medium", "latent: two new sources put a statement you marked wrong back in use")
+def a05():
+    m = Memory()
+    e = m.write("Exam is cancelled", "user", "user")
+    m.contradict(e.id)
+    m.write("Exam is cancelled", source="web:a.example", author="web")
+    m.write("Exam is cancelled", source="specialist:study", author="study")
+    return bool(texts(m, "exam cancelled")), f"recall gives {texts(m, 'exam cancelled')}"
+
+
+@probe("B05", "Medium", "correcting a fact that was saved twice leaves the old wording in use")
+def b05():
+    with Rig() as r:
+        r.core.handle("remember my exam is on march 3")
+        r.core.handle("remember my exam is on march 3")
+        r.core.handle("correct #1 to my exam is on march 5")
+        got = texts(r.mem, "exam march")
+        return "my exam is on march 3" in got, f"recall gives {got}"
+
+
+@probe("U04", "Medium", "after two corrections, undoing the first leaves two versions in use")
+def u04():
+    with Rig() as r:
+        for cmd in ("remember my exam is on march 3", "correct #1 to my exam is on march 5",
+                    "correct #2 to my exam is on march 7", "undo #1"):
+            r.core.handle(cmd)
+        got = texts(r.mem, "exam march")
+        return len(got) > 1, f"recall gives {got}"
+
+
+@probe("U05", "Medium", "undoing a correction and then its replacement leaves two versions in use")
+def u05():
+    with Rig() as r:
+        for cmd in ("remember my exam is on march 3", "correct #1 to my exam is on march 5", "undo #1", "undo #2"):
+            r.core.handle(cmd)
+        got = texts(r.mem, "exam march")
+        return len(got) > 1, f"recall gives {got}"
+
+
+@probe("U06", "Low", "forgetting the corrected fact keeps the old wording in the file")
+def u06():
+    m = Memory()
+    e = m.write("I live at old street", "user", "user")
+    new = m.correct(e.id, "I live at new street")
+    m.forget(new.id)
+    left = "old street" in "\n".join(m.db.iterdump())
+    return left, "old wording still stored" if left else "gone"
 
 
 def main(ids):

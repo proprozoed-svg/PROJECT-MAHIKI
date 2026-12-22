@@ -38,3 +38,19 @@ The branch's own 123 tests pass. The open findings of PR #36 also apply here, be
 
 U01 undo after forget, U03 stepping past the first state, M11 upgrade and three reopens with SQL text in the journal,
 X01 another user's file, L11 text in the audit log or task database.
+
+# Round 2, commit `bb661ce8` (contains PR #36 at `182ed916`)
+
+Closed: all round 1 findings except M12. U02 no longer happens, because the save now fails before the journal is written.
+C01 is closed on this side: corrections go through `write()`, so a gate placed there covers them. This was checked with a
+stand-in gate, not with PR #38 itself. U03, M11 and C01 were rewritten, because a correction now makes a new row.
+Open: 0 High, 4 Medium, 2 Low.
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| A05 (latent) | Medium | You mark a statement wrong. A web page and a specialist then write it again, and their new rows are accepted. | Never promote text that matches a row you marked wrong. |
+| B05 | Medium | Save a fact twice, correct #1: the second copy keeps the old wording in use beside the new one. | Mark the copies too, as `contradict()` already does. |
+| U04 | Medium | Correct #1 to #2, then #2 to #3, then `undo #1`: #1 and #3 are both in use (March 3 and March 7). | On undo, mark the newest wording in the chain, not only the direct replacement. |
+| U05 | Medium | `undo #1`, then `undo #2`: both wordings are in use. | Bringing back a replacement must mark the original again. |
+| U06 | Low | Forgetting the corrected fact keeps the old wording stored in the first row. | Delete the chain, or tell the user the old wording is still kept. |
+| M12 | Low | Unchanged from round 1. | Remove orphan journal rows on open. |

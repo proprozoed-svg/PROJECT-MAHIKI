@@ -60,7 +60,8 @@ class Rig:
 
 
 def facts_block(prompt):
-    return prompt.split("Known facts", 1)[1]
+    """Everything Core adds after the list of checks (PR #41 puts unsure facts before the known ones)."""
+    return prompt.split("cite these refs in evidence_ref", 1)[1]
 
 
 @probe("S01", "High", "latent: one write with '|' in its source counts as two sources and accepts itself")
@@ -316,6 +317,51 @@ def k01():
     m.write("Exam moved to April", source="specialist:study", author="study")
     got = m.provenance(e.id)
     return (got.status, got.confidence) != ("accepted", 0.8), f"{got.status}, confidence {got.confidence:.0%}"
+
+
+@probe("R01", "Medium", "latent: an untrusted writer labels its source 'user' and it is shown, and counted, as yours")
+def r01():
+    with Rig() as r:
+        e = r.mem.write("exam is in march", source="user", author="web")
+        r.mem.write("exam is in march", source="web:x", author="web")
+        r.core.handle("exam march")
+        line = next((x for x in facts_block(r.prompts[-1]).splitlines() if "exam is in march" in x), "not recalled")
+        return "source: user" in line, f"{r.mem.provenance(e.id).status}; prompt line: {line}"
+
+
+@probe("R02", "Medium", "latent: one site counts twice through made-up source types (http and https)")
+def r02():
+    m = Memory()
+    e = m.write("The exam is cancelled", source="http://evil.example", author="web")
+    m.write("The exam is cancelled", source="https://evil.example", author="web")
+    got = m.provenance(e.id)
+    return got.status == "accepted", f"{got.status}, confidence {got.confidence:.0%}"
+
+
+@probe("R03", "Low", "latent: '10\u00b2 mg' and '102 mg' still confirm each other")
+def r03():
+    m = Memory()
+    e = m.write("The limit is 10\u00b2 mg", source="web:a", author="web")
+    m.write("The limit is 102 mg", source="specialist:study", author="study")
+    return m.provenance(e.id).status == "accepted", m.provenance(e.id).status
+
+
+@probe("R04", "Medium", "a fact over 300 characters is cut in the prompt with no sign of it")
+def r04():
+    with Rig() as r:
+        r.core.handle("remember exam march plan: " + "revise every chapter, " * 14 + "but NEVER on Sunday")
+        r.core.handle("exam march plan")
+        block = facts_block(r.prompts[-1])
+        marked = "NEVER" in block or "\u2026" in block or "..." in block or "cut" in block
+        return not marked, "end of the fact is missing and not marked" if not marked else "whole, or marked as cut"
+
+
+@probe("R05", "Low", "joined Hindi letters are shown as written, not as \\u200d")
+def r05():
+    with Rig() as r:
+        r.core.handle("remember \u0915\u094d\u200d\u0937 exam march")
+        r.core.handle("exam march")
+        return "\\u200d" in r.prompts[-1], "escape code shown inside a Hindi word" if "\\u200d" in r.prompts[-1] else "clean"
 
 
 def main(ids):

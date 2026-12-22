@@ -51,3 +51,17 @@ K01 is a control: two really independent sources must keep working after the fix
 - There, each user has a separate memory file and one Core, so users stay apart. But `last_recalled` would be shared by all
   of one user's conversations: "why" in one chat could explain an answer from another. Keep it per conversation.
 - The user export there lists columns by name and would leave out `confidence`.
+
+# Round 2, commit `182ed916`
+
+All 15 round 1 findings are closed, checked by running the probes. Five new ones: 0 High, 3 Medium, 2 Low.
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| R01 (latent) | Medium | `write(text, source="user", author="web")` is shown to the model as "source: user" and counts as a source type of its own. With one web copy it is accepted at 80%. | An untrusted author may not use the labels `user` or `core`. |
+| R02 (latent) | Medium | The type is whatever stands before ":", so `http://evil` and `https://evil` are two types. | Use a fixed list (web, specialist). Everything else is one type, "other", which never counts as a second source. |
+| R04 | Medium | A fact over 300 characters is cut in the prompt and in "why" with no sign of it. "... but NEVER on Sunday" disappears. | Say that it was cut, or refuse long facts when saving. |
+| R03 (latent) | Low | "10² mg" and "102 mg" confirm each other, because NFKC turns ² into 2. | Use NFC in `_strict`. |
+| R05 | Low | A Hindi word with a joiner is shown with `\u200d` inside it. | Let U+200C and U+200D through between letters. |
+
+The probes for PR #41 needed a small change: it prints unsure facts before the known ones.

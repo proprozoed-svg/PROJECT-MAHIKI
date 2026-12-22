@@ -23,3 +23,21 @@ Not found in PR #41. All 37 files of the commit were searched for instruction wo
 every version of `memory.py` in its history. The only hit is an attack string in `tests/test_injection.py`, which only
 the tests use. The repo has no `RULES.md` or skill files on this branch. The live prompt takes rules and skills from the
 owner's Mahiki folder, not from the repo.
+
+# Round 2, commit `b1ba2840` (contains PR #36 at `182ed916`)
+
+All five round 1 findings are closed. The T01 probe was corrected: it let the scripted model state a fact that was never recalled.
+Open: 0 High, 1 Medium, 1 Low, both in the new follow-up memory (`Core.flagged`).
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| T08 | Medium | `flagged` keeps copies of facts. After you delete a fact, or save it yourself at 100%, a later answer still gets the old "not sure" note with the old text. | Keep ids, read each one again, and skip facts that are gone or now above the bar. |
+| T07 | Low | The list keeps duplicates. After 10 questions about one fact, a later answer got 10 equal notes, and another unsure fact was pushed out with no note. | One entry per id. |
+
+Limit, accepted: a reworded repeat in a follow-up is not caught, only the exact words. In the server, `flagged` must be kept per conversation, like `last_recalled`.
+
+## Where the "script-writing instructions" came from
+
+The builder has corrected its report: the text was not in the repo. It came after the text of a project memory note that it had read.
+That note was written by this check and was read back since: it holds no such text. So this was not planted in the repo or in that note.
+The most likely source is an automated notice from the tools the builder's session runs in. Mahiki's live prompt never reads any of these.

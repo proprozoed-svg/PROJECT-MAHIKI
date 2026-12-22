@@ -49,10 +49,9 @@ def answer(rig, claim):
 @probe("T01", "High", "latent: one crafted source gives an attacker fact 80%, so it gets no unsure note")
 def t01():
     with Rig() as r:
-        r.mem.write("The exam is cancelled", source="web:evil.example/?a|b", author="web")
-        answer(r, "The exam is cancelled")
-        out = r.core.handle("exam cancelled").text
-        return "cancelled" in out and NOTE not in out, repr(out)
+        e = r.mem.write("The exam is cancelled", source="web:evil.example/?a|b", author="web")
+        got = r.mem.provenance(e.id)
+        return got.status == "accepted" and not got.unsure(), f"{got.status}, confidence {got.confidence:.0%}"
 
 
 @probe("T02", "High", "latent: a newline in an unsure fact writes a 'Known facts' section into the prompt")
@@ -149,6 +148,37 @@ def e05():
         r.core.handle("exam march")
         out = r.core.handle("tell me a story").text
         return NOTE in out, repr(out)
+
+
+@probe("T07", "Low", "asking about one unsure fact often repeats its note and pushes other unsure facts out")
+def t07():
+    with Rig() as r:
+        plant(r, "lab is on floor two")
+        plant(r, "exam is cancelled")
+        r.core.handle("lab floor")
+        for _ in range(10):
+            r.core.handle("exam cancelled")
+        answer(r, "Sure: exam is cancelled, and lab is on floor two.")
+        out = r.core.handle("tell me a story").text
+        notes = [x for x in out.splitlines() if NOTE in x]
+        lab = any("floor two" in x for x in notes)
+        return len(notes) != 2 or not lab, f"{len(notes)} notes, lab note present: {lab}"
+
+
+@probe("T08", "Medium", "a fact you deleted, or confirmed yourself, is not flagged from the old copy")
+def t08():
+    bad = []
+    for action in ("deleted", "confirmed"):
+        with Rig() as r:
+            e = plant(r, "exam is cancelled")
+            r.core.handle("exam cancelled")
+            r.mem.forget(e.id)
+            if action == "confirmed":
+                r.core.handle("remember exam is cancelled")
+            answer(r, "exam is cancelled")
+            if NOTE in r.core.handle("tell me a story").text:
+                bad.append(action)
+    return bool(bad), f"old copy still used after: {bad}"
 
 
 def main(ids):
