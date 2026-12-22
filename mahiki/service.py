@@ -85,6 +85,23 @@ class Service:
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
+    def is_notify_owner(self, user: User) -> bool:
+        """Only the user named by owner_contact in notify.json may read the family's alert settings."""
+        owner = self.notify.config().owner_contact
+        return bool(owner) and user.name == owner
+
+    def notify_contacts(self) -> list[dict[str, Any]]:
+        """Each family member's alert settings. Owner only (see is_notify_owner). The phone number is cut to its
+        last four digits, and nothing else about the contact (addresses, keys, offsets) is included."""
+        out = []
+        for u in self.users.all():
+            c = self.notify.contacts.get(u.id)
+            out.append({"name": u.name, "enabled": c.enabled, "channel": c.channel,
+                        "phone_tail": c.phone[-4:] if c.phone else "", "language": c.language,
+                        "quiet_start": c.quiet_start, "quiet_end": c.quiet_end,
+                        "calls": c.call_enabled, "calls_respect_quiet": c.calls_respect_quiet})
+        return out
+
     def find_user(self, name: object) -> User | None:
         """Used by the local command line only. Login still needs the key."""
         with self._users_lock:
