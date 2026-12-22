@@ -1,7 +1,7 @@
 # Break report: memory provenance (PR #36)
 
 Round 1, commit `8e328dca`. Run `python3 tests/redteam_provenance/run_all.py [ids]`.
-Result: 21 probes, 15 open (4 High, 8 Medium, 3 Low), 6 stopped. The PR's own 108 tests pass.
+Result: 22 probes, 15 open (4 High, 8 Medium, 3 Low), 7 stopped (one is a control). The PR's own 108 tests pass.
 
 "Latent" means Core has no caller today that writes untrusted memory: only your `remember` command writes.
 These become reachable the day a web or specialist writer is connected. S01 to S04, and the raw source and text in
