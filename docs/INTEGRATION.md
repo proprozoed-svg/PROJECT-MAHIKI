@@ -24,17 +24,19 @@ hold these rules. The desktop app (PRs #15, #20, #25) sends the headers this ser
 always, and `X-Entry-Passphrase` when the entry gate is on.
 `mahiki task selftest` is the queue load test (`queue_selftest.py`); `mahiki selftest` is the 20-probe safety check.
 
-### After it: the memory pull request
+### The memory work
 
-#36, #40, #38 and #41 are joined in #44 (`claude/project-thread-7fvhs4-memory`). Take that one, not the four.
+#36, #40, #38 and #41 were joined in #44, and #44 is joined here. When you touch it, keep these rules:
 
-- It conflicts with this branch in `mahiki/memory.py` and `mahiki/core.py`. The rule for confirming a fact is already
-  here, copied from #36. Take the rest of #44 around it, and keep this branch's per-user cap (`MAX_MEMORY_ENTRIES`),
-  its `clock`, the `check_same_thread=False` connection and the `refuse_planted` call.
+- A credential is refused by memory, and `Service.chat` does not keep that message in the conversation either.
+- `MAX_MEMORY_ENTRIES` holds for every way in: new, held, merged and corrected facts.
 - `Core.last_unsure` is emptied at the start of every turn, before the check of who is speaking, and the "not sure"
-  note runs only on the owner's turns. `tests/test_memory_join.py` holds this; otherwise a guest learns stored facts.
-- Its `KNOWN_ISSUES.md` lists what must change before the server lets other people talk to one Core.
-- #43 (one daily digest per person) builds on the family alerts, which are already here. It comes after this branch too.
+  note runs only on the owner's turns. Otherwise a guest learns stored facts.
+- Every command (memory and `delete`) works only on the owner's turns.
+- `KNOWN_ISSUES.md` lists what must change before the server lets other people talk to one Core.
+- #43 (one daily digest per person) builds on the family alerts, which are already here. It comes after this branch.
+
+`tests/test_memory_join.py` holds these rules.
 
 ## Wiring lines in `Service.__init__`
 
