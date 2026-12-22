@@ -216,5 +216,77 @@ def _():
     return "sent" if r.fake.sent else ""
 
 
+# --- round 2: attacks on the fixes in 9c995748 ---
+
+MORE = {"camelCase": ("set dbPassword=hunter2", "hunter2"), "numbered": ("password1 hunter2", "hunter2"),
+        "joined": ("mypassword hunter2", "hunter2"), "plural": ("my pins 4321", "4321"),
+        "full width": ("my \uff50\uff41\uff53\uff53\uff57\uff4f\uff52\uff44 hunter2", "hunter2"),
+        "variation selector": ("pass\ufe0fword hunter2", "hunter2"), "lookalike": ("p\u0430ssword hunter2", "hunter2"),
+        "Hindi": ("वाईफाई पासवर्ड hunter2", "hunter2"), "Hindi PIN": ("पिन 4321", "4321"),
+        "URL login": ("open http://ravi:hunter2@nas", "hunter2")}
+
+
+def leaks(cases, digest):
+    out = []
+    for name, (goal, secret) in cases.items():
+        r = Rig()
+        if digest:
+            r.task(A, goal)
+            r.n.flush()
+            r.answer(A)
+        else:
+            r.n.contacts.set(A, Contact(phone=PA, enabled=True))
+            r.bg.on_finish = r.n.on_task_finished
+            r.task(A, goal)
+            view = r.bg.list(A)[0]
+            r.n.on_task_finished(A, view["id"])
+        r.n.flush()
+        if not r.fake.sent:
+            out.append(name + " (nothing sent)")
+        elif any(secret in x for _t, x in r.fake.sent):
+            out.append(name)
+    return out
+
+
+@probe("E01", "Medium", "the first secret wordings do not leak in the plain task alert")
+def _():
+    bad = leaks(SECRETS, False)
+    return f"sent with no approval: {bad}" if bad else ""
+
+
+@probe("E02", "Medium", "other spellings of a credential word do not leak in the plain task alert")
+def _():
+    bad = leaks(MORE, False)
+    return f"sent with no approval: {bad}" if bad else ""
+
+
+@probe("E03", "Medium", "other spellings of a credential word do not leak in the digest")
+def _():
+    bad = leaks(MORE, True)
+    return f"sent: {bad}" if bad else ""
+
+
+@probe("E04", "Low", "a no still counts when alerts are paused before the next pass")
+def _():
+    r = Rig()
+    r.task(A, "alpha")
+    r.n.flush()
+    r.answer(A, False)
+    r.n.contacts.set(A, Contact(phone=PA, enabled=False, digest=True))
+    r.n.flush()
+    r.contact(A, PA)
+    for _ in range(3):
+        r.n.flush()
+    return "asked again or sent" if r.q(A).pending() or r.fake.sent else ""
+
+
+@probe("E05", "Low", "ordinary task names stay readable")
+def _():
+    r = Rig()
+    r.task(A, "Print the school form for class 11")
+    r.n.flush()
+    return "" if "Print the school form for class 11" in r.texts(A) else "hidden"
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))

@@ -43,6 +43,8 @@ so no real microphone was tested.
 | #39 | 0dce210d | 20 of 20 stopped | X01-X04, two open | Medium X01 X02 |
 | #39 | 3fb48214 | 24 of 24 stopped | none added | none |
 | #38 | 970fe22d | 32 of 32 stopped | P01-P04, three open | Medium P01 P02 P03 |
+| #38 | 7d664b71 | 36 of 36 stopped | Q01-Q05, four open | Medium Q02 Q03 Q04 Q05 |
+| #43 | 9c995748 | 12 of 12 stopped | E01-E05, two open | Medium E02 E03 |
 
 PRs #37, #39 and #42 are clean. R05 was also run on Python 3.11 and 3.12.
 
