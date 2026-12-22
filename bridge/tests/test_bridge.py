@@ -1,12 +1,16 @@
 """Tests for the Mahiki agent bridge. Run: python -m unittest discover -s bridge/tests -t bridge"""
 
+import contextlib
+import io
 import json
 import os
+import socket
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 from mahiki_bridge import Bridge, BridgeError, build_server
 from mahiki_bridge.core import MAX_BODY_BYTES
@@ -342,6 +346,113 @@ class HttpTests(unittest.TestCase):
     def test_short_token_refused_at_build_time(self):
         with self.assertRaises(ValueError):
             build_server(Bridge(":memory:"), "short", "127.0.0.1", 0)
+
+
+class HardeningTests(BridgeTestCase):
+    def refused(self, status, call, *args, **kwargs):
+        with self.assertRaises(BridgeError) as ctx:
+            call(*args, **kwargs)
+        self.assertEqual(ctx.exception.status, status)
+
+    def test_an_ack_past_the_end_does_not_hide_later_messages(self):
+        a, b = self.agent("A", "ag_a"), self.agent("B", "ag_b")
+        self.bridge.send_message(a, "one")
+        self.assertEqual(self.bridge.ack(b, 10 ** 30)["cursor"], 1)
+        self.bridge.send_message(a, "two")
+        self.assertEqual([m["body"] for m in self.bridge.inbox(b)["messages"]], ["two"])
+
+    def test_wrong_types_and_unsendable_text_are_400(self):
+        a, task = self.agent("A", "ag_a"), self.bridge.create_task("T", task_id="tk")["id"]
+        for bad in ([], {}, 1, None):
+            self.refused(400, self.bridge.heartbeat, a, bad)
+            self.refused(400, self.bridge.set_task_status, task, bad)
+            self.refused(400, self.bridge.send_message, a, "x", bad)
+        self.refused(400, self.bridge.register_agent, "ag_a\n", "x")
+        self.refused(400, self.bridge.register_agent, "ag_x", "\ud800")
+        nested = []
+        for _ in range(100_000):
+            nested = [nested]
+        for bad in (float("nan"), {"x": float("inf")}, "\ud800", nested):
+            self.refused(400, self.bridge.send_message, a, bad)
+
+    def test_a_clock_set_back_does_not_keep_an_agent_live(self):
+        self.agent("A", "ag_a", state="working")
+        self.clock.advance(-3600)
+        self.assertFalse(self.bridge.get_agent("ag_a")["live"])
+
+    @unittest.skipIf(os.name == "nt", "no POSIX modes")
+    def test_the_database_is_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "b.db")
+            bridge = Bridge(path)
+            bridge.register_agent("ag_a", "A")
+            for name in os.listdir(d):
+                self.assertEqual(os.stat(os.path.join(d, name)).st_mode & 0o077, 0, name)
+            bridge.close()
+
+    def test_serve_refuses_a_shared_network_unless_told(self):
+        from mahiki_bridge.__main__ import main
+        with mock.patch.dict(os.environ, {"MAHIKI_BRIDGE_TOKEN": TOKEN}), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main(["serve", "--host", "0.0.0.0", "--db", ":memory:"]), 2)
+        self.assertIn("--accept-plain-http", err.getvalue())
+
+
+class RequestFramingTests(unittest.TestCase):
+    """A body the server did not read must never be taken for the next request on the connection."""
+
+    def setUp(self):
+        self.bridge = Bridge(":memory:")
+        self.server = build_server(self.bridge, TOKEN, port=0)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.bridge.close()
+
+    def talk(self, raw: bytes) -> bytes:
+        with socket.create_connection(self.server.server_address, timeout=5) as sock:
+            sock.sendall(raw)
+            sock.shutdown(socket.SHUT_WR)
+            out = b""
+            while chunk := sock.recv(65536):
+                out += chunk
+        return out
+
+    def test_a_hidden_second_request_is_never_answered(self):
+        inner = b"GET /v1/health HTTP/1.1\r\nHost: x\r\n\r\n"
+        auth = b"Authorization: Bearer " + TOKEN.encode() + b"\r\n"
+        size = b"Content-Length: %d\r\n" % len(inner)
+        cases = {
+            "no token": (b"POST /v1/agents", size),
+            "no route": (b"POST /v1/nothing", auth + size),
+            "wrong method": (b"PUT /v1/agents", auth + size),
+            "GET with a body": (b"GET /v1/agents", auth + size),
+            "health with a body": (b"GET /v1/health", size),
+            "chunked": (b"POST /v1/agents", auth + b"Transfer-Encoding: chunked\r\n"),
+            "two lengths": (b"POST /v1/agents", auth + b"Content-Length: 0\r\n" + size),
+            "odd length": (b"POST /v1/agents", auth + b"Content-Length: +0\r\n"),
+            "too large": (b"POST /v1/agents", auth + b"Content-Length: 99999999\r\n"),
+        }
+        for name, (line, headers) in cases.items():
+            with self.subTest(name):
+                reply = self.talk(line + b" HTTP/1.1\r\nHost: x\r\n" + headers + b"\r\n" + inner)
+                self.assertEqual(reply.count(b"HTTP/1.1 "), 1, reply)
+                self.assertIn(b"Connection: close", reply)
+
+    def test_ordinary_requests_still_share_a_connection(self):
+        auth = b"Authorization: Bearer " + TOKEN.encode() + b"\r\n"
+        body = b'{"id": "ag_a", "name": "A"}'
+        post = b"POST /v1/agents HTTP/1.1\r\nHost: x\r\n" + auth + b"Content-Length: %d\r\n\r\n" % len(body) + body
+        reply = self.talk(post + b"GET /v1/agents HTTP/1.1\r\nHost: x\r\n" + auth + b"\r\n")
+        self.assertEqual(reply.count(b"HTTP/1.1 20"), 2, reply)
+
+    def test_deep_nesting_is_400(self):
+        body = b'{"from_agent": "a", "body": ' + b"[" * 30_000 + b"]" * 30_000 + b"}"
+        reply = self.talk(b"POST /v1/messages HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer " + TOKEN.encode()
+                          + b"\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
+        self.assertIn(b"HTTP/1.1 400", reply)
 
 
 if __name__ == "__main__":

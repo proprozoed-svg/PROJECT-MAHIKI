@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 from .core import ORB_SCHEMA, SCHEMA, Bridge, BridgeError
 
 MAX_REQUEST_BYTES = 64 * 1024
+SOCKET_TIMEOUT_S = 30  # a client that stops sending frees its thread
 
 
 def _int_param(query: dict, name: str, default: int) -> int:
@@ -75,6 +76,8 @@ def make_handler(bridge: Bridge, token: str):
     class Handler(BaseHTTPRequestHandler):
         server_version = "MahikiBridge/1"
         protocol_version = "HTTP/1.1"
+        timeout = SOCKET_TIMEOUT_S
+        body_unread = False
 
         def log_message(self, format, *args):  # keep test and service logs quiet
             pass
@@ -85,6 +88,8 @@ def make_handler(bridge: Bridge, token: str):
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            if self.body_unread:  # left on the connection, it would be read as the next request
+                self.send_header("Connection", "close")
             self.end_headers()
             self.wfile.write(data)
 
@@ -94,26 +99,45 @@ def make_handler(bridge: Bridge, token: str):
                 return False
             return hmac.compare_digest(header[len("Bearer "):].encode("utf-8"), token_bytes)
 
-        def _read_body(self) -> dict:
-            try:
-                length = int(self.headers.get("Content-Length") or 0)
-            except ValueError:
-                raise BridgeError(400, "bad Content-Length") from None
-            if length < 0 or length > MAX_REQUEST_BYTES:
+        def _body_length(self) -> int:
+            """The size of the body. Refuses a request whose end is unclear, because the bridge and a proxy
+            in front of it could disagree on where the next request starts."""
+            lengths = self.headers.get_all("Content-Length") or []
+            if self.headers.get("Transfer-Encoding") is not None:
+                raise BridgeError(400, "send a Content-Length, not Transfer-Encoding")
+            if len(lengths) > 1 or (lengths and not re.fullmatch(r"[0-9]{1,18}", lengths[0].strip())):
+                raise BridgeError(400, "bad Content-Length")
+            return int(lengths[0]) if lengths else 0
+
+        def _read_body(self, length: int) -> dict:
+            if length > MAX_REQUEST_BYTES:
                 raise BridgeError(413, f"request body must be at most {MAX_REQUEST_BYTES} bytes")
             raw = self.rfile.read(length) if length else b""
+            if len(raw) != length:
+                raise BridgeError(400, "the request body was cut off")
+            self.body_unread = False
             if not raw:
                 return {}
             try:
                 body = json.loads(raw.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, RecursionError):  # bad UTF-8 is a ValueError too
                 raise BridgeError(400, "body must be UTF-8 JSON") from None
             if not isinstance(body, dict):
                 raise BridgeError(400, "body must be a JSON object")
             return body
 
         def _dispatch(self, method: str) -> None:
-            url = urlsplit(self.path)
+            self.body_unread = True  # until the request is known to have none, or it has been read
+            try:
+                length = self._body_length()
+                url = urlsplit(self.path)
+            except BridgeError as exc:
+                self._send(exc.status, {"error": exc.message})
+                return
+            except ValueError:
+                self._send(400, {"error": "bad address"})
+                return
+            self.body_unread = length > 0
             path = url.path.rstrip("/") or "/"
             if method == "GET" and path == "/v1/health":
                 self._send(200, {"ok": True, "schema": SCHEMA})
@@ -130,7 +154,7 @@ def make_handler(bridge: Bridge, token: str):
                     path_matched = True
                     if route_method != method:
                         continue
-                    body = self._read_body() if method in ("POST", "PATCH") else {}
+                    body = self._read_body(length) if method in ("POST", "PATCH") else {}
                     status, payload = fn(bridge, match.groups(), body, parse_qs(url.query))
                     self._send(status, payload)
                     return
@@ -140,6 +164,8 @@ def make_handler(bridge: Bridge, token: str):
                     self._send(404, {"error": "no such route"})
             except BridgeError as exc:
                 self._send(exc.status, {"error": exc.message})
+            except TimeoutError:  # the client stopped sending; there is nobody to answer
+                self.close_connection = True
             except Exception:  # never leak a traceback to a client
                 self._send(500, {"error": "internal error"})
 

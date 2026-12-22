@@ -18,7 +18,8 @@ PYTHONPATH=. python3 -m mahiki_bridge serve --db ~/mahiki_bridge.db --port 8787
 
 The bridge binds to `127.0.0.1` by default. For other devices (phone, laptop
 while travelling), put it behind a private network such as Tailscale. Do not
-open a public port. Every route except `GET /v1/health` needs
+open a public port. A `--host` other than this machine is refused unless you add
+`--accept-plain-http`, because the bridge does not encrypt. Every route except `GET /v1/health` needs
 `Authorization: Bearer <token>`.
 
 Tests: `cd bridge && PYTHONPATH=. python3 -m unittest discover -s tests`
@@ -84,7 +85,7 @@ Delivery rules:
 
 Reading: `GET /v1/agents/{id}/inbox?limit=50` returns messages after the agent's
 cursor, oldest first. Then `POST /v1/agents/{id}/ack {"seq": 42}` marks them
-read. The cursor only moves forward.
+read. The cursor only moves forward, and never past the newest message.
 
 ## Orb status contract (`mahiki.orb.v1`)
 

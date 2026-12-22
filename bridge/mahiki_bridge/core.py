@@ -18,6 +18,7 @@ installs.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -29,13 +30,14 @@ ORB_SCHEMA = "mahiki.orb.v1"
 DEFAULT_TTL = 90.0
 MAX_BODY_BYTES = 8192
 MAX_INBOX = 200
+CLOCK_SLACK_S = 5.0  # a heartbeat may be this far in the future; more means the clock was set back
 AGENT_STATES = frozenset({"idle", "working", "waiting", "blocked", "done"})
 ACTIVE_STATES = frozenset({"working"})
 TASK_STATUSES = frozenset({"open", "in_progress", "blocked", "done", "cancelled"})
 OPEN_STATUSES = frozenset({"open", "in_progress", "blocked"})
 MESSAGE_KINDS = frozenset({"note", "request", "result", "status", "handoff"})
 
-_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS agents (
@@ -94,7 +96,7 @@ def _new_id(prefix: str) -> str:
 
 
 def _check_id(value, what: str) -> str:
-    if not isinstance(value, str) or not _ID_RE.match(value):
+    if not isinstance(value, str) or not _ID_RE.fullmatch(value):
         raise BridgeError(400, f"invalid {what}: use 1-64 letters, digits, '_', '.', ':' or '-'")
     return value
 
@@ -108,7 +110,31 @@ def _check_text(value, what: str, limit: int, required: bool = False) -> str:
         raise BridgeError(400, f"{what} must be a string of at most {limit} characters")
     if required and not value.strip():
         raise BridgeError(400, f"{what} is required")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:  # half of a surrogate pair: it could be stored but never sent back
+        raise BridgeError(400, f"{what} is not valid text") from None
     return value
+
+
+def _one_of(value, what: str, allowed: frozenset) -> str:
+    if not isinstance(value, str) or value not in allowed:
+        raise BridgeError(400, f"{what} must be one of {sorted(allowed)}")
+    return value
+
+
+def _encode_body(body) -> str:
+    """The message body as strict JSON, so whatever is stored can always be read back."""
+    try:
+        encoded = json.dumps(body, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        size = len(encoded.encode("utf-8"))
+        json.loads(encoded)
+    except (TypeError, ValueError, RecursionError):
+        raise BridgeError(400, "body must be plain JSON: no NaN or Infinity, no broken text, not nested too deep") \
+            from None
+    if size > MAX_BODY_BYTES:
+        raise BridgeError(413, f"body is larger than {MAX_BODY_BYTES} bytes")
+    return encoded
 
 
 class Bridge:
@@ -121,6 +147,9 @@ class Bridge:
         self._clock = clock
         self._ttl = float(ttl)
         self._lock = threading.RLock()
+        if path != ":memory:":  # made before SQLite opens it, so it is never readable by other accounts
+            os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
+            os.chmod(path, 0o600)
         self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys=ON")
@@ -145,7 +174,7 @@ class Bridge:
         return self._db.execute(sql, args)
 
     def _is_live(self, last_heartbeat, now: float) -> bool:
-        return last_heartbeat is not None and (now - last_heartbeat) <= self._ttl
+        return last_heartbeat is not None and -CLOCK_SLACK_S <= now - last_heartbeat <= self._ttl
 
     def _agent_dict(self, row, now: float) -> dict:
         return {
@@ -214,8 +243,7 @@ class Bridge:
     def heartbeat(self, agent_id: str, state: str = "idle", activity: str = "") -> dict:
         """Record that the agent is alive and what it is doing right now."""
         _check_id(agent_id, "agent id")
-        if state not in AGENT_STATES:
-            raise BridgeError(400, f"state must be one of {sorted(AGENT_STATES)}")
+        _one_of(state, "state", AGENT_STATES)
         activity = _check_text(activity, "activity", 200)
         with self._lock:
             now = self._now()
@@ -274,8 +302,8 @@ class Bridge:
         }
 
     def list_tasks(self, status: str | None = None) -> list[dict]:
-        if status is not None and status not in TASK_STATUSES:
-            raise BridgeError(400, f"status must be one of {sorted(TASK_STATUSES)}")
+        if status is not None:
+            _one_of(status, "status", TASK_STATUSES)
         with self._lock:
             if status is None:
                 rows = self._execute("SELECT * FROM tasks ORDER BY created_at, id").fetchall()
@@ -286,8 +314,7 @@ class Bridge:
             return [self._task_dict(r) for r in rows]
 
     def set_task_status(self, task_id: str, status) -> dict:
-        if status not in TASK_STATUSES:
-            raise BridgeError(400, f"status must be one of {sorted(TASK_STATUSES)}")
+        _one_of(status, "status", TASK_STATUSES)
         with self._lock:
             self._get_task_row(task_id)
             self._execute(
@@ -326,15 +353,12 @@ class Bridge:
                      to_agent=None, to_task=None) -> dict:
         """Send to one agent (to_agent), to a task's members (to_task), or to everyone."""
         _check_id(from_agent, "from_agent")
-        if kind not in MESSAGE_KINDS:
-            raise BridgeError(400, f"kind must be one of {sorted(MESSAGE_KINDS)}")
+        _one_of(kind, "kind", MESSAGE_KINDS)
         if to_agent is not None and to_task is not None:
             raise BridgeError(400, "address one of to_agent or to_task, not both")
         if body is None:
             raise BridgeError(400, "body is required")
-        encoded = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
-        if len(encoded.encode("utf-8")) > MAX_BODY_BYTES:
-            raise BridgeError(413, f"body is larger than {MAX_BODY_BYTES} bytes")
+        encoded = _encode_body(body)
         with self._lock:
             self._get_agent_row(from_agent)
             if to_agent is not None:
@@ -383,12 +407,14 @@ class Bridge:
             }
 
     def ack(self, agent_id: str, seq) -> dict:
-        """Mark messages up to and including ``seq`` as read. The cursor never moves back."""
+        """Mark messages up to and including ``seq`` as read. The cursor never moves back, and
+        never past the newest message, so a wrong number cannot hide messages that are not sent yet."""
         _check_id(agent_id, "agent id")
         if not isinstance(seq, int) or isinstance(seq, bool) or seq < 0:
             raise BridgeError(400, "seq must be a non-negative integer")
         with self._lock:
             self._get_agent_row(agent_id)
+            seq = min(seq, self._execute("SELECT COALESCE(MAX(seq), 0) FROM messages").fetchone()[0])
             self._execute(
                 """INSERT INTO cursors (agent_id, seq) VALUES (?, ?)
                    ON CONFLICT(agent_id) DO UPDATE SET seq = MAX(seq, excluded.seq)""",
