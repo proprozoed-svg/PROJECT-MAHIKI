@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from mahiki import logregister
 from mahiki.journal import Journal, JournalError, head_path, verify
 
 KEY = bytes(range(32))
@@ -41,6 +42,7 @@ class SignedHeadTests(unittest.TestCase):
 
     def test_a_journal_from_before_heads_is_signed_only_when_the_owner_says_so(self):
         head_path(self.path).unlink()
+        logregister.forget(self.path)  # written before logs were recorded in the key folder
         for given in ({}, {"adopt": True}):
             with self.assertRaises(JournalError):
                 Journal(self.path, KEY, **given)
@@ -51,11 +53,21 @@ class SignedHeadTests(unittest.TestCase):
     def test_an_unsigned_head_is_refused_until_sign_journals_adopts_it(self):
         h = json.loads(head_path(self.path).read_text())
         head_path(self.path).write_text(json.dumps({"seq": h["seq"], "hash": h["hash"]}))  # pre-signing head
+        logregister.forget(self.path)
         with self.assertRaises(JournalError):
             Journal(self.path, KEY)
         Journal(self.path, KEY, adopt=True)  # what sign-journals does, only where the chain matches
         self.assertIn("mac", json.loads(head_path(self.path).read_text()))
         self.assertEqual(verify(self.path, KEY), (True, 3))
+
+    def test_an_unsigned_head_on_a_log_that_was_signed_before_is_never_adopted(self):
+        h = json.loads(head_path(self.path).read_text())
+        head_path(self.path).write_text(json.dumps({"seq": h["seq"], "hash": h["hash"]}))
+        with self.assertRaises(JournalError):
+            Journal(self.path, KEY, adopt=True)
+        head_path(self.path).unlink()
+        with self.assertRaises(JournalError):
+            Journal(self.path, KEY, adopt_headless=True)
 
     def test_an_unsigned_head_fails_verify_with_a_key(self):
         h = json.loads(head_path(self.path).read_text())

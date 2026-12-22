@@ -29,6 +29,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
 import uuid
 from collections import Counter
@@ -37,6 +38,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
+from . import logregister
 from .dbcheck import refuse_planted
 from .payments import GatewayTimeout, RailError, UnverifiedGateway, ONLINE_METHODS
 from .serverkey import load_key
@@ -82,6 +84,16 @@ SCHEMA = [
         cost INTEGER NOT NULL, refund_state TEXT NOT NULL, refund_idem TEXT NOT NULL,
         refund_deadline REAL NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL)""",
 ]
+
+
+def last_entry(db: str | Path) -> tuple[str, int]:
+    """(digest, seq) of the newest ledger row, read only. (GENESIS, 0) for an empty ledger."""
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)
+    try:
+        row = conn.execute("SELECT digest, seq FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
+    finally:
+        conn.close()
+    return (row[0], row[1]) if row else (GENESIS, 0)
 
 
 class CreditError(ValueError):
@@ -222,6 +234,7 @@ class Credit:
                             self.conn.execute("ROLLBACK")
                         self.outer._sign_head(self.conn)
                         raise
+                    self.outer._record(self.conn)
                 else:
                     # A read-only check (audit) never signs: that would make a tampered ledger look intact.
                     self.conn.execute("COMMIT" if exc_type is None else "ROLLBACK")
@@ -233,6 +246,14 @@ class Credit:
         reason it does not match. Deleting the newest row, or rebuilding the chain after an edit, is caught here."""
         last = conn.execute("SELECT seq, digest, prev FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
         head_file = self.folder / HEAD_FILE
+        def digest_at(seq: int) -> str | None:
+            row = conn.execute("SELECT digest FROM ledger WHERE seq = ?", (seq,)).fetchone()
+            return row["digest"] if row else None
+
+        wrong = logregister.problem(self.folder / DB_FILE, *((last["seq"], last["digest"]) if last else (0, GENESIS)),
+                                    digest_at)
+        if wrong:
+            return f"ledger does not match its signed head or its record in the key folder: {wrong}"
         if not head_file.exists():
             return None if last is None else "ledger has entries but no signed head (credit.head.json is missing)"
         try:
@@ -262,6 +283,17 @@ class Credit:
         tmp.write_text(body, encoding="utf-8")
         os.replace(tmp, self.folder / HEAD_FILE)
 
+    def _record(self, conn: sqlite3.Connection) -> None:
+        """Note outside the data folder where the ledger ends, after the commit. The money has moved by now, so a
+        failure here is reported, not raised: the record is then a little behind, which its check allows."""
+        last = conn.execute("SELECT seq, digest FROM ledger ORDER BY seq DESC LIMIT 1").fetchone()
+        if last is None:
+            return
+        try:
+            logregister.record(self.folder / DB_FILE, last["seq"], last["digest"], durable=self.synchronous != "OFF")
+        except OSError as exc:
+            print(f"credit: the ledger's end could not be recorded ({type(exc).__name__})", file=sys.stderr)
+
     def adopt_head(self) -> dict[str, Any]:
         """Owner command, for a ledger created before heads existed (the upgrade). Refused when a head already
         exists: a consistent chain after a deleted newest row would otherwise be re-signed as if it were genuine."""
@@ -271,8 +303,11 @@ class Credit:
         ok, _ = self.verify()
         if not ok:
             raise CreditError("the ledger chain is broken; nothing signed")
+        logregister.forget(self.folder / DB_FILE)  # the owner accepts the ledger as it is now
         with self._tx(check_head=False) as conn:
             self._sign_head(conn)
+        with self._tx() as conn:  # commits nothing; records where the ledger ends
+            pass
         return {"signed": True}
 
     def _tx(self, check_head: bool = True) -> "Credit._Tx":

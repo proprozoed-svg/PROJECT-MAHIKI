@@ -11,6 +11,7 @@ from email.message import Message
 from pathlib import Path
 from unittest import mock
 
+from mahiki import logregister
 from mahiki.__main__ import main
 from mahiki.adapters import ScriptedModel
 from mahiki.backup import load_key
@@ -80,6 +81,7 @@ class Recovery(unittest.TestCase):
         path = self.folder / "journal.jsonl"
         head = json.loads(head_path(path).read_text())
         head_path(path).write_text(json.dumps({"seq": head["seq"], "hash": head["hash"]}))
+        logregister.forget(path)  # written before logs were recorded in the key folder
         before = path.read_bytes()
         report = self.recover()
         self.assertEqual((report["unsigned"], report["details"]), ([f"{self.user} journal"], []))

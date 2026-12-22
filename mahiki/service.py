@@ -25,7 +25,8 @@ from typing import Any, Callable
 
 from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
-from .backup import home_id, record_change
+from . import logregister
+from .backup import home_id, pin_home_id, record_change
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
 from .policy import explain as explain_policy
@@ -39,6 +40,7 @@ from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, De
 from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal, JournalError
+from .recovery import record_logs
 from .resilience import RoutedModel
 from .status import build_status
 from .admin_key import AdminKeys
@@ -48,6 +50,7 @@ from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSu
 from .workspace import SettingsError, UserGone, Workspaces
 
 MAX_MESSAGE = 4000
+LOUD_EVENTS = frozenset({"banned", "unbanned", "entry_locked", "entry_spike", "log_quarantined"})  # own line limit
 AUTH_LINES_PER_MINUTE = 30  # failed logins and lockouts written to auth.jsonl per minute; the rest are counted
 
 
@@ -88,7 +91,11 @@ class Service:
         self._export_last: dict[str, float] = {}  # user id -> time of the last export attempt (memory only)
         self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
+        self._event_window = [0.0, 0, 0]  # the same for security events, so failed logins cannot crowd them out
         self.auth_journal = Journal(root / "auth.jsonl", journal_key)
+        if journal_key is not None:
+            pin_home_id(root)
+            record_logs(root)
         approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
         self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root,
                                      journal_key=journal_key)
@@ -114,6 +121,7 @@ class Service:
                                          on_critical=self._thermal_critical)
         # Family alerts. Off until notify.json turns them on; every message goes through its own egress check.
         self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
+        self.notify.on_pause = self._alerts_paused
         self.background.on_finish = self.notify.on_task_finished  # a task ended: summary text
         self.on_urgent = self.background.on_urgent = self.notify.on_urgent_event
         self.workspaces.on_low = self.notify.enqueue  # low credit balance, once a day
@@ -195,19 +203,22 @@ class Service:
     def _auth_fail(self, who: str, event: str, reason: str, **fields: Any) -> None:
         """Write a failed-login line, at most AUTH_LINES_PER_MINUTE a minute. A flood of wrong
         keys cannot fill the disk: the lines past the cap are counted and written as one summary."""
+        self._capped_line(self._fail_window, "auth_lines_suppressed", who, event, reason, fields)
+
+    def _capped_line(self, window: list, summary: str, who: str, event: str, reason: str, fields: dict[str, Any]) -> None:
         now = self._clock()
         with self._fail_lock:
-            start, written, suppressed = self._fail_window
+            start, written, suppressed = window
             if now - start >= 60:
                 if suppressed:
-                    self.auth_journal.append("server", "auth_lines_suppressed", count=suppressed)
+                    self.auth_journal.append("server", summary, count=suppressed)
                 start, written, suppressed = now, 0, 0
             if written < AUTH_LINES_PER_MINUTE:
                 written += 1
                 self.auth_journal.append(who, event, reason=reason, **fields)
             else:
                 suppressed += 1
-            self._fail_window = [start, written, suppressed]
+            window[:] = [start, written, suppressed]
 
     def login(self, name: object, key: object, source: str = "local",
               device: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -421,6 +432,7 @@ class Service:
                 raise ApiError(409, "the last delete did not finish; run it again with finish")
             if not isinstance(confirm, str) or confirm != user.name:
                 raise ApiError(400, "type the user's exact name to confirm the delete")
+            self.auth_journal.append("server", "user_delete_started")  # first: no line, no delete
             if not deleting:
                 self.users.mark_deleting(user.id)
                 record_change("user_deleted", user=user.id)
@@ -435,6 +447,7 @@ class Service:
             with self.workspaces.wipe_lock(user.id):
                 if folder.exists():
                     shutil.rmtree(folder, onerror=_clear_readonly)
+                logregister.forget_under(folder)  # the owner's delete: these logs are not missed later
         except OSError:
             self.auth_journal.append("server", "user_delete_incomplete", count=files)
             raise ApiError(500, "some of the user's files could not be deleted; run "
@@ -465,10 +478,15 @@ class Service:
         # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
         out = build_status(self.models)
         out["thermal"] = self.thermal.snapshot()
+        out["alerts"] = {"paused": self.notify.paused}  # why, or an empty string
         return out
 
     def start_thermal(self) -> None:
         self.thermal.start()
+
+    def _alerts_paused(self, reason: str) -> None:
+        with contextlib.suppress(JournalError, OSError):
+            self.auth_journal.append("server", "alerts_paused", reason=reason)
 
     def _thermal_critical(self) -> None:
         try:
@@ -544,6 +562,9 @@ class Service:
 
     def delete_conversation(self, user: User, cid: str) -> bool:
         with self.workspaces.locked(user.id) as ws:
+            if not ws.history.exists(cid):
+                return False
+            ws.journal.append(user.id, "conversation_delete_started", conversation=cid)  # first: no line, no delete
             if not ws.history.delete(cid):
                 return False
             ws.journal.append(user.id, "conversation_deleted", conversation=cid)
@@ -560,6 +581,9 @@ class Service:
 
     def forget(self, user: User, entry_id: int) -> bool:
         with self.workspaces.locked(user.id) as ws:
+            if not ws.memory.exists(entry_id):
+                return False
+            ws.journal.append(user.id, "memory_forget_started", item=entry_id)  # first: no line, no delete
             gone = ws.memory.forget(entry_id)
             if gone:
                 ws.journal.append(user.id, "memory_forgotten", item=entry_id)
@@ -764,8 +788,12 @@ class Service:
         failed logins, then the owner's alert hook. Neither a full cap nor an unusable journal stops the alert."""
         address = str(fields.get("address", ""))[:64]
         with contextlib.suppress(JournalError, OSError):
-            self._auth_fail("server", "security_" + kind, str(fields.get("reason", ""))[:120], address=address,
-                            seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
+            line = ("server", "security_" + kind, str(fields.get("reason", ""))[:120],
+                    {"address": address, "seconds": fields.get("seconds", 0), "strikes": fields.get("strikes", 0)})
+            if kind in LOUD_EVENTS:
+                self._capped_line(self._event_window, "security_lines_suppressed", *line)
+            else:
+                self._capped_line(self._fail_window, "auth_lines_suppressed", *line)
         if self.on_alert is None:
             return
         try:

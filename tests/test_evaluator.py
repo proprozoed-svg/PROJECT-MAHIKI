@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 
+from mahiki.adapters import ScriptedModel
 from tests.support import GOOD_CODE, coder_json, good_responder, make_core, task_id_from
 
 TASK = "write a python function add that adds two numbers"
@@ -39,6 +40,19 @@ class PlantedFaultTests(unittest.TestCase):
             core, _ = make_core(tmp, good_responder)
             reply = core.handle(TASK)
             self.assertEqual(reply.state, "done", reply.text)
+
+    def test_a_file_left_by_an_earlier_task_does_not_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            core, _ = make_core(tmp, good_responder)
+            self.assertEqual(core.handle(TASK).state, "done")  # leaves a good solution.py behind
+            # A claim is included, so the result is not refused just for being empty.
+            core.models = ScriptedModel(lambda s, u: json.dumps(
+                {"task_id": task_id_from(u), "status": "ok", "artifacts": [],
+                 "claims": [{"text": "add is written", "evidence_ref": None}]}
+            ))
+            reply = core.handle(TASK)
+            self.assertEqual(reply.state, "failed", reply.text)
+            self.assertNotIn("I wrote", reply.text)
 
     def test_planted_faults_are_rejected(self):
         rejected = []

@@ -14,6 +14,7 @@ import contextlib
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -165,8 +166,19 @@ class ToolGateway:
             self.denials += 1
             self._audit(task_id, tool, f"deny: {exc}", args)
             raise
-        self._audit(task_id, tool, "allow", args)
+        self._audit_done(task_id, tool, args)
         return value
+
+    def _audit_done(self, task_id: str, tool: str, args: Any, extra: dict[str, Any] | None = None) -> None:
+        """The line after an action. When an attempt line is already on disk and this one cannot be written, the action
+        has still happened: failing the call now would invite a second try. The next action is refused."""
+        from .chainlog import ChainBroken
+        try:
+            self._audit(task_id, tool, "allow", args, extra)
+        except (ChainBroken, OSError) as exc:
+            if self._tiers.get(tool, 3) == 0:
+                raise  # reads have no attempt line, so without this one nothing is handed out
+            print(f"audit: {tool} ran, but its closing line could not be written ({type(exc).__name__})", file=sys.stderr)
 
     def _run_hooks(self, task_id: str, tool: str, args: dict[str, Any]) -> None:
         for hook in self.hooks:
@@ -221,6 +233,8 @@ class ToolGateway:
                     self.limits.admit(tool, tier, stage="execute")  # the daily total counts what really runs
                 except LimitExceeded as exc:
                     raise Denied(str(exc)) from None
+            if tier > 0 and not net_fetch and not browse:  # those two write their own attempt line, with the host
+                self._audit(task_id, tool, "attempt", args)  # on disk before anything changes, or nothing runs
             if net_fetch:
                 value = self._egress_fetch(task_id, args)
             elif browse:
@@ -238,7 +252,10 @@ class ToolGateway:
     def _egress_browse(self, task_id: str, args: dict[str, Any]) -> Any:
         def record(extra: dict[str, Any]) -> None:
             decision = extra.pop("decision")
-            self._audit(task_id, "web.browse", decision, {}, extra=extra)
+            if decision == "allow":
+                self._audit_done(task_id, "web.browse", {}, extra)
+            else:
+                self._audit(task_id, "web.browse", decision, {}, extra=extra)
 
         try:
             return self.egress.browse(args, record)
@@ -248,7 +265,10 @@ class ToolGateway:
     def _egress_fetch(self, task_id: str, args: dict[str, Any]) -> Any:
         def record(extra: dict[str, Any]) -> None:
             decision = extra.pop("decision")
-            self._audit(task_id, "net.fetch", decision, {}, extra=extra)
+            if decision == "allow":
+                self._audit_done(task_id, "net.fetch", {}, extra)
+            else:
+                self._audit(task_id, "net.fetch", decision, {}, extra=extra)
 
         try:
             return self.egress.fetch(args, record)

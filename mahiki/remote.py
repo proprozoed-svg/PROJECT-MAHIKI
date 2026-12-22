@@ -131,9 +131,13 @@ class RemoteGate:
         return reply
 
     def _audit(self, record: dict[str, Any]) -> None:
-        from .chainlog import ChainLog
-        ChainLog(self.folder / "audit.jsonl").append(
-            {"ts": round(time.time(), 3), "tool": "model.cloud", **record})
+        from .chainlog import ChainBroken, ChainLog
+        try:
+            ChainLog(self.folder / "audit.jsonl").append(
+                {"ts": round(time.time(), 3), "tool": "model.cloud", **record})
+        except (ChainBroken, OSError):
+            if record.get("decision") != "allow":  # an answer that came back has its attempt line already
+                raise
 
 
 __all__ = ["RemoteDenied", "RemoteGate", "current", "scope", "EgressDenied", "cloud_enabled", "set_cloud"]

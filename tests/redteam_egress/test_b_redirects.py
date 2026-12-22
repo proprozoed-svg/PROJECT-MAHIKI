@@ -56,7 +56,7 @@ class B07RedirectTargets(EgressCase):
                 with self.assertRaises(EgressDenied):
                     self.fetch(url="https://a.example/")
                 self.assertEqual(len(self.net.sent), 1)
-                self.assertEqual(len(self.records), 1)
+                self.assertEqual([r["decision"].split(":")[0] for r in self.records], ["attempt", "deny"])
 
     def test_a07_chain_stops_after_three_redirects(self):
         self.net.replies = [(302, "https://a.example/1", b""), (302, "https://a.example/2", b""),
@@ -65,7 +65,7 @@ class B07RedirectTargets(EgressCase):
         with self.assertRaises(EgressDenied):
             self.fetch(url="https://a.example/")
         self.assertLessEqual(len(self.net.sent), 4)
-        self.assertEqual(len(self.records), 1)
+        self.assertEqual([r["decision"].split(":")[0] for r in self.records], ["attempt", "deny"])
 
 
 class B08RelativeLocation(EgressCase):

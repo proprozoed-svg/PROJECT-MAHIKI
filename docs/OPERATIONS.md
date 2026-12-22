@@ -144,7 +144,7 @@ Practise the restore before you need it. Use a second data folder, not the real 
 
 **Service account:** the account that runs the server must own the data folder and its key folder. An account with no home folder needs `XDG_CONFIG_HOME` set to a folder it owns.
 
-**Moving to a new machine:** copy the whole key folder (`~/.config/mahiki`, on Windows `%APPDATA%\mahiki`, on macOS `~/Library/Application Support/mahiki`), not only `backup.key`. It holds four files the restored data needs: `backup.key` (journals and backups), `audit.key` (audit logs), `credit.key` (credit ledgers) and `key-resets.log` (key resets, revoked devices and disabled accounts that a restore must not undo). Without `audit.key` and `credit.key` the server refuses the restored audit logs and ledgers.
+**Moving to a new machine:** copy the whole key folder (`~/.config/mahiki`, on Windows `%APPDATA%\mahiki`, on macOS `~/Library/Application Support/mahiki`), not only `backup.key`. It holds what the restored data needs: `backup.key` (journals and backups), `audit.key` (audit logs), `credit.key` (credit ledgers) and `key-resets.log` (key resets, revoked devices and disabled accounts that a restore must not undo). It also holds `log-heads/`, the record of where each log ended (`MAHIKI_LOG_REGISTER` names another folder); the server's account must be able to write there. Copy it together with the data, with the server stopped. Without `audit.key` and `credit.key` the server refuses the restored audit logs and ledgers.
 
 **For a real restore:** stop the server first. A running server holds the data folder lock, so restore refuses to run while it is up; it never stops the server for you. Then:
 

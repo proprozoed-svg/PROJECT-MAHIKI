@@ -3,7 +3,8 @@
 - Append only. This module has no way to edit or remove a line.
 - Each line stores the SHA-256 of the line before it. verify() finds any edit, reorder, or
   deleted line. The head file says where the chain ends. With the server key it is signed, so a
-  person who rewrites the whole file, or cuts its end, cannot make the head agree.
+  person who rewrites the whole file, or cuts its end, cannot make the head agree. The key folder also
+  records where each signed journal ended (logregister.py), so deleting the file and its head shows too.
 - Redaction by construction: only the whitelisted FIELDS are written, and text is cut to 80
   characters. Message text, keys, tokens, rules and file contents have no field, so they
   cannot reach the journal.
@@ -12,12 +13,15 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import itertools
 import json
 import os
 import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
+
+from . import logregister
 
 GENESIS = "0" * 64
 FIELDS = frozenset({
@@ -39,6 +43,13 @@ def head_mac(key: bytes, name: str, seq: int, digest: str) -> str:
 
 def _digest(line: str) -> str:
     return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def _line_digest(path: Path, number: int) -> str | None:
+    """The digest of one line, counted from 1."""
+    with path.open(encoding="utf-8") as fh:
+        line = next(itertools.islice(fh, number - 1, None), None)
+    return None if line is None else _digest(line.rstrip("\r\n"))
 
 
 def _clean(value: Any) -> Any:
@@ -68,6 +79,20 @@ class Journal:
         """The signed head must end where the journal ends. Called under the lock, on open and before each
         append, so lines changed by hand while the server runs are never signed over."""
         name, head = self.path.name, read_head(self.path)
+        wrong = logregister.problem(self.path, self._seq, self._prev, lambda n: _line_digest(self.path, n))
+        if wrong:
+            raise JournalError(f"{name}: {wrong}. Refusing to use it")
+        if logregister.recorded(self.path) is not None:
+            adopt = adopt_headless = False  # it was signed before, so an unsigned head on it is damage
+        self._check_signed(name, head, adopt, adopt_headless)
+        if logregister.recorded(self.path) is None:
+            try:
+                logregister.record(self.path, self._seq, self._prev)
+            except OSError as exc:
+                raise JournalError(f"cannot record {name} in {logregister.folder()} ({exc.strerror or exc}). This account "
+                                   f"must be able to write there; {logregister.ENV} names another folder") from None
+
+    def _check_signed(self, name: str, head: dict[str, Any] | None, adopt: bool, adopt_headless: bool) -> None:
         if head is None:
             if head_path(self.path).exists():
                 raise JournalError(f"the head of {name} is unreadable: refusing to use it")
@@ -114,30 +139,42 @@ class Journal:
         """One line, written atomically. The lock covers reading the tail, writing the line and the head, so
         writers in other threads and processes never share a sequence number, fork the chain or drop a line.
         The head names the new line before it is written, so a crash in between leaves both agreeing."""
-        clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._lock():
-            self._prev, self._seq = self._tail()
-            if self.key is not None:
-                self._check_head()
-            record = {
-                "seq": self._seq + 1,
-                "ts": round(time.time(), 3),
-                "who": str(who)[:64],
-                "event": str(event)[:40],
-                **clean,
-                "prev": self._prev,
-            }
-            line = json.dumps(record, sort_keys=True)
-            _write_head(self.path, self._seq, self._prev, self.key, following=_digest(line))
-            prefix = "\n" if missing_final_newline(self.path) else ""
-            with self.path.open("a", encoding="utf-8") as fh:  # append only
-                fh.write(prefix + line + "\n")
-                fh.flush()
-                os.fsync(fh.fileno())
-            self._prev, self._seq = _digest(line), record["seq"]
-            _write_head(self.path, self._seq, self._prev, self.key)
+            return self._append_locked(who, event, fields)
+
+    def _append_locked(self, who: str, event: str, fields: dict[str, Any]) -> dict[str, Any]:
+        clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
+        self._prev, self._seq = self._tail()
+        if self.key is not None:
+            self._check_head()
+        record = {
+            "seq": self._seq + 1,
+            "ts": round(time.time(), 3),
+            "who": str(who)[:64],
+            "event": str(event)[:40],
+            **clean,
+            "prev": self._prev,
+        }
+        line = json.dumps(record, sort_keys=True)
+        _write_head(self.path, self._seq, self._prev, self.key, following=_digest(line))
+        prefix = "\n" if missing_final_newline(self.path) else ""
+        with self.path.open("a", encoding="utf-8") as fh:  # append only
+            fh.write(prefix + line + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        self._prev, self._seq = _digest(line), record["seq"]
+        _write_head(self.path, self._seq, self._prev, self.key)
+        if self.key is not None:
+            logregister.record(self.path, self._seq, self._prev)
         return record
+
+
+def start_fresh(path: str | Path, key: bytes, who: str, event: str, **fields: Any) -> None:
+    """The first line of a new journal, for a caller that already holds its lock (recovery)."""
+    journal = Journal(path)  # no key yet: nothing is locked or checked here
+    journal.key = key
+    journal._append_locked(who, event, fields)
 
 
 @contextmanager
@@ -277,10 +314,12 @@ def verify(path: str | Path, key: bytes | None = None) -> tuple[bool, int]:
     A journal with records but no head file is a failure: the head is what catches lines cut from the end.
     With a key, the head must be signed by it."""
     p = Path(path)
-    if not p.is_file():
-        return not head_path(p).is_file(), 0  # a head with no journal means the journal was removed
+    if not p.is_file():  # a head or a record with no journal means the journal was removed
+        return not head_path(p).is_file() and not (key and logregister.problem(p, 0, GENESIS, lambda n: None)), 0
     ok, seq, prev = verify_chain(p.read_text(encoding="utf-8"))
     if not ok:
+        return False, seq
+    if key is not None and logregister.problem(p, seq, prev, lambda n: _line_digest(p, n)):
         return False, seq
     head = read_head(p)
     if head is None:
