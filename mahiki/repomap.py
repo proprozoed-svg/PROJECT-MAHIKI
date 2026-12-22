@@ -120,7 +120,8 @@ class RepoMap:
         hidden = len(self.files) - shown
         if hidden:
             out.append(f"... {hidden} more files not shown (raise the budget to see them)")
-        return "\n".join(out)
+        text = "\n".join(out)
+        return text[:max(budget_chars, 0)]  # a very small budget cuts the header too; never over budget
 
 
 def _clean(text: str, limit: int | None = None) -> str:

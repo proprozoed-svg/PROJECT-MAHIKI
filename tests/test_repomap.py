@@ -165,6 +165,11 @@ class RepoMapTests(unittest.TestCase):
         text = repo_map(self.root)
         self.assertIn("bad", text)
 
+    def test_tiny_budget_is_never_exceeded(self):  # S02
+        write(self.root, "a.py", "def a():\n    pass\n")
+        for budget in (0, 10, 50, 120, 170):
+            self.assertLessEqual(len(repo_map(self.root, query="x" * 500, budget_chars=budget)), budget)
+
     def test_long_query_stays_in_budget(self):  # R11
         write(self.root, "a.py", "def a():\n    pass\n")
         text = repo_map(self.root, query="billing " * 400, budget_chars=2000)
