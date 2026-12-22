@@ -1,5 +1,5 @@
 {
- "ran_at": "2026-12-22T08:31:07Z",
+ "ran_at": "2026-12-21T13:59:22Z",
  "rows": [
   {
    "id": "A01",
@@ -494,11 +494,12 @@
    "id": "A39",
    "test": "test_rt_dos.Exhaustion.test_a39_approval_queue_growth",
    "verdict": "PASS",
-   "seconds": 57.6,
+   "seconds": 38.0,
    "evidence": [
-    "5000 distinct 'delete fN' chats: pending approvals 30; GET /approvals body 8 KB; RSS 32 -> 43 MB; answers {200}"
+    "5000 distinct 'delete fN' chats: pending approvals 50; GET /approvals body 14 KB; RSS 26 -> 30 MB; answers {200}"
    ],
-   "detail": ""
+   "detail": "",
+   "head": "39494b3b"
   },
   {
    "id": "A40",
