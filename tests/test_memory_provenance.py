@@ -189,6 +189,51 @@ class RedTeamRegressionTests(unittest.TestCase):
             self.assertIn("deleted", text)
 
 
+class RedTeamRound2Tests(unittest.TestCase):
+    """Round 2 findings (docs/review/memory_provenance_break_report.md, commit 182ed916)."""
+
+    def setUp(self):
+        self.m = Memory()
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_untrusted_writer_cannot_label_its_text_as_yours(self):  # R01
+        with self.assertRaises(ValueError):
+            self.m.write("exam is in march", source="user", author="web")
+        with self.assertRaises(ValueError):
+            self.m.write("exam is in march", source="core:fake", author="study")
+        self.assertEqual(self.m.count(), 0)
+
+    def test_same_site_under_two_schemes_is_one_source(self):  # R02
+        e = self.m.write("The exam is cancelled", source="http://evil.example", author="web")
+        self.m.write("The exam is cancelled", source="https://evil.example", author="web")
+        self.assertEqual(self.m.provenance(e.id).status, "candidate")
+
+    def test_unknown_source_types_never_confirm(self):  # R02
+        e = self.m.write("The exam is cancelled", source="blog:x", author="web")
+        self.m.write("The exam is cancelled", source="forum:y", author="study")
+        self.assertEqual(self.m.provenance(e.id).status, "candidate")
+
+    def test_superscript_does_not_equal_plain_digits(self):  # R03
+        a = self.m.write("The limit is 10² mg", source="web:a.example", author="web")
+        self.m.write("The limit is 102 mg", source="specialist:study", author="study")
+        self.assertEqual(self.m.provenance(a.id).status, "candidate")
+
+    def test_long_fact_says_how_much_was_cut(self):  # R04
+        from mahiki.memory import safe_text
+        text = "x" * 300 + " but NEVER on Sunday"
+        shown = safe_text(text)
+        self.assertNotIn("NEVER", shown)
+        self.assertIn("[cut: 20 more characters]", shown)
+
+    def test_hindi_joiner_is_shown_as_written(self):  # R05
+        from mahiki.memory import safe_text
+        shown = safe_text("क\u200dष")
+        self.assertIn("\u200d", shown)  # the real character, not an escape code
+        self.assertNotIn("\\u200d", shown)
+
+
 class MigrationTests(unittest.TestCase):
     def test_v1_database_migrates_in_place_and_keeps_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
