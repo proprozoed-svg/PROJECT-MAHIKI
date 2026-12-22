@@ -128,3 +128,9 @@ health or money fact gets in use without a yes.
 `docs/review/consent_round6_fix.patch` fixes both (`undo()` and `discard()` in `mahiki/memory.py`). It applies to `3adb566c` and `e11a1cd8`.
 With it: 2,600 random sequences of 40 commands gave no failure (the three seeds included), the consent, correction and provenance probes
 and the 51 gate probes show 0 open, and 199 unit tests pass. The patch has no new unit tests; probes G18 and G19 cover it.
+
+## Final check, commit `26eee9e9`
+
+The code change is exactly `consent_round6_fix.patch`, plus one unit test for G18 (G19 is covered by its probe only).
+Consent, correction and provenance probes 0 open, gate probes 0 open of 51, 200 unit tests pass, CI passed.
+Random runs of 40 commands: seeds 5019, 9463 and 5794 fail on `3adb566c` and pass here, and 1,000 new sequences (seeds 30000 to 33249) pass too.
