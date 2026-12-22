@@ -116,6 +116,37 @@ class Core:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
 
+    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to|:)\s*(.+)$", re.IGNORECASE | re.DOTALL)
+    WRONG = re.compile(r"^(?:that|this)\s*(?:'s|is)\s+wrong\s*#(\d+)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
+    UNDO = re.compile(r"^undo\s+#(\d+)\s*$", re.IGNORECASE)
+
+    def _correction_command(self, text: str) -> Reply | None:
+        """'correct #N to ...', 'that is wrong #N' and 'undo #N'. Old versions are kept, so each change can be undone."""
+        if self.memory is None:
+            return None
+        for pattern, action in ((self.CORRECT, "correct"), (self.WRONG, "wrong"), (self.UNDO, "undo")):
+            match = pattern.match(text)
+            if match:
+                break
+        else:
+            return None
+        entry_id = int(match.group(1))
+        try:
+            if action == "correct":
+                entry = self.memory.correct(entry_id, match.group(2))
+                msg = f"Corrected #{entry_id}. The old wording is kept, so you can undo this."
+            elif action == "wrong":
+                entry = self.memory.contradict(entry_id, match.group(2))
+                msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
+            else:
+                entry = self.memory.undo(entry_id)
+                msg = f"Undid the last change to #{entry_id}. Now it reads: \"{entry.text}\"."
+        except KeyError:
+            return Reply("", "memory", "rejected", f"There is no stored fact #{entry_id}.")
+        except (LookupError, ValueError) as exc:
+            return Reply("", "memory", "rejected", str(exc).capitalize() + ".")
+        return Reply("", "memory", "done", msg)
+
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
             return self.models[name]
@@ -162,6 +193,9 @@ class Core:
         explained = self._why_command(text)
         if explained is not None:
             return explained
+        corrected = self._correction_command(text)
+        if corrected is not None:
+            return corrected
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
