@@ -185,9 +185,8 @@ class Service:
     def _closing_for(self, user_id: str, event: str, **fields: Any) -> None:
         """The same in the user's own journal, when it is not open yet. Opening a damaged one fails too."""
         try:
-            with self.workspaces.locked(user_id) as ws:
-                self._closing(user_id, event, ws.journal, **fields)
-        except (JournalError, OSError) as exc:
+            self._closing(user_id, event, self.workspaces.journal_for(user_id), **fields)
+        except (JournalError, OSError, UserGone) as exc:
             print(f"log: {event} happened, but the user's log could not be opened ({type(exc).__name__})", file=sys.stderr)
 
     @contextlib.contextmanager

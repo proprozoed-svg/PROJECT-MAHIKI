@@ -38,7 +38,7 @@ from .defence import LOOPBACK, PROBE_STATUSES, Guard
 from .chainlog import ChainBroken
 from .journal import JournalError
 from .service import ApiError, Service
-from .workspace import UserGone
+from .workspace import UserGone, WorkspaceUnreadable
 
 API = "/api/v1"
 
@@ -411,6 +411,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send_error(exc.status, exc.message)
         except UserGone:  # deleted while this request was on its way in
             self._send_error(401, "log in first")
+        except WorkspaceUnreadable as exc:
+            self._send_error(503, f"your file {exc} cannot be opened. It may be damaged, or from a newer Mahiki. "
+                                  "Ask the owner to restore a backup or update the server")
         except TimeoutError:  # a client that stops sending mid-request: say so, and close
             try:
                 self._send_error(408, "request timed out")

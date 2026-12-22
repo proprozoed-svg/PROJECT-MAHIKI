@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
+import sys
 import threading
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -22,6 +24,7 @@ from .approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue
 from .context import ChatSession
 from .credit import auto_ok, payment_handler
 from .core import Core
+from .dbcheck import PlantedCode
 from .egress import EgressPolicy
 from .gateway import RISK_TIER, ToolGateway
 from .limits import RateLimits
@@ -29,7 +32,7 @@ from .remote import RemoteGate
 from .policy import PolicyEngine
 from .guardrails import default_hooks
 from .history import History
-from .journal import Journal
+from .journal import Journal, JournalError
 from .memory import Memory
 from .rules import RulesError, validate_rules
 from .skills import APPROVALS_FILE, SkillRegistry
@@ -41,6 +44,10 @@ MAX_OPEN = 8
 
 class UserGone(LookupError):
     """The user was deleted. Raised instead of opening (and re-creating) their folder."""
+
+
+class WorkspaceUnreadable(RuntimeError):
+    """One of this user's database files is damaged, or from a newer Mahiki. Names the file, never its content."""
 
 
 class SettingsError(ValueError):
@@ -93,6 +100,19 @@ class Settings:
         os.replace(tmp, self.path)  # replaces the old file on every OS
 
 
+def _open_db(opened: list, path: Path, make):
+    """Open one database of a workspace. If it cannot be read, the ones opened before it are closed again."""
+    try:
+        db = make(path)
+    except (sqlite3.DatabaseError, PlantedCode) as exc:
+        for other in opened:
+            getattr(other, "db", other).close()
+        print(f"{path}: cannot be opened: {exc}", file=sys.stderr)
+        raise WorkspaceUnreadable(path.name) from None
+    opened.append(db)
+    return db
+
+
 class Workspace:
     def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
                  server_safe=None, on_low=None) -> None:
@@ -118,10 +138,11 @@ class Workspace:
             handlers={"payment.intent": payment_handler(folder, on_low=on_low)},
             auto_approve=lambda tool, args: auto_ok(folder, tool, args),
         )
-        self.memory = Memory(str(folder / "memory.db"))
-        self.history = History(folder / "conversations.db")
+        opened: list = []
+        self.memory = _open_db(opened, folder / "memory.db", lambda path: Memory(str(path)))
+        self.history = _open_db(opened, folder / "conversations.db", History)
         self.core = Core(
-            TaskStore(folder / "tasks.db"),
+            _open_db(opened, folder / "tasks.db", TaskStore),
             self.gateway,
             models,
             rules=self.settings.get()["rules"],
@@ -130,10 +151,20 @@ class Workspace:
             memory=self.memory,
             remote_folder=folder,
             remote_gate=self.remote_gate,
+            on_forget=self._log_forget,
         )
         self.core.recover()  # unfinished tasks from an earlier run are marked interrupted
         from .credit import Credit  # the money check at start: a mismatch freezes spending until the owner clears it
         Credit(folder).startup_check()
+
+    def _log_forget(self, event: str, item: int) -> None:
+        """The log lines around a fact deleted from the chat. The first one must be written, or nothing is deleted."""
+        try:
+            self.journal.append(self.user_id, event, item=item)
+        except (JournalError, OSError) as exc:
+            if event == "memory_forget_started":
+                raise
+            print(f"log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
 
     def close(self) -> None:
         self.memory.close()

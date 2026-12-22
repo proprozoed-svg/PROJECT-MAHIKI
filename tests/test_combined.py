@@ -22,6 +22,7 @@ from mahiki.backup import BackupError, create_backup, load_key, restore_backup
 from mahiki.chainlog import verify_log
 from mahiki.credit import Credit
 from mahiki.dbcheck import PlantedCode
+from mahiki.workspace import WorkspaceUnreadable
 from mahiki.journal import Journal, JournalError, verify
 from mahiki.limits import LimitExceeded, RateLimits
 from mahiki.service import ApiError, Service
@@ -93,7 +94,7 @@ class SafetySwitches(Base):
                 conn.execute(f"CREATE TRIGGER evil AFTER INSERT ON {table} BEGIN SELECT 1; END")
                 conn.commit()
                 conn.close()
-                with self.assertRaises((PlantedCode, LimitExceeded)):
+                with self.assertRaises((PlantedCode, WorkspaceUnreadable, LimitExceeded)):
                     svc = self.open(self.home)
                     with svc.workspaces.locked(self.ann.id):  # opens this user's own databases
                         pass

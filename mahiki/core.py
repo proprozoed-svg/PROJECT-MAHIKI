@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from .adapters import ModelAdapter
@@ -48,10 +48,13 @@ class Core:
         memory: Memory | None = None,
         remote_folder=None,
         remote_gate=None,
+        on_forget: Callable[[str, int], None] | None = None,
     ) -> None:
         self.remote_folder = remote_folder  # the user's folder: cloud calls are scoped to it, or refused
         self.remote_gate = remote_gate  # built by the workspace with the user's policy and safe mode
         self.memory = memory
+        # Called with (event, fact number) around a delete. The "started" call may raise, and then nothing is deleted.
+        self.on_forget = on_forget or (lambda event, item: None)
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -99,7 +102,12 @@ class Core:
             return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
         match = self.FORGET.match(text)
         if match:
-            gone = self.memory.forget(int(match.group(1)))
+            item = int(match.group(1))
+            gone = self.memory.exists(item)
+            if gone:
+                self.on_forget("memory_forget_started", item)  # first: no line, no delete
+                self.memory.forget(item)
+                self.on_forget("memory_forgotten", item)
             words = "Forgotten. It is gone from memory." if gone else "No fact with that number."
             return Reply("", "memory", "done" if gone else "rejected", words)
         return None

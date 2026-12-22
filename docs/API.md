@@ -186,7 +186,8 @@ Response 200:
   and reply are saved to that conversation, and the next message in it sees the earlier turns.
   Without it, the message is a one-off and nothing is saved. Response 404 if the id is not this
   user's. The reply echoes `conversation`.
-- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
+- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape. A fact is deleted only after
+  the log holds a `memory_forget_started` line with its number. If that line cannot be written, the answer is `503` and the fact stays.
 - A specialist may ask for a tool by returning `tool_request` in its result. Only `fs.delete`
   (path inside the user's sandbox) can be requested, and only by the `coder` specialist. A request
   is never run by itself. It goes to the gateway, which creates a pending approval (see Approvals).
@@ -736,6 +737,9 @@ Audit lines record the host only. Limit: 20 per minute per user. Policy can deny
 - Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
 
 ## Damaged logs (admin only)
+
+One person's damaged database file (memory, conversations or tasks), or one from a newer Mahiki, gives that person `503`
+with the file's name. Nobody else is affected.
 
 While a log does not match its signed head, requests that need it answer `503`. The owner recovers with
 `python -m mahiki quarantine-auth-log`, or `POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`. Damaged logs are
