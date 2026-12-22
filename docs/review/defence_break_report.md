@@ -172,6 +172,35 @@ FAIL   L04  Medium  New lines are added on top of a tampered auth log, which hid
 - An app opened by Mahiki runs as the same operating system user, so on Linux it may still read the server's files and
   `/proc/<pid>/environ`. A clean environment does not change that. Only a separate system user for the server does.
 
+## Round 4 (fixes in `4d7281ce`)
+
+Confirmed on a separate run: all 65 earlier attacks are stopped. Ten new attacks on the round 3 fixes (group R) found
+7 more holes. Total: 75 attacks, 68 stopped, 7 not safe (2 High, 4 Medium, 1 Low). Regression: 680 unit tests pass
+(1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   R01  Medium  The log's signing key sits next to the log, so whoever edits the log can sign it again
+         rewrote every address and re-signed with auth.jsonl.key from the same folder; verify() says intact
+FAIL   R02  Medium  Removing the log together with its head and key, or only the head and key, passes verify()
+         all files deleted; 7 of 10 lines cut, head and key deleted: verify() says intact
+FAIL   R03  High    A crash or power cut at the wrong moment locks every user out for good
+         after one interrupted write, correct logins answer [500, 500, 500]
+FAIL   R04  High    A crash at the wrong moment stops every tool for that user (audit log)
+         after one interrupted write every call fails: ChainBroken: audit.jsonl does not match its head (cut, deleted or replaced); not appending
+FAIL   R05  Medium  Many addresses together can still hold unlimited server threads
+         50 addresses with 14 connections each hold 636 threads; there is no total cap
+FAIL   R06  Medium  IPv4 visitors written the IPv6 way (::ffff:1.2.3.4) all share one ban
+         one attacker's ban also blocks every other IPv4 visitor
+FAIL   R07  Low     An approval can land on a different step than the one shown (race)
+         the hash was checked for old.tmp, and the approval went to photos.zip
+```
+
+- R03 is new in `4d7281ce`. R04 is older: the audit log already refused to continue after an interrupted write.
+  Both are simulated by failing the head write, which leaves the same files as a power cut at that moment.
+- R06 can only happen behind a proxy that reports IPv4 visitors in the IPv6 form. The server itself listens on IPv4 only.
+- No desktop app branch checked (`claude/tasks-screen`, `claude/app-bundles`, `claude/project-thread-jzlji8`) sends the
+  `X-Entry-Passphrase` header, so the app cannot sign in while the entry passphrase is on.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
