@@ -1,0 +1,348 @@
+"""Tests for the Mahiki agent bridge. Run: python -m unittest discover -s bridge/tests -t bridge"""
+
+import json
+import os
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+from mahiki_bridge import Bridge, BridgeError, build_server
+from mahiki_bridge.core import MAX_BODY_BYTES
+
+TOKEN = "test-token-0123456789"
+
+
+class FakeClock:
+    def __init__(self, start=1000.0):
+        self.now = start
+
+    def __call__(self):
+        return self.now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+class BridgeTestCase(unittest.TestCase):
+    def setUp(self):
+        self.clock = FakeClock()
+        self.bridge = Bridge(":memory:", clock=self.clock, ttl=90)
+
+    def tearDown(self):
+        self.bridge.close()
+
+    def agent(self, name, agent_id=None, state="idle"):
+        a = self.bridge.register_agent(agent_id, name)
+        self.bridge.heartbeat(a["id"], state=state)
+        return a["id"]
+
+
+class RegistryTests(BridgeTestCase):
+    def test_register_and_reregister_keeps_history(self):
+        self.bridge.register_agent("ag_a", "Research", role="scout", capabilities=["web"])
+        again = self.bridge.register_agent("ag_a", "Research 2", role="scout")
+        self.assertEqual(again["name"], "Research 2")
+        self.assertEqual(len(self.bridge.list_agents()), 1)
+
+    def test_generated_id_when_missing(self):
+        a = self.bridge.register_agent(None, "Builder")
+        self.assertTrue(a["id"].startswith("ag_"))
+
+    def test_bad_ids_rejected(self):
+        for bad in ["../etc", "a" * 65, "", "has space", 123]:
+            with self.assertRaises(BridgeError) as ctx:
+                self.bridge.register_agent(bad, "x")
+            self.assertEqual(ctx.exception.status, 400)
+
+    def test_heartbeat_unknown_agent_is_404_and_bad_state_is_400(self):
+        with self.assertRaises(BridgeError) as ctx:
+            self.bridge.heartbeat("ag_nope")
+        self.assertEqual(ctx.exception.status, 404)
+        a = self.agent("Builder", "ag_b")
+        with self.assertRaises(BridgeError) as ctx:
+            self.bridge.heartbeat(a, state="sleeping")
+        self.assertEqual(ctx.exception.status, 400)
+
+
+class LivenessAndOrbTests(BridgeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.task = self.bridge.create_task("Build login", task_id="tk_login")["id"]
+
+    def test_orb_counts_only_live_working_members(self):
+        w1 = self.agent("Builder", "ag_w1", state="working")
+        w2 = self.agent("Tester", "ag_w2", state="working")
+        idle = self.agent("Reviewer", "ag_idle", state="idle")
+        for a in (w1, w2, idle):
+            self.bridge.join_task(self.task, a)
+        orb = self.bridge.orb(self.task)
+        self.assertEqual(orb["schema"], "mahiki.orb.v1")
+        self.assertEqual(orb["active_agent_count"], 2)
+        self.assertEqual(orb["live_member_count"], 3)
+        self.assertTrue(orb["busy"])
+
+    def test_stale_heartbeat_stops_counting(self):
+        self.agent("Builder", "ag_w1", state="working")
+        self.bridge.join_task(self.task, "ag_w1")
+        self.clock.advance(91)  # past the 90 s ttl
+        orb = self.bridge.orb(self.task)
+        self.assertEqual(orb["active_agent_count"], 0)
+        self.assertEqual(orb["live_member_count"], 0)
+        self.assertFalse(orb["agents"][0]["live"])
+        self.assertFalse(orb["busy"])
+
+    def test_heartbeat_at_ttl_boundary_is_still_live(self):
+        self.agent("Builder", "ag_w1", state="working")
+        self.bridge.join_task(self.task, "ag_w1")
+        self.clock.advance(90)
+        self.assertEqual(self.bridge.orb(self.task)["active_agent_count"], 1)
+
+    def test_heartbeat_refreshes_liveness_and_activity(self):
+        self.agent("Builder", "ag_w1", state="working")
+        self.bridge.join_task(self.task, "ag_w1")
+        self.clock.advance(80)
+        self.bridge.heartbeat("ag_w1", state="working", activity="writing queue tests")
+        self.clock.advance(80)
+        orb = self.bridge.orb(self.task)
+        self.assertEqual(orb["active_agent_count"], 1)
+        self.assertEqual(orb["agents"][0]["activity"], "writing queue tests")
+
+    def test_leave_task_removes_from_count(self):
+        self.agent("Builder", "ag_w1", state="working")
+        self.bridge.join_task(self.task, "ag_w1")
+        orb = self.bridge.leave_task(self.task, "ag_w1")
+        self.assertEqual(orb["active_agent_count"], 0)
+        with self.assertRaises(BridgeError) as ctx:
+            self.bridge.leave_task(self.task, "ag_w1")
+        self.assertEqual(ctx.exception.status, 404)
+
+    def test_orb_for_unknown_task_is_404(self):
+        with self.assertRaises(BridgeError) as ctx:
+            self.bridge.orb("tk_missing")
+        self.assertEqual(ctx.exception.status, 404)
+
+    def test_orbs_lists_open_tasks_only_by_default(self):
+        self.bridge.create_task("Old", task_id="tk_old")
+        self.bridge.set_task_status("tk_old", "done")
+        ids = [o["task_id"] for o in self.bridge.orbs()]
+        self.assertIn("tk_login", ids)
+        self.assertNotIn("tk_old", ids)
+        ids_all = [o["task_id"] for o in self.bridge.orbs(include_closed=True)]
+        self.assertIn("tk_old", ids_all)
+
+
+class TaskBoardTests(BridgeTestCase):
+    def test_status_validation(self):
+        self.bridge.create_task("Thing", task_id="tk_1")
+        self.assertEqual(self.bridge.set_task_status("tk_1", "in_progress")["status"], "in_progress")
+        with self.assertRaises(BridgeError):
+            self.bridge.set_task_status("tk_1", "finished")
+        with self.assertRaises(BridgeError):
+            self.bridge.list_tasks("finished")
+
+    def test_duplicate_task_is_409(self):
+        self.bridge.create_task("Thing", task_id="tk_1")
+        with self.assertRaises(BridgeError) as ctx:
+            self.bridge.create_task("Thing again", task_id="tk_1")
+        self.assertEqual(ctx.exception.status, 409)
+
+    def test_member_count_reported(self):
+        self.bridge.create_task("Thing", task_id="tk_1")
+        self.agent("A", "ag_a")
+        self.bridge.join_task("tk_1", "ag_a", role="builder")
+        self.assertEqual(self.bridge.get_task("tk_1")["member_count"], 1)
+
+
+class MessagingTests(BridgeTestCase):
+    def setUp(self):
+        super().setUp()
+        self.bridge.create_task("Goal", task_id="tk_g")
+        self.agent("Lead", "ag_lead")
+        self.agent("Builder", "ag_build")
+        self.agent("Tester", "ag_test")
+        self.agent("Outsider", "ag_out")
+        self.bridge.join_task("tk_g", "ag_build", role="builder")
+        self.bridge.join_task("tk_g", "ag_test", role="tester")
+
+    def ids(self, agent):
+        return [m["id"] for m in self.bridge.inbox(agent)["messages"]]
+
+    def test_directed_message_reaches_only_target(self):
+        m = self.bridge.send_message("ag_lead", {"text": "ship it"}, kind="request", to_agent="ag_build")
+        self.assertEqual(m["scope"], "agent")
+        self.assertIn(m["id"], self.ids("ag_build"))
+        self.assertNotIn(m["id"], self.ids("ag_test"))
+        self.assertNotIn(m["id"], self.ids("ag_out"))
+
+    def test_task_message_reaches_members_not_outsiders(self):
+        m = self.bridge.send_message("ag_build", "tests green", kind="status", to_task="tk_g")
+        self.assertEqual(m["scope"], "task")
+        self.assertIn(m["id"], self.ids("ag_test"))
+        self.assertNotIn(m["id"], self.ids("ag_lead"))  # lead is not a member of the task
+        self.assertNotIn(m["id"], self.ids("ag_out"))
+
+    def test_broadcast_reaches_everyone_but_sender(self):
+        m = self.bridge.send_message("ag_lead", {"all": True}, kind="note")
+        self.assertEqual(m["scope"], "broadcast")
+        self.assertIn(m["id"], self.ids("ag_out"))
+        self.assertNotIn(m["id"], self.ids("ag_lead"))
+
+    def test_sender_never_sees_own_message(self):
+        m = self.bridge.send_message("ag_build", "hi", to_task="tk_g")
+        self.assertNotIn(m["id"], self.ids("ag_build"))
+
+    def test_cursor_ack_moves_forward_only(self):
+        first = self.bridge.send_message("ag_lead", "one", to_agent="ag_build")
+        second = self.bridge.send_message("ag_lead", "two", to_agent="ag_build")
+        self.assertEqual(self.bridge.ack("ag_build", first["seq"])["cursor"], first["seq"])
+        self.assertEqual(self.ids("ag_build"), [second["id"]])
+        self.assertEqual(self.bridge.ack("ag_build", 0)["cursor"], first["seq"])  # no going back
+        self.bridge.ack("ag_build", second["seq"])
+        self.assertEqual(self.ids("ag_build"), [])
+
+    def test_inbox_limit_and_order(self):
+        for i in range(5):
+            self.bridge.send_message("ag_lead", i, to_agent="ag_build")
+        page = self.bridge.inbox("ag_build", limit=2)["messages"]
+        self.assertEqual([m["body"] for m in page], [0, 1])
+        with self.assertRaises(BridgeError):
+            self.bridge.inbox("ag_build", limit=0)
+
+    def test_send_validation(self):
+        cases = [
+            dict(from_agent="ag_lead", body="x", to_agent="ag_build", to_task="tk_g"),  # both
+            dict(from_agent="ag_lead", body=None),  # no body
+            dict(from_agent="ag_lead", body="x", kind="shout"),  # bad kind
+            dict(from_agent="ag_ghost", body="x"),  # unknown sender
+            dict(from_agent="ag_lead", body="x", to_agent="ag_ghost"),  # unknown recipient
+            dict(from_agent="ag_lead", body="x", to_task="tk_ghost"),  # unknown task
+            dict(from_agent="ag_lead", body="x" * (MAX_BODY_BYTES + 1)),  # too big
+        ]
+        codes = []
+        for kwargs in cases:
+            with self.assertRaises(BridgeError) as ctx:
+                self.bridge.send_message(**kwargs)
+            codes.append(ctx.exception.status)
+        self.assertEqual(codes, [400, 400, 400, 404, 404, 404, 413])
+
+    def test_concurrent_sends_get_unique_sequence_numbers(self):
+        def worker():
+            for _ in range(10):
+                self.bridge.send_message("ag_lead", "spam", to_agent="ag_build")
+
+        threads = [threading.Thread(target=worker) for _ in range(5)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        seqs = [m["seq"] for m in self.bridge.inbox("ag_build", limit=200)["messages"]]
+        self.assertEqual(len(seqs), 50)
+        self.assertEqual(len(set(seqs)), 50)
+
+
+class PersistenceTests(unittest.TestCase):
+    def test_state_survives_reopen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "bridge.db")
+            b1 = Bridge(path)
+            b1.register_agent("ag_a", "A")
+            b1.create_task("T", task_id="tk_p")
+            b1.join_task("tk_p", "ag_a")
+            b1.close()
+            b2 = Bridge(path)
+            self.assertEqual(b2.get_task("tk_p")["member_count"], 1)
+            b2.close()
+
+
+class HttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bridge = Bridge(":memory:")
+        cls.server = build_server(cls.bridge, TOKEN, "127.0.0.1", 0)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.bridge.close()
+
+    def call(self, method, path, payload=None, token=TOKEN, raw=None):
+        data = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else None)
+        req = urllib.request.Request(self.base + path, data=data, method=method)
+        if token is not None:
+            req.add_header("Authorization", f"Bearer {token}")
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as err:
+            return err.code, json.loads(err.read())
+
+    def test_health_needs_no_token(self):
+        status, body = self.call("GET", "/v1/health", token=None)
+        self.assertEqual((status, body["ok"]), (200, True))
+
+    def test_auth_required(self):
+        self.assertEqual(self.call("GET", "/v1/agents", token=None)[0], 401)
+        self.assertEqual(self.call("GET", "/v1/agents", token="wrong-token-0123456789")[0], 401)
+
+    def test_full_flow_over_http(self):
+        s, _ = self.call("POST", "/v1/agents", {"id": "ag_h1", "name": "Builder", "role": "builder"})
+        self.assertEqual(s, 201)
+        self.call("POST", "/v1/agents", {"id": "ag_h2", "name": "Tester"})
+        s, task = self.call("POST", "/v1/tasks", {"id": "tk_h", "label": "Ship bridge"})
+        self.assertEqual((s, task["status"]), (201, "open"))
+        self.assertEqual(self.call("POST", "/v1/tasks/tk_h/members", {"agent_id": "ag_h1", "role": "builder"})[0], 200)
+        self.assertEqual(self.call("POST", "/v1/tasks/tk_h/members", {"agent_id": "ag_h2"})[0], 200)
+        self.call("POST", "/v1/agents/ag_h1/heartbeat", {"state": "working", "activity": "coding"})
+        self.call("POST", "/v1/agents/ag_h2/heartbeat", {"state": "waiting"})
+
+        s, orb = self.call("GET", "/v1/tasks/tk_h/orb")
+        self.assertEqual(s, 200)
+        self.assertEqual(orb["active_agent_count"], 1)
+        self.assertEqual(orb["live_member_count"], 2)
+
+        s, msg = self.call("POST", "/v1/messages", {
+            "from_agent": "ag_h1", "body": {"text": "review please"}, "kind": "request", "to_task": "tk_h"})
+        self.assertEqual((s, msg["scope"]), (201, "task"))
+
+        s, inbox = self.call("GET", "/v1/agents/ag_h2/inbox")
+        self.assertEqual(s, 200)
+        self.assertEqual([m["id"] for m in inbox["messages"]], [msg["id"]])
+        self.assertEqual(self.call("POST", "/v1/agents/ag_h2/ack", {"seq": msg["seq"]})[1]["cursor"], msg["seq"])
+        self.assertEqual(self.call("GET", "/v1/agents/ag_h2/inbox")[1]["messages"], [])
+
+        s, orbs = self.call("GET", "/v1/orbs")
+        self.assertEqual(s, 200)
+        self.assertEqual(orbs["schema"], "mahiki.orb.v1")
+        self.assertIn("tk_h", [o["task_id"] for o in orbs["orbs"]])
+
+        self.assertEqual(self.call("PATCH", "/v1/tasks/tk_h", {"status": "done"})[1]["status"], "done")
+        self.assertEqual(self.call("DELETE", "/v1/tasks/tk_h/members/ag_h2")[0], 200)
+
+    def test_errors_map_to_status_codes(self):
+        self.assertEqual(self.call("GET", "/v1/tasks/tk_none")[0], 404)
+        self.assertEqual(self.call("POST", "/v1/tasks", {"label": ""})[0], 400)
+        self.assertEqual(self.call("GET", "/v1/nowhere")[0], 404)
+        self.assertEqual(self.call("PUT", "/v1/tasks")[0], 405)
+        self.assertEqual(self.call("POST", "/v1/tasks", raw=b"{not json")[0], 400)
+        self.assertEqual(self.call("POST", "/v1/tasks", raw=b"[1,2]")[0], 400)
+        self.assertEqual(self.call("POST", "/v1/tasks", raw=b"x" * (70 * 1024))[0], 413)
+
+    def test_bad_inbox_limit_is_400(self):
+        self.call("POST", "/v1/agents", {"id": "ag_lim", "name": "L"})
+        self.assertEqual(self.call("GET", "/v1/agents/ag_lim/inbox?limit=abc")[0], 400)
+
+    def test_short_token_refused_at_build_time(self):
+        with self.assertRaises(ValueError):
+            build_server(Bridge(":memory:"), "short", "127.0.0.1", 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
