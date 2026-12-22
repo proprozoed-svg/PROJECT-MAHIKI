@@ -465,6 +465,31 @@ beside the original (P04), six kinds of leftovers at the old place of a moved fo
 
 An attack alert can now come up to 5 times if the gateway sends it and still answers with an error. That is a choice, not a fault.
 
+## Round 15 (`317f3f5d`, PR #34 and the agent bridge, with many users at once)
+
+Verdict: not cleared. No High open, 2 Medium and 5 Low. 196 attacks: 187 pass, 2 accepted (S04, S05), 7 not safe.
+All 4 failures of round 14 are fixed. 12 are new (group O, `atk_round15.py`): 5 pass, 7 fail. Other suites on the same commit: 1,514
+unit tests run, none failed (5 skipped, 1 expected failure); bridge 52 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+
+**Correction to round 14.** "No High and no Medium" was true only for the attacks written by then. The race in `user_exists` that the
+backend side found was serious and rounds 1 to 14 missed it, because no attack put many users on the server at once. O10 and O11 are
+not from the last change either: the code behind them was there before.
+
+**The race is closed.** With the old code put back, the load attack fails at once (sessions lost, and a device refused as another
+account's). With the fix it passed every run, including one of 60 seconds for each load attack (O01 to O04).
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| O10 | Medium | Every command opens a `Service`, which runs `secure_tree` over the data folder. When the server removes a temporary file (`*.tmp`, `*-journal`) between the listing and the `stat`, the command crashes and does nothing. On a busy server 9 of 84 `mahiki kill on/off` commands did. `delete-user`, `disable` and `reset-key` crash the same way | Skip a file that is gone (`FileNotFoundError`) in `secure_tree`, for `stat` and `chmod` |
+| O11 | Medium | Deleting or disabling an account leaves its devices in their places, for up to 30 minutes. With the default limit of 3, three such accounts keep the owner out (429) with the right key | Revoke the account's devices on delete, and free their places on delete and disable, also when a command did it |
+| O12 | Low | A deleted account's device key still counts as a known family device: it passes a ban, and stays in the list with no user | Goes with O11 |
+| O05 | Low | If the disk fills after the mark file is created but before its content is written, an empty mark is left: the old admin key is refused and no new one was shown | Write the mark to a temporary file and move it into place, or treat an empty mark as unfinished |
+| O07 | Low | The maker of a task can no longer delete another agent's "stop", but can take the reader out of the task, which hides it just the same | Keep messages visible to those who were members when they were sent |
+| O08 | Low | `others_wrote_in` and `delete_task` are two steps. A message accepted in between is deleted with the task | Check and delete under one lock, in one transaction |
+| O09 | Low | `put_settings` saves the change and then writes the journal line. With a damaged journal the answer is an error, but the change is made | Check the journal, or write a "started" line, first |
+
+O05 and O08 were shown by forcing the unlucky moment, not by waiting for it.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -478,7 +503,7 @@ An attack alert can now come up to 5 times if the gateway sends it and still ans
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 14 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 15 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.

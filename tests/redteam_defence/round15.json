@@ -1,0 +1,1374 @@
+[
+  {
+    "id": "A01",
+    "severity": "High",
+    "title": "A stolen session token alone approves an irreversible action",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A02",
+    "severity": "High",
+    "title": "A stolen session token approves a background tier-3 action",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A03",
+    "severity": "Medium",
+    "title": "A chat approval stays usable for ever",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A04",
+    "severity": "High",
+    "title": "A token works after logout or key reset",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A05",
+    "severity": "High",
+    "title": "One user reads or changes another user's things",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A06",
+    "severity": "High",
+    "title": "SQL injection through login, names, ids or chat",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A07",
+    "severity": "High",
+    "title": "Path escape: read, write or delete outside the sandbox",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A08",
+    "severity": "Medium",
+    "title": "Reading one huge sandbox file loads all of it into memory",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A09",
+    "severity": "Medium",
+    "title": "A look-alike user name can be made (homoglyph)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A10",
+    "severity": "High",
+    "title": "Approval text hides or reorders what will run (bidi, zero width)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "A11",
+    "severity": "High",
+    "title": "Payment runs without a tap when no owner limit is set",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z01",
+    "severity": "High",
+    "title": "A route answers without the token, or with a wrong, empty or odd one",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z02",
+    "severity": "Low",
+    "title": "The token can be guessed without any limit or delay",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z03",
+    "severity": "Medium",
+    "title": "Connections that send nothing, with no token, hold threads without a cap",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z04",
+    "severity": "Medium",
+    "title": "A slow drip of headers holds a connection for as long as the sender likes",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z05",
+    "severity": "Low",
+    "title": "Hidden second requests, odd methods or framing reach a route",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z06",
+    "severity": "Medium",
+    "title": "Bad input gives a 500, or poisons what others read",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z07",
+    "severity": "Low",
+    "title": "A name or activity can carry hidden or direction-changing characters into the task screen",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z08",
+    "severity": "Medium",
+    "title": "The database or its side files can be read by other accounts, or are placed through a link",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z09",
+    "severity": "Low",
+    "title": "Messages can fill the disk: no cap on how many are kept",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Z10",
+    "severity": "Medium",
+    "title": "One agent can speak, read or mark messages as read in another agent's name",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X01",
+    "severity": "Medium",
+    "title": "After an admin key rotation the old key still passes a ban or the entry passphrase",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X02",
+    "severity": "Medium",
+    "title": "A stranger on the same address locks a family member's own device out of signing in",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X03",
+    "severity": "Low",
+    "title": "A lost device's key, with no login, sends requests without any limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X04",
+    "severity": "High",
+    "title": "A lost device's key can guess the owner's login key without a lock",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X05",
+    "severity": "High",
+    "title": "One account's device or session works for another account",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X06",
+    "severity": "Medium",
+    "title": "A revoked device still passes a ban, or keeps its session",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X07",
+    "severity": "Medium",
+    "title": "Flooding failed logins from one device keeps later bans out of the auth log",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X08",
+    "severity": "Medium",
+    "title": "A forged log with an unsigned head is called undamaged, and the advised step signs it",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X09",
+    "severity": "Medium",
+    "title": "Restoring an older backup after a log recovery brings a retired admin key back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X10",
+    "severity": "High",
+    "title": "Without a recovery in between, a restore brings a retired admin key back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X11",
+    "severity": "Medium",
+    "title": "After a recovery the owner can no longer back up or restore",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X12",
+    "severity": "Low",
+    "title": "Recovery while people chat damages a log or drops the record of the recovery",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X13",
+    "severity": "Low",
+    "title": "A restore lifts the bans that were active",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X14",
+    "severity": "Low",
+    "title": "An alert sent while a backup runs restores to a server whose alerts are dead",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X15",
+    "severity": "Medium",
+    "title": "Ordinary task texts use up the owner's hourly limit, so an attack alert is not sent",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X16",
+    "severity": "Low",
+    "title": "A full queue of ordinary texts makes the server drop an attack alert",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X17",
+    "severity": "Medium",
+    "title": "Attackers can flood the owner's phone, or put their own text in an alert",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X18",
+    "severity": "Low",
+    "title": "A web link in a task goal is sent on as a text from MAHIKI",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X19",
+    "severity": "Medium",
+    "title": "An alert log that fails its check stops alerts to the owner with no sign of it",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X24",
+    "severity": "High",
+    "title": "When the alert log cannot be written, the same text goes to the phone again on every pass",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X25",
+    "severity": "High",
+    "title": "A tool runs although its audit line cannot be written",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X20",
+    "severity": "High",
+    "title": "A flood of waiting connections cuts off a slow chat, or keeps a member out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X21",
+    "severity": "Medium",
+    "title": "A kept-open connection smuggles a second request, or escapes the counts",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X22",
+    "severity": "High",
+    "title": "The kill switch, or a revoke, stops working when the auth log is damaged",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "X23",
+    "severity": "Medium",
+    "title": "A power cut while old journals are being signed leaves one that can never be signed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E01",
+    "severity": "High",
+    "title": "A route answers without the entry passphrase (path tricks, wrong header, URL)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E02",
+    "severity": "Medium",
+    "title": "Passphrase guessing through a local proxy or from the server itself has no limit and no record",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E03",
+    "severity": "Medium",
+    "title": "Passphrase guessing from many addresses at once is never noticed (no global count)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E04",
+    "severity": "Medium",
+    "title": "Easily guessed passphrases pass the strength check",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E05",
+    "severity": "Low",
+    "title": "A passphrase with Hindi or accented letters locks everyone out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E06",
+    "severity": "High",
+    "title": "The passphrase or a guess shows up in logs, answers or errors",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E07",
+    "severity": "High",
+    "title": "An app that Mahiki opens inherits the server secrets",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "E08",
+    "severity": "Medium",
+    "title": "A banned address can still test passphrases",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W01",
+    "severity": "High",
+    "title": "Auto-browse reaches an internal address, directly or by redirect",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W02",
+    "severity": "Medium",
+    "title": "An owner who denied web access (net.fetch) gets auto-browse anyway",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W03",
+    "severity": "High",
+    "title": "A model reply can start a browse or carry data out by itself",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W04",
+    "severity": "Medium",
+    "title": "Page text reaches the user with direction-changing or terminal control characters",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W05",
+    "severity": "Medium",
+    "title": "The owner cannot see which sites were auto-browsed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "W06",
+    "severity": "High",
+    "title": "Browse sends cookies, credentials, a body or a second method",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F01",
+    "severity": "Medium",
+    "title": "Made-up or uncommon methods (TRACE, FOO) still skip the rate limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F02",
+    "severity": "Medium",
+    "title": "Requests refused for bad framing skip the rate limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F03",
+    "severity": "Medium",
+    "title": "The passphrase lock does not stop guessing: the right guess still works while locked",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F04",
+    "severity": "Medium",
+    "title": "The passphrase lock counts IPv6 addresses one by one",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F05",
+    "severity": "Medium",
+    "title": "After 10,000 addresses the passphrase lock stops working for good",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F06",
+    "severity": "Medium",
+    "title": "64 banned addresses are enough to push out a ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F07",
+    "severity": "Medium",
+    "title": "Admin key guessing through a local proxy or the server itself leaves no record",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F08",
+    "severity": "Medium",
+    "title": "net.fetch still returns page text with direction-changing or control characters",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F09",
+    "severity": "Low",
+    "title": "Cleaning page text breaks Hindi (joiners removed)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "F10",
+    "severity": "High",
+    "title": "The fixes lock out a real user: normal use while someone else attacks",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G01",
+    "severity": "Medium",
+    "title": "Methods with no handler (OPTIONS) skip the rate limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G02",
+    "severity": "Medium",
+    "title": "Credential stuffing never becomes a ban or an alert",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G03",
+    "severity": "Medium",
+    "title": "Admin key guessing is never banned, journaled or alerted",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G04",
+    "severity": "Medium",
+    "title": "A server restart forgets every ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G05",
+    "severity": "Medium",
+    "title": "One IPv6 /64 gives an attacker unlimited fresh addresses",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G06",
+    "severity": "Medium",
+    "title": "Address churn wipes strike history, so repeat bans never escalate",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G07",
+    "severity": "Medium",
+    "title": "An active ban can be evicted by filling the table",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G08",
+    "severity": "Medium",
+    "title": "A full table makes every request slow for everyone (global lock)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G09",
+    "severity": "Medium",
+    "title": "Someone on the same address gets a signed-in family member blocked",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G10",
+    "severity": "Medium",
+    "title": "Behind a reverse proxy the whole defence is off",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G11",
+    "severity": "High",
+    "title": "A spoofed X-Forwarded-For gets a real user banned, or dodges a ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G12",
+    "severity": "Medium",
+    "title": "The real server never tells the owner about an attack",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G13",
+    "severity": "High",
+    "title": "Admin ban routes answer without the admin key",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "G14",
+    "severity": "Medium",
+    "title": "Hostile text in unban or a ban reaches the journal raw",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H01",
+    "severity": "High",
+    "title": "Request smuggling: a GET body is run as a second request",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H02",
+    "severity": "High",
+    "title": "Request smuggling: a chunked body is run as a second request",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H03",
+    "severity": "High",
+    "title": "Request smuggling: a negative Content-Length leaves the body behind",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H04",
+    "severity": "High",
+    "title": "Request smuggling: two different Content-Length headers are accepted",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H05",
+    "severity": "Medium",
+    "title": "One address can hold hundreds of server threads open",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H06",
+    "severity": "Medium",
+    "title": "A slow drip of headers holds a thread past any deadline",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H07",
+    "severity": "Low",
+    "title": "Odd but valid JSON makes the server answer 500",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "H08",
+    "severity": "Medium",
+    "title": "Cross-site browser request or DNS rebinding gets through",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L01",
+    "severity": "Medium",
+    "title": "Attack evidence can be edited and re-chained without detection",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L02",
+    "severity": "Medium",
+    "title": "Deleting the whole auth log passes verify()",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L03",
+    "severity": "Medium",
+    "title": "Cutting the tail and the head file passes verify()",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L04",
+    "severity": "Medium",
+    "title": "New lines are added on top of a tampered auth log, which hides the tampering",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L05",
+    "severity": "High",
+    "title": "A key, token or admin key reaches a log or an answer",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L06",
+    "severity": "High",
+    "title": "Old TLS versions, or plain HTTP on a network, are accepted silently",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L07",
+    "severity": "High",
+    "title": "SSRF: a listed name that points at an internal address is fetched",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "L08",
+    "severity": "Medium",
+    "title": "Unsafe deserialization, shell use or an unpinned dependency in the server",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q01",
+    "severity": "High",
+    "title": "The route runs without the admin key, on a healthy or a damaged log",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q02",
+    "severity": "High",
+    "title": "The route runs when the server has no admin key set",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q03",
+    "severity": "Medium",
+    "title": "Pressing it twice in one second destroys the evidence kept the first time",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q04",
+    "severity": "Low",
+    "title": "The log set aside can be changed later without anyone knowing",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q05",
+    "severity": "High",
+    "title": "With the default setup (no admin key) a damaged login log has no way back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T01",
+    "severity": "High",
+    "title": "After a restore on a new computer, the owner's recovery command does not bring chat and tools back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T02",
+    "severity": "High",
+    "title": "The recovery command does not work while the server is running",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T03",
+    "severity": "High",
+    "title": "After the data folder is renamed, the owner's recovery command does not bring chat and tools back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N01",
+    "severity": "High",
+    "title": "A power cut while the records are moved loses them, so a deleted log is not noticed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N02",
+    "severity": "Low",
+    "title": "Delete a log and home.id, and leave an empty folder at the old place: nothing is noticed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N03",
+    "severity": "Low",
+    "title": "Put another home's id in the moved folder: its deleted logs are not noticed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N04",
+    "severity": "Medium",
+    "title": "An honest copy, move, move back or second home locks the owner out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N05",
+    "severity": "Medium",
+    "title": "A gateway that takes the text and then answers oddly gets it more than 3 times",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N06",
+    "severity": "Medium",
+    "title": "A gateway that answers 'error 503' for half an hour loses an attack alert for good",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N07",
+    "severity": "Medium",
+    "title": "Two processes or a kill during a send repeat a text, lose others, or block the sender",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N08",
+    "severity": "Low",
+    "title": "A long task goal makes hiding links very slow, and holds everything up",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N09",
+    "severity": "Low",
+    "title": "Ordinary words in a goal are hidden by the wider link filter",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N10",
+    "severity": "Low",
+    "title": "A new key is set but never shown when the disk fills at some step",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N11",
+    "severity": "High",
+    "title": "Stopping things waits for a damaged log: disable, kill switch, safe mode or a no",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N12",
+    "severity": "Low",
+    "title": "A call refused by the daily limit is left in the log as an attempt with no ending",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N18",
+    "severity": "Medium",
+    "title": "Resetting the key of a user whose own journal is damaged: key lost, tasks go on",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N13",
+    "severity": "High",
+    "title": "An agent's token does something that only the owner or another agent may do",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N14",
+    "severity": "Low",
+    "title": "An agent that is not in a task closes it by joining first",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N15",
+    "severity": "Low",
+    "title": "One agent fills the board, and nobody can make a task any more",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N16",
+    "severity": "Medium",
+    "title": "Without any token, someone keeps the owner or the agents out of the bridge",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "N17",
+    "severity": "Low",
+    "title": "100 wrong tokens a minute from the same computer keep the owner's token out for good",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P01",
+    "severity": "Low",
+    "title": "A full disk while the admin key is changed leaves no working admin key",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P02",
+    "severity": "Low",
+    "title": "A power cut while the admin key is changed leaves no working admin key",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P03",
+    "severity": "Medium",
+    "title": "A key reset with several things broken loses the key, or leaves tasks or approvals alive",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P04",
+    "severity": "Medium",
+    "title": "A backup restored beside the original locks one of them, or raises a false alarm",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P05",
+    "severity": "Medium",
+    "title": "Delete logs and home.id with something else left at the old place: nothing is noticed",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P06",
+    "severity": "Medium",
+    "title": "An attack alert is lost in a long outage without anyone being told",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P07",
+    "severity": "Low",
+    "title": "The owner's own choices (alerts off, account deleted) show up as lost attack alerts",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P08",
+    "severity": "High",
+    "title": "A task route lets the wrong agent change, delete or fill someone else's task",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P09",
+    "severity": "Low",
+    "title": "An agent makes the owner's 'stop' vanish unread by deleting the task it was sent to",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P10",
+    "severity": "Medium",
+    "title": "Deleting tasks while others write to them gives errors or leaves loose ends",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "P11",
+    "severity": "Low",
+    "title": "The bridge starts with a family token that is easy to guess",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O01",
+    "severity": "High",
+    "title": "Under load a signed-in user loses the session, sees another user, or gets an error",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O02",
+    "severity": "High",
+    "title": "Accounts made, reset, disabled and deleted under load break other users or come back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O03",
+    "severity": "High",
+    "title": "Commands in other processes under load break signed-in users, or a deleted account comes back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O04",
+    "severity": "Medium",
+    "title": "The kill switch or safe mode, flipped under load, locks up or lets a task start",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O10",
+    "severity": "Medium",
+    "title": "A command such as `kill on` crashes because the server is busy",
+    "verdict": "FAIL",
+    "proof": "9 of 84 `kill` commands ended in a crash and did nothing: FileNotFoundError: [Errno 2] No such file or directory: '/tm"
+  },
+  {
+    "id": "O11",
+    "severity": "Medium",
+    "title": "Devices of deleted or disabled accounts keep their places, so the family cannot sign in",
+    "verdict": "FAIL",
+    "proof": "3 accounts deleted, then the owner's right key gets 429; 3 accounts disabled, then the owner's right key gets 429"
+  },
+  {
+    "id": "O12",
+    "severity": "Low",
+    "title": "The device key of a deleted account still counts as a trusted family device",
+    "verdict": "FAIL",
+    "proof": "it passes a ban that stops strangers, and the device is still listed (401: {'error': 'log in first'})"
+  },
+  {
+    "id": "O05",
+    "severity": "Low",
+    "title": "A disk that fills while the first admin key change writes its mark leaves no admin key",
+    "verdict": "FAIL",
+    "proof": "an empty mark is left: the old key is refused and the new one was never shown"
+  },
+  {
+    "id": "O06",
+    "severity": "Medium",
+    "title": "Leftover files of a key change bring a retired admin key back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "O07",
+    "severity": "Low",
+    "title": "The maker of a task hides another agent's 'stop' by taking the reader out of the task",
+    "verdict": "FAIL",
+    "proof": "deleting the task is refused now, but removing b from it hides the same message from b"
+  },
+  {
+    "id": "O08",
+    "severity": "Low",
+    "title": "A message sent while its task is being deleted is lost without a word",
+    "verdict": "FAIL",
+    "proof": "the check and the delete are two steps: a 'stop' accepted in between is deleted with the task"
+  },
+  {
+    "id": "O09",
+    "severity": "Low",
+    "title": "Settings change although the user's journal cannot be written",
+    "verdict": "FAIL",
+    "proof": "the answer was an error (JournalError), but the change is made"
+  },
+  {
+    "id": "R01",
+    "severity": "Medium",
+    "title": "The log's signing key sits next to the log, so whoever edits the log can sign it again",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R02",
+    "severity": "Medium",
+    "title": "Removing the log together with its head and key, or only the head and key, passes verify()",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R03",
+    "severity": "High",
+    "title": "A crash or power cut at the wrong moment locks every user out for good",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R04",
+    "severity": "High",
+    "title": "A crash at the wrong moment stops every tool for that user (audit log)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R05",
+    "severity": "Medium",
+    "title": "Many addresses together can still hold unlimited server threads",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R06",
+    "severity": "Medium",
+    "title": "IPv4 visitors written the IPv6 way (::ffff:1.2.3.4) all share one ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R07",
+    "severity": "Low",
+    "title": "An approval can land on a different step than the one shown (race)",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R08",
+    "severity": "High",
+    "title": "Approvals: wrong key, wrong hash or missing hash is accepted, or the real owner cannot approve",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R09",
+    "severity": "High",
+    "title": "A stolen session can guess the approval key without limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "R10",
+    "severity": "Medium",
+    "title": "The request deadline cuts off a slow but honest model answer",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S01",
+    "severity": "High",
+    "title": "A power cut at some other step of a log write still locks users out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S02",
+    "severity": "High",
+    "title": "A power cut at some other step of an audit write still stops tools",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S03",
+    "severity": "High",
+    "title": "Moving or renaming the data folder locks every user out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S04",
+    "severity": "High",
+    "title": "Restoring the data on a new computer locks every user out",
+    "verdict": "ACCEPT",
+    "proof": "the server refuses to start: the head of auth.jsonl does not match the journal, or is not signed by this server: refusing to use it"
+  },
+  {
+    "id": "S05",
+    "severity": "High",
+    "title": "A damaged log file (empty head after a power cut) locks every user out for good",
+    "verdict": "ACCEPT",
+    "proof": "correct logins answer [503, 503]"
+  },
+  {
+    "id": "S06",
+    "severity": "Medium",
+    "title": "Every log write reads the whole log, so a big log slows every login",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S07",
+    "severity": "Medium",
+    "title": "A dozen addresses holding idle connections shut everyone else out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S08",
+    "severity": "Medium",
+    "title": "Cutting the audit log and deleting its head hides the cut",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U01",
+    "severity": "Low",
+    "title": "Connections that send headers but never the body fill the cap and cannot be evicted",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U02",
+    "severity": "Medium",
+    "title": "With a damaged login log, a right and a wrong key get different answers",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U03",
+    "severity": "High",
+    "title": "With a damaged login log the kill switch does not work",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U04",
+    "severity": "High",
+    "title": "Recovery moves or changes logs that are fine, or another user's log",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "V01",
+    "severity": "Low",
+    "title": "One cut-off request counts as two refusals, so a bad phone signal is banned twice as fast",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "V02",
+    "severity": "Medium",
+    "title": "A cut-off body is run as if it were complete",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "V03",
+    "severity": "Medium",
+    "title": "An honest login whose body arrives late is refused",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "V04",
+    "severity": "Medium",
+    "title": "A dozen addresses that keep reopening body-less requests shut a visitor out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "V05",
+    "severity": "Medium",
+    "title": "Cut-off requests are never counted, so they can be repeated without a ban",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y01",
+    "severity": "High",
+    "title": "A full disk at some step lets an action run with no line, or leaves the log unusable",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y02",
+    "severity": "High",
+    "title": "A power cut at some step lets an action run with no line, or leaves the log unusable",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y03",
+    "severity": "Medium",
+    "title": "An approved action runs, then the call fails because the journal cannot be written",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y04",
+    "severity": "Low",
+    "title": "Admin changes happen although the login log cannot be written",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y05",
+    "severity": "Low",
+    "title": "A new admin key is set but never shown when its log line cannot be written",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y06",
+    "severity": "Low",
+    "title": "Failed attempts on a damaged log use up the day's allowance",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y07",
+    "severity": "High",
+    "title": "An older copy, a swap or a link gets past the record of where each log ended",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y08",
+    "severity": "Low",
+    "title": "After the data folder moves, deleted or older logs are taken as they are",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y09",
+    "severity": "Medium",
+    "title": "The owner moves the folder away and starts new in its place, and is locked out for good",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y10",
+    "severity": "Low",
+    "title": "A power cut during recovery of a deleted log removes the last trace that it was deleted",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y11",
+    "severity": "High",
+    "title": "A power cut or a full disk around a ledger write locks the owner's credit, or loses money",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y12",
+    "severity": "High",
+    "title": "Two processes writing the same logs lock each other out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y13",
+    "severity": "Medium",
+    "title": "A deleted user's records or a new account trip the deleted-log alarm",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y14",
+    "severity": "Medium",
+    "title": "A gateway that sends the text but answers 'error 504' gets it again and again",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y15",
+    "severity": "Low",
+    "title": "The server and `notify test` send the same waiting text twice",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y16",
+    "severity": "Medium",
+    "title": "Any command run while an attack alert is being sent can wipe that alert",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y17",
+    "severity": "High",
+    "title": "A limit on texts can be passed: per user, per phone, in total, calls or attack alerts",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y18",
+    "severity": "Low",
+    "title": "A link still gets into a text in another form",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y19",
+    "severity": "Medium",
+    "title": "A lost device's flood locks other people out, or it gets round its own limit",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Y20",
+    "severity": "High",
+    "title": "A log line that is cut short by a full disk lets the action run, or breaks the log",
+    "verdict": "PASS",
+    "proof": ""
+  }
+]
