@@ -11,33 +11,44 @@ that user's own journal.jsonl. Neither holds message text, keys, tokens or rules
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
+import shutil
+import stat
 import threading
 import time
+import uuid
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
 
-from . import approvals
+from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
-from .background import ActionMismatch, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
-from .context import ChatSession
-from .desktop import DesktopTools
-from .perms import restrict_process, secure_tree
+from .backup import home_id, record_change
+from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
 from .policy import explain as explain_policy
+from .context import ChatSession
+from .notify import ConfigError as NotifyConfigError
+from .notify_store import NotifyService
+from .export import ExportTooLarge, build_user_export
+from .desktop import DesktopTools
+from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, DeviceError, DeviceLimit,
+                      DeviceSlots, DeviceStore, valid_device_name)
+from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
-from .journal import Journal, JournalBroken
-from .chainlog import ChainBroken
+from .journal import Journal, JournalError
+from .resilience import RoutedModel
 from .status import build_status
-from .users import IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
-from .workspace import SettingsError, Workspaces
+from .admin_key import AdminKeys
+from .thermal import ModelGate, ThermalConfig, ThermalController
+from .thermal_sensors import SensorHub
+from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
+from .workspace import SettingsError, UserGone, Workspaces
 
 MAX_MESSAGE = 4000
-
-
-PAUSED_MSG = "sign-in is paused: the owner must recover the auth log (see docs/SECURITY.md)"
+AUTH_LINES_PER_MINUTE = 30  # failed logins and lockouts written to auth.jsonl per minute; the rest are counted
 
 
 class ApiError(Exception):
@@ -47,117 +58,88 @@ class ApiError(Exception):
         self.message = message
 
 
-def _credit_status(folder: Path, user: str) -> dict[str, Any]:
-    """Read-only check of one user's credit ledger against its signed head. Money is never reset here: when a
-    check fails, the owner decides with the credit command shown."""
-    from .credit import LAG, Credit
-    try:
-        ledger = Credit(folder)
-        intact, seq = ledger.verify()
-        conn = ledger._connect()
-        try:
-            problem = ledger._head_problem(conn)
-        finally:
-            conn.close()
-    except Exception as exc:  # unreadable ledger or head: report, do not touch
-        return {"user": user, "intact": False, "problem": type(exc).__name__,
-                "next": f"python -m mahiki credit verify --user {user}"}
-    if problem is not None and problem != LAG:
-        intact = False
-    out: dict[str, Any] = {"user": user, "intact": bool(intact), "last_good_seq": seq}
-    if problem is not None:
-        out["problem"] = str(problem)
-    if not intact:
-        out["next"] = (f"python -m mahiki credit verify --user {user}  (read it, then decide: "
-                       f"python -m mahiki credit adopt-head --user {user} only for a ledger that predates heads)")
-    return out
-
-
-def _set_aside_journal(path: Path, label: str, report: dict, by: str, stamp: str) -> str:
-    """Check one Journal file; if it fails, set it aside and start a fresh signed log that records the hash."""
-    from . import journal as jmod
-    if not path.exists() and not jmod.head_path(path).exists():
-        return ""
-    report["checked"].append(label)
-    ok, _ = jmod.verify(path)
-    if ok:
-        return ""
-    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
-    moved = []
-    for src in (path, jmod.head_path(path), jmod._pending_path(path)):
-        if src.exists():
-            dst = _unused_name(src, f".quarantined-{stamp}")
-            os.replace(src, dst)
-            moved.append(dst.name)
-    kp = jmod.key_path(path)
-    if kp.exists():
-        kp.replace(_unused_name(kp, f".retired-{stamp}"))
-    Journal(path).append("server", "log_quarantined", reason=f"{label} set aside by {by[:32]}", digest=digest)
-    report["quarantined"].extend(moved)
-    report["details"].append({"file": "auth" if label == "auth" else label, "sha256": digest, "moved": moved})
-    return digest
-
-
-def _set_aside_chain(path: Path, label: str, report: dict, by: str, stamp: str) -> None:
-    """Same for a ChainLog (the audit log). Its key is shared, so it stays."""
-    from . import chainlog as cmod
-    if not path.exists() and not cmod._head_path(path).exists():
-        return
-    report["checked"].append(label)
-    ok, _ = cmod.verify_log(path)
-    if ok:
-        return
-    digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
-    moved = []
-    for src in (path, cmod._head_path(path), cmod._pending_path(path)):
-        if src.exists():
-            dst = _unused_name(src, f".quarantined-{stamp}")
-            os.replace(src, dst)
-            moved.append(dst.name)
-    cmod.ChainLog(path).append({"event": "log_quarantined", "reason": f"{label} set aside by {by[:32]}",
-                                "digest": digest})
-    report["quarantined"].extend(moved)
-    report["details"].append({"file": label, "sha256": digest, "moved": moved})
-
-
-def _unused_name(base: Path, suffix: str) -> Path:
-    """base + suffix, with a counter if that name is taken, so an earlier copy is never overwritten."""
-    candidate = base.with_name(base.name + suffix)
-    n = 1
-    while candidate.exists():
-        candidate = base.with_name(f"{base.name}{suffix}-{n}")
-        n += 1
-    return candidate
-
-
 def _anon(raw: object) -> str:
     """A stand-in for a name that failed login: enough to group attempts, never the name itself."""
     return "anon:" + hashlib.sha256(repr(raw).encode("utf-8")).hexdigest()[:12]
 
 
+def _clear_readonly(func, path, _exc) -> None:
+    """Windows keeps read-only files undeletable. Clear the flag and try once more."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
+EXPORT_GAP_S = 600  # one export per user per 10 minutes
+
+
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=(), journal_key: bytes | None = None,
+                 thermal_config: ThermalConfig | None = None, thermal_hub: SensorHub | None = None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
         self.models = models
+        self._clock = clock
+        self._fail_lock = threading.Lock()
+        self._fail_window = [0.0, 0, 0]  # window start, lines written this window, lines suppressed
         self._users_lock = threading.Lock()  # accounts and sessions: short, brief holds only
+        self._export_lock = threading.Lock()
+        self._export_last: dict[str, float] = {}  # user id -> time of the last export attempt (memory only)
+        self.export_clock = time.time
         self.users = Users(root / "users.db", clock=clock)
-        self.auth_journal = Journal(root / "auth.jsonl")
+        self.auth_journal = Journal(root / "auth.jsonl", journal_key)
+        approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
+        self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root,
+                                     journal_key=journal_key)
+        self.admin_keys = AdminKeys(root)
+        self._home = root
+        # The urgent-alert hook, on_urgent(owner_id, kind, key): set to the notifier below. A hook error never
+        # reaches a request.
+        self.on_urgent: Callable[[str, str, str], None] | None = None
         self.ban_store = root / "bans.json"  # intrusion bans survive a restart
-        # Owner's alert hook for intrusion events: called with (kind, fields). Set by the app or the
-        # notify system. None means events are only journaled.
+        # The owner's alert hook for intrusion events: called with one dict. None means journal only.
         self.on_alert: Callable[[dict[str, Any]], None] | None = None
-        self.workspaces = Workspaces(root / "users", models)
-        self.background = BackgroundStore(root / "background.db")
+        self.devices = DeviceStore(self.users.db)  # device keys, in the users database
+        # Live slots. Wall-clock time, so the saved last-seen times stay comparable across restarts.
+        self.slots = DeviceSlots(DEFAULT_MAX_DEVICES, clock=time.time)
+        self.slots.restore(self.devices.recently_seen(time.time() - IDLE_TTL_S))  # survive a restart
+        self._device_tokens: dict[str, list[str]] = {}  # device id -> session tokens started from it
+        self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
+        self._alerted_locks: dict[str, str] = {}  # user id -> lock key already alerted
+        self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
+        # Thermal limiter. Off unless a config is given (the server gives one; tests do not touch hardware).
+        self.thermal = ThermalController(thermal_config or ThermalConfig(enabled=False),
+                                         thermal_hub or SensorHub([]), on_change=self._thermal_changed,
+                                         on_critical=self._thermal_critical)
+        # Family alerts. Off until notify.json turns them on; every message goes through its own egress check.
+        self.notify = NotifyService(root, self.background, clock=clock, resolve_user=self._user_id_by_name)
+        self.background.on_finish = self.notify.on_task_finished  # a task ended: summary text
+        self.on_urgent = self.background.on_urgent = self.notify.on_urgent_event
+        self.workspaces.on_low = self.notify.enqueue  # low credit balance, once a day
+        # Called with no arguments when the heat level reaches critical. True means the owner's note is queued.
+        self.alert_hook = self.notify.thermal_alert
+        self.gate = ModelGate(lambda: self.thermal.policy().model_slots)
+        for model in (models.values() if isinstance(models, dict) else []):
+            if isinstance(model, RoutedModel):
+                model.gate = self.gate
+                model.route_hint = self.thermal.route_hint
         self.worker = BackgroundWorker(self.background, self.workspaces,
-                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run))
+                                       desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
+                                                            blocklist=desktop_blocklist),
+                                       pace=lambda: self.thermal.policy().pace_s,
+                                       paused=lambda: self.thermal.policy().paused, gate=self.gate)
         self.worker.idle_hook = self.run_due_jobs  # the daily credit report runs on idle ticks, once a day
         # Fix anything another account could read or write, and remember what was fixed for the log.
+        check_home(root)  # refuses a folder that is not ours, before anything is changed in it
+        self.worker.user_exists = lambda uid: self.users.get(uid) is not None  # see BackgroundWorker
         self.startup_report = secure_tree(root)
         if self.startup_report["fixed"]:
             self.auth_journal.append("server", "perms_fixed", count=self.startup_report["fixed"])
+
+    def _user_id_by_name(self, name: str) -> str | None:
+        user = self.find_user(name)
+        return user.id if user else None
 
     # --- users and sessions ----------------------------------------------
 
@@ -173,30 +155,192 @@ class Service:
             self.auth_journal.append(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
+    def is_notify_owner(self, user: User) -> bool:
+        """Only the user named by owner_contact in notify.json may read the family's alert settings."""
+        try:
+            owner = self.notify.config().owner_contact
+        except NotifyConfigError:  # a broken file names no owner
+            return False
+        return bool(owner) and user.name == owner
+
+    def notify_contacts(self) -> list[dict[str, Any]]:
+        """Each family member's alert settings. Owner only (see is_notify_owner). The phone number is cut to its
+        last four digits, and nothing else about the contact (addresses, keys, offsets) is included."""
+        with self._users_lock:
+            users = self.users.all()
+        out = []
+        for u in users:
+            c = self.notify.contacts.get(u.id)
+            out.append({"name": u.name, "enabled": c.enabled, "channel": c.channel,
+                        "phone_tail": c.phone[-4:] if c.phone else "", "language": c.language,
+                        "quiet_start": c.quiet_start, "quiet_end": c.quiet_end,
+                        "calls": c.call_enabled, "calls_respect_quiet": c.calls_respect_quiet})
+        return out
+
     def find_user(self, name: object) -> User | None:
         """Used by the local command line only. Login still needs the key."""
         with self._users_lock:
             return self.users.find_by_name(name)
 
-    def _auth(self, who: str, event: str, **fields: Any) -> None:
-        """Every sign-in record goes through here. A broken auth log answers 503 for right and wrong guesses alike."""
+    def _urgent(self, owner: str, kind: str, key: str) -> None:
+        """Send an urgent event to the hook, if one is set. Never raises."""
+        hook = self.on_urgent
+        if hook is None:
+            return
         try:
-            self.auth_journal.append(who, event, **fields)
-        except (JournalBroken, ChainBroken):
-            raise ApiError(503, PAUSED_MSG) from None
+            hook(owner, kind, key)
+        except Exception:
+            self.auth_journal.append("server", "urgent_hook_failed", reason=kind)
 
-    def login(self, name: object, key: object, source: str = "local") -> dict[str, Any]:
+    def _auth_fail(self, who: str, event: str, reason: str, **fields: Any) -> None:
+        """Write a failed-login line, at most AUTH_LINES_PER_MINUTE a minute. A flood of wrong
+        keys cannot fill the disk: the lines past the cap are counted and written as one summary."""
+        now = self._clock()
+        with self._fail_lock:
+            start, written, suppressed = self._fail_window
+            if now - start >= 60:
+                if suppressed:
+                    self.auth_journal.append("server", "auth_lines_suppressed", count=suppressed)
+                start, written, suppressed = now, 0, 0
+            if written < AUTH_LINES_PER_MINUTE:
+                written += 1
+                self.auth_journal.append(who, event, reason=reason, **fields)
+            else:
+                suppressed += 1
+            self._fail_window = [start, written, suppressed]
+
+    def login(self, name: object, key: object, source: str = "local",
+              device: dict[str, Any] | None = None) -> dict[str, Any]:
         with self._users_lock:
+            if device is not None:
+                # A device key is for one account only. Check that before the password, and answer the
+                # same way either way, so a device of another account cannot tell right keys from wrong.
+                owner = self.users.find_by_name(name)
+                if owner is None or owner.id != device["user_id"]:
+                    self._auth_fail(_anon(name), "login_wrong_device", "device belongs to another account")
+                    raise ApiError(401, "wrong name or key")
             try:
                 token, user = self.users.login(name, key, source)
             except LockedOut:
-                self._auth(_anon(name), "login_locked", reason="too many attempts")
+                self._auth_fail(_anon(name), "login_locked", "too many attempts")
                 raise ApiError(429, "too many attempts; wait and try again") from None
             except LoginFailed:
-                self._auth(_anon(name), "login_failed", reason="wrong name or key")
+                self._auth_fail(_anon(name), "login_failed", "wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
-            self._auth(user.id, "login_ok")
+            except Disabled:
+                self._auth_fail(_anon(name), "login_disabled", "account disabled")
+                raise ApiError(403, "this account is disabled") from None
+            if device is not None:
+                tokens = self._device_tokens.setdefault(device["id"], [])
+                tokens.append(token)
+                del tokens[:-20]  # at most 20 live sessions remembered per device
+                self.auth_journal.append(user.id, "login_ok", item=device["id"][:12])
+            else:
+                self.auth_journal.append(user.id, "login_ok")
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
+
+    # --- device allow-list ----------------------------------------------
+
+    def add_device(self, name: object, device_name: object) -> dict[str, Any]:
+        """Admin only (CLI). The device key is returned once; only its digest is stored."""
+        with self._users_lock:
+            user = self._find_user(name)
+            try:
+                label = valid_device_name(device_name)
+            except UserError as exc:
+                raise ApiError(400, str(exc)) from None
+            device_id, key = self.devices.add(user.id, label, self._clock())
+            self.auth_journal.append(user.id, "device_added", item=device_id[:12])
+        return {"device": {"id": device_id, "name": label, "user": user.name}, "key": key}
+
+    def list_devices(self) -> list[dict[str, Any]]:
+        with self._users_lock:
+            return self.devices.list()
+
+    def revoke_device(self, ref: object) -> dict[str, Any]:
+        """Admin only (CLI). Refuses the device's key at once, ends the sessions started from it, and
+        lets a request already in flight finish."""
+        with self._users_lock:
+            try:
+                row = self.devices.find(ref)
+            except DeviceError as exc:
+                raise ApiError(404, str(exc)) from None
+            self.devices.revoke(row["id"])
+            record_change("device_revoked", device=row["id"])
+            for token in self._device_tokens.pop(row["id"], []):
+                self.users.logout(token)
+            self.auth_journal.append(row["user_id"], "device_revoked", item=row["id"][:12])
+        self.slots.end(row["id"])
+        return {"device": {"id": row["id"], "name": row["name"]}}
+
+    def sweep_revoked_devices(self) -> None:
+        """Drop what a revoked device still holds in this server: its slot, and the sessions started
+        from it. The revoke may have come from the command line, in another process, so this checks
+        the device table, not only what this process did."""
+        with self._users_lock:
+            revoked = self.devices.revoked_ids()
+            for device_id in list(self._device_tokens):
+                if device_id in revoked:
+                    for token in self._device_tokens.pop(device_id, []):
+                        self.users.logout(token)
+            for device_id in revoked:
+                self.slots.end(device_id)
+
+    def forget_device_slot(self, device_id: str) -> None:
+        """A request that did not log in holds no slot: called when a login from this device fails."""
+        self.slots.end(device_id)
+
+    def device_for_key(self, key: object) -> dict[str, Any] | None:
+        with self._users_lock:
+            return self.devices.for_key(key)
+
+    def admit_device(self, device: dict[str, Any]) -> None:
+        """Count this request against the device limit. Raises 429 when the device is new and the
+        limit is full. Pair every successful call with release_device."""
+        try:
+            self.slots.admit(device["id"], device["name"])
+        except DeviceLimit as exc:
+            self._auth_fail(device["id"][:12], "device_refused", "device limit reached")
+            raise ApiError(429, f"{self.slots.limit} devices are already in use "
+                                f"({', '.join(exc.active)}); wait for one to go idle, or revoke one") from None
+        now = self._clock()
+        with self._users_lock:
+            if now - self._device_saved.get(device["id"], 0.0) >= SAVE_EVERY_S:
+                self._device_saved[device["id"]] = now
+                self.devices.touch(device["id"], now)
+
+    def release_device(self, device_id: str) -> None:
+        self.slots.release(device_id)
+
+    def active_devices(self) -> list[dict[str, Any]]:
+        return self.slots.snapshot()
+
+    def set_device_limit(self, limit: int) -> None:
+        if not 1 <= limit <= MAX_DEVICES_CEILING:
+            raise ValueError(f"the device limit must be 1 to {MAX_DEVICES_CEILING}")
+        self.slots.limit = limit
+
+    def step_up(self, user: User, key: object, source: str = "local") -> None:
+        """Approving a tier-3 action needs the user's key again, even with a live session, so a
+        stolen session token cannot approve on its own. Wrong keys count toward the same lockout."""
+        with self._users_lock:
+            try:
+                ok = self.users.check_key(user.id, key, source)
+            except LockedOut:
+                raise ApiError(429, "approvals are locked for 15 minutes after wrong keys; logins still work") from None
+        if not ok:
+            self._auth_fail(user.id, "approval_key_wrong", "approval needs the key again")
+            with self._users_lock:
+                lock = self.users.approval_lock_key(user.id)
+            if lock is not None:  # the alert: written once per lock, when it starts
+                with self._users_lock:
+                    already = self._alerted_locks.get(user.id) == lock
+                    self._alerted_locks[user.id] = lock
+                if not already:
+                    self.auth_journal.append(user.id, "approval_locked",
+                                             reason="5 wrong approval keys; approvals locked 15 minutes")
+                    self._urgent(user.id, "approval_locked", lock)
+            raise ApiError(403, "approving an action needs your key again")
 
     def logout(self, token: str | None) -> None:
         with self._users_lock:
@@ -204,7 +348,10 @@ class Service:
             if user is None:
                 raise ApiError(401, "log in first")
             self.users.logout(token)
-            self._auth(user.id, "logout")
+            for tokens in self._device_tokens.values():
+                if token in tokens:
+                    tokens.remove(token)
+            self.auth_journal.append(user.id, "logout")
 
     def reset_key(self, name: object) -> dict[str, Any]:
         """Admin only: called from the local command line, never from the API.
@@ -219,9 +366,94 @@ class Service:
                 raise ApiError(404, "no such user") from None
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
+            # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
+            record_change("key_reset", user=user.id, key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
+            self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
             return {"user": asdict(user), "key": key}
+
+    def rotate_admin_key(self) -> str:
+        """Admin only: called from the local command line. Returns the new key once; the old one
+        (stored, or from the admin key file or environment) stops working at once, with no restart."""
+        key = self.admin_keys.rotate()
+        self.auth_journal.append("server", "admin_key_rotated")
+        record_change("admin_key", home=home_id(self._home), key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
+        return key
+
+    # --- user management (admin only: CLI, or the API with the admin key) ----
+
+    def list_users(self) -> list[dict[str, Any]]:
+        with self._users_lock:
+            return self.users.list_users()
+
+    def set_user_disabled(self, name: object, disabled: bool) -> dict[str, Any]:
+        with self._users_lock:
+            user = self._find_user(name)
+            self.users.set_disabled(user.id, disabled)
+            record_change("user_disabled" if disabled else "user_enabled", user=user.id)
+        stopped = 0
+        if disabled:  # queued and waiting work of this account stops now; nothing else of theirs runs
+            stopped = self.background.stop_owner(user.id)
+            self._revoke_approvals(user.id)
+        with self._users_lock:
+            self.auth_journal.append(user.id, "user_disabled" if disabled else "user_enabled", count=stopped)
+        return {"user": {"id": user.id, "name": user.name, "disabled": disabled}, "tasks_stopped": stopped}
+
+    def _revoke_approvals(self, user_id: str) -> None:
+        try:
+            self.workspaces.approvals_for(user_id).revoke_all()
+        except UserGone:
+            pass  # a deleted account's approvals went with its state
+
+    def delete_user(self, name: object, confirm: object, finish: bool = False) -> dict[str, Any]:
+        """Delete a user and every file they have. The caller must type the exact name again as
+        `confirm`. Step one disables the account and ends its sessions, so nobody can log in during
+        the wipe. Step two removes the folder. Step three removes the account row. If step two fails,
+        the account stays in a deleting state, and `finish=True` retries it by name. The journal
+        records the deletion and a file count, never the name."""
+        with self._users_lock:
+            user = self._find_user(name)
+            deleting = self.users.is_deleting(user.id)
+            if finish and not deleting:
+                raise ApiError(409, "this account is not half-deleted; use delete without finish")
+            if not finish and deleting:
+                raise ApiError(409, "the last delete did not finish; run it again with finish")
+            if not isinstance(confirm, str) or confirm != user.name:
+                raise ApiError(400, "type the user's exact name to confirm the delete")
+            if not deleting:
+                self.users.mark_deleting(user.id)
+                record_change("user_deleted", user=user.id)
+        self.background.stop_owner(user.id)  # queued and waiting tasks stop; running steps stop at their next check
+        self._revoke_approvals(user.id)
+        self.workspaces.forget(user.id)  # waits for any chat already running for them
+        folder = self.workspaces.root / user.id
+        files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
+        try:
+            # Removed under the same lock that gives a running step its folder, so no step can
+            # re-create a file in it while it goes.
+            with self.workspaces.wipe_lock(user.id):
+                if folder.exists():
+                    shutil.rmtree(folder, onerror=_clear_readonly)
+        except OSError:
+            self.auth_journal.append("server", "user_delete_incomplete", count=files)
+            raise ApiError(500, "some of the user's files could not be deleted; run "
+                                "'python -m mahiki delete-user NAME --finish' once they are free") from None
+        self.background.purge_owner(user.id)
+        self.notify.forget(user.id)  # waiting messages hold their phone number
+        with self._users_lock:
+            self.users.delete_row(user.id, user.name)
+        self.auth_journal.append("server", "user_deleted", count=files)
+        return {"deleted": True, "files": files}
+
+    def _find_user(self, name: object) -> User:
+        try:
+            user = self.users.find(name)
+        except UserError as exc:
+            raise ApiError(400, str(exc)) from None
+        if user is None:
+            raise ApiError(404, "no such user")
+        return user
 
     def user_for_token(self, token: str | None) -> User | None:
         if not token:
@@ -231,7 +463,26 @@ class Service:
 
     def status(self) -> dict[str, Any]:
         # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
-        return build_status(self.models)
+        out = build_status(self.models)
+        out["thermal"] = self.thermal.snapshot()
+        return out
+
+    def start_thermal(self) -> None:
+        self.thermal.start()
+
+    def _thermal_critical(self) -> None:
+        try:
+            notified = self.alert_hook is not None and self.alert_hook() is not False
+        except Exception:  # a failing hook must not stop the limiter
+            notified = False
+        with contextlib.suppress(JournalError):  # an unusable journal must not cost the owner the alert
+            self.auth_journal.append("server", "thermal_alert", state="critical",
+                                     reason="owner alert " + ("queued" if notified else "not sent"))
+
+    def _thermal_changed(self, old: str, new: str, source: str, value: float | None) -> None:
+        # Server-wide event: no user, no temperature value, only the two levels and the source name.
+        with contextlib.suppress(JournalError):
+            self.auth_journal.append("server", "thermal_level", state=new, reason=f"{old} to {new} via {source}")
 
     # --- chat, plan -----------------------------------------------------
 
@@ -244,7 +495,11 @@ class Service:
                 if not ws.history.exists(conversation):
                     raise ApiError(404, "no such conversation")
                 session = self._session_for(ws, conversation)
-            reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
+            # #47: an approval asked in this chat is only usable again in this same conversation (one-offs get
+            # a fresh scope, so their approvals can never be reused).
+            scope = f"conv:{conversation}" if conversation is not None else f"oneoff:{uuid.uuid4().hex}"
+            with approval_scope(scope):
+                reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
             if conversation is not None:
                 ws.history.append(conversation, message, reply.text)
             ws.journal.append(
@@ -313,33 +568,51 @@ class Service:
     # --- approvals ------------------------------------------------------
 
     def approvals(self, user: User) -> list[dict[str, Any]]:
+        queue = self.workspaces.approvals_for(user.id)
         return [
-            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action}
-            for r in self.workspaces.approvals_for(user.id).pending()
+            {"id": r.id, "task_id": r.task_id, "tool": r.tool, "tier": r.tier, "action": r.action,
+             "expires_in": queue.expires_in(r)}
+            for r in queue.pending()
         ]
 
-    def step_up(self, user: User, key: object) -> None:
-        """Approving needs the user's key again, even with a live session, so a stolen session token alone
-        approves nothing. Five wrong keys lock approvals for 15 minutes; logins still work."""
-        with self._users_lock:
-            try:
-                ok = self.users.check_key(user.id, key)
-            except LockedOut:
-                raise ApiError(429, "approvals are locked for 15 minutes after wrong keys; logins still work") from None
-        if not ok:
-            self.auth_journal.append(user.id, "approval_key_wrong", reason="approval needs the key again")
-            raise ApiError(403, "approving an action needs your key again")
-
-    def decide(self, user: User, request_id: int, approve: bool, action_hash: str | None = None) -> bool:
-        """Approving needs the hash of the exact action the owner was shown. A changed action approves nothing."""
-        queue = self.workspaces.approvals_for(user.id)
+    def decide(self, user: User, request_id: int, approve: bool, *, key: object = None,
+               action_hash: str | None = None, require_hash: bool = False, source: str = "local") -> bool:
+        """Answer a waiting chat request. Approving always needs the user's key, checked here and not
+        only in the HTTP route, so no caller can approve with a session alone. Denying does not."""
         if approve:
-            shown = next((r for r in queue.pending() if r.id == request_id), None)
-            if shown is None:
-                return False
-            if action_hash != approvals.action_hash(shown.action):
-                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
-        return queue.decide(request_id, approve)
+            self.step_up(user, key, source)
+        try:
+            return self.workspaces.approvals_for(user.id).decide(request_id, approve, action_hash, require_hash)
+        except ActionChanged as exc:
+            raise ApiError(409, str(exc)) from None
+        except HashRequired as exc:
+            raise ApiError(400, str(exc)) from None
+
+    # --- policy and audit summary (read-only, this user's own files) ----
+
+    def policy_view(self, user: User) -> dict[str, Any]:
+        """This user's own policy in plain words. An invalid file is reported with its reason and
+        no rules, so nothing is shown as allowed by mistake."""
+        with self.workspaces.locked(user.id) as ws:
+            policy, error = policy_module.load(ws.folder)
+            present = (ws.folder / policy_module.POLICY_FILE).exists()
+        if error is not None:
+            return {"state": "invalid", "rules": [], "problem": error}
+        if policy is None or not present:
+            return {"state": "none", "rules": explain_policy(policy_module.Policy()), "problem": None}
+        return {"state": "ok", "rules": explain_policy(policy), "problem": None}
+
+    def safe_mode_status(self) -> dict[str, Any]:
+        from . import safe_mode
+        return safe_mode.read(self._home)
+
+    def safe_mode_set(self, on: bool, by: str) -> dict[str, Any]:
+        """Server-wide safe mode: tier 0 only for every user, and background tasks paused. Survives
+        restarts. Owner command line only. Journaled."""
+        from . import safe_mode
+        safe_mode.write(self._home, on, by, clock=self._clock)
+        self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
+        return self.safe_mode_status()
 
     # --- settings -------------------------------------------------------
 
@@ -362,12 +635,20 @@ class Service:
     def create_task(self, user: User, body: object) -> dict[str, Any]:
         try:
             fields = validate_new_task(body)
-            task_id = self.background.create(user.id, fields)
         except TaskError as exc:
-            conflict = "kill switch" in str(exc) or "too many" in str(exc)
-            raise ApiError(409 if conflict else 400, str(exc)) from None
+            raise ApiError(400, str(exc)) from None
+        # The journal line is written first. If a crash comes before the task row, the journal shows a task
+        # that does not exist (visible, harmless). A task row is never left without its line.
+        task_id = uuid.uuid4().hex
         with self.workspaces.locked(user.id) as ws:
             ws.journal.append(user.id, "task_created", task_id=task_id, state="queued")
+        try:
+            self.background.create(user.id, fields, task_id=task_id)
+        except TaskError as exc:
+            with self.workspaces.locked(user.id) as ws:
+                ws.journal.append(user.id, "task_refused", reason=str(exc)[:80])
+            conflict = "kill switch" in str(exc) or "too many" in str(exc)
+            raise ApiError(409 if conflict else 400, str(exc)) from None
         return self.background.get(user.id, task_id)
 
     def list_tasks(self, user: User) -> list[dict[str, Any]]:
@@ -379,18 +660,19 @@ class Service:
     def cancel_task(self, user: User, task_id: str) -> bool:
         return self.background.cancel(user.id, task_id)
 
-    def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
-        """The hash is compared inside the store, under its lock, so the action cannot change between check and yes."""
+    def decide_task(self, user: User, task_id: str, approve: bool, *, key: object = None,
+                    action_hash: str | None = None, require_hash: bool = False, source: str = "local") -> bool:
+        """Answer a waiting background task. The same key rule as decide()."""
         if approve:
-            view = self.background.get(user.id, task_id, with_log=False)
-            if view is None or view.get("state") != "needs_approval":
-                return False  # not yours, not waiting: nothing to approve
-            if action_hash is None:
-                raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
+            self.step_up(user, key, source)
         try:
-            return self.background.decide(user.id, task_id, approve, expected_hash=action_hash if approve else None)
-        except ActionMismatch:
-            raise ApiError(409, "the action changed or the hash was not sent; nothing was approved") from None
+            return self.background.decide(user.id, task_id, approve, action_hash, require_hash)
+        except ApprovalExpired as exc:
+            raise ApiError(409, str(exc)) from None
+        except ActionChanged as exc:
+            raise ApiError(409, str(exc)) from None
+        except HashRequired as exc:
+            raise ApiError(400, str(exc)) from None
 
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""
@@ -407,7 +689,7 @@ class Service:
         with self.workspaces.locked(user.id) as ws:  # serialises with this user's writers
             folder = ws.folder
             background = self.background.approval_events(user.id)
-        summary = summarize(folder, background)
+        summary = summarize(folder, background, journal_key=self.workspaces.journal_key)
         summary["safe_mode"] = self.safe_mode_status()["engaged"]
         from .credit import Credit
         view = Credit(folder).view(recent=0)
@@ -423,88 +705,79 @@ class Service:
     def run_due_jobs(self) -> dict[str, Any]:
         """Scheduled work the idle loop runs: the daily credit job, once per UTC day."""
         from .daily import run_daily
-        users = [(u.id, self.workspaces.root / u.id) for u in self.users.all()]
+        with self._users_lock:  # called from the worker thread; the users database is shared
+            users = [(u.id, self.workspaces.root / u.id) for u in self.users.all()]
         return run_daily(self.workspaces.root, users)
-
-    def safe_mode_status(self) -> dict[str, Any]:
-        from . import safe_mode
-        return safe_mode.read(self.workspaces.root)
-
-    def safe_mode_set(self, on: bool, by: str) -> dict[str, Any]:
-        """Server-wide safe mode: tier 0 only for every user, background tasks paused. Survives restarts.
-        Owner command line only. Journaled in the auth journal."""
-        from . import safe_mode
-        safe_mode.write(self.workspaces.root, on, by)
-        self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
-        return self.safe_mode_status()
-
-    def policy_view(self, user: User) -> dict[str, Any]:
-        """This user's own policy in plain words. Read-only; reads only their folder. An invalid file
-        is reported with its reason and no rules, so nothing is shown as allowed by mistake."""
-        with self.workspaces.locked(user.id) as ws:
-            policy, error = policy_module.load(ws.folder)
-            present = (ws.folder / policy_module.POLICY_FILE).exists()
-        if error is not None:
-            return {"state": "invalid", "rules": [], "problem": error}
-        if policy is None or not present:
-            return {"state": "none", "rules": explain_policy(policy_module.Policy()), "problem": None}
-        return {"state": "ok", "rules": explain_policy(policy), "problem": None}
 
     def kill_set_global(self, engaged: bool, by: str) -> dict[str, Any]:
         """The global switch. Reached only from the local command line or with the admin key.
         On: every active task on the server is cancelled and new tasks are refused."""
+        owners = self.background.active_owners() if engaged else []
         cancelled = self.background.set_kill(engaged, by)
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
+        for owner in owners:  # each user's own journal says why their tasks stopped
+            try:
+                self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
+            except (JournalError, UserGone):
+                continue  # one unusable journal must not keep the others from being told
         return {**self.background.kill_status(), "cancelled": cancelled}
 
-    def quarantine_auth_log(self, by: str = "admin key") -> dict[str, Any]:
-        """Owner recovery after a real tamper event or a moved or restored data folder.
+    def export_user(self, user: User, key: object, source: str = "local") -> tuple[bytes, dict[str, Any]]:
+        """This user's data as one zip. Only this user's rows and files are read; see export.py.
 
-        Checks the auth log, every user's journal and every user's audit log. Only the ones that fail are set
-        aside (log, head and pending head, renamed, never deleted or overwritten). Each one's SHA-256 goes into
-        the new log's first record. A journal's key is retired; the audit key is shared and stays. Credit ledgers
-        are reported, never reset: money needs the owner's own command. Callers check the admin key, or run this
-        from the server's own command line."""
-        from . import journal as jmod
-        from . import chainlog as cmod
-        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        report: dict[str, Any] = {"checked": [], "quarantined": [], "details": [], "credit": []}
+        Needs the user's key again (a step-up, so a stolen session token alone cannot export) and
+        allows one export per EXPORT_GAP_S seconds per user."""
         with self._users_lock:
-            auth_digest = _set_aside_journal(self.auth_journal.path, "auth", report, by, stamp)
-            users_dir = self.auth_journal.path.parent / "users"
-            for folder in sorted(users_dir.iterdir()) if users_dir.is_dir() else []:
-                if not folder.is_dir():
-                    continue
-                _set_aside_journal(folder / "journal.jsonl", f"{folder.name} journal", report, by, stamp)
-                _set_aside_chain(folder / "audit.jsonl", f"{folder.name} audit", report, by, stamp)
-                if (folder / "credit.db").exists() or (folder / "credit.head.json").exists():
-                    report["credit"].append(_credit_status(folder, folder.name))
-            if not report["quarantined"]:
-                report["note"] = "nothing failed its check; no log was set aside"
-        report["sha256"] = auth_digest
-        report["fresh_log"] = any(d["file"] == "auth" for d in report["details"])
+            try:
+                self.users.confirm_key(user, key, source)
+            except LoginFailed:
+                self.auth_journal.append(user.id, "export_refused", reason="key step-up failed")
+                raise ApiError(401, "export needs your key again") from None
+        now = self.export_clock()
+        with self._export_lock:
+            last = self._export_last.get(user.id)
+            if last is not None and now - last < EXPORT_GAP_S:
+                wait = int(EXPORT_GAP_S - (now - last)) + 1
+                raise ApiError(429, f"one export per {EXPORT_GAP_S // 60} minutes; try again in {wait} seconds")
+            self._export_last[user.id] = now
+        try:
+            data, manifest = build_user_export(user.id, self.workspaces, self.background)
+        except ExportTooLarge as exc:
+            raise ApiError(413, str(exc)) from None
+        with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "export_created", reason=f"{len(data)} bytes")
+        return data, manifest
+
+    def quarantine_logs(self, by: str = "admin key") -> dict[str, Any]:
+        """Owner recovery for damaged logs (recovery.py). The caller has checked the admin key."""
+        from .recovery import quarantine_logs
+        if self.auth_journal.key is None:
+            raise ApiError(409, "this server does not sign its logs")
+        report = quarantine_logs(self._home, self.auth_journal.key, by)
         self.security_event("log_quarantined", {"address": "server",
-                                                "reason": f"{len(report['quarantined'])} log(s) set aside"})
+                                                "reason": f"{len(report['details'])} log(s) set aside"})
         return report
 
     def security_event(self, kind: str, fields: dict[str, Any]) -> None:
-        """Intrusion defence events (bans, unbans). Journaled to auth.jsonl, then sent to the owner's
-        alert hook. A failing hook is journaled and never changes an answer to a request."""
+        """An intrusion defence event (a ban, an unban, a wrong admin key): one journal line, under the same cap as
+        failed logins, then the owner's alert hook. Neither a full cap nor an unusable journal stops the alert."""
         address = str(fields.get("address", ""))[:64]
-        self.auth_journal.append("server", "security_" + kind, address=address,
-                                 reason=str(fields.get("reason", ""))[:120],
-                                 seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
-        hook = self.on_alert
-        if hook is None:
+        with contextlib.suppress(JournalError, OSError):
+            self._auth_fail("server", "security_" + kind, str(fields.get("reason", ""))[:120], address=address,
+                            seconds=fields.get("seconds", 0), strikes=fields.get("strikes", 0))
+        if self.on_alert is None:
             return
         try:
-            hook({"kind": kind, "address": address, **{k: v for k, v in fields.items() if k != "address"}})
-        except Exception:
-            self.auth_journal.append("server", "security_alert_failed", address=address)
+            self.on_alert({**fields, "kind": kind, "address": address})
+        except Exception:  # a failing hook never changes the answer to a request
+            with contextlib.suppress(JournalError, OSError):
+                self._auth_fail("server", "security_alert_failed", "the alert hook failed", address=address)
 
     def close(self) -> None:
+        self.thermal.stop()
         self.worker.stop()
+        self.notify.stop()
         self.background.close()
         self.workspaces.close()
         with self._users_lock:

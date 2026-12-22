@@ -16,6 +16,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .dbcheck import refuse_planted
+
 MAX_CONVERSATIONS = 100
 MAX_TURNS = 200
 MAX_TEXT = 4000
@@ -132,6 +134,7 @@ class Turn:
 class History:
     def __init__(self, path: str | Path, clock=time.time) -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
+        refuse_planted(self.db, Path(path).name)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA secure_delete = ON")  # freed pages are overwritten, not left behind
         self.db.executescript(SCHEMA)

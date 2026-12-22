@@ -10,6 +10,7 @@ from mahiki.adapters import ScriptedModel
 from mahiki.api import make_server
 from mahiki.service import Service
 from tests.support import good_responder
+from tests.support import device_headers
 
 
 class ApiTests(unittest.TestCase):
@@ -35,6 +36,8 @@ class ApiTests(unittest.TestCase):
     def call(cls, method, path, body=None, headers=None, host=None):
         conn = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=10)
         hdrs = {"X-Requested-With": "mahiki"} if headers is None else dict(headers)
+        bearer = (hdrs.get("Authorization") or "")[7:] or None
+        hdrs.update(device_headers(cls.svc, path, body, bearer))
         if host is not None:
             hdrs["Host"] = host
         payload = None
@@ -101,8 +104,10 @@ class ApiTests(unittest.TestCase):
     def test_approvals_list_and_decide_routes_exist(self):
         status, body = self.auth("GET", "/api/v1/approvals")
         self.assertEqual((status, body), (200, {"pending": []}))
-        status, _ = self.auth("POST", "/api/v1/approvals/999", {"decision": "approve", "key": self.key})
+        status, _ = self.auth("POST", "/api/v1/approvals/999", {"decision": "deny"})
         self.assertEqual(status, 404)
+        status, _ = self.auth("POST", "/api/v1/approvals/999", {"decision": "approve"})
+        self.assertEqual(status, 403)  # approving needs the key again, checked before the id
         status, _ = self.auth("POST", "/api/v1/approvals/1", {"decision": "maybe"})
         self.assertEqual(status, 400)
 

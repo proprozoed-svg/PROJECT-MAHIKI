@@ -2,32 +2,39 @@
 
 - Append only. This module has no way to edit or remove a line.
 - Each line stores the SHA-256 of the line before it. verify() finds any edit, reorder, or
-  deleted line. A person who rewrites the whole file can still hide an edit, so this is
-  tamper evidence, not a signature (see README, NOT_BUILT).
+  deleted line. The head file says where the chain ends. With the server key it is signed, so a
+  person who rewrites the whole file, or cuts its end, cannot make the head agree.
 - Redaction by construction: only the whitelisted FIELDS are written, and text is cut to 80
   characters. Message text, keys, tokens, rules and file contents have no field, so they
   cannot reach the journal.
 """
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import json
 import os
-import secrets
-import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 GENESIS = "0" * 64
 FIELDS = frozenset({
     "task_id", "approval_id", "decision", "tool", "state",
     "specialist", "reason", "count", "item", "conversation",
-    "address", "seconds", "strikes", "digest",  # intrusion defence: an address is an owner-facing fact, never content
+    "address", "seconds", "strikes", "digest",  # intrusion defence: an address is a fact for the owner, never content
 })
 MAX_TEXT = 80
+
+
+class JournalError(Exception):
+    """The head does not match the journal (or is unsigned when the server key is known). Refuse to open."""
+
+
+def head_mac(key: bytes, name: str, seq: int, digest: str) -> str:
+    """Keyed HMAC over the head, bound to the file name so a head cannot be moved to another journal."""
+    return hmac.new(key, f"{name}|{seq}|{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _digest(line: str) -> str:
@@ -40,82 +47,177 @@ def _clean(value: Any) -> Any:
     return str(value)[:MAX_TEXT]
 
 
-try:  # POSIX only; Windows uses the in-process lock only
-    import fcntl
-except ImportError:  # pragma: no cover
-    fcntl = None
-
-_locks: dict[str, threading.Lock] = {}
-_locks_guard = threading.Lock()
-
-
-def _lock_for(path: Path) -> threading.Lock:
-    key = str(path.resolve())
-    with _locks_guard:
-        return _locks.setdefault(key, threading.Lock())
-
-
-def _last_line_at_end(fh) -> str | None:
-    """The last non-empty line, read from the end of the file (no whole-file read per append)."""
-    fh.seek(0, os.SEEK_END)
-    pos = fh.tell()
-    buf = b""
-    while pos > 0:
-        step = min(65536, pos)
-        pos -= step
-        fh.seek(pos)
-        buf = fh.read(step) + buf
-        stripped = buf.rstrip(b"\n")
-        if b"\n" in stripped or pos == 0:
-            break
-    lines = [x for x in buf.splitlines() if x.strip()]
-    return lines[-1].decode("utf-8") if lines else None
-
 class Journal:
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, key: bytes | None = None, adopt: bool = False,
+                 adopt_headless: bool = False) -> None:
+        """With a server key, the head must be signed by it, and an unsigned or mismatched head is refused.
+        `adopt=True` is only for `python -m mahiki sign-journals`: it signs a legacy head whose chain checks out."""
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.key = key
         self._prev, self._seq = GENESIS, 0
+        if key is not None:  # without a key nothing is checked or repaired here; append() reads the position
+            with self._lock():
+                self._prev, self._seq = self._tail()
+                self._check_head(adopt, adopt_headless)
+
+    def _lock(self):
+        return file_lock(self.path.with_name(self.path.name + ".lock"))
+
+    def _check_head(self, adopt: bool = False, adopt_headless: bool = False) -> None:
+        """The signed head must end where the journal ends. Called under the lock, on open and before each
+        append, so lines changed by hand while the server runs are never signed over."""
+        name, head = self.path.name, read_head(self.path)
+        if head is None:
+            if head_path(self.path).exists():
+                raise JournalError(f"the head of {name} is unreadable: refusing to use it")
+            if self._seq and adopt_headless and verify_chain(self.path.read_text(encoding="utf-8"))[0]:
+                _write_head(self.path, self._seq, self._prev, self.key)  # the owner vouches for where it ends
+            elif self._seq:
+                raise JournalError(f"{name} has lines but no head: refusing to use it. "
+                                   "If this install is from before journals had heads, run "
+                                   "`python -m mahiki sign-journals --without-head` once.")
+            return
+        if head_ends_at(head, name, self._seq, self._prev, self.key):
+            return
+        if "mac" in head:
+            raise JournalError(f"the head of {name} does not match the journal, or is not signed by this server: "
+                               "refusing to use it")
+        if not head_ends_at(head, name, self._seq, self._prev):
+            raise JournalError(f"the head of {name} does not match the journal: refusing to use it")
+        if not adopt:
+            raise JournalError(f"the head of {name} is not signed by the server key: refusing to use it. "
+                               "After an upgrade, run `python -m mahiki sign-journals` once.")
+        if not verify(self.path)[0]:
+            raise JournalError(f"the chain of {name} is broken: nothing signed")
+        _write_head(self.path, self._seq, self._prev, self.key)  # a legacy head whose whole chain checks out
+
+    def _tail(self) -> tuple[str, int]:
+        """The chain position at the end of the file. Read from the file each time, because another
+        process (the server, or a CLI command) may have appended since this object was made.
+        Must be called under the file lock. A last line that is cut off (a crash or a full disk
+        mid-write) is moved to <journal>.torn, so the chain stays whole and the server keeps running.
+        `mahiki doctor` reports it."""
+        while True:
+            span = last_span(self.path)
+            if span is None:
+                return GENESIS, 0
+            start, raw = span
+            try:
+                text = raw.decode("utf-8")
+                record = json.loads(text)
+                return _digest(text), int(record["seq"])
+            except (ValueError, KeyError, TypeError):
+                quarantine(self.path, start, raw)
 
     def append(self, who: str, event: str, **fields: Any) -> dict[str, Any]:
-        """One line, written atomically. Before the line is written, a signed PENDING head names the line that
-        will follow. After it is written, the signed HEAD is moved on. A crash in between is recovered by the
-        next append (the pending head is promoted, or a half-written last line is cut). A line that no signed
-        head or pending head covers is never accepted."""
+        """One line, written atomically. The lock covers reading the tail, writing the line and the head, so
+        writers in other threads and processes never share a sequence number, fork the chain or drop a line.
+        The head names the new line before it is written, so a crash in between leaves both agreeing."""
         clean = {k: _clean(v) for k, v in fields.items() if k in FIELDS and v is not None}
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with _lock_for(self.path):
-            with open(self.path, "a+b") as fh:
-                if fcntl is not None:
-                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-                try:
-                    last, prev, seq = _recover(self.path, fh)
-                    record = {
-                        "seq": seq + 1,
-                        "ts": round(time.time(), 3),
-                        "who": str(who)[:64],
-                        "event": str(event)[:40],
-                        **clean,
-                        "prev": prev,
-                    }
-                    line = json.dumps(record, sort_keys=True)
-                    key = _key_for(self.path, create=True)
-                    _write_signed(_pending_path(self.path), record["seq"], _digest(line), key)
-                    fh.seek(0, os.SEEK_END)
-                    fh.write((line + "\n").encode("utf-8"))
-                    fh.flush()
-                    os.fsync(fh.fileno())
-                    _write_head(self.path, record["seq"], _digest(line), key)
-                    _remove_quietly(_pending_path(self.path))
-                finally:
-                    if fcntl is not None:
-                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
-        self._seq, self._prev = record["seq"], _digest(line)
+        with self._lock():
+            self._prev, self._seq = self._tail()
+            if self.key is not None:
+                self._check_head()
+            record = {
+                "seq": self._seq + 1,
+                "ts": round(time.time(), 3),
+                "who": str(who)[:64],
+                "event": str(event)[:40],
+                **clean,
+                "prev": self._prev,
+            }
+            line = json.dumps(record, sort_keys=True)
+            _write_head(self.path, self._seq, self._prev, self.key, following=_digest(line))
+            prefix = "\n" if missing_final_newline(self.path) else ""
+            with self.path.open("a", encoding="utf-8") as fh:  # append only
+                fh.write(prefix + line + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            self._prev, self._seq = _digest(line), record["seq"]
+            _write_head(self.path, self._seq, self._prev, self.key)
         return record
 
 
-class JournalBroken(RuntimeError):
-    """The journal does not match its signed heads: lines were cut, edited or removed. Nothing is appended."""
+@contextmanager
+def file_lock(lock_path: Path) -> Iterator[None]:
+    """An exclusive lock held across processes. fcntl.flock on POSIX, msvcrt.locking on Windows.
+    Both are standard library. The lock file is separate from the journal and is never written to."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            os.lseek(fd, 0, os.SEEK_SET)
+            while True:  # LK_LOCK retries for about ten seconds, then raises; loop until we get it
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.01)
+        else:
+            import fcntl
+
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                import msvcrt
+
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
+def last_span(path: Path) -> tuple[int, bytes] | None:
+    """(byte offset, bytes) of the last non-empty line, read from the end. None when the file is
+    missing or has no content."""
+    if not path.is_file():
+        return None
+    with path.open("rb") as fh:
+        pos = fh.seek(0, os.SEEK_END)
+        buf = b""
+        while True:
+            if pos == 0 and not buf:
+                return None
+            step = min(4096, pos)
+            pos -= step
+            fh.seek(pos)
+            buf = fh.read(step) + buf
+            body = buf.rstrip(b"\r\n")
+            if not body and pos > 0:
+                continue
+            idx = body.rfind(b"\n")
+            if idx == -1 and pos > 0:
+                continue
+            start = pos + idx + 1 if idx != -1 else 0
+            line = body[idx + 1:] if idx != -1 else body
+            return (start, line) if line.strip() else None
+
+
+def missing_final_newline(path: Path) -> bool:
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    with path.open("rb") as fh:
+        fh.seek(-1, os.SEEK_END)
+        return fh.read(1) != b"\n"
+
+
+def quarantine(path: Path, start: int, fragment: bytes) -> None:
+    """Move a cut-off last line aside. Kept in <journal>.torn for a person to read; never parsed."""
+    side = path.with_name(path.name + ".torn")
+    with side.open("ab") as fh:
+        fh.write(fragment + b"\n")
+    with path.open("r+b") as fh:
+        fh.truncate(start)
 
 
 def head_path(path: str | Path) -> Path:
@@ -123,208 +225,79 @@ def head_path(path: str | Path) -> Path:
     return p.with_name(p.name + ".head")
 
 
-def _pending_path(path: str | Path) -> Path:
-    p = Path(path)
-    return p.with_name(p.name + ".pending")
-
-
-def _legacy_key_path(path: str | Path) -> Path:
-    """Where older versions kept the key: beside the log. Anyone who can write the data folder can read it."""
-    p = Path(path)
-    return p.with_name(p.name + ".key")
-
-
-def key_path(path: str | Path) -> Path:
-    """The signing key for one journal. It lives in the OS config folder, not beside the log, so whoever can
-    edit the data folder cannot re-sign it. One file per journal, named by a hash of its full path."""
-    from .chainlog import audit_key_path  # the same config folder rules as the audit key
-    resolved = str(Path(path).resolve())
-    name = hashlib.sha256(resolved.encode("utf-8")).hexdigest()[:40] + ".key"
-    return audit_key_path().parent / "journals" / name
-
-
-def _write_secret(target: Path, data: bytes) -> None:
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_name(target.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "wb") as fh:
-        fh.write(data)
-    os.replace(tmp, target)
-
-
-def _key_for(path: str | Path, create: bool) -> bytes | None:
-    """The signing key. An older version's key beside the log is moved to the config folder on first use."""
-    kp = key_path(path)
-    legacy = _legacy_key_path(path)
-    if kp.is_file():
-        return kp.read_bytes()
-    if legacy.is_file():
-        _write_secret(kp, legacy.read_bytes())
-        legacy.unlink()
-        return kp.read_bytes()
-    if not create:
-        return None
-    _write_secret(kp, secrets.token_hex(32).encode("ascii"))  # text, so every tool can read the file
-    return kp.read_bytes()
-
-
-def _mac(key: bytes, seq: int, digest: str) -> str:
-    return hmac.new(key, f"{seq}:{digest}".encode("ascii"), hashlib.sha256).hexdigest()
-
-
-def _write_signed(target: Path, seq: int, digest: str, key: bytes) -> None:
-    """Written in full and flushed to disk before it replaces the old file, so a power cut never leaves an empty head."""
-    tmp = target.with_name(target.name + ".tmp")
-    body = json.dumps({"seq": seq, "hash": digest, "mac": _mac(key, seq, digest)}).encode("utf-8")
-    with open(tmp, "wb") as fh:
-        fh.write(body)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, target)
-
-
-def _write_head(path: str | Path, seq: int, digest: str, key: bytes) -> None:
-    """The committed head: the last line that is known to be written in full."""
-    _write_signed(head_path(path), seq, digest, key)
-
-
-def _read_signed(target: Path, key: bytes) -> dict[str, Any] | None:
-    """A signed head or pending head that verifies, or None (missing, unreadable, or forged)."""
-    try:
-        saved = json.loads(target.read_text(encoding="utf-8"))
-        ok = hmac.compare_digest(str(saved.get("mac", "")), _mac(key, int(saved["seq"]), str(saved["hash"])))
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return None
-    return saved if ok else None
-
-
-def _remove_quietly(target: Path) -> None:
-    with contextlib.suppress(OSError):
-        target.unlink()
-
-
-def _tail_line_at_end(fh) -> tuple[str | None, bool]:
-    """The last complete line and whether the file ends with a newline. Reads from the end; never the whole file."""
-    fh.seek(0, os.SEEK_END)
-    pos = fh.tell()
-    buf = b""
-    while pos > 0:
-        step = min(65536, pos)
-        pos -= step
-        fh.seek(pos)
-        buf = fh.read(step) + buf
-        if buf.count(b"\n") >= 2 or pos == 0:
-            break
-    ends_clean = buf.endswith(b"\n") or buf == b""
-    lines = [x for x in buf.split(b"\n") if x.strip()]
-    if not ends_clean:
-        complete = buf[: buf.rfind(b"\n") + 1] if b"\n" in buf else b""
-        lines = [x for x in complete.split(b"\n") if x.strip()]
-    return (lines[-1].decode("utf-8") if lines else None), ends_clean
-
-
-def _recover(path: Path, fh) -> tuple[str | None, str, int]:
-    """Make the file agree with its heads before a write. Returns (last line, digest of it, its seq).
-
-    - A half-written last line (no newline) was never covered by a head, so it is cut.
-    - A pending head whose line is in the file means the head was not moved on yet: it is promoted.
-    - A file with no key and a plain head (older version) is accepted, and gets a key and a signed head.
-    - Anything else does not match: JournalBroken, and nothing is written."""
-    last, ends_clean = _tail_line_at_end(fh)
-    if not ends_clean:
-        fh.seek(0, os.SEEK_END)
-        size = fh.tell()
-        cut = size
-        # cut back to just after the last newline (a half-written line was never covered by a head)
-        while cut > 0:
-            fh.seek(max(0, cut - 65536))
-            chunk = fh.read(cut - max(0, cut - 65536))
-            idx = chunk.rfind(b"\n")
-            if idx >= 0:
-                cut = max(0, cut - 65536) + idx + 1
-                break
-            cut = max(0, cut - 65536)
-        fh.truncate(cut)
-        fh.flush()
-        os.fsync(fh.fileno())
-    try:
-        prev, seq = (_digest(last), json.loads(last)["seq"]) if last else (GENESIS, 0)
-    except (ValueError, KeyError, TypeError):
-        raise JournalBroken("the journal's last line is not valid; nothing was written") from None
-    key = _key_for(path, create=False)
+def _write_head(path: str | Path, seq: int, digest: str, key: bytes | None = None,
+                following: str | None = None) -> None:
+    """The head (last seq and its hash) lives in its own file, replaced atomically. A line dropped from the
+    end of the journal then no longer matches it, and verify() reports that. `following` is the hash of the
+    line about to be written: that head goes to disk before the line does."""
     head = head_path(path)
-    if key is None:
-        if head.is_file():
-            try:
-                saved = json.loads(head.read_text(encoding="utf-8"))
-            except ValueError:
-                raise JournalBroken("the journal head is unreadable; nothing was written") from None
-            if "mac" in saved or saved.get("seq") != seq or saved.get("hash") != prev:
-                raise JournalBroken("the journal does not match its head; nothing was written")
-        key = _key_for(path, create=True)  # legacy journal: now signed
-        _write_signed(head, seq, prev, key)
-        return last, prev, seq
-    committed = _read_signed(head, key) if head.is_file() else None
-    if head.is_file() and committed is None:
-        raise JournalBroken("the journal head is forged or unreadable; nothing was written")
-    if committed is None:
-        committed = {"seq": 0, "hash": GENESIS}  # no head yet: only an empty log is valid
-    if committed["seq"] == seq and committed["hash"] == prev:
-        return last, prev, seq
-    pending = _read_signed(_pending_path(path), key)
-    if pending is not None and pending["seq"] == seq and pending["hash"] == prev:
-        _write_signed(head, seq, prev, key)  # the line was written and the head was not moved on: promote
-        return last, prev, seq
-    raise JournalBroken("the journal does not match its head; nothing was written")
+    tmp = head.with_name(head.name + ".tmp")
+    body: dict[str, Any] = {"seq": seq, "hash": digest}
+    if following is not None:
+        body["next"] = following
+    if key is not None:
+        body["mac"] = head_mac(key, Path(path).name, seq, digest)
+        if following is not None:
+            body["next_mac"] = head_mac(key, Path(path).name, seq + 1, following)
+    with tmp.open("w", encoding="utf-8") as fh:
+        fh.write(json.dumps(body))
+        if following is not None:
+            fh.flush()
+            os.fsync(fh.fileno())
+    os.replace(tmp, head)
 
 
-def verify(path: str | Path) -> tuple[bool, int]:
-    """(True, records) when the chain agrees with the signed head (or the pending head, after a crash).
-    (False, last good seq) otherwise. A journal from an older version (plain head, no key) is checked by
-    its chain and its plain head. A journal with no key and no head is checked by its chain alone."""
+def read_head(path: str | Path) -> dict[str, Any] | None:
+    """The head of a journal, or None when it is missing or not readable as one."""
+    try:
+        if not head_path(path).is_file():  # missing, or a pipe that a read would wait on forever
+            return None
+        saved = json.loads(head_path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(saved, dict) or type(saved.get("seq")) is not int or not isinstance(saved.get("hash"), str):
+        return None
+    return saved
+
+
+def head_ends_at(head: dict[str, Any], name: str, seq: int, digest: str, key: bytes | None = None) -> bool:
+    """Does this head say the journal ends at (seq, digest)? With a key, that claim must also be signed."""
+    if (head["seq"], head["hash"]) == (seq, digest):
+        mac = head.get("mac")
+    elif (head["seq"] + 1, head.get("next")) == (seq, digest):  # written, but not settled before a crash
+        mac = head.get("next_mac")
+    else:
+        return False
+    return key is None or hmac.compare_digest(str(mac), head_mac(key, name, seq, digest))
+
+
+def verify(path: str | Path, key: bytes | None = None) -> tuple[bool, int]:
+    """(True, records) when the chain and the separate head agree. (False, last good seq) otherwise.
+
+    A journal with records but no head file is a failure: the head is what catches lines cut from the end.
+    With a key, the head must be signed by it."""
     p = Path(path)
-    head = head_path(p)
-    pending = _pending_path(p)
-    key = _key_for(p, create=False)
     if not p.is_file():
-        # Deleted: intact only if nothing was ever written for it (no head, no key, no pending head).
-        existed = head.exists() or pending.exists() or key is not None or _legacy_key_path(p).exists()
-        return (not existed), 0
+        return not head_path(p).is_file(), 0  # a head with no journal means the journal was removed
+    ok, seq, prev = verify_chain(p.read_text(encoding="utf-8"))
+    if not ok:
+        return False, seq
+    head = read_head(p)
+    if head is None:
+        return seq == 0 and not head_path(p).is_file(), seq
+    return head_ends_at(head, p.name, seq, prev, key), seq
+
+
+def verify_chain(text: str) -> tuple[bool, int, str]:
+    """(whole, last good seq, hash of that line) for the lines alone, without their head."""
     prev, seq = GENESIS, 0
-    for line in p.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         try:
             record = json.loads(line)
         except ValueError:
-            return False, seq
-        if record.get("seq") != seq + 1 or record.get("prev") != prev:
-            return False, seq
+            return False, seq, prev
+        if not isinstance(record, dict) or record.get("seq") != seq + 1 or record.get("prev") != prev:
+            return False, seq, prev
         seq += 1
         prev = _digest(line)
-    if key is None:
-        if head.is_file():
-            try:
-                saved = json.loads(head.read_text(encoding="utf-8"))
-            except ValueError:
-                return False, seq
-            if "mac" in saved:
-                return False, seq  # a signed head with no key cannot be checked: refuse
-            return (saved.get("seq") == seq and saved.get("hash") == prev), seq
-        return True, seq
-    if head.is_file():
-        committed = _read_signed(head, key)
-        if committed is None:
-            return False, seq  # forged, edited, or unreadable head
-        if committed["seq"] == seq and committed["hash"] == prev:
-            return True, seq
-        if committed["seq"] > seq:
-            return False, seq  # the tail was cut off
-    elif seq == 0:
-        return True, 0
-    else:
-        # A head that was removed: the log has lines, so it fails. (A crash before the first head is
-        # covered by the pending head below.)
-        pass
-    pend = _read_signed(pending, key) if pending.is_file() else None
-    if pend is not None and pend["seq"] == seq and pend["hash"] == prev:
-        return True, seq  # a line written after the last committed head: recoverable, verified
-    return False, seq
+    return True, seq, prev

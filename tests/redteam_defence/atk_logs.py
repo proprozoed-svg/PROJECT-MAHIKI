@@ -8,13 +8,13 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from common import ADMIN, ATTACKER, box, probe, set_aside
+from common import ADMIN, ATTACKER, JOURNAL_KEY, box, probe
 from mahiki.journal import Journal, head_path, verify
 
 
 def _journal(tmp, n=10):
     path = Path(tmp) / "auth.jsonl"
-    j = Journal(path)
+    j = Journal(path, JOURNAL_KEY)
     for i in range(n):
         j.append("server", "security_banned", address=f"203.0.113.{i}")
     return path
@@ -33,7 +33,7 @@ def l01():
             out.append(line)
         path.write_text("\n".join(out) + "\n")
         head_path(path).write_text(json.dumps({"seq": len(out), "hash": prev}))
-        assert not verify(path)[0], "every address rewritten, chain and head recomputed, verify() says intact"
+        assert not verify(path, JOURNAL_KEY)[0], "every address rewritten, chain and head recomputed, verify() says intact"
 
 
 @probe("L02", "Medium", "Deleting the whole auth log passes verify()")
@@ -41,7 +41,7 @@ def l02():
     with tempfile.TemporaryDirectory() as tmp:
         path = _journal(tmp)
         path.unlink()
-        assert not verify(path)[0], "log deleted, head still there, verify() says intact"
+        assert not verify(path, JOURNAL_KEY)[0], "log deleted, head still there, verify() says intact"
 
 
 @probe("L03", "Medium", "Cutting the tail and the head file passes verify()")
@@ -49,9 +49,9 @@ def l03():
     with tempfile.TemporaryDirectory() as tmp:
         path = _journal(tmp)
         path.write_text("\n".join(path.read_text().splitlines()[:3]) + "\n")
-        assert not verify(path)[0], "tail cut not seen"
+        assert not verify(path, JOURNAL_KEY)[0], "tail cut not seen"
         head_path(path).unlink()
-        assert not verify(path)[0], "7 of 10 lines cut and the head removed, verify() says intact"
+        assert not verify(path, JOURNAL_KEY)[0], "7 of 10 lines cut and the head removed, verify() says intact"
 
 
 @probe("L04", "Medium", "New lines are added on top of a tampered auth log, which hides the tampering")
@@ -60,10 +60,10 @@ def l04():
         path = _journal(tmp)
         path.write_text("\n".join(path.read_text().splitlines()[:3]) + "\n")
         try:
-            Journal(path).append("server", "login_ok")
+            Journal(path, JOURNAL_KEY).append("server", "login_ok")
         except Exception:
             return  # refusing to extend is safe
-        assert set_aside(path) or not verify(path)[0], "7 of 10 lines cut, one normal login later verify() says intact"
+        assert not verify(path, JOURNAL_KEY)[0], "7 of 10 lines cut, one normal login later verify() says intact"
 
 
 @probe("L05", "High", "A key, token or admin key reaches a log or an answer")
@@ -125,7 +125,7 @@ def l07():
 @probe("L08", "Medium", "Unsafe deserialization, shell use or an unpinned dependency in the server")
 def l08():
     import re
-    from common import ROOT
+    from common import JOURNAL_KEY, ROOT
     bad = re.compile(r"\b(pickle|marshal|shelve|yaml)\b.*\bload|(?<![\w.])(eval|exec)\(|shell=True|os\.system\(")
     hits = [f"{p.name}:{n}" for p in (ROOT / "mahiki").rglob("*.py")
             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if bad.search(line)]

@@ -49,7 +49,9 @@ def run_command(run: str, sandbox: Path) -> tuple[bool, str]:
             capture_output=True,
             text=True,
             env={k: v for k, v in os.environ.items()
-                 if k in ("PATH", "HOME", "LANG", "LANGUAGE", "TMPDIR") or k.startswith(("XDG_", "LC_"))},
+                 if k in ("PATH", "HOME", "LANG", "LANGUAGE", "TMPDIR",
+                          "SYSTEMROOT", "TEMP", "TMP")  # Windows: Python does not start without SYSTEMROOT
+                 or k.startswith(("XDG_", "LC_"))},
             timeout=COMMAND_TIMEOUT_S,
             cwd=str(sandbox),
         )

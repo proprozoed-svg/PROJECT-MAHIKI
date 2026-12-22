@@ -11,6 +11,7 @@ from mahiki import __version__
 from mahiki.adapters import ScriptedModel
 from mahiki.api import make_server
 from mahiki.service import Service
+from tests.support import device_headers
 
 
 def _model(system, messages):
@@ -43,7 +44,7 @@ class PolicyViewTests(unittest.TestCase):
 
     def get(self, path, token=None, method="GET", body=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        headers = {"X-Requested-With": "mahiki"}
+        headers = {"X-Requested-With": "mahiki", **device_headers(self.svc, token=token)}
         if token:
             headers["Authorization"] = "Bearer " + token
         payload = None

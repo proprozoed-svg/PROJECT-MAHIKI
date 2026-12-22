@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from unittest import mock
 
 from mahiki.adapters import ScriptedModel
 from mahiki.core import Core
@@ -53,6 +54,45 @@ def make_core(tmp: str | Path, responder=good_responder, store: TaskStore | None
     gateway = ToolGateway(tmp / "sandbox", audit_path=tmp / "audit.jsonl", approver=approver, handlers=handlers)
     core = Core(store or TaskStore(":memory:"), gateway, ScriptedModel(responder))
     return core, gateway
+
+
+def device_headers(svc, path: str = "", body=None, token: str | None = None) -> dict:
+    """Headers with a registered device key, for tests that call the HTTP API.
+
+    The device belongs to the user the request is for: the name in a login body, else the user of
+    the bearer token, else the first user (for admin calls, which need no user). Each user gets one
+    device, reused by later calls, so tests stay under the three-device limit. A server with no
+    users gets a holder account first, because a device must belong to someone.
+    """
+    name = None
+    if path.rstrip("/").endswith("/login") and isinstance(body, dict) and isinstance(body.get("name"), str):
+        name = body["name"] if svc.find_user(body["name"]) is not None else None
+    if name is None and token:
+        user = svc.user_for_token(token)
+        name = user.name if user is not None else None
+    if name is None:
+        users = svc.list_users()
+        if not users:
+            svc.create_user("Device Holder")
+            users = svc.list_users()
+        name = users[0]["name"]
+    cache = svc.__dict__.setdefault("_test_device_keys", {})
+    if name not in cache:
+        cache[name] = svc.add_device(name, "Test device")["key"]
+    return {"X-Device-Key": cache[name]}
+
+
+def decide(svc, user, request_id, approve, **kw) -> bool:
+    """Answer a chat request for a test about approval logic, not about the key. Only this one call treats
+    the key as right; tests of the key itself call svc.decide() or the HTTP route."""
+    with mock.patch.object(svc.users, "check_key", return_value=True):
+        return svc.decide(user, request_id, approve, **kw)
+
+
+def decide_task(svc, user, task_id, approve, **kw) -> bool:
+    """The same as decide(), for a background task."""
+    with mock.patch.object(svc.users, "check_key", return_value=True):
+        return svc.decide_task(user, task_id, approve, **kw)
 
 
 def approve_all(directory, approvals) -> None:

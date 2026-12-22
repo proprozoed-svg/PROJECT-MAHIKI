@@ -12,10 +12,10 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from common import Box, box, probe, set_aside
-from mahiki import chainlog, journal
+from common import JOURNAL_KEY, Box, box, probe
+from mahiki import chainlog
 from mahiki.chainlog import ChainLog, verify_log
-from mahiki.journal import Journal, head_path, verify
+from mahiki.journal import Journal, JournalError, head_path, verify
 
 
 class PowerCut(BaseException):
@@ -42,17 +42,6 @@ def _crash_at(n: int, action) -> bool:
     return False
 
 
-def _legacy(path: Path) -> None:
-    """A log as the version before signing wrote it: plain head, no key."""
-    prev = "0" * 64
-    for seq in (1, 2, 3):
-        line = json.dumps({"seq": seq, "ts": 1.0, "who": "u", "event": "login_ok", "prev": prev}, sort_keys=True)
-        prev = hashlib.sha256(line.encode()).hexdigest()
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
-    head_path(path).write_text(json.dumps({"seq": 3, "hash": prev}))
-
-
 def _crash_everywhere(write, check, prepare) -> list[str]:
     bad = []
     for n in range(1, 30):
@@ -73,9 +62,9 @@ def _crash_everywhere(write, check, prepare) -> list[str]:
 @probe("S01", "High", "A power cut at some other step of a log write still locks users out")
 def s01():
     def write(path):
-        Journal(path).append("u", "login_ok")
-    bad = [f"{name}: {b}" for name, prep in (("first write", lambda p: None), ("later write", write), ("upgrade", _legacy))
-           for b in _crash_everywhere(write, verify, prep)]
+        Journal(path, JOURNAL_KEY).append("u", "login_ok")
+    bad = [f"{name}: {b}" for name, prep in (("first write", lambda p: None), ("later write", write))
+           for b in _crash_everywhere(write, lambda p: verify(p, JOURNAL_KEY), prep)]
     assert not bad, "; ".join(bad)
 
 
@@ -111,8 +100,11 @@ def s04():
         token = b.login("Ana", key)
         b.call("POST", "/chat", {"message": "write a python function"}, token=token)
         b.close()
-        with mock.patch.dict(os.environ, {"MAHIKI_AUDIT_KEY": f"{tmp}/other/audit.key", "MAHIKI_CREDIT_KEY": f"{tmp}/other/credit.key"}):
-            b = Box(root)
+        with mock.patch.dict(os.environ, {"MAHIKI_AUDIT_KEY": f"{tmp}/other/audit.key", "MAHIKI_BACKUP_KEY": f"{tmp}/other/backup.key", "MAHIKI_CREDIT_KEY": f"{tmp}/other/credit.key"}):
+            try:
+                b = Box(root)
+            except JournalError as exc:
+                raise AssertionError(f"the server refuses to start: {exc}") from None
             status, body = b.call("POST", "/login", {"name": "Ana", "key": key})
             chat = None
             if status == 200:
@@ -145,7 +137,7 @@ def s06():
                 out.append(line)
             path.write_text("\n".join(out) + "\n")
             head_path(path).write_text(json.dumps({"seq": lines, "hash": prev}))
-            j = Journal(path)
+            j = Journal(path, JOURNAL_KEY, adopt=True)
             j.append("u", "x")
             times = []
             for _ in range(9):
@@ -190,7 +182,7 @@ def s08():
         before = verify_log(path)[0]
         try:
             ChainLog(path).append({"tool": "y"})
-            after = verify_log(path)[0] and not set_aside(path)
+            after = verify_log(path)[0]
         except Exception:
             after = False
         assert not before and not after, f"7 of 10 lines cut: verify says intact={before}, and after one more write intact={after}"

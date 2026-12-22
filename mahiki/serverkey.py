@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -33,10 +34,23 @@ def load_key(name: str, env_var: str, create: bool = False) -> bytes:
     if not create:
         raise OSError(f"key file missing: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    key = secrets.token_bytes(32)
-    tmp = path.with_name(path.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(key.hex())
-    os.replace(tmp, path)
-    return key
+    # Written in full to its own temporary file, then published only if no key exists yet. Two processes that
+    # start together therefore agree on one key; replacing it would leave the other's signatures unverifiable.
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(secrets.token_bytes(32).hex())
+            fh.flush()
+            os.fsync(fh.fileno())
+        try:
+            os.link(tmp, path)
+        except FileExistsError:
+            pass  # another process was first: use its key
+        except OSError:  # a filesystem without hard links
+            if not path.is_file():
+                os.replace(tmp, path)
+                tmp = None
+    finally:
+        if tmp is not None:
+            os.unlink(tmp)
+    return bytes.fromhex(path.read_text(encoding="utf-8").strip())

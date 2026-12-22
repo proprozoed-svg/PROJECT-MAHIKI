@@ -21,6 +21,7 @@ from mahiki.memory import Memory, MemoryFull
 from mahiki.service import ApiError, Service
 from mahiki.users import LockedOut, LoginFailed, Users, MAX_FAILS, MAX_SRC_FAILS
 from mahiki.users import User as UserRow
+from tests.support import device_headers
 
 ADMIN = "test-admin-key-0123456789"
 
@@ -57,10 +58,11 @@ class Base(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         return server, server.server_address[1]
 
-    @staticmethod
-    def _http(port, method, path, body=None, headers=None):
+    def _http(self, port, method, path, body=None, headers=None):
         conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         h = {"X-Requested-With": "mahiki", "Content-Type": "application/json", **(headers or {})}
+        bearer = ((headers or {}).get("Authorization") or "")[7:] or None
+        h.update(device_headers(self.svc, path, body, bearer))
         conn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=h)
         resp = conn.getresponse()
         data = json.loads(resp.read() or b"null")
@@ -206,10 +208,10 @@ class CancelStopsAWrite(Base):
         real_running = BackgroundStore.is_running
         calls: list[int] = []
 
-        def cancel_during_write(store, task_id):
+        def cancel_during_write(store, task_id, owner=None):
             calls.append(1)
             if len(calls) == 1:
-                return real_running(store, task_id)  # the pre-action check: still running
+                return real_running(store, task_id, owner)  # the pre-action check: still running
             self.svc.cancel_task(self.alice, task_id)  # the stop lands while the write is under way
             return False
 
@@ -322,22 +324,13 @@ class JournalHead(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             self.assertFalse(verify(path)[0])
 
-    def test_removing_the_head_is_detected_once_a_key_exists(self) -> None:
-        # Red team L03: a removed head used to pass. The key is written with the first record, so now it fails.
+    def test_journal_without_a_head_does_not_verify(self) -> None:
+        # Advisor W2: a missing head must not downgrade the check to the chain alone.
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "journal.jsonl"
             Journal(path).append("u", "chat")
             head_path(path).unlink()
             self.assertFalse(verify(path)[0])
-
-    def test_a_journal_with_no_key_and_no_head_still_verifies(self) -> None:
-        with tempfile.TemporaryDirectory() as d:
-            path = Path(d) / "journal.jsonl"
-            Journal(path).append("u", "chat")
-            head_path(path).unlink()
-            from mahiki.journal import key_path
-            key_path(path).unlink()
-            self.assertEqual(verify(path), (True, 1))
 
 
 if __name__ == "__main__":

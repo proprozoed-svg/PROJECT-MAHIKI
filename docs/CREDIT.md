@@ -102,7 +102,7 @@ python -m mahiki credit report --user NAME
 python -m mahiki credit verify --user NAME
 python -m mahiki credit unfreeze --user NAME
 python -m mahiki credit adopt-head --user NAME                    # upgrade only: sign a ledger with no head yet (see docs/UPGRADE.md)
-python -m mahiki doctor                                           # every user, read only; exit 1 if any money check fails
+python -m mahiki health                                           # every user, read only; exit 1 if any money check fails
 ```
 
 Amounts are rupees with at most two decimals. Money is stored in paise.

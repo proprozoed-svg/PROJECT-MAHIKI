@@ -168,8 +168,8 @@ def g13():
         _, key = b.user()
         token = b.login("Ana", key)
         for t in (None, token):
-            assert b.call("GET", "/admin/bans", token=t)[0] == 403
-            assert b.call("POST", "/admin/unban", {"address": ATTACKER}, token=t)[0] == 403
+            assert b.call("GET", "/admin/bans", token=t)[0] in (401, 403)
+            assert b.call("POST", "/admin/unban", {"address": ATTACKER}, token=t)[0] in (401, 403)
         assert b.call("GET", "/admin/bans", X_Admin_Key=ADMIN)[0] == 200
 
 

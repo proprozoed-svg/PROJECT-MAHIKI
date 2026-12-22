@@ -4,7 +4,6 @@ Every case checks the backend directly: a refused or paused step must never reac
 """
 from __future__ import annotations
 
-from tests.support import approve_task
 import datetime as dt
 import json
 import tempfile
@@ -15,6 +14,7 @@ from mahiki.adapters import ScriptedModel
 from mahiki.desktop import FakeBackend
 from mahiki.service import Service
 from mahiki.users import User
+from tests.support import decide_task
 
 
 def _model(system, messages):  # the desktop steps never call the model
@@ -105,7 +105,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "needs_approval")
         self.assertEqual(self.backend.opened, [])
-        self.assertTrue(approve_task(self.svc, self.alice, t["id"]))
+        self.assertTrue(decide_task(self.svc, self.alice, t["id"], approve=True))
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, ["Calc"])
@@ -169,7 +169,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         self.run_all()
         self.assertEqual(self.state(t["id"])["state"], "needs_approval")
         self.svc.kill_set_global(True, "owner")
-        approve_task(self.svc, self.alice, t["id"])
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         self.assertNotEqual(self.state(t["id"])["state"], "done")
         self.assertEqual(self.backend.opened, [])
@@ -188,7 +188,7 @@ class PolicyDesktopRedTeam(unittest.TestCase):
         t = self.task("app.open", {"name": "Calc"})
         self.run_all()
         self.write_policy({"version": 1, "deny_tools": ["app.open"]})
-        approve_task(self.svc, self.alice, t["id"])
+        decide_task(self.svc, self.alice, t["id"], approve=True)
         self.run_all()
         self.assertEqual(self.backend.opened, [])
 

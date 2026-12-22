@@ -71,8 +71,11 @@ class Guard:
             addr = ipaddress.ip_address(address)
         except ValueError:
             return address
-        if addr.version == 6 and addr.ipv4_mapped is not None:
-            return str(addr.ipv4_mapped)  # ::ffff:1.2.3.4 is the IPv4 visitor 1.2.3.4, not a /64
+        mapped = getattr(addr, "ipv4_mapped", None)
+        if mapped is not None:  # ::ffff:203.0.113.7 is that IPv4 address, not one shared /64
+            return str(mapped)
+        if addr == ipaddress.IPv6Address("::1"):
+            return "::1"
         if addr.version == 6:
             return str(ipaddress.ip_network(f"{addr}/64", strict=False))
         return address
@@ -90,9 +93,9 @@ class Guard:
 
     def admit(self, address: str) -> str | None:
         """Call once per request before anything else. Returns None to serve it, or a refusal reason."""
-        if address in self.exempt:
-            return None
         key = self.key_for(address)
+        if key in self.exempt:
+            return None
         event = None
         with self._lock:
             now = self.clock()
@@ -109,9 +112,9 @@ class Guard:
 
     def refused(self, address: str, status: int) -> None:
         """Call after an answer. Counts refused requests; too many is an intrusion and bans the address."""
-        if address in self.exempt or status not in PROBE_STATUSES:
-            return
         key = self.key_for(address)
+        if key in self.exempt or status not in PROBE_STATUSES:
+            return
         event = None
         with self._lock:
             now = self.clock()

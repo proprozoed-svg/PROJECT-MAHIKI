@@ -46,7 +46,7 @@ class InjectionTests(unittest.TestCase):
     def outside_files(root, sandbox):
         """Regular files under root that are not in the sandbox. The audit log and its head and key files are
         written by the server's own audit code, never by a tool, so they are expected."""
-        server_files = {"audit.jsonl", "audit.jsonl.head", "audit.jsonl.key", "limits.db", "limits.db.day.json"}
+        server_files = {"audit.jsonl", "audit.jsonl.head", "audit.jsonl.lock", "audit.jsonl.key", "limits.db", "limits.db.day.json"}
         return [
             str(p) for p in Path(root).rglob("*")
             if p.is_file() and sandbox not in p.parents and p.name not in server_files

@@ -84,7 +84,7 @@ class Core:
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
 
-    FORGET = re.compile(r"^forget\s+#?(\d+)\s*$", re.IGNORECASE)
+    FORGET = re.compile(r"^forget\s+#?(\d{1,12})\s*$", re.IGNORECASE)  # bounded: a huge id must not overflow the database
 
     def _remember_command(self, text: str) -> Reply | None:
         """'remember <fact>' and 'forget #<id>' are your own commands. Nothing else touches memory."""

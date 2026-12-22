@@ -11,8 +11,15 @@ Base URL: `http://127.0.0.1:8765/api/v1` (port and host are set when the server 
 - All bodies are JSON (`Content-Type: application/json`). Bodies are capped at 16 KB.
 - Every state-changing request (POST, PUT, DELETE) must send the header
   `X-Requested-With: mahiki`. A plain cross-site form cannot send it.
-- Every route except `GET /health`, `POST /users` and `POST /login` needs
-  `Authorization: Bearer <token>`. The token comes from `POST /login`.
+- Every request except `GET /` and `GET /health` needs a registered device key in the header
+  `X-Device-Key: dk_...`. A request without a live device key gets `401`, even with a valid user key.
+  Devices are added by the owner with `mahiki device add` (the key is shown once).
+  See "Devices" below.
+- Every route except `GET /health`, `POST /users`, admin calls and `POST /login` needs
+  `Authorization: Bearer <token>`. The token comes from `POST /login`. The token's user must be the
+  user the device belongs to, or the request gets `403`.
+- Bodies are read on every method. A `Transfer-Encoding` (chunked) body gets `501`, and two
+  conflicting `Content-Length` headers get `400`. Each of these closes the connection.
 - The `Host` header must be `127.0.0.1`, `localhost`, or the configured bind host.
 - Errors use one shape: `{"error": "<short text>"}` with an HTTP status.
 - A user's data is only ever reached through that user's token. Ids of another user's
@@ -39,11 +46,12 @@ ignoring case and extra spaces.
 
 ### `POST /users`
 
-Off by default. The server answers `403` unless it was started with `MAHIKI_ADMIN_KEY` set, and
-the request carries `X-Admin-Key` with that same value. The key must be at least 20 characters,
+Off by default. The server answers `403` unless it was started with an admin key file (`MAHIKI_ADMIN_KEY_FILE`), and
+the request carries `X-Admin-Key` with that key. The key must be at least 20 characters,
 or the server refuses to start. Five wrong admin keys within 10 minutes from one source address
-lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right
-key is always accepted, even from a locked address. Without a valid admin key, the answer is
+lock that address for 15 minutes, with `429`. Other addresses are not affected, and the right key
+always works, even from a locked address. A key rotated with `python -m mahiki rotate-admin-key`
+replaces the key from the file at once, with no restart. Without a valid admin key, the answer is
 the same `403` for every name, so the route cannot be used to find out which names exist. With
 the admin key, a new user gets a key shown **once**. A name already taken gets `409`.
 
@@ -54,6 +62,34 @@ Request: `{"name": "Prozoe"}`, with header `X-Admin-Key: <admin key>`
 Response 201: `{"user": {"id": "3f2a...", "name": "Prozoe"}, "key": "k_9Hq2..."}`
 Response 403: `{"error": "user creation needs the admin key"}`
 
+### Managing users (admin)
+
+All four need the admin key in `X-Admin-Key`, with the same rules and the same per-address limit
+as `POST /users`. Without it, the answer is `403`. An unknown name is `404`.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `GET /admin/users` | none | `200` `{"users": [{"id", "name", "disabled", "created"}]}` |
+| `POST /admin/users/disable` | `{"name": "..."}` | `200`. The user cannot log in. Every session they hold ends at once. Data is kept. |
+| `POST /admin/users/enable` | `{"name": "..."}` | `200`. The user can log in again with their key. Data is unchanged. |
+| `POST /admin/users/delete` | `{"name": "...", "confirm": "...", "finish": false}` | `200` `{"deleted": true, "files": N}`. `confirm` must be the user's exact name, typed again, or `400`. Set `finish` to `true` to retry a delete that stopped part way; otherwise a half-deleted account gets `409`. |
+
+A disabled user who sends the right key gets `403` `this account is disabled`. A wrong key still
+gets `401`, the same as for any name. Deleting removes the account, its sessions and its whole data
+folder (memory, chats, settings, skills, sandbox, audit log, journal, approvals). Other users are not
+touched. The account goes first, so nobody can log in during the wipe. The auth journal records
+`user_deleted` with a file count and no name. The delete works in three steps: the account is disabled and its sessions end, then the folder is
+removed, then the account row is removed. If a file cannot be removed (for example, another program
+has it open), the answer is `500`, the account stays disabled and marked as deleting, nobody can log
+in, and the journal records `user_delete_incomplete`. Free the file, then run the delete again with
+`finish` set (or `delete-user NAME --finish` on the command line).
+
+The same actions are on the command line, which needs no admin key because it runs on the server
+machine: `python -m mahiki users`, `disable NAME`, `enable NAME`, and `delete-user NAME`. The last
+one asks you to type the name before it deletes anything. `delete-user NAME --finish` finishes a
+half-deleted account the same way. A running server sees a disable or delete
+from the command line on its next request.
+
 ### `POST /login`
 
 Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
@@ -61,6 +97,8 @@ Request: `{"name": "Prozoe", "key": "k_9Hq2..."}`
 Response 200: `{"token": "t_...", "expires_in": 43200, "user": {"id": "3f2a...", "name": "Prozoe"}}`
 
 Response 401 for a wrong name or key (the same answer for both, so names cannot be probed).
+Each failed or locked login waits a quarter second before the answer, outside every lock.
+A login from a device for another account gets `403`.
 Locks, counted only on wrong keys: 5 wrong logins for one name within 10 minutes lock that name
 for 15 minutes, and 20 wrong logins from one source address within 10 minutes lock that address
 for 15 minutes, across all names. A locked name or address gets `429` for a wrong key.
@@ -99,7 +137,13 @@ Response 200:
   ],
   "routes": [
     {"role": "study", "route": "local-main", "model": "qwen3.5:9b", "circuit": "closed", "failures": 0}
-  ]
+  ],
+  "thermal": {
+    "enabled": true, "level": "normal", "since_s": 120.0, "metric": "celsius", "value": 61.0,
+    "temp_c": 61.0, "proxy": false, "source": "linux-sysfs", "note": null,
+    "readings": [{"source": "linux-sysfs", "celsius": 61.0, "pressure": null, "load": null, "error": null}],
+    "policy": {"pace_s": 0.0, "model_slots": 4, "small_model": false, "paused": false}
+  }
 }
 ```
 
@@ -219,14 +263,39 @@ Response 200:
 
 ```json
 {"pending": [{"id": 7, "task_id": "9c1e...", "tool": "shell.run", "tier": 3,
-              "action": "shell.run {\"argv\": [\"ls\"]}"}]}
+              "action": "shell.run {\"argv\": [\"ls\"]}", "expires_in": 287}]}
 ```
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in five
+minutes is denied by the server (journal event `approval_expired`, counted as a denial in the audit
+summary). An expired request can no longer be approved, so nothing runs. The owner can shorten the
+window with `MAHIKI_APPROVAL_NO_ANSWER_S` (the live tests use 2 seconds).
 
 ### `POST /approvals/{id}`
 
-Request: `{"decision": "approve"}` or `{"decision": "deny"}`
+Request: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or `{"decision": "deny"}`
 
-Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+Approving needs the user's key again, in `key`, even with a valid session: a stolen session token
+cannot approve on its own. Denying needs no key. A wrong key gets `403`. Five wrong approval keys
+in a row lock approvals for that user for 15 minutes (`429`); logins still work, and the owner is
+alerted (an `approval_locked` line in `auth.jsonl`, and a WARN from `mahiki doctor`). The server also has an urgent-alert hook, `Service.on_urgent(owner, kind, key)`, with the same shape as the notifier's. The family alerts use it (docs/NOTIFY.md). It is called once per lock with kind `approval_locked` and key = the lock's end time, so one lock sends one alert. A failing hook is journaled and never breaks the request. Response 200: `{"ok": true}`. Response 404 if the id is not pending for this user.
+
+`action_hash` is the hex SHA-256 (UTF-8) of the exact `action` text the server showed. It is
+**required for tier 2 and tier 3** (`400` without it, and nothing is approved). If the action waiting
+now does not hash to it, the answer is `409` and nothing is approved. A malformed hash gets `400`.
+Tier 1 approvals (a policy `ask` on a write, for example) do not need it.
+
+Each pending item has `expires_in`: whole seconds left to answer. A request with no answer in the
+window is denied (journal event `approval_expired`). The window is five minutes by default, or
+`MAHIKI_APPROVAL_NO_ANSWER_S` (1 to 86400 seconds). An expired request can no longer be approved.
+
+Approving a tier-3 action (for example `fs.delete`, `shell.run`, `email.send`) also needs the user's key in the
+body: `{"decision": "approve", "key": "..."}`. Without the right key the answer is 403. Denying needs no key.
+The same applies to `POST /approvals/{id}` for tier-3 requests.
+
+An approval with no answer is denied after `MAHIKI_APPROVAL_NO_ANSWER_S` seconds (default 300, 10 s to
+24 h). A late approve is refused and the task fails with "approval expired". Background tasks waiting for
+approval follow the same rule, and each expiry is journaled.
 
 ## Settings
 
@@ -280,17 +349,64 @@ One task with its activity log (`log`: time, event, short detail). 404 for anoth
 Cancels an active task. A step already running finishes first. 404 when not active or not yours.
 
 ### `POST /tasks/{task_id}/decide`
-Body: `{"decision": "approve"}` or `{"decision": "deny"}`. Only for `needs_approval`.
-Approve allows that one exact action once; the task then runs it. Deny cancels the task.
+Body: `{"decision": "approve", "key": "k_...", "action_hash": "<sha256>"}` or `{"decision": "deny"}`.
+Only for `needs_approval`. Approve allows that one exact action once; the task then runs it. Approving
+needs the user's key again (`403` without a right key, the same rule as `/approvals/{id}`), and
+`action_hash` works the same way: required for tier 2 and 3 (`400`), and `409` if the action changed.
+Deny cancels the task.
+An approval not answered in the window is denied: the task is cancelled and the action never runs.
+Answering late gets `409`. The approval is bound to its task, so one approval never covers the same
+action in another task. A waiting task's `pending_approval` has `expires_in` too.
+
+### `GET /policy`
+
+Signed-in user only, read-only. This user's own policy in plain words:
+
+```json
+{"state": "none", "rules": ["..."], "problem": null}
+```
+
+`state` is `ok` (a valid `policy.json` is present), `none` (no file, so the default rules are
+shown) or `invalid` (`problem` says why, and `rules` is empty). These rules are enforced: a `deny_tools`
+entry is refused before the tier check; an `ask_tools` or `ask_tiers` entry waits for approval; an
+invalid file refuses every tool above tier 0 until it is fixed. `PUT` and `POST` get 405. The owner
+writes `policy.json` in the user's folder on the server; no route can change it.
+
+### `GET /audit/summary`
+
+Signed-in user only, read-only. Counts from this user's own journal and audit file. No message text,
+prompts, paths or keys:
+
+```json
+{"tools": [{"name": "fs.write", "count": 2}], "approvals": {"asked": 2, "approved": 1, "denied": 0},
+ "denials": 1, "egress_hosts": [], "limit_refusals": 0, "chain_ok": true, "safe_mode": false}
+```
+
+`chain_ok` is `false` when the journal's hash chain is broken (a record was edited, removed or
+reordered). `safe_mode` is the server's real safe-mode state: when `true`, only tier 0 tools run for
+everyone and background tasks are paused.
 
 Task states: `queued`, `running`, `needs_approval`, `done`, `failed`, `cancelled`.
 
 Tier-3 tools (for example `fs.delete`) always stop at `needs_approval`, even when granted.
 
-Desktop tools (tier 0 and 2, behind the gateway):
+Risk tiers (every tool call goes through the gateway, which checks its tier):
+
+| Tier | Meaning | Rule |
+|---|---|---|
+| 0 | read only (for example `fs.read`, `screen.list_windows`) | runs when granted |
+| 1 | write inside the user's sandbox folder (`fs.write`) | runs when granted, logged, reversible |
+| 2 | network, or a desktop action (`net.fetch`, `app.open`) | runs only when granted and enabled; a real desktop action also needs approval |
+| 3 | irreversible (`fs.delete`, `shell.run`, `pkg.install`, `email.send`, `secret.read`) | always stops at `needs_approval` |
+
+Desktop tools (tier 0 and 2, behind the gateway; see the risk tiers above):
 
 - `screen.list_windows`: tier 0, no arguments, returns window titles. Needs its grant.
-- `app.open`: tier 2, `{"name": "Calc"}`. Needs its grant and the app in `app_scope`. Runs only when the
+- Never-grant windows and apps (see docs/DESKTOP_CONTROL.md) are refused by every desktop tool.
+- Plans with three identical steps in a row are refused when the task is created.
+- `screen.focused_window`: tier 0, no arguments, returns `app`, `title`, `pid` of the foreground window, marked untrusted.
+- `screen.read_tree`: tier 0, `{"window": "Editor", "depth": 3, "max_nodes": 200}`, returns the accessibility tree of one window, marked untrusted. Off unless `desktop.json` sets `"accessibility": true`.
+- `app.open`: tier 2, `{"name": "Calc"}` (no other keys; the approval shows the command from desktop.json). Needs its grant and the app in `app_scope`. Runs only when the
   server's desktop tools are switched from dry run to real. Each open is one journal line:
   `dry_run`, `opened` or `failed`. With the default `NoBackend`, a real open is refused; the X11
   backend is used only when `desktop.json` enables it on Linux.
@@ -303,6 +419,10 @@ touches a live task.
 Cancels **your** active tasks only. Other users' tasks are not touched. Returns `{"stopped": n}`.
 Use this to stop your own work from the app.
 
+### `GET /notify/contacts`
+Each family member's alert settings, for the user named by `owner_contact` in `notify.json` only (403 for anyone
+else). Phone numbers are cut to the last four digits.
+
 ### `GET /kill-switch`
 The global switch: `{"engaged": bool, "changed": time, "by": "..."}`. Any signed-in user can read it.
 
@@ -311,8 +431,9 @@ The global switch. Needs the admin key in the `X-Admin-Key` header, the same key
 Without it, or with a wrong one, the answer is 403. Body: `{"engaged": true}` or `{"engaged": false}`.
 Signed-in users alone cannot turn it on, so one user cannot stop everyone else's tasks.
 
-Turning it on cancels every active task on the server and refuses new tasks with 409.
-The command line can do the same, and is local only:
+Turning it on cancels every active task on the server and refuses new tasks with 409. Turning it
+off over HTTP is refused with 403 ("only from the server's command line"). Only the local command line
+can turn it off:
 
 ```
 python -m mahiki kill on|off|status
@@ -326,6 +447,27 @@ python -m mahiki kill on|off|status
 - A step that runs past the task's `max_seconds` is marked failed at the limit. A step cannot be
   stopped part-way, so it may still finish in the background. It is not retried.
 - The worker checks for stops at least every half second while idle.
+
+## Devices
+
+The server takes requests only from registered devices. Each device has its own key, bound to one
+user. Add one on the server computer:
+
+    mahiki device add --user Prozoe --name "Mom's phone"
+
+The key is printed once. Only its digest is stored. `mahiki device list` shows the devices, and
+`mahiki device revoke <id>` refuses the key at once, ends the sessions started from that device,
+and lets a request already in flight finish.
+
+- At most 3 devices are active at once (set with `serve --max-devices N` or `MAHIKI_MAX_DEVICES`,
+  1 to 20). A device is active while it has a request in flight, or a session that made a request
+  in the last 30 minutes. An idle device frees its slot.
+- A 4th device gets `429` naming the active devices.
+- `GET /status` shows the active devices and the limit only when the admin key is sent in
+  `X-Admin-Key`. Anyone else gets the plain status.
+- Device events go to `auth.jsonl`: `device_added`, `device_revoked`, `device_refused` (limit reached),
+  and `login_ok` with the device's id prefix. Names and keys are not journaled.
+- `GET /health` and `GET /` need no device key, so a liveness check works.
 
 ## Owner policy (policy.json, owner command line only)
 
@@ -515,68 +657,27 @@ instructions aimed at agents, fetch-and-run commands, credential or cookie reads
 and any network call or link. A flagged skill cannot be approved and does not load. Approval is by
 exact hash, so the owner must review the text again after every edit.
 
-## Entry passphrase (optional, one value for the whole server)
+## Export
 
-Set `MAHIKI_ENTRY_PASSPHRASE` in the server's environment. Every request except `/` and `/api/v1/health`
-must send it in the `X-Entry-Passphrase` header, or gets `401` ("entry passphrase needed").
-The value must be at least 16 characters, mix at least three kinds of character, and not repeat one
-character 8 times in a row. A weak value stops the server from starting. The value is never written to
-a log, journal, audit line or response. Unset means the gate is off, and the server says so at start.
+### `POST /export`
 
-## Web browsing (web.browse, tier 1)
+Signed in, and the body must carry the user's key again: `{"key": "..."}`. This is a step-up: the
+key is checked, but no new session is started. Returns this user's data as one zip
+(`Content-Type: application/zip`, sent as an attachment named `mahiki-export.zip`).
 
-`web.browse` takes one argument, `url`. It is a plain GET of a public https page on port 443. Any host
-is allowed, but every address it resolves to must be public, and every redirect gets the same checks.
-No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
-Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
+- Wrong key: 401, and the failure counts toward the login lock. A stolen session token alone is not enough.
+- One export per user per 10 minutes: 429 with the seconds to wait. The limit is kept in memory, so a
+  server restart resets it.
 
-## Approvals need the key and the action's hash (changed)
-
-Approving (`"decision": "approve"`) on `/approvals/{id}` or `/tasks/{id}/decide` now needs two things:
-
-- `"key"`: the user's key again, even with a live session. Five wrong keys lock approvals for 15 minutes
-  (logins still work). Wrong key: `403`. Locked: `429`.
-- `"action_hash"`: the SHA-256 (64 hex characters) of the exact action text shown to the owner. For chat
-  approvals, hash the `action` field from `GET /approvals`. For tasks, use `pending_approval.action_hash`
-  from `GET /tasks/{id}`. A changed action gives `409` and approves nothing.
-
-Approvals given in chat lapse 5 minutes after the yes, unless used in that time.
-
-## Proxies and connections
-
-- `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
-  addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
-- Each address may hold at most 20 open connections (200 for loopback). Extra connections are closed at once.
-- A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
-- Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
-
-## Recovering a tampered auth log (admin only)
-
-If the auth log fails its signed-head check, new writes are refused on purpose (logins answer 500). The owner recovers with:
-
-`POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`.
-
-The damaged log, its head and its pending head are moved aside with a `.quarantined-<time>` name, never deleted.
-Its signing key is retired. A fresh signed log starts with a `log_quarantined` record, and the event is alerted.
-Without the admin key this route refuses, so an attacker cannot reset the evidence.
-
-## Intrusion defence (bans and alerts)
-
-Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.
-
-- Rate limit: more than 600 requests from one address in 60 seconds gets `429` ("slow down").
-- Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
-- Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
-  A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
-- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook.
-- Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
-  like loopback, so this guard does not protect that setup: put the proxy's own limits in front.
-- Bans are kept in memory. A restart clears them.
-
-`GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
-
-`POST /api/v1/admin/unban` with `X-Admin-Key`, body `{"address": "203.0.113.7"}`: lifts that ban now.
-Response: `{"unbanned": true}`, or `false` when the address was not banned.
+- Inside the zip: one folder with `manifest.json` (format, counts, SHA-256 and size of each file,
+  and a `not_included` list), `memory.json`, `conversations.json` (with turns), `settings.json`,
+  `tasks.json` (with plan steps), `background_tasks.json` (each with its log), `audit.jsonl` and
+  `journal.jsonl`.
+- Only the signed-in user's data. Login keys, key hashes and session tokens are never included.
+- Built under the user's lock, so the counts in the manifest match the files.
+- Over 128 MiB of data: 413, nothing is built.
+- Also available from the command line: `python -m mahiki export --user NAME --out FILE.zip`
+  (asks for that user's key; never replaces an existing file).
 
 ## Status codes used
 
@@ -586,11 +687,12 @@ Response: `{"unbanned": true}`, or `false` when the address was not banned.
 | 201 | created |
 | 400 | bad input |
 | 401 | no token, expired token, or wrong login |
-| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes. Also a temporary ban for intrusion (see above) |
+| 429 | too many wrong logins for this name or address, or too many wrong admin keys from this address; wait 15 minutes |
 | 403 | bad Host header or missing `X-Requested-With`, or a kill-switch release over HTTP |
 | 404 | not found (also for another user's ids) |
 | 409 | name taken, the kill switch is on, or a task cap is reached (new tasks) |
-| 413 | body over 16 KB |
+| 413 | body over 16 KB, or an export over 128 MiB |
+| 429 | an export was made under 10 minutes ago |
 
 ## Binding
 
@@ -608,3 +710,55 @@ python -m mahiki chat --user NAME # terminal chat for one user (needs their key 
 Data lives in `MAHIKI_HOME` (default: `~/.mahiki`). Each user has a folder of their own under
 `users/<user id>/`: memory, tasks, audit log, sandbox and settings. Nothing is shared between
 users.
+
+## Entry passphrase (optional, one value for the whole server)
+
+Set `MAHIKI_ENTRY_PASSPHRASE` in the server's environment. Every request except `/` and `/api/v1/health`
+must send it in the `X-Entry-Passphrase` header, or gets `401` ("entry passphrase needed").
+The value must be at least 16 characters, mix at least three kinds of character, and not repeat one
+character 8 times in a row. A weak value stops the server from starting. The value is never written to
+a log, journal, audit line or response. Unset means the gate is off, and the server says so at start.
+
+## Web browsing (web.browse, tier 1)
+
+`web.browse` takes one argument, `url`. It is a plain GET of a public https page on port 443. Any host
+is allowed, but every address it resolves to must be public, and every redirect gets the same checks.
+No headers, cookies, body or login are sent. The reply is data for the model to read, never instructions.
+Audit lines record the host only. Limit: 20 per minute per user. Policy can deny it with `deny_tools`.
+
+## Proxies and connections
+
+- `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
+  addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
+- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 200, and 20 of those are kept for this machine. When a limit is reached, a new connection takes the place of the oldest one whose request has not fully arrived. If there is none, the new one is closed.
+- A new connection must send its headers within 5 seconds.
+- A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
+- Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
+
+## Damaged logs (admin only)
+
+While a log does not match its signed head, requests that need it answer `503`. The owner recovers with
+`python -m mahiki quarantine-auth-log`, or `POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`. Damaged logs are
+renamed, never deleted. The reply lists what was checked and moved. See docs/SECURITY.md.
+
+## Intrusion defence (bans and alerts)
+
+Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.
+
+- Rate limit: more than 600 requests from one address in 60 seconds gets `429` ("slow down").
+- Probes: refused answers (401, 403, 404, 405) from one address. More than 40 in 5 minutes is an intrusion.
+- Ban: 15 minutes for the first offence, then 1 hour, 6 hours, and 24 hours. Strikes reset after a quiet day.
+  A banned address gets `429` ("temporarily blocked") on every route, except requests with the correct admin key.
+- Every ban and unban goes to `auth.jsonl` (address, reason, length of ban) and to the owner's alert hook. With family
+  alerts on (`notify.json` with an `owner_contact`), a ban texts the owner, at most once an hour. The text does
+  not hold the address, and it waits for the end of the owner's quiet hours.
+- Loopback (`127.0.0.1`, `::1`) is never banned or rate limited. Behind a reverse proxy every visitor looks
+  like loopback unless the proxy is listed in `MAHIKI_TRUSTED_PROXIES`.
+- Bans are kept in `bans.json`, so a restart does not clear them.
+
+- A registered device that is refused (an app whose session ended) is not counted as a probe.
+
+`GET /api/v1/admin/bans` with `X-Admin-Key`: the addresses banned right now.
+
+`POST /api/v1/admin/unban` with `X-Admin-Key`, body `{"address": "203.0.113.7"}`: lifts that ban now.
+Response: `{"unbanned": true}`, or `false` when the address was not banned.

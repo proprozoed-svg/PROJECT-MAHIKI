@@ -86,8 +86,10 @@ def f06():
 @probe("F07", "Medium", "Admin key guessing through a local proxy or the server itself leaves no record")
 def f07():
     with box() as b:
+        b.user()
+        device = b.device()  # without one the server refuses before it looks at the key
         for i in range(100):
-            b.call("GET", "/admin/bans", X_Admin_Key=f"guess-number-{i:020d}")
+            b.call("GET", "/admin/bans", X_Admin_Key=f"guess-number-{i:020d}", **device)
         assert b.auth_log().strip(), "100 wrong admin keys from loopback, no journal line and no alert"
 
 

@@ -4,6 +4,7 @@ Pipeline tests with a fake clock and a scripted model. No real model, no network
 """
 import tempfile
 import unittest
+from tests.conv_helper import chat_in_conversation
 from pathlib import Path
 
 from mahiki.adapters import ScriptedModel
@@ -11,7 +12,9 @@ from mahiki.api import make_server
 from mahiki.journal import Journal, verify
 from mahiki.service import ApiError, Service
 from mahiki.users import IDLE_TTL_S, LOCK_S, MAX_FAILS, TOKEN_TTL_S, Users
-from tests.support import approve_pending, good_responder
+from tests.support import good_responder
+from tests.support import device_headers
+from tests.support import decide
 
 
 class Clock:
@@ -204,10 +207,10 @@ class Journaling(unittest.TestCase):
     def test_tier3_request_decision_and_use_carry_the_approval_id(self):
         ws = self.svc.workspaces.for_user(self.user.id)
         (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
-        self.svc.chat(self.user, "delete old.txt")
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         req = self.svc.approvals(self.user)[0]["id"]
-        approve_pending(self.svc, self.user, req, True)
-        self.svc.chat(self.user, "delete old.txt")
+        decide(self.svc, self.user, req, True)
+        chat_in_conversation(self.svc, self.user, "delete old.txt")
         lines = self.journal().read_text(encoding="utf-8").splitlines()
         self.assertTrue(any('"event": "approval_requested"' in ln and f'"approval_id": {req}' in ln for ln in lines))
         self.assertTrue(any('"event": "approval_decided"' in ln and '"decision": "approve"' in ln for ln in lines))
@@ -294,6 +297,7 @@ class HttpHardening(unittest.TestCase):
         def call(method, path, body=None, token=None):
             conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+            headers.update(device_headers(svc, path, body, token))
             if token:
                 headers["Authorization"] = "Bearer " + token
             conn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=headers)

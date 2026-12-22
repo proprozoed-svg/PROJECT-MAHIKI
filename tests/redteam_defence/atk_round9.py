@@ -57,7 +57,8 @@ def v03():
         _, key = b.user()
         body = ('{"name": "Ana", "key": "%s"}' % key).encode()
         with socket.create_connection(("127.0.0.1", b.port), timeout=8, source_address=("127.0.0.3", 0)) as s:
-            s.sendall(HEAD.format("POST", "/login", len(body), "").encode())
+            extra = f"X-Device-Key: {b.device()['X-Device-Key']}\r\n"  # the combined server takes registered devices only
+            s.sendall(HEAD.format("POST", "/login", len(body), extra).encode())
             for part in (body[:10], body[10:]):
                 time.sleep(1.5)
                 s.sendall(part)

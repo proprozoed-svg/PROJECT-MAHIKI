@@ -334,6 +334,44 @@ Verdict: nothing open at any level. 100 attacks: 96 pass, 4 accepted (S01, S03, 
 Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks stopped.
 This covers PR #31 alone, not the code joined with PR #34, which needs its own run.
 
+## Round 11 (`7eda5412`, the combined backend, PR #34)
+
+Verdict: not ready. 125 attacks: 109 pass, 2 accepted (S04, S05), 14 not safe: 2 High, 6 Medium, 6 Low.
+Of the 100 older attacks, 97 pass, 2 are accepted and 1 fails (R02). 25 are new (group X, `atk_combined.py`): 12 pass, 13 fail.
+Other suites on the same commit: 1,463 unit tests run, none failed (5 skipped, 1 expected failure); queue attacks 52 of 53
+(the open one is #24, known); egress 72 of 72.
+
+The changes PR #34 made to these probes were read line by line. They are fair. Leaving the upgrade case out of S01 is
+right, because an unsigned log is now refused until `sign-journals` runs; X23 covers a power cut during that step.
+V03 needed a device key. The suite was also run with the attacker holding a registered device: no new real failure.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| X24 | High | The text is sent first and its audit line written after. If that line cannot be written (damaged log), the message stays queued and goes out again every 30 s, and the hourly limit does not count it | Write the audit line before the send; mark the row before sending; pause the sender while its log is unusable |
+| X25 | High | Same order in `ToolGateway.call`: write, delete and payment run, then the audit write fails, so nothing is recorded | Check or write an "attempt" line before the action, and refuse when it cannot be written |
+| X02 | Medium | 20 wrong passphrases from a shared address stop a member's registered device from signing in for 15 min, right passphrase or not | A registered device with the right passphrase passes the lock |
+| X07 | Medium | Failed logins from one registered device fill the 30-lines-a-minute cap, and a ban then gets no line | Give bans and other security events their own cap |
+| X08 | Medium | Rewrite a log, put an unsigned head beside it: recovery calls it "unsigned, not damaged" and advises `sign-journals`, which signs the forgery | Note in the key folder that a log was signed; from then on unsigned means damaged |
+| X09 | Medium | `home_id` is the first line of the auth log, and recovery replaces that log. An admin key rotated after a recovery is not kept when an older backup is restored: the retired key works again | Give the home a fixed id that recovery does not change |
+| X15 | Medium | Six ordinary texts in an hour use up the owner's limit, and an attack alert waits up to an hour | Reserve room for security alerts, and send them first |
+| R02 | Medium | A log deleted together with its head looks new (documented as a known limit) | The same key-folder note as X08 closes it |
+| X03 | Low | A lost device's key sends requests with no rate limit until it is revoked | Keep the rate limit for a device that is not signed in |
+| X12 | Low | Another line can come before `log_quarantined`, because the lock is let go in between | Hold the lock until the first line is written |
+| X13 | Low | A restore lifts active bans | Carry `bans.json` over like the kill switch |
+| X14 | Low | `notify/audit.jsonl` and its head are copied without the lock; an alert in between makes the restored log unusable | Treat it like the users' audit logs |
+| X16 | Low | 200 waiting texts make the server drop an attack alert | Do not count security alerts in that cap |
+| X18 | Low | A web link in a task goal is passed on in a text from MAHIKI | Hide links |
+
+Held up: retired admin keys at the ban and the entry gate (X01), login guessing with a lost device (X04), one account's
+device on another account (X05), revoked devices (X06, X22), backup and restore after a recovery (X11), alert flooding
+and planted text (X17), slow chats during a connection flood (X20), and request smuggling on kept-open connections (X21).
+
+**Correction to round 10.** "Nothing open" on PR #31 was true only for the attacks written by then. X25 is also true of PR #31
+alone (checked at `f2a8cf31`: a file was deleted with no audit line). PR #31's recovery also starts the new audit log with a line that fails
+`verify_log`, because its `digest` field collides with the chain's own. PR #34 already fixed that second one.
+
+Not attacked: the agent bridge, and anything on Windows, macOS, a real proxy or a real phone.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct

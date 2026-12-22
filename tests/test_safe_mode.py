@@ -15,6 +15,7 @@ from mahiki.journal import verify as journal_verify
 from mahiki.api import make_server
 from mahiki.service import ApiError, Service
 from mahiki.users import User
+from tests.support import device_headers
 
 
 def _model(system, messages):
@@ -63,8 +64,8 @@ class SafeModeTests(unittest.TestCase):
             self.assertEqual(ws.policy.decide("fs.write", 1, "t")[0], "deny")
 
     def test_corrupt_file_fails_closed(self):
-        self.svc.workspaces.root.mkdir(parents=True, exist_ok=True)
-        (self.svc.workspaces.root / safe_mode.SAFE_FILE).write_text("{not json", encoding="utf-8")
+        self.svc.workspaces.home.mkdir(parents=True, exist_ok=True)
+        (self.svc.workspaces.home / safe_mode.SAFE_FILE).write_text("{not json", encoding="utf-8")
         status = self.svc.safe_mode_status()
         self.assertTrue(status["engaged"])
         self.assertTrue(status["problem"])
@@ -121,7 +122,7 @@ class SafeModeTests(unittest.TestCase):
 
             def status(tok=None):
                 conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-                headers = {"X-Requested-With": "mahiki"}
+                headers = {"X-Requested-With": "mahiki", **device_headers(self.svc, token=tok)}
                 if tok:
                     headers["Authorization"] = "Bearer " + tok
                 conn.request("GET", "/api/v1/status", headers=headers)

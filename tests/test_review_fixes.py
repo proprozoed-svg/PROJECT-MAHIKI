@@ -11,6 +11,8 @@ import json
 import tempfile
 import threading
 import unittest
+from tests.conv_helper import chat_in_conversation
+from mahiki.approvals import approval_scope
 from pathlib import Path
 from unittest import mock
 
@@ -21,7 +23,9 @@ from mahiki.history import redact
 from mahiki.resilience import RoutedModel
 from mahiki.service import ApiError, Service
 from mahiki.users import Users
-from tests.support import approve_pending, good_responder
+from tests.support import good_responder
+from tests.support import device_headers
+from tests.support import decide
 
 
 class Fix1CrossProcessReset(unittest.TestCase):
@@ -57,12 +61,14 @@ class Fix1RealSubprocess(unittest.TestCase):
         import os
         import subprocess
         import sys
+        from tests.backup_key import KEY, key_env
+
         repo = Path(__file__).resolve().parents[1]
-        with tempfile.TemporaryDirectory() as root:
-            server_side = Service(root, ScriptedModel(good_responder))
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as keys:
+            server_side = Service(root, ScriptedModel(good_responder), journal_key=KEY)
             key = server_side.create_user("Asha")["key"]
             token = server_side.login("Asha", key)["token"]
-            env = dict(os.environ, MAHIKI_HOME=root)
+            env = dict(os.environ, MAHIKI_HOME=root, **key_env(keys))
             done = subprocess.run(
                 [sys.executable, "-m", "mahiki", "reset-key", "Asha"],
                 cwd=repo, env=env, capture_output=True, text=True, timeout=120,
@@ -86,11 +92,11 @@ class Fix2PerUserLocks(unittest.TestCase):
             svc = Service(root, ScriptedModel(responder))
             a = svc.users.get(svc.create_user("Asha")["user"]["id"])
             b = svc.users.get(svc.create_user("Ben")["user"]["id"])
-            slow = threading.Thread(target=lambda: svc.chat(a, "python: SLOW task"))
+            slow = threading.Thread(target=lambda: chat_in_conversation(svc, a, "python: SLOW task"))
             slow.start()
             self.assertTrue(entered.wait(5), "the slow call never reached the model")
             done = threading.Event()
-            threading.Thread(target=lambda: (svc.chat(b, "explain what a verb is"), done.set()), daemon=True).start()
+            threading.Thread(target=lambda: (chat_in_conversation(svc, b, "explain what a verb is"), done.set()), daemon=True).start()
             fast_finished = done.wait(5)
             release.set()
             slow.join(10)
@@ -141,6 +147,7 @@ class Fix3UserCreation(unittest.TestCase):
     def post(self, name, admin=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         headers = {"X-Requested-With": "mahiki", "Content-Type": "application/json"}
+        headers.update(device_headers(self.svc))
         if admin is not None:
             headers["X-Admin-Key"] = admin
         conn.request("POST", "/api/v1/users", body=json.dumps({"name": name}).encode(), headers=headers)
@@ -167,7 +174,7 @@ class Fix3UserCreation(unittest.TestCase):
             try:
                 conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
                 conn.request("POST", "/api/v1/users", body=b'{"name":"Nope"}',
-                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything"})
+                             headers={"X-Requested-With": "mahiki", "X-Admin-Key": "anything", **device_headers(svc)})
                 self.assertEqual(conn.getresponse().status, 403)
                 conn.close()
                 rows = svc.users.db.execute("SELECT COUNT(*) FROM users WHERE name = 'Nope'").fetchone()[0]
@@ -209,7 +216,7 @@ class Fix4TiersAndHooks(unittest.TestCase):
             with svc.workspaces.locked(user.id) as ws:
                 self.assertGreaterEqual(len(ws.gateway.hooks), 2)
                 (ws.gateway.sandbox / ".env").write_text("SECRET=1", encoding="utf-8")
-            reply = svc.chat(user, "delete .env")
+            reply = chat_in_conversation(svc, user, "delete .env")
             self.assertEqual(reply["state"], "rejected")
             self.assertEqual(svc.approvals(user), [])  # the hook said no before anyone was asked
             svc.close()
@@ -245,13 +252,13 @@ class Fix5Limits(unittest.TestCase):
                 asha = users[0]
                 with svc.workspaces.locked(asha.id) as ws:
                     (ws.gateway.sandbox / "note.txt").write_text("x", encoding="utf-8")
-                svc.chat(asha, "delete note.txt")  # a pending approval for Asha
+                chat_in_conversation(svc, asha, "delete note.txt")  # a pending approval for Asha
                 for other in users[1:]:
-                    svc.chat(other, "explain what a verb is")
+                    chat_in_conversation(svc, other, "explain what a verb is")
                 self.assertLessEqual(svc.workspaces.open_count(), 2)
                 self.assertEqual(len(svc.approvals(asha)), 1)  # the approval survived the workspace closing
-                approve_pending(svc, asha, svc.approvals(asha)[0]["id"], True)
-                self.assertEqual(svc.chat(asha, "delete note.txt")["state"], "done")
+                decide(svc, asha, svc.approvals(asha)[0]["id"], True)
+                self.assertEqual(chat_in_conversation(svc, asha, "delete note.txt")["state"], "done")
                 svc.close()
 
     def test_a_failed_delete_does_not_spend_the_approval(self):
@@ -260,11 +267,13 @@ class Fix5Limits(unittest.TestCase):
             user = svc.users.get(svc.create_user("Asha")["user"]["id"])
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "docs").mkdir()  # a folder: delete will fail with "not a file"
-            svc.chat(user, "delete docs")
-            approve_pending(svc, user, svc.approvals(user)[0]["id"], True)
-            self.assertEqual(svc.chat(user, "delete docs")["state"], "rejected")
+            chat_in_conversation(svc, user, "delete docs")
+            decide(svc, user, svc.approvals(user)[0]["id"], True)
+            self.assertEqual(chat_in_conversation(svc, user, "delete docs")["state"], "rejected")
             queue = svc.workspaces.approvals_for(user.id)
-            self.assertTrue(queue.approver("t", "fs.delete", {"path": "docs"}))  # still approved, not used up
+            cid = svc._test_conversations[user.id]  # approvals match only inside their conversation (#47)
+            with approval_scope(f"conv:{cid}"):
+                self.assertTrue(queue.approver("t", "fs.delete", {"path": "docs"}))  # still approved, not used up
             svc.close()
 
     def test_a_successful_delete_does_spend_the_approval(self):
@@ -273,9 +282,9 @@ class Fix5Limits(unittest.TestCase):
             user = svc.users.get(svc.create_user("Asha")["user"]["id"])
             with svc.workspaces.locked(user.id) as ws:
                 (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
-            svc.chat(user, "delete old.txt")
-            approve_pending(svc, user, svc.approvals(user)[0]["id"], True)
-            self.assertEqual(svc.chat(user, "delete old.txt")["state"], "done")
+            chat_in_conversation(svc, user, "delete old.txt")
+            decide(svc, user, svc.approvals(user)[0]["id"], True)
+            self.assertEqual(chat_in_conversation(svc, user, "delete old.txt")["state"], "done")
             queue = svc.workspaces.approvals_for(user.id)
             self.assertFalse(queue.approver("t", "fs.delete", {"path": "old.txt"}))  # spent: asks again
             svc.close()

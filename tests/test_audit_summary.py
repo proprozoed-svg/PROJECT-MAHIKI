@@ -21,6 +21,7 @@ from mahiki.journal import Journal
 from mahiki.limits import RateLimits
 from mahiki.service import Service
 from tests.support import good_responder
+from tests.support import device_headers
 
 REPO = str(Path(__file__).resolve().parent.parent)
 PUB = "93.184.216.34"
@@ -136,9 +137,11 @@ class IsolationTests(unittest.TestCase):
         task = cls.svc.create_task(cls.ana, {"goal": "x", "steps": [{"tool": "fs.write", "args": {}}],
                                              "grants": ["fs.write"]})
         cls.svc.background._log(task["id"], "approval_requested", "fs.write")
+        cls.svc.background.db.commit()
         ben_task = cls.svc.create_task(cls.ben, {"goal": "y", "steps": [{"tool": "fs.write", "args": {}}],
                                                  "grants": ["fs.write"]})
         cls.svc.background._log(ben_task["id"], "approval_granted", "fs.write")
+        cls.svc.background.db.commit()
 
     @classmethod
     def tearDownClass(cls):
@@ -170,7 +173,7 @@ class IsolationTests(unittest.TestCase):
             import http.client
             def get(token=None):
                 conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-                headers = {"X-Requested-With": "mahiki"}
+                headers = {"X-Requested-With": "mahiki", **device_headers(self.svc, token=token)}
                 if token:
                     headers["Authorization"] = "Bearer " + token
                 conn.request("GET", "/api/v1/audit/summary", headers=headers)

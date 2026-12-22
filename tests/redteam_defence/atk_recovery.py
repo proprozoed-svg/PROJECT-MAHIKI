@@ -26,7 +26,7 @@ def t01():
         token = b.login("Ana", key)
         assert b.call("POST", "/chat", {"message": "write a python function"}, token=token)[1]["state"] == "done"
         b.close()
-        with mock.patch.dict(os.environ, {"MAHIKI_AUDIT_KEY": f"{tmp}/other/audit.key", "MAHIKI_CREDIT_KEY": f"{tmp}/other/credit.key"}):
+        with mock.patch.dict(os.environ, {"MAHIKI_AUDIT_KEY": f"{tmp}/other/audit.key", "MAHIKI_BACKUP_KEY": f"{tmp}/other/backup.key", "MAHIKI_CREDIT_KEY": f"{tmp}/other/credit.key"}):
             _recover(root)
             b = Box(root)
             status, body = b.call("POST", "/login", {"name": "Ana", "key": key})

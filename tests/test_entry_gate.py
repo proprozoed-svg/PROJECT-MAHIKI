@@ -9,7 +9,7 @@ from mahiki import entry_gate
 from mahiki.adapters import ScriptedModel
 from mahiki.api import make_server
 from mahiki.service import Service
-from tests.support import good_responder
+from tests.support import device_headers, good_responder
 
 STRONG = "Test-Gate-2026-Strong!"  # a test value only, never a real one
 
@@ -73,9 +73,12 @@ class GateApiTests(unittest.TestCase):
         self.assertNotIn("guess", json.dumps(body))
 
     def test_right_passphrase_gets_past_the_gate(self):
-        status, _ = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG})
+        self.assertEqual(self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG})[1]["error"],
+                         "this device is not registered")  # the gate comes on top of the device key, not instead of it
+        device = device_headers(self.svc)
+        status, _ = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG, **device})
         self.assertEqual(status, 401)  # past the gate, now needs a user token: "log in first"
-        status, body = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG})
+        status, body = self.send("GET", "/api/v1/status", {"X-Entry-Passphrase": STRONG, **device})
         self.assertEqual(body.get("error"), "log in first")
 
     def test_the_value_is_never_written_to_the_journal(self):

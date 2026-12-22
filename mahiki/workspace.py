@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from .approvals import ApprovalQueue
+from .approvals import DEFAULT_NO_ANSWER_S, ApprovalQueue
 from .context import ChatSession
 from .credit import auto_ok, payment_handler
 from .core import Core
@@ -37,6 +37,10 @@ from .store import TaskStore
 
 USER_DIR = re.compile(r"[0-9a-f]{32}")
 MAX_OPEN = 8
+
+
+class UserGone(LookupError):
+    """The user was deleted. Raised instead of opening (and re-creating) their folder."""
 
 
 class SettingsError(ValueError):
@@ -91,7 +95,7 @@ class Settings:
 
 class Workspace:
     def __init__(self, folder: Path, models, user_id: str, journal: Journal, approvals: ApprovalQueue,
-                 server_safe=None) -> None:
+                 server_safe=None, on_low=None) -> None:
         self.folder = folder
         self.user_id = user_id
         self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
@@ -100,6 +104,7 @@ class Workspace:
         self.journal = journal
         self.approvals = approvals
         self.settings = Settings(folder / "settings.json")
+        self.policy = PolicyEngine(folder, journal, user_id, server_safe=server_safe)
         self.gateway = ToolGateway(
             folder / "sandbox",
             audit_path=folder / "audit.jsonl",
@@ -110,7 +115,7 @@ class Workspace:
             egress=EgressPolicy(folder),
             limits=RateLimits(folder),
             policy=self.policy,
-            handlers={"payment.intent": payment_handler(folder)},
+            handlers={"payment.intent": payment_handler(folder, on_low=on_low)},
             auto_approve=lambda tool, args: auto_ok(folder, tool, args),
         )
         self.memory = Memory(str(folder / "memory.db"))
@@ -144,14 +149,20 @@ class Workspaces:
     the caller's per-user lock, and no shared lock is held then.
     """
 
-    def __init__(self, root: Path, models) -> None:
+    def __init__(self, root: Path, models, approval_ttl: int = DEFAULT_NO_ANSWER_S, home: Path | None = None,
+                 journal_key: bytes | None = None) -> None:
         self.root = Path(root)
+        self.home = Path(home) if home is not None else self.root.parent  # where safe_mode.json lives
         self.models = models
+        self.approval_ttl = approval_ttl
+        self.on_low = None  # low-balance alert, same shape as NotifyService.enqueue; the service sets it
+        self.journal_key = journal_key  # signs each user's journal head (see journal.py)
         self._lock = threading.Lock()  # guards the dicts below, briefly
         self._user_locks: dict[str, threading.Lock] = {}
         self._file_locks: dict[str, threading.Lock] = {}
         self._state: dict[str, tuple[Journal, ApprovalQueue]] = {}
         self._open: OrderedDict[str, Workspace] = OrderedDict()
+        self._gone: set[str] = set()  # deleted users: ids are random and never reused, so this only grows
         self._user_models: dict[str, object] = {}  # per-user breakers; kept for the life of the server
 
     @staticmethod
@@ -159,19 +170,23 @@ class Workspaces:
         if not USER_DIR.fullmatch(user_id):
             raise ValueError("bad user id")  # ids come from the user table, never from a request
 
-    def safe_mode_engaged(self) -> bool:
-        from . import safe_mode
-        return safe_mode.engaged(self.root)
-
     def _state_for(self, user_id: str) -> tuple[Journal, ApprovalQueue]:
+        if user_id in self._gone:
+            raise UserGone("no such user")  # never re-creates a deleted user's journal or folder
         if user_id not in self._state:
-            journal = Journal(self.root / user_id / "journal.jsonl")
+            journal = Journal(self.root / user_id / "journal.jsonl", self.journal_key)
             approvals = ApprovalQueue(
                 tiers=dict(RISK_TIER),
                 on_event=lambda event, fields: journal.append(user_id, event, **fields),
+                ttl=self.approval_ttl,
             )
             self._state[user_id] = (journal, approvals)
         return self._state[user_id]
+
+    def safe_mode_engaged(self) -> bool:
+        """Server-wide safe mode: tier 0 only for everyone, and background tasks paused. Fails closed."""
+        from . import safe_mode
+        return safe_mode.engaged(self.home)
 
     def approvals_for(self, user_id: str) -> ApprovalQueue:
         """Approvals need no open workspace, so listing or deciding never opens files."""
@@ -179,14 +194,42 @@ class Workspaces:
         with self._lock:
             return self._state_for(user_id)[1]
 
+    def is_gone(self, user_id: str) -> bool:
+        with self._lock:
+            return user_id in self._gone
+
     @contextmanager
     def locked(self, user_id: str) -> Iterator[Workspace]:
         """Hold this user's lock and yield their workspace. Idle workspaces beyond MAX_OPEN are closed."""
         self._check(user_id)
         with self._lock:
+            if user_id in self._gone:
+                raise UserGone("no such user")
             user_lock = self._user_locks.setdefault(user_id, threading.Lock())
         with user_lock:
+            if user_id in self._gone:  # deleted while we waited for the lock
+                raise UserGone("no such user")
             yield self._open_ws(user_id)
+
+    def known_owners(self) -> list[str]:
+        """Every user this process holds state for (open workspaces and in-memory approvals)."""
+        with self._lock:
+            return sorted(set(self._state) | set(self._open))
+
+    def forget(self, user_id: str) -> None:
+        """Stop serving a deleted user. Waits for work already running for them, then closes their
+        workspace and drops their in-memory state. Their folder is removed by the caller."""
+        self._check(user_id)
+        with self._lock:
+            self._gone.add(user_id)
+            user_lock = self._user_locks.setdefault(user_id, threading.Lock())
+        with user_lock:
+            with self._lock:
+                ws = self._open.pop(user_id, None)
+                self._state.pop(user_id, None)
+                self._user_models.pop(user_id, None)
+            if ws is not None:
+                ws.close()
 
     def journal_for(self, user_id: str) -> Journal:
         """The user's journal, without opening their workspace."""
@@ -197,7 +240,27 @@ class Workspaces:
     def file_lock(self, user_id: str) -> threading.Lock:
         """One lock per user for writes and deletes in that user's sandbox. Chat and background steps
         both take it, so they never change the same file at once. It is held only for the moment of a
-        write or delete, never for a whole step."""
+        write or delete, never for a whole step. Refused for a deleted user."""
+        self._check(user_id)
+        with self._lock:
+            if user_id in self._gone:
+                raise UserGone("no such user")
+            return self._file_locks.setdefault(user_id, threading.Lock())
+
+    def ensure_folder(self, user_id: str) -> Path:
+        """The user's folder, created if missing. Under the file lock, and refused once the user is
+        deleted, so a step that was already running cannot bring a deleted folder back."""
+        with self.file_lock(user_id):
+            with self._lock:
+                if user_id in self._gone:
+                    raise UserGone("no such user")
+            folder = self.root / user_id
+            folder.mkdir(parents=True, exist_ok=True)
+            return folder
+
+    def wipe_lock(self, user_id: str) -> threading.Lock:
+        """The file lock for removing a deleted user's folder. Unlike file_lock it does not refuse,
+        because the delete itself is what sets the user as gone."""
         self._check(user_id)
         with self._lock:
             return self._file_locks.setdefault(user_id, threading.Lock())
@@ -219,7 +282,7 @@ class Workspaces:
             if ws is None:
                 journal, approvals = self._state_for(user_id)
                 ws = Workspace(self.root / user_id, self._models_for(user_id), user_id, journal, approvals,
-                               server_safe=self.safe_mode_engaged)
+                               server_safe=self.safe_mode_engaged, on_low=self.on_low)
                 ws.gateway.file_lock = self._file_locks.setdefault(user_id, threading.Lock())
                 self._open[user_id] = ws
             self._open.move_to_end(user_id)

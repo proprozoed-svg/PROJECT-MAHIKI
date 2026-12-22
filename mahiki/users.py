@@ -23,14 +23,9 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-def _mixed_scripts(name: str) -> bool:
-    """True when letters come from more than one writing system (Latin with Cyrillic, say). Such names
-    look the same as a plain name on screen, so they are refused."""
-    import unicodedata
-    scripts = {unicodedata.name(ch, "?").split(" ")[0] for ch in name if ch.isalpha()}
-    return len(scripts) > 1
-
+from .dbcheck import refuse_planted
 
 NAME_RE = re.compile(r"[^\W_][\w .'\-]{0,39}")
 TOKEN_TTL_S = 12 * 3600  # absolute: a session never lasts longer than this
@@ -38,7 +33,10 @@ IDLE_TTL_S = 30 * 60  # a session ends after this long without a request
 MAX_FAILS = 5
 FAIL_WINDOW_S = 10 * 60
 LOCK_S = 15 * 60
+MAX_SESSIONS_PER_USER = 20  # live sessions one user can hold; a new login ends the oldest of their own
 MAX_TRACKED = 10_000  # login-failure records and live tokens kept in memory, at most
+APPROVAL_MAX_FAILS = 5  # wrong approval keys for one user before approvals lock
+APPROVAL_LOCK_S = 15 * 60  # the approval lock; logins are not affected
 MAX_SRC_FAILS = 20  # wrong logins from one source address, across all names, in one window
 SWEEP_AT = 1_000  # above this many records, stale ones are dropped when a new one is added
 
@@ -59,6 +57,10 @@ class LoginFailed(PermissionError):
     pass
 
 
+class Disabled(PermissionError):
+    """The right key, but an admin disabled this account. Only said after the key is checked."""
+
+
 class LockedOut(PermissionError):
     """Too many wrong logins for this name. Try again after the lock time."""
 
@@ -72,10 +74,19 @@ class User:
 def normalize_name(raw: object) -> str:
     if not isinstance(raw, str):
         raise UserError("name must be text")
-    name = " ".join(unicodedata.normalize("NFC", raw).split())
-    if not NAME_RE.fullmatch(name) or _mixed_scripts(name):
-        raise UserError("name must be 1 to 40 letters, digits, spaces, . ' - or _, starting with a letter or digit")
+    # NFKC folds full-width forms (Ａlice -> Alice). Letters must be Latin, so a Cyrillic or Greek
+    # look-alike of a Latin name cannot be made. Accents are allowed.
+    name = " ".join(unicodedata.normalize("NFKC", raw).split())
+    if not NAME_RE.fullmatch(name) or any(
+            ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN") for ch in name):
+        raise UserError("name must be 1 to 40 Latin letters, digits, spaces, . ' - or _, starting with a letter or digit")
     return name
+
+
+def name_key(name: str) -> str:
+    """The lookup key for a name: no case, no accents. 'Álice' and 'alice' are the same name."""
+    decomposed = unicodedata.normalize("NFD", name)
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn").casefold()
 
 
 def _hash(value: str) -> str:
@@ -87,6 +98,7 @@ class Users:
 
     def __init__(self, path: str | Path, clock=time.time) -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
+        refuse_planted(self.db, Path(path).name)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(
             """
@@ -96,7 +108,9 @@ class Users:
                 name_key TEXT NOT NULL UNIQUE,
                 key_hash TEXT NOT NULL,
                 created REAL NOT NULL,
-                session_gen INTEGER NOT NULL DEFAULT 0
+                session_gen INTEGER NOT NULL DEFAULT 0,
+                disabled INTEGER NOT NULL DEFAULT 0,
+                deleting INTEGER NOT NULL DEFAULT 0
             );
             """
         )
@@ -106,7 +120,7 @@ class Users:
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
         self._src_fails: dict[str, list[float]] = {}  # source address -> same record shape
-        self._appr_fails: dict[str, list[float]] = {}  # user id -> wrong approval keys (separate from login)
+        self._appr_fails: dict[str, list[float]] = {}  # wrong approval keys per user: approvals only
 
     def close(self) -> None:
         self.db.close()
@@ -116,6 +130,12 @@ class Users:
         columns = {row["name"] for row in self.db.execute("PRAGMA table_info(users)")}
         if "session_gen" not in columns:
             self.db.execute("ALTER TABLE users ADD COLUMN session_gen INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
+        if "disabled" not in columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0")
+            self.db.commit()
+        if "deleting" not in columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN deleting INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     # --- accounts -----------------------------------------------------------
@@ -127,7 +147,7 @@ class Users:
         try:
             self.db.execute(
                 "INSERT INTO users (id, name, name_key, key_hash, created) VALUES (?, ?, ?, ?, ?)",
-                (user_id, name, name.casefold(), _hash(key), self.clock()),
+                (user_id, name, name_key(name), _hash(key), self.clock()),
             )
         except sqlite3.IntegrityError:
             raise NameTaken("that name is taken") from None
@@ -137,7 +157,7 @@ class Users:
     def reset_key(self, raw_name: object) -> tuple[User, str]:
         """New key for an existing user. Every session of that user ends now."""
         name = normalize_name(raw_name)
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
         if row is None:
             raise NoSuchUser("no such user")
         key = "k_" + secrets.token_urlsafe(24)
@@ -147,7 +167,7 @@ class Users:
         )
         self.db.commit()
         self.revoke_user(row["id"])
-        self._fails.pop(name.casefold(), None)
+        self._fails.pop(name_key(name), None)
         return User(row["id"], row["name"]), key
 
     def find_by_name(self, raw_name: object) -> User | None:
@@ -155,8 +175,53 @@ class Users:
             name = normalize_name(raw_name)
         except UserError:
             return None
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
         return User(row["id"], row["name"]) if row else None
+
+    def count(self) -> int:
+        return int(self.db.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+
+    def find(self, raw_name: object) -> User | None:
+        """The user with this name (case-insensitive), or None. For admin tools only."""
+        name = normalize_name(raw_name)
+        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name_key(name),)).fetchone()
+        return User(row["id"], row["name"]) if row else None
+
+    def list_users(self) -> list[dict[str, Any]]:
+        rows = self.db.execute(
+            "SELECT id, name, disabled, deleting, created FROM users ORDER BY name_key").fetchall()
+        return [{"id": r["id"], "name": r["name"], "disabled": bool(r["disabled"]),
+                 "deleting": bool(r["deleting"]), "created": r["created"]} for r in rows]
+
+    def mark_deleting(self, user_id: str) -> None:
+        """First step of a delete: the account is disabled and its sessions end. The row stays until
+        the data folder is gone, so a delete that fails part way can be finished by name."""
+        self.db.execute(
+            "UPDATE users SET disabled = 1, deleting = 1, session_gen = session_gen + 1 WHERE id = ?",
+            (user_id,),
+        )
+        self.db.commit()
+        self.revoke_user(user_id)
+
+    def is_deleting(self, user_id: str) -> bool:
+        row = self.db.execute("SELECT deleting FROM users WHERE id = ?", (user_id,)).fetchone()
+        return bool(row and row["deleting"])
+
+    def set_disabled(self, user_id: str, disabled: bool) -> None:
+        """A disabled user cannot log in, and every session they hold ends now. Data is kept."""
+        self.db.execute(
+            "UPDATE users SET disabled = ?, session_gen = session_gen + 1 WHERE id = ?",
+            (1 if disabled else 0, user_id),
+        )
+        self.db.commit()
+        self.revoke_user(user_id)
+
+    def delete_row(self, user_id: str, name: str) -> None:
+        """Remove the account so it can never log in again. The data folder is removed by the caller."""
+        self.db.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        self.db.commit()
+        self.revoke_user(user_id)
+        self._fails.pop(name_key(name), None)
 
     def all(self) -> list[User]:
         """Every user, for the owner's doctor command. Names only; no keys."""
@@ -166,30 +231,6 @@ class Users:
     def get(self, user_id: str) -> User | None:
         row = self.db.execute("SELECT id, name FROM users WHERE id = ?", (user_id,)).fetchone()
         return User(row["id"], row["name"]) if row else None
-
-    def find_by_name(self, raw_name: object) -> User | None:
-        name = normalize_name(raw_name)
-        row = self.db.execute("SELECT id, name FROM users WHERE name_key = ?", (name.casefold(),)).fetchone()
-        return User(row["id"], row["name"]) if row else None
-
-    # --- login and lockout --------------------------------------------------
-
-    def approval_locked(self, user_id: str) -> bool:
-        return _locked(self._appr_fails, user_id, self.clock())
-
-    def check_key(self, user_id: str, key: object) -> bool:
-        """Approvals need the user's key again. Five wrong keys lock approvals for 15 minutes; logins still work.
-        A correct key clears the count. Raises LockedOut while the approval lock holds."""
-        if self.approval_locked(user_id):
-            raise LockedOut("approvals are locked")
-        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
-        given = _hash(key if isinstance(key, str) else "")
-        ok = row is not None and hmac.compare_digest(row["key_hash"], given)
-        if ok:
-            self._appr_fails.pop(user_id, None)
-        else:
-            self._bump(self._appr_fails, user_id, MAX_FAILS)
-        return ok
 
     def _check_lock(self, key: str, source: str = "local") -> None:
         now = self.clock()
@@ -220,20 +261,61 @@ class Users:
             rec = [0, now, now + LOCK_S]
         table[key] = rec
 
+    def check_key(self, user_id: str, key: object, source: str = "local") -> bool:
+        """Re-check a user's key for a step-up (approving a tier-3 action). No session is made.
+        Its wrong keys have their own lock (APPROVAL_MAX_FAILS, then APPROVAL_LOCK_S): approvals only.
+        Logins are not affected, so the owner can always log in."""
+        row = self.db.execute("SELECT name_key, key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None or not isinstance(key, str):
+            return False
+        lock_key = row["name_key"]
+        if _locked(self._appr_fails, lock_key, self.clock()):
+            raise LockedOut("approvals are locked")
+        if hmac.compare_digest(row["key_hash"], _hash(key)):
+            self._appr_fails.pop(lock_key, None)
+            return True
+        self._bump(self._appr_fails, lock_key, APPROVAL_MAX_FAILS)
+        return False
+
+    def approval_lock_key(self, user_id: str) -> str | None:
+        """Identifies one approval lock (its end time), so an alert for it is sent once. None if not locked."""
+        row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
+        rec = self._appr_fails.get(row["name_key"]) if row is not None else None
+        if rec is None or rec[2] <= self.clock():
+            return None
+        return str(int(rec[2]))
+
+    def approvals_locked(self, user_id: str) -> bool:
+        row = self.db.execute("SELECT name_key FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row is not None and _locked(self._appr_fails, row["name_key"], self.clock())
+
+    def confirm_key(self, user: User, key: object, source: str = "local") -> None:
+        """Step-up: prove the user's key again without starting a session. Wrong keys count as logins."""
+        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user.id,)).fetchone()
+        given = _hash(key if isinstance(key, str) else "")
+        if row is not None and isinstance(key, str) and hmac.compare_digest(row["key_hash"], given):
+            return
+        lock_key = name_key(user.name)
+        self._check_lock(lock_key, source)
+        self._record_fail(lock_key, source)
+        raise LoginFailed("wrong name or key")
+
     def login(self, raw_name: object, key: object, source: str = "local") -> tuple[str, User]:
         try:
             name = normalize_name(raw_name)
         except UserError:
             raise LoginFailed("wrong name or key") from None
-        lock_key = name.casefold()
+        lock_key = name_key(name)
         row = self.db.execute(
-            "SELECT id, name, key_hash, session_gen FROM users WHERE name_key = ?", (lock_key,)
+            "SELECT id, name, key_hash, session_gen, disabled FROM users WHERE name_key = ?", (lock_key,)
         ).fetchone()
         given = _hash(key if isinstance(key, str) else "")
         stored = row["key_hash"] if row is not None else _hash("")  # same work either way
         if row is not None and isinstance(key, str) and hmac.compare_digest(stored, given):
             # A correct key always gets in, even while locked: a lock only refuses wrong keys.
             self._fails.pop(lock_key, None)
+            if row["disabled"]:
+                raise Disabled("this account is disabled")  # said only to someone who holds the right key
             user = User(row["id"], row["name"])
             return self._issue(user, row["session_gen"]), user
         self._check_lock(lock_key, source)
@@ -252,6 +334,10 @@ class Users:
         now = self.clock()
         if len(self._tokens) >= MAX_TRACKED:
             self._prune_tokens(now)
+        # One user's logins only ever end that user's own oldest sessions. Nobody else's.
+        mine = sorted((h for h, e in self._tokens.items() if e[0] == user.id), key=lambda h: self._tokens[h][3])
+        for h in mine[: max(0, len(mine) - (MAX_SESSIONS_PER_USER - 1))]:
+            del self._tokens[h]
         self._tokens[_hash(token)] = (user.id, generation, now + TOKEN_TTL_S, now + IDLE_TTL_S)
         return token
 
@@ -267,8 +353,9 @@ class Users:
             return None
         user_id, generation, absolute_end, idle_end = entry
         now = self.clock()
-        row = self.db.execute("SELECT session_gen FROM users WHERE id = ?", (user_id,)).fetchone()
-        if now > absolute_end or now > idle_end or row is None or row["session_gen"] != generation:
+        row = self.db.execute("SELECT session_gen, disabled FROM users WHERE id = ?", (user_id,)).fetchone()
+        dead = row is None or row["disabled"] or row["session_gen"] != generation
+        if now > absolute_end or now > idle_end or dead:
             del self._tokens[h]
             return None
         self._tokens[h] = (user_id, generation, absolute_end, now + IDLE_TTL_S)

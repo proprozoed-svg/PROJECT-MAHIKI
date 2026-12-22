@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import threading
 import time
 import uuid
@@ -29,10 +30,13 @@ RISK_TIER = {
     "fs.read": 0,
     "fs.write": 1,
     "net.fetch": 2,
+    "notify.send": 2,  # family alerts: one message through the egress allow-list (notify_store.py)
     "web.browse": 1,  # a plain GET of a public https page, auto-approved; see egress.EgressPolicy.browse
     "model.cloud": 2,  # the cloud model route. The model cannot call it as a tool; the name exists so
                        # the owner's policy can deny it. See mahiki/remote.py.
     "screen.list_windows": 0,  # desktop: read-only, handlers are passed in per gateway (see desktop.py)
+    "screen.focused_window": 0,  # read-only: foreground app, title, pid
+    "screen.read_tree": 0,  # read-only: accessibility tree of one window; its text is untrusted data
     "app.open": 2,
     "shell.run": 3,
     "pkg.install": 3,
@@ -49,7 +53,43 @@ Hook = Callable[[str, str, dict[str, Any]], "str | None"]
 # commit / release(task_id, tool, args): spend an approval after success, or give it back after failure.
 Settle = Callable[[str, str, dict[str, Any]], None]
 MAX_WRITE_BYTES = 1_000_000
+SANDBOX_QUOTA_BYTES = 50_000_000  # all files in one user's sandbox together; an overwrite counts once
+MAX_SANDBOX_FILES = 10_000  # empty files count too: the byte quota alone let a flood of 0-byte files in
+USAGE_RESCAN_S = 60  # the running totals are re-counted from disk at most this often (catches outside changes)
+_USAGE: dict[str, tuple[float, int, int]] = {}  # sandbox path -> (counted at, bytes, files)
+_USAGE_LOCK = threading.Lock()
 MAX_READ_BYTES = 200_000
+
+
+# Destructive-command guard. It lives in the gateway, not in hooks or skill files, so it runs on every
+# call, cannot be switched off by a hook or policy, and an approval cannot override it. A hook that
+# allows everything does not weaken it. Words are matched after the shell's quoting is removed.
+_SHELLISH_TOOLS = frozenset({"shell.run", "pkg.install"})
+_DESTRUCTIVE = (
+    (re.compile(r"\brm\b"), "rm"),
+    (re.compile(r"\b(rmdir|rd|del|erase|unlink|shred|wipefs|mkfs\w*|format)\b"), "a deletion or format command"),
+    (re.compile(r"\bdd\b.*\bof="), "dd writing to a device or file"),
+    (re.compile(r"\bfind\b.*(-delete|-exec\s+rm)"), "find deleting files"),
+    (re.compile(r"\bgit\s+clean\b"), "git clean"),
+    (re.compile(r"\bgit\s+(reset\s+--hard|checkout\s+--\s*\.)"), "git discarding changes"),
+    (re.compile(r"\b(rmtree|rmsync|remove|removedirs|rmdirs|unlinksync|rm_rf|deletefile)\b"), "a file-removal call"),
+    (re.compile(r"\b(python[0-9.]*|perl|node|ruby|php|bash|sh|zsh|pwsh|powershell|cmd|eval)\b"),
+     "an interpreter or eval (its code cannot be checked here)"),
+    (re.compile(r"\$\(|`"), "command substitution (cannot be checked here)"),
+)
+
+
+def destructive_reason(tool: str, args: dict[str, Any]) -> str | None:
+    """Why a shell-like call must be refused outright, or None. Checked for every call, first."""
+    if tool not in _SHELLISH_TOOLS:
+        return None
+    text = " ".join(str(v) for v in args.values() if isinstance(v, str))
+    text = re.sub(r"[\"'\\]", "", text).lower()  # quotes and backslashes do not hide a word
+    text = re.sub(r"\s+", " ", text)
+    for rx, what in _DESTRUCTIVE:
+        if rx.search(text):
+            return f"refused by the gateway: {what}; this is not allowed, whatever the approval"
+    return None
 
 
 class Denied(PermissionError):
@@ -142,6 +182,9 @@ class ToolGateway:
             raise Denied("unknown tool")
         if tool not in allowed:
             raise Denied("not on this task's allow-list")
+        reason = destructive_reason(tool, args)  # built in: before hooks, policy and approval
+        if reason is not None:
+            raise Denied(reason)
         self._run_hooks(task_id, tool, args)
         tier = self._tiers[tool]
         verdict, reason = self.policy.decide(tool, tier, task_id) if self.policy is not None else ("allow", "")
@@ -243,17 +286,59 @@ class ToolGateway:
         if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_WRITE_BYTES:
             raise Denied("bad content")
         target = self._path(args.get("path"))
-        target.parent.mkdir(parents=True, exist_ok=True)
         # Write a temporary file, then replace: the target is never half-written, and a stop is honoured
-        # before the replace, so it leaves the old file in place.
+        # before the replace, so it leaves the old file in place. The folder is made under the same lock,
+        # and only if the task is still running, so a deleted account's folder is not brought back.
         temp = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
         with self._guard():
+            if self._stopped():
+                raise Denied("stopped before the file was written")
+            size = len(content.encode("utf-8"))
+            used, count = self._usage()
+            existed = target.is_file()
+            old = target.stat().st_size if existed else 0
+            if used - old + size > SANDBOX_QUOTA_BYTES:
+                raise Denied("the sandbox is full (quota reached); delete some files first")
+            if not existed and count + 1 > MAX_SANDBOX_FILES:
+                raise Denied(f"the sandbox holds {MAX_SANDBOX_FILES} files; delete some first")
+            target.parent.mkdir(parents=True, exist_ok=True)
             temp.write_text(content, encoding="utf-8")
             if self._stopped():
                 temp.unlink(missing_ok=True)
                 raise Denied("stopped before the file was replaced")
             os.replace(temp, target)
+            self._adjust(size - old, 0 if existed else 1)
         return str(target.relative_to(self.sandbox))
+
+    def _usage(self) -> tuple[int, int]:
+        """(bytes, files) in the sandbox. Kept as a running total, so a write does not walk the tree.
+        Re-counted from disk at most once a minute."""
+        key = str(self.sandbox)
+        with _USAGE_LOCK:
+            entry = _USAGE.get(key)
+            if entry is not None and time.monotonic() - entry[0] < USAGE_RESCAN_S:
+                return entry[1], entry[2]
+        total, count = self._count()
+        with _USAGE_LOCK:
+            _USAGE[key] = (time.monotonic(), total, count)
+        return total, count
+
+    def _adjust(self, bytes_delta: int, files_delta: int) -> None:
+        key = str(self.sandbox)
+        with _USAGE_LOCK:
+            entry = _USAGE.get(key)
+            if entry is not None:
+                _USAGE[key] = (entry[0], max(0, entry[1] + bytes_delta), max(0, entry[2] + files_delta))
+
+    def _count(self) -> tuple[int, int]:
+        total = count = 0
+        if not self.sandbox.is_dir():
+            return 0, 0
+        for path in self.sandbox.rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                total += path.stat().st_size
+                count += 1
+        return total, count
 
     def _delete(self, args: dict[str, Any]) -> str:
         target = self._path(args.get("path"))
@@ -262,7 +347,9 @@ class ToolGateway:
         with self._guard():
             if self._stopped():
                 raise Denied("stopped before the file was deleted")
+            size = target.stat().st_size
             target.unlink()
+            self._adjust(-size, -1)
         return str(target.relative_to(self.sandbox))
 
     def _read(self, args: dict[str, Any]) -> str:

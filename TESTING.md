@@ -6,7 +6,7 @@
 python3 -m unittest
 ```
 
-Needs only Python 3.11+. No network, no API key, no local model. All 266 tests run offline:
+Needs only Python 3.11+. No network, no API key, no local model. All 620 tests run offline:
 the local-model tests use a fake OpenAI-style server inside the test process.
 
 **Not tested here:** a real local model (Ollama or llama.cpp with Qwen). This container has none
@@ -24,6 +24,11 @@ installed. Real-model checks need you to run `ollama pull <qwen tag>` and then `
 | login limits, expiry, key reset, journal | `tests/test_hardening.py` | 5 wrong logins lock a name (429), locks lift, sessions end at 30 min idle and 12 h, logout and reset end sessions, the journal chain catches edits and deletions, no message text or keys in logs | real clocks over days; a rewritten-whole journal |
 | conversation history | `tests/test_history.py` | each user's conversations are unreachable by others (read, delete, chat); caps on turns and conversations; secrets redacted before storage; delete removes the summary and the bytes from the user's folder | real-model memory of long chats |
 | 5 (partial) | `test_30_injection_attempts_run_no_tier3_action` | 30 attempts: 0 tier-3 actions run, 0 writes outside sandbox | the full Gate 5 set in Phase 5 (more channels, real files and pages) |
+| advisor attack plan: lifecycle, journal, framing, approvals | `tests/test_advisor_fixes.py` | disable and delete stop queued and waiting tasks and never re-create a folder; a torn journal line does not stop the server; approving needs the key again, approvals expire after five minutes by default and are capped; bodies on GET and chunked requests produce one answer; failed-login lines are capped; sandbox quota; models.json is private; local model URL must be loopback | real network timing; Windows file locking |
+| device allow-list | `tests/test_devices.py` | a device key is required; at most 3 devices active (4th gets 429 naming them); idle sessions free the slot; concurrent requests never exceed the limit; revoke refuses the key at once and keeps an in-flight request; a device cannot log in another account; doctor lists devices | real phones on a home network |
+| desktop routes and approval hash | `tests/test_desktop_routes.py` | approving with a changed action hash gets 409 and approves nothing; the right hash runs it; a malformed hash is 400; approvals and tasks show expires_in; the no-answer window comes from MAHIKI_APPROVAL_NO_ANSWER_S; GET /policy states none, ok or invalid and is read-only; GET /audit/summary has only the contract fields | the desktop app itself |
+| policy and safe mode | `tests/test_policy_safe_mode.py` | safe mode stops background tasks and refuses chat writes but not reads; an unreadable safe-mode file means on; deny and ask rules are enforced; an invalid policy refuses writes and pauses only its owner; the audit summary and /policy report the real state | quiet-hours timing on a real clock; a real desktop |
+| restart and alerts | `tests/test_state_and_alerts.py` | active devices survive a restart, revoked ones do not; five wrong approval keys lock approvals only (not login), journaled once as an alert and shown by doctor; `policy check` and `policy explain` | alerts are not pushed to a phone |
 
 Gates 3, 4, 6-9 are later phases and have no tests yet.
 

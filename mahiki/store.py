@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .dbcheck import refuse_planted
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY,
@@ -43,6 +45,7 @@ UNFINISHED = ("created", "running", "evaluating")
 class TaskStore:
     def __init__(self, path: str | Path = ":memory:") -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)  # callers serialize access with a lock
+        refuse_planted(self.db, Path(path).name)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA + CREATE_PLAN)
 

@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from common import ATTACKER, box, probe
+from common import ATTACKER, JOURNAL_KEY, box, probe
 from mahiki import journal
 from mahiki.defence import PROBE_LIMIT, Guard
 from mahiki.journal import Journal, head_path, verify
@@ -19,7 +19,7 @@ from mahiki.journal import Journal, head_path, verify
 
 def _filled(tmp, n=10):
     path = Path(tmp) / "auth.jsonl"
-    j = Journal(path)
+    j = Journal(path, JOURNAL_KEY)
     for i in range(n):
         j.append("server", "security_banned", address=f"203.0.113.{i}")
     return path
@@ -40,7 +40,7 @@ def r01():
             out.append(line)
         path.write_text("\n".join(out) + "\n")
         journal._write_head(path, len(out), prev, beside[0].read_bytes())
-        assert not verify(path)[0], f"rewrote every address and re-signed with {beside[0].name} from the same folder; verify() says intact"
+        assert not verify(path, JOURNAL_KEY)[0], f"rewrote every address and re-signed with {beside[0].name} from the same folder; verify() says intact"
 
 
 @probe("R02", "Medium", "Removing the log together with its head and key, or only the head and key, passes verify()")
@@ -56,7 +56,7 @@ def r02():
             for p in list(Path(tmp).iterdir()):
                 if p != path:
                     p.unlink()
-            if verify(path)[0]:
+            if verify(path, JOURNAL_KEY)[0]:
                 bad.append("all files deleted" if remove_log else "7 of 10 lines cut, head and key deleted")
     assert not bad, "; ".join(bad) + ": verify() says intact"
 
@@ -154,17 +154,19 @@ def r08():
         folder = b.root / "users" / uid / "sandbox"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "a.txt").write_text("x")
-        b.call("POST", "/chat", {"message": "delete a.txt"}, token=token)
+        chat = b.call("POST", "/conversations", {}, token=token)[1]["id"]  # an approval counts in its own chat only
+        ask = {"message": "delete a.txt", "conversation": chat}
+        b.call("POST", "/chat", ask, token=token)
         item = b.call("GET", "/approvals", token=token)[1]["pending"][0]
         good = hashlib.sha256(item["action"].encode()).hexdigest()
         path = f"/approvals/{item['id']}"
         for body in ({}, {"key": "no", "action_hash": good}, {"key": key}, {"key": key, "action_hash": "0" * 64}):
             status, _ = b.call("POST", path, {"decision": "approve", **body}, token=token)
             assert status in (400, 403, 409), f"{sorted(body)} gave {status}"
-        b.call("POST", "/chat", {"message": "delete a.txt"}, token=token)
+        b.call("POST", "/chat", ask, token=token)
         assert (folder / "a.txt").exists()
         assert b.call("POST", path, {"decision": "approve", "key": key, "action_hash": good}, token=token)[0] == 200
-        b.call("POST", "/chat", {"message": "delete a.txt"}, token=token)
+        b.call("POST", "/chat", ask, token=token)
         assert not (folder / "a.txt").exists(), "a correct approval did not run"
 
 

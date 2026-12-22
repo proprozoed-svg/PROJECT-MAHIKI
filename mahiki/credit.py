@@ -37,6 +37,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable
 
+from .dbcheck import refuse_planted
 from .payments import GatewayTimeout, RailError, UnverifiedGateway, ONLINE_METHODS
 from .serverkey import load_key
 
@@ -181,6 +182,7 @@ class Credit:
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.folder / DB_FILE, timeout=30, isolation_level=None)
+        refuse_planted(conn, DB_FILE)
         conn.row_factory = sqlite3.Row
         conn.execute(f"PRAGMA synchronous={self.synchronous}")
         return conn
@@ -780,9 +782,10 @@ def auto_ok(folder: str | Path, tool: str, args: Any) -> bool:
     return rules.auto_approve > 0 and amount <= rules.auto_approve
 
 
-def payment_handler(folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time):
+def payment_handler(folder: str | Path, gateway: Any = None, clock: Callable[[], float] = time.time,
+                    on_low: Callable[..., Any] | None = None):
     """The payment.intent tool. Tier 3 in the gateway. Needs an idem_key, so a retried call never pays twice."""
-    credit = Credit(folder, gateway=gateway, clock=clock)
+    credit = Credit(folder, gateway=gateway, clock=clock, on_low=on_low)
 
     def handle(args: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(args, dict) or set(args) - {"amount_paise", "merchant", "idem_key", "note"}:

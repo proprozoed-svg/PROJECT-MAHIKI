@@ -12,6 +12,7 @@ from mahiki.adapters import ScriptedModel
 from mahiki.api import make_server
 from mahiki.credit import Credit, save_rules, Rules
 from mahiki.service import Service
+from tests.support import device_headers
 
 
 def _model(system, messages):
@@ -40,7 +41,7 @@ class CreditApiTests(unittest.TestCase):
 
     def request(self, method, path, token=None, body=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        headers = {"X-Requested-With": "mahiki"}
+        headers = {"X-Requested-With": "mahiki", **device_headers(self.svc, token=token)}
         if token:
             headers["Authorization"] = "Bearer " + token
         payload = None

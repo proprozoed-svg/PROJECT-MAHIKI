@@ -41,7 +41,7 @@ def q02():
     with box() as b:
         b.server.admin_key = None
         for extra in ({}, {"X_Admin_Key": ""}, {"X_Admin_Key": "None"}):
-            assert b.call("POST", ROUTE, {}, **extra)[0] == 403
+            assert b.call("POST", ROUTE, {}, **extra)[0] in (401, 403)
         assert not _asides(b)
 
 
