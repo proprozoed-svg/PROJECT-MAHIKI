@@ -123,6 +123,16 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _owner_alert(service, event: dict) -> None:
+    """An intrusion event: printed on the server, and texted to the owner when family alerts are part of
+    this build (NotifyService.security_alert; off until notify.json turns alerts on)."""
+    print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
+          f"{event.get('reason', '')}", file=sys.stderr, flush=True)
+    notify = getattr(service, "notify", None)
+    if notify is not None:
+        notify.security_alert(event)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(sys.argv[1:] if argv is None else argv)
     if args.cmd == "selftest":  # runs in its own temporary folders, before any real data is opened
@@ -228,10 +238,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server = make_server(service, args.host, args.port, tls=tls,
                                  accept_plain_http=args.accept_plain_http, admin_key=admin_key,
                                  entry_passphrase=entry, trusted_proxies=trusted)
-            def _alert(event: dict) -> None:  # until the notify system is wired, the owner sees it here
-                print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
-                      f"{event.get('reason', '')}", file=sys.stderr, flush=True)
-            service.on_alert = _alert
+            service.on_alert = lambda event: _owner_alert(service, event)
             if entry is None:
                 print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one for every user.")
         except entry_gate.WeakPassphrase as exc:
