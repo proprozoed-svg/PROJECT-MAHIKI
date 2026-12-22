@@ -16,7 +16,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import Memory, parse_entry_id, safe_field, safe_text
+from .memory import PENDING, CredentialRefused, Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -87,14 +87,47 @@ class Core:
         return "\n\n".join(p for p in parts if p)
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
+    CONSENT = re.compile(r"^(yes|no)\s*#(\d+)\s*[.!]*$", re.IGNORECASE)
+    PENDING_LIST = re.compile(r"^(?:what(?:'s| is) waiting|pending(?: facts)?|waiting)\s*[?.!]*$", re.IGNORECASE)
 
     def _remember_command(self, text: str) -> Reply | None:
-        """'remember <fact>' is your own statement, so it is accepted at once. Nothing else is saved automatically."""
+        """'remember <fact>' is your own statement. Health and money wait for a yes; credentials are refused."""
         match = self.REMEMBER.match(text)
         if not match or self.memory is None:
             return None
-        entry = self.memory.write(match.group(1), source="user", author="user")
+        try:
+            entry = self.memory.write(match.group(1), source="user", author="user")
+        except ValueError as exc:  # includes CredentialRefused; the messages never repeat the text
+            return Reply("", "memory", "rejected", f"Not saved: {exc}.")
+        if entry.status == PENDING:
+            return Reply(
+                "", "memory", "held",
+                f"Held, not saved yet. This looks like health or money. Say 'yes #{entry.id}' to keep it"
+                f" or 'no #{entry.id}' to drop it.",
+            )
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
+
+    def _consent_command(self, text: str) -> Reply | None:
+        """'yes #N' or 'no #N' answers a held sensitive fact. Only held facts can be answered."""
+        match = self.CONSENT.match(text.strip())
+        if not match or self.memory is None:
+            return None
+        entry_id = parse_entry_id(match.group(2))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a fact number.")
+        if not self.memory.consent(entry_id, match.group(1).lower() == "yes"):
+            return Reply("", "memory", "done", f"Nothing is waiting under #{entry_id}.")
+        return Reply("", "memory", "done", "Kept it." if match.group(1).lower() == "yes" else "Dropped it.")
+
+    def _pending_command(self, text: str) -> Reply | None:
+        """'what is waiting' lists held facts, so you can answer them."""
+        if self.memory is None or not self.PENDING_LIST.match(text.strip()):
+            return None
+        held = self.memory.pending()
+        if not held:
+            return Reply("", "memory", "done", "Nothing is waiting for your answer.")
+        lines = [f"#{e.id} {safe_text(e.text)}: say 'yes #{e.id}' or 'no #{e.id}'" for e in held]
+        return Reply("", "memory", "done", "\n".join(lines))
 
     # Only the explicit question about memory. Any other sentence goes to the model as usual.
     WHY = re.compile(
@@ -166,6 +199,12 @@ class Core:
         saved = self._remember_command(text)
         if saved is not None:
             return saved
+        answered = self._consent_command(text)
+        if answered is not None:
+            return answered
+        waiting = self._pending_command(text)
+        if waiting is not None:
+            return waiting
         explained = self._why_command(text)
         if explained is not None:
             return explained

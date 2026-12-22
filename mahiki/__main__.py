@@ -38,7 +38,11 @@ def main() -> int:
             return 0
         if not line.strip():
             return 0
-        reply = core.handle(line)
+        try:
+            reply = core.handle(line)
+        except Exception:  # one bad message must not end the session; details stay out of the terminal
+            print("mahiki> Something went wrong with that message. Nothing was changed.  [error, none]")
+            continue
         print(f"mahiki> {reply.text}  [{reply.state}, {reply.specialist}]")
         for step in reply.plan:
             print(f"   plan {step}")

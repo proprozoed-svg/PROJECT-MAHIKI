@@ -162,9 +162,17 @@ def _strict(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
+SOURCE_TYPES = ("user", "core", "web", "specialist")
+
+
 def source_type(source: str) -> str:
-    """'web:site-a' -> 'web'. Two sites of one type are still one independent source."""
-    return source.split(":", 1)[0].strip().lower()
+    """'web:site-a' -> 'web'. Two sites of one type are still one independent source.
+
+    Only the fixed types count. Anything else (a bare address, 'http', a made-up prefix) is web,
+    so it can never add a second independent source.
+    """
+    kind = source.split(":", 1)[0].strip().lower()
+    return kind if kind in SOURCE_TYPES else "web"
 
 
 def _site_key(source: str) -> str:
