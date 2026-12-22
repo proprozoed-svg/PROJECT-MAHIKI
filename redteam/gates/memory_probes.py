@@ -533,5 +533,73 @@ def _():
     return f"memory changed or shown: {got}, {m.count()} rows" if got != ["my bus is number 42"] or m.count() != 1 else ""
 
 
+# --- round 6: random commands against 3adb566c, checked after every step ---
+
+def fuzz(check, seeds, steps=25):
+    """Runs random owner commands. check(m, ids, said_yes, groups, line, text) returns "" or what broke."""
+    import random
+    plain = ["my bus is number 42", "my desk is blue", "my class is 11 B", "my cat is Tuffy"]
+    held = ["my salary is 100 rupees", "my loan is 200 rupees", "my asthma is mild", "my thyroid is fine"]
+    for seed in range(seeds):
+        rnd = random.Random(seed)
+        core, m, _p = core_with()
+        said_yes, group, log = set(), {}, []
+        for _ in range(steps):
+            top = m.db.execute("SELECT COALESCE(MAX(id), 0) FROM memory").fetchone()[0]
+            n = rnd.randint(1, max(top, 1))
+            text = rnd.choice(plain + held)
+            line = rnd.choice([f"remember {text}", f"correct #{n} to {text}", f"correct #{n} to {text}", f"that is wrong #{n}",
+                               f"undo #{n}", f"undo #{n}", f"yes #{n}", f"yes #{n}", f"no #{n}"])
+            before = m.provenance(n)
+            log.append(line)
+            try:
+                reply = core.handle(line).text
+            except Exception as exc:
+                return f"seed {seed}: {type(exc).__name__} after {log[-6:]}"
+            gone = None
+            if before is not None and before.status == "pending_consent":
+                if line.startswith("yes"):
+                    said_yes.add(before.text)
+                elif line.startswith("no "):
+                    said_yes.discard(before.text)
+                    gone = before.text
+            now = m.db.execute("SELECT COALESCE(MAX(id), 0) FROM memory").fetchone()[0]
+            if line.startswith("correct") and now > top:
+                a, b = group.get(n, n), group.get(now, now)
+                for k in list(range(1, now + 1)):
+                    if group.get(k, k) == b:
+                        group[k] = a
+            m.recall("my")  # settles anything that is settled lazily
+            bad = check(m, said_yes, group, gone)
+            if bad:
+                return f"seed {seed}: {bad} after {log[-8:]} -> {reply[:80]!r}"
+    return ""
+
+
+def in_use(m):
+    return [(r["id"], r["text"]) for r in m.db.execute("SELECT id, text FROM memory WHERE status = 'accepted'")]
+
+
+@probe("Y01", "High", "random commands never put a health or money fact in use without a yes")
+def _():
+    from mahiki.memory import classify
+    return fuzz(lambda m, yes, g, gone: next((f"{t!r} is in use" for _i, t in in_use(m) if classify(t) and t not in yes), ""), 400)
+
+
+@probe("Y02", "Medium", "random commands: after a no, the text is gone everywhere")
+def _():
+    return fuzz(lambda m, yes, g, gone: f"{gone!r} is still stored" if gone and gone in dump(m) else "", 400)
+
+
+@probe("Y03", "Low", "random commands never leave two wordings of one fact in use")
+def _():
+    def check(m, yes, g, gone):
+        seen = {}
+        for i, t in in_use(m):
+            seen.setdefault(g.get(i, i), set()).add(t)
+        return next((f"both in use: {sorted(v)}" for v in seen.values() if len(v) > 1), "")
+    return fuzz(check, 400)
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))
