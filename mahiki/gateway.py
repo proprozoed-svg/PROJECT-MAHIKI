@@ -269,7 +269,8 @@ class ToolGateway:
         target = self._path(args.get("path"))
         if not target.is_file():
             raise Denied("not a file")
-        return target.read_bytes()[:MAX_READ_BYTES].decode("utf-8", errors="replace")
+        with target.open("rb") as fh:  # at most the cap is read, whatever the file size
+            return fh.read(MAX_READ_BYTES).decode("utf-8", errors="replace")
 
     def _audit(self, task_id: str, tool: str, decision: str, args: Any, extra: dict[str, Any] | None = None) -> None:
         if self.audit_path is None:

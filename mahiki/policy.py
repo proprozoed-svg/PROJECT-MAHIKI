@@ -193,11 +193,14 @@ class PolicyEngine:
                 self._event("policy_deny", tool=tool, reason="invalid policy")
                 return "deny", "policy.json is invalid, so only reads run until it is fixed"
             return "allow", ""
-        if tool in policy.deny_tools:
+        # web.browse is a network read: the owner's net.fetch rules and tier-2 asks cover it as well.
+        names = {tool, "net.fetch"} if tool == "web.browse" else {tool}
+        policy_tier = 2 if tool == "web.browse" else tier
+        if names & policy.deny_tools:
             self._event("policy_deny", tool=tool, reason="deny_tools")
             return "deny", f"policy: {tool} is not allowed for this user"
-        if tool in policy.ask_tools or tier in policy.ask_tiers:
-            rule = "ask_tools" if tool in policy.ask_tools else "ask_tiers"
+        if names & policy.ask_tools or policy_tier in policy.ask_tiers:
+            rule = "ask_tools" if names & policy.ask_tools else "ask_tiers"
             self._event("policy_ask", tool=tool, reason=rule)
             return "ask", "policy asks for your approval for this"
         return "allow", ""

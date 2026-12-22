@@ -65,8 +65,9 @@ def summarize(folder: str | Path, background_events: dict[str, int] | None = Non
         if "host" in rec:  # an egress or cloud record: one per remote call
             bucket = "allowed" if decision == "allow" else "refused"
             label = _host_label(rec.get("host"))
-            if label not in listed and not label.startswith("("):
+            if label not in listed and not label.startswith("(") and tool != "web.browse":
                 label = "(unlisted host)"  # a name the model or a page chose: never shown as text
+            # web.browse hosts are validated names (normalize_host), so they are shown as names
             if label not in hosts and len(hosts) >= MAX_HOSTS:
                 label = "(other)"
             hosts.setdefault(label, Counter())[bucket] += 1

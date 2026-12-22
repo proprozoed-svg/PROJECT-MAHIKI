@@ -128,6 +128,18 @@ class Handler(BaseHTTPRequestHandler):
         allowed = self.server.allowed_hosts  # type: ignore[attr-defined]
         return _hostname(self.headers.get("Host") or "") in allowed
 
+    def _framing_ok(self, method: str) -> bool:
+        """One request per connection, and only plain Content-Length framing. Anything that could leave
+        bytes behind for a second request (duplicate or odd lengths, chunked bodies) is refused. Every
+        connection closes after its one answer, so a body nobody reads is never run as a second request."""
+        self.close_connection = True
+        if self.headers.get_all("Transfer-Encoding") is not None:
+            return False
+        lengths = self.headers.get_all("Content-Length") or []
+        if len(lengths) > 1 or any(not (v.strip().isdigit() and v.strip().isascii()) for v in lengths):
+            return False
+        return True  # a body on a method that takes none is never read: the connection closes after it
+
     def _body(self) -> dict[str, Any]:
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -140,8 +152,10 @@ class Handler(BaseHTTPRequestHandler):
             return {}
         try:
             body = json.loads(raw)
-        except ValueError:
+        except (ValueError, RecursionError):  # too deep or not JSON: a plain refusal, never a 500
             raise ApiError(400, "bad json") from None
+        if not _plain_text(body):
+            raise ApiError(400, "bad json")
         if not isinstance(body, dict):
             raise ApiError(400, "expected an object")
         return body
@@ -152,6 +166,11 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- dispatch -------------------------------------------------------
 
+    def _signed_in(self) -> bool:
+        """A valid session token gets through a ban: a banned address that is also a family member's
+        network must not lock that member out. Nobody can hold a valid token without logging in."""
+        return self.service.user_for_token(self._bearer()) is not None
+
     def _admin_key_given(self) -> bool:
         admin = self.server.admin_key  # type: ignore[attr-defined]
         given = self.headers.get("X-Admin-Key") or ""
@@ -159,8 +178,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _dispatch(self, method: str) -> None:
         try:
+            if not self._framing_ok(method):
+                return self._send_error(400, "bad request framing")
             refusal = self.server.guard.admit(self.client_address[0])  # type: ignore[attr-defined]
-            if refusal is not None and not self._admin_key_given():
+            if refusal is not None and not (self._admin_key_given() or self._signed_in()):
                 return self._send_error(429, refusal)
             if not self._host_ok():
                 return self._send_error(403, "bad host")
@@ -168,6 +189,12 @@ class Handler(BaseHTTPRequestHandler):
             if gate is not None and urlsplit(self.path).path.rstrip("/") not in entry_gate.OPEN_PATHS:
                 given = self.headers.get(entry_gate.HEADER)
                 if not entry_gate.matches(given, gate) and not self._admin_key_given():
+                    limiter = self.server.entry_limiter  # type: ignore[attr-defined]
+                    address = self.client_address[0]
+                    if limiter.locked(address):  # guesses only: a correct passphrase or the admin key still passes
+                        return self._send_error(429, "too many wrong passphrases from this address; wait")
+                    for kind, fields in limiter.failed(address):
+                        self.service.security_event(kind, fields)
                     return self._send_error(401, "entry passphrase needed")
             path = urlsplit(self.path).path
             if len(path) > 1:
@@ -213,6 +240,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PATCH(self) -> None:  # no route uses PATCH; _dispatch answers 405 for known paths
         self._dispatch("PATCH")
+
+    def do_OPTIONS(self) -> None:  # counted and rate limited like every other method; no route allows it
+        self._dispatch("OPTIONS")
+
+    def do_HEAD(self) -> None:
+        self._dispatch("HEAD")
 
     # --- handlers: each returns (status, payload) -----------------------
 
@@ -371,6 +404,19 @@ class Handler(BaseHTTPRequestHandler):
         return 200, self.service.kill_set_global(engaged, "admin key")
 
 
+def _plain_text(value: Any, depth: int = 0) -> bool:
+    """False when any string holds a lone surrogate (valid JSON escape, not valid text) or nests too deep."""
+    if depth > 32:
+        return False
+    if isinstance(value, str):
+        return not any(0xD800 <= ord(ch) <= 0xDFFF for ch in value)
+    if isinstance(value, list):
+        return all(_plain_text(v, depth + 1) for v in value)
+    if isinstance(value, dict):
+        return all(_plain_text(k, depth + 1) and _plain_text(v, depth + 1) for k, v in value.items())
+    return True
+
+
 def _digest(value: str) -> bytes:
     return hashlib.sha256(value.encode("utf-8")).digest()
 
@@ -481,8 +527,10 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     server.allowed_hosts = allowed  # type: ignore[attr-defined]
     server.admin_key = admin_key  # type: ignore[attr-defined]
     server.admin_gate = AdminGate()  # type: ignore[attr-defined]
-    server.guard = Guard(on_event=service.security_event)  # type: ignore[attr-defined]
+    server.guard = Guard(on_event=service.security_event,  # type: ignore[attr-defined]
+                         store=getattr(service, "ban_store", None))
     if entry_passphrase is not None:
         entry_gate.check_strength(entry_passphrase)  # refuses a weak value before the server starts
     server.entry_passphrase = entry_passphrase  # type: ignore[attr-defined]
+    server.entry_limiter = entry_gate.EntryLimiter()  # type: ignore[attr-defined]
     return server

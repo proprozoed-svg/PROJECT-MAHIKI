@@ -227,6 +227,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server = make_server(service, args.host, args.port, tls=tls,
                                  accept_plain_http=args.accept_plain_http, admin_key=admin_key,
                                  entry_passphrase=entry)
+            def _alert(event: dict) -> None:  # until the notify system is wired, the owner sees it here
+                print(f"ALERT {event.get('kind')} from {event.get('address', '?')}: "
+                      f"{event.get('reason', '')}", file=sys.stderr, flush=True)
+            service.on_alert = _alert
             if entry is None:
                 print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one for every user.")
         except entry_gate.WeakPassphrase as exc:
