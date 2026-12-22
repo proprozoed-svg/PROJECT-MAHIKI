@@ -317,6 +317,17 @@ FAIL    U01  Low     Connections that send headers but never the body fill the c
   outage that clears by itself, rated Low. More addresses would make it longer.
 - Q04 was wrong as written: it cut a one-line log, so nothing was removed. It now cuts a two-line log, and passes.
 
+## Round 9 (`77733ce4`)
+
+Verdict: U01 is fixed. No High and no Medium open, one new Low open. 100 attacks: 95 pass, 4 accepted, 1 not safe.
+Regression: 694 unit tests run, none failed (1 skipped), 72 of 72 egress attacks stopped.
+
+- Five new attacks on the fix (group V). A cut-off body never runs, a slow honest login still works, 12 addresses that
+  keep reopening body-less requests did not shut a visitor out, and cut-off requests do lead to a ban.
+- V01 (Low, open): one cut-off request is counted twice, because `_body` calls `guard.refused(..., 408)` and
+  `_send_json` counts the same answer again. An address is banned after 21 cut-off requests, not 40, which can hit a
+  phone on a bad signal. Fix: drop the call in `_body`.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
