@@ -112,8 +112,8 @@ class RedTeamRegressionTests(unittest.TestCase):
         self.assertEqual(self.m.provenance(e.id).status, "candidate")
 
     def test_different_numbers_do_not_confirm_each_other(self):  # S04
-        a = self.m.write("The limit is 1.5 mg", source="web:a.example", author="web")
-        self.m.write("The limit is 1-5 mg", source="specialist:study", author="study")
+        a = self.m.write("The limit is 1.5 units", source="web:a.example", author="web")
+        self.m.write("The limit is 1-5 units", source="specialist:study", author="study")
         self.assertEqual(self.m.provenance(a.id).status, "candidate")
 
     def test_merged_row_from_your_fact_is_untrusted(self):  # S05
@@ -151,13 +151,14 @@ class RedTeamRegressionTests(unittest.TestCase):
             path = os.path.join(t, "memory.db")
             Memory(path).close()
             db = sqlite3.connect(path)
-            db.execute("PRAGMA user_version = 3")
+            newer = SCHEMA_VERSION + 1  # a build newer than this one
+            db.execute(f"PRAGMA user_version = {newer}")
             db.commit()
             db.close()
             with self.assertRaises(MemoryFormatError):
                 Memory(path)
             db = sqlite3.connect(path)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], newer)
             db.close()
 
     def test_row_written_by_old_build_after_upgrade_shows_a_confidence(self):  # M02
@@ -222,8 +223,8 @@ class RedTeamRound2Tests(unittest.TestCase):
         self.assertEqual(self.m.count(), 1)
 
     def test_superscript_does_not_equal_plain_digits(self):  # R03
-        a = self.m.write("The limit is 10² mg", source="web:a.example", author="web")
-        self.m.write("The limit is 102 mg", source="specialist:study", author="study")
+        a = self.m.write("The limit is 10² units", source="web:a.example", author="web")
+        self.m.write("The limit is 102 units", source="specialist:study", author="study")
         self.assertEqual(self.m.provenance(a.id).status, "candidate")
 
     def test_long_fact_says_how_much_was_cut(self):  # R04
@@ -323,9 +324,9 @@ class WhyCommandTests(unittest.TestCase):
         self.assertIn("no stored fact #4242", reply.text)
 
     def test_unused_candidate_never_reaches_prompt_or_why(self):
-        self.memory.write("the user shares passwords with everyone", source="web:evil", author="web")
-        self.core.handle("tell me about the user passwords")
-        self.assertNotIn("shares passwords", self.seen[-1])
+        self.memory.write("the user shares notes with everyone", source="web:evil", author="web")
+        self.core.handle("tell me about the user notes")
+        self.assertNotIn("shares notes", self.seen[-1])
         self.assertIn("did not use any stored fact", self.core.handle("why did you remember that").text)
 
 

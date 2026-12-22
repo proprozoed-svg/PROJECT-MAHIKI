@@ -16,7 +16,7 @@ from .context import ChatSession
 from .contracts import Acceptance, ContractError, SpecialistResult, TaskRequest
 from .evaluator import Verdict, judge
 from .gateway import Denied, ToolGateway
-from .memory import Memory, parse_entry_id, safe_field, safe_text
+from .memory import PENDING, CredentialRefused, Memory, parse_entry_id, safe_field, safe_text
 from .skills import SkillRegistry
 from .specialists import SPECIALISTS, Specialist
 from .store import TaskStore
@@ -64,10 +64,13 @@ class Core:
         self.skills = skills
         self.last_recalled: list = []  # facts used for the previous answer, for 'why did you remember'
 
-    def _extra(self, text: str) -> str:
-        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
+    def _extra(self, text: str, speaker: str = "user") -> str:
+        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers.
+
+        Stored facts go only to the owner's turns.
+        """
         parts = []
-        if self.memory is not None:
+        if self.memory is not None and speaker == "user":
             hits = self.memory.recall(text)
             self.last_recalled = hits
             if hits:
@@ -79,7 +82,7 @@ class Core:
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
-        if self.session is not None:
+        if self.session is not None and speaker == "user":
             parts.append(self.session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
@@ -87,14 +90,51 @@ class Core:
         return "\n\n".join(p for p in parts if p)
 
     REMEMBER = re.compile(r"^remember\s*[:,]?\s+(.+)$", re.IGNORECASE | re.DOTALL)
+    CONSENT = re.compile(r"^(yes|no)\s*#(\d+)\s*[.!]*$", re.IGNORECASE)
+    PENDING_LIST = re.compile(r"^(?:what(?:'s| is) waiting|pending(?: facts)?|waiting)\s*[?.!]*$", re.IGNORECASE)
 
     def _remember_command(self, text: str) -> Reply | None:
-        """'remember <fact>' is your own statement, so it is accepted at once. Nothing else is saved automatically."""
+        """'remember <fact>' is your own statement. Health and money wait for a yes; credentials are refused."""
         match = self.REMEMBER.match(text)
         if not match or self.memory is None:
             return None
-        entry = self.memory.write(match.group(1), source="user", author="user")
+        try:
+            entry = self.memory.write(match.group(1), source="user", author="user")
+        except ValueError as exc:  # includes CredentialRefused; the messages never repeat the text
+            return Reply("", "memory", "rejected", f"Not saved: {exc}.")
+        if entry.status == PENDING:
+            return Reply(
+                "", "memory", "held",
+                f"Held, not saved yet. This looks like health or money. Say 'yes #{entry.id}' to keep it"
+                f" or 'no #{entry.id}' to drop it.",
+            )
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
+
+    def _consent_command(self, text: str, speaker: str = "user") -> Reply | None:
+        """'yes #N' or 'no #N' answers a held sensitive fact. Only the owner can answer, and only held facts."""
+        match = self.CONSENT.match(text.strip())
+        if not match or self.memory is None:
+            return None
+        entry_id = parse_entry_id(match.group(2))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a fact number.")
+        try:
+            answered = self.memory.consent(entry_id, match.group(1).lower() == "yes", answered_by=speaker)
+        except PermissionError:
+            return Reply("", "memory", "rejected", "Only the owner can answer that.")
+        if not answered:
+            return Reply("", "memory", "done", f"Nothing is waiting under #{entry_id}.")
+        return Reply("", "memory", "done", "Kept it." if match.group(1).lower() == "yes" else "Dropped it.")
+
+    def _pending_command(self, text: str) -> Reply | None:
+        """'what is waiting' lists held facts, so you can answer them."""
+        if self.memory is None or not self.PENDING_LIST.match(text.strip()):
+            return None
+        held = self.memory.pending()
+        if not held:
+            return Reply("", "memory", "done", "Nothing is waiting for your answer.")
+        lines = [f"#{e.id} {safe_text(e.text)}: say 'yes #{e.id}' or 'no #{e.id}'" for e in held]
+        return Reply("", "memory", "done", "\n".join(lines))
 
     # Only the explicit question about memory. Any other sentence goes to the model as usual.
     WHY = re.compile(
@@ -122,6 +162,47 @@ class Core:
         else:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
+
+    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to\s+|:\s*)(.+)$", re.IGNORECASE | re.DOTALL)
+    WRONG = re.compile(r"^(?:that|this)\s*(?:'s|is)\s+wrong\s*#(\d+)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
+    UNDO = re.compile(r"^undo\s+#(\d+)\s*$", re.IGNORECASE)
+
+    def _correction_command(self, text: str) -> Reply | None:
+        """'correct #N to ...', 'that is wrong #N' and 'undo #N'. Old versions are kept, so each change can be undone."""
+        if self.memory is None:
+            return None
+        for pattern, action in ((self.CORRECT, "correct"), (self.WRONG, "wrong"), (self.UNDO, "undo")):
+            match = pattern.match(text)
+            if match:
+                break
+        else:
+            return None
+        entry_id = parse_entry_id(match.group(1))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a valid fact number.")
+        try:
+            if action == "correct":
+                new = self.memory.correct(entry_id, match.group(2))
+                if new.status == "accepted":
+                    msg = (f"Corrected #{entry_id}. The new wording is #{new.id}: {safe_text(new.text)}. "
+                           "The old wording is kept, so you can undo this.")
+                elif new.status == PENDING:
+                    msg = (f"Held, not changed yet. Say 'yes #{new.id}' to keep the correction or 'no #{new.id}'"
+                           f" to drop it. #{entry_id} stays in use until then.")
+                else:
+                    msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
+                           f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
+            elif action == "wrong":
+                entry = self.memory.contradict(entry_id)  # the reason text is not stored: it can carry a secret
+                msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
+            else:
+                entry = self.memory.undo(entry_id)
+                msg = f"Undid the last change to #{entry_id}. It now reads: {safe_text(entry.text)}."
+        except KeyError:
+            return Reply("", "memory", "rejected", f"There is no stored fact #{entry_id}.")
+        except (LookupError, ValueError, PermissionError) as exc:
+            return Reply("", "memory", "rejected", str(exc).capitalize() + ".")
+        return Reply("", "memory", "done", msg)
 
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
@@ -159,16 +240,33 @@ class Core:
             max_tokens=1200,
         )
 
-    def handle(self, message: str) -> Reply:
+    def handle(self, message: str, speaker: str = "user") -> Reply:
+        """Only the owner ('user') gets memory: commands, and recalled facts in the prompt.
+
+        Anyone else is answered as a plain chat and sees and saves no memory.
+        """
+        return self._handle(message, speaker)
+
+    def _handle(self, message: str, speaker: str) -> Reply:
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
-        saved = self._remember_command(text)
-        if saved is not None:
-            return saved
-        explained = self._why_command(text)
-        if explained is not None:
-            return explained
+        if speaker == "user":  # memory commands are the owner's only
+            saved = self._remember_command(text)
+            if saved is not None:
+                return saved
+            answered = self._consent_command(text, speaker)
+            if answered is not None:
+                return answered
+            waiting = self._pending_command(text)
+            if waiting is not None:
+                return waiting
+            explained = self._why_command(text)
+            if explained is not None:
+                return explained
+            corrected = self._correction_command(text)
+            if corrected is not None:
+                return corrected
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
@@ -184,7 +282,7 @@ class Core:
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text))
+            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, speaker))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -214,8 +312,9 @@ class Core:
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
         if self.session is not None:
-            self.session.add("user", text)
-            self.session.add("assistant", words)
+            if speaker == "user":  # a guest's turn never enters the owner's history
+                self.session.add("user", text)
+                self.session.add("assistant", words)
         return Reply(
             task_id=task_id,
             specialist=name,
