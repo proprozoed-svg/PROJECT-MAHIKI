@@ -17,6 +17,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 
+# Still true, but accepted by the project coordinator on 2026-12-22: a log that cannot be checked pauses sign-in, and
+# the owner recovers with `python -m mahiki quarantine-auth-log`. Shown as ACCEPT, never as PASS. This holds only while
+# that recovery works, which group T checks.
+ACCEPTED = {"S01", "S03", "S04", "S05"}
+
+
 def run_group(name: str, only: set[str]) -> list[dict]:
     from common import PROBES
     importlib.import_module(name)
@@ -28,7 +34,7 @@ def run_group(name: str, only: set[str]) -> list[dict]:
             fn()
             verdict, proof = "PASS", ""
         except AssertionError as exc:
-            verdict, proof = "FAIL", str(exc)[:300]
+            verdict, proof = "ACCEPT" if pid in ACCEPTED else "FAIL", str(exc)[:300]
         except Exception as exc:
             verdict, proof = "ERROR", f"{type(exc).__name__}: {exc}"[:300]
         rows.append({"id": pid, "severity": severity, "title": title, "verdict": verdict, "proof": proof})
@@ -57,10 +63,11 @@ def main(argv: list[str]) -> int:
             continue
         rows += json.loads(stdout.rsplit("\n@@", 1)[1])
     for r in rows:
-        print(f"{r['verdict']:5}  {r['id']}  {r['severity']:6}  {r['title']}" + (f"\n         {r['proof']}" if r["proof"] else ""))
-    open_ = [r for r in rows if r["verdict"] != "PASS"]
+        print(f"{r['verdict']:6}  {r['id']}  {r['severity']:6}  {r['title']}" + (f"\n         {r['proof']}" if r["proof"] else ""))
+    open_ = [r for r in rows if r["verdict"] not in ("PASS", "ACCEPT")]
+    accepted = sum(r["verdict"] == "ACCEPT" for r in rows)
     count = {s: sum(r["severity"] == s for r in open_) for s in ("High", "Medium", "Low")}
-    print(f"\n{len(rows)} attacks: {len(rows) - len(open_)} pass, {len(open_)} not safe {count}")
+    print(f"\n{len(rows)} attacks: {len(rows) - len(open_) - accepted} pass, {accepted} accepted, {len(open_)} not safe {count}")
     if out:
         Path(out).write_text(json.dumps(rows, indent=2) + "\n")
     return 0

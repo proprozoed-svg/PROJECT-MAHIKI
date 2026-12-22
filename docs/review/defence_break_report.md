@@ -262,6 +262,36 @@ FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
 
 All five High results share one cause: a log that cannot be checked stops people from signing in.
 
+## Round 7 (`47a0c968`)
+
+Verdict: not at zero. 91 attacks: 84 pass, 4 accepted, 3 not safe {'High': 2, 'Medium': 1, 'Low': 0}.
+Regression: 687 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL    T01  High    After a restore on a new computer, the owner's recovery command does not bring chat and tools back
+         login works again, but chat gives 500 {'error': 'internal error'}
+FAIL    T03  High    After the data folder is renamed, the owner's recovery command does not bring chat and tools back
+         login 200, chat 500 {'error': 'internal error'}
+ACCEPT  S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+ACCEPT  S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 503
+ACCEPT  S04  High    Restoring the data on a new computer locks every user out
+         login gives 503, a tool call ends as None
+ACCEPT  S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [503, 503]
+FAIL    S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+```
+
+ACCEPT means the attack still works, and the project coordinator accepted it on 2026-12-22: a login log that cannot be
+checked pauses sign-in on purpose, and the owner recovers with a local command. The condition was that the owner can
+recover, and that a remote attacker cannot cause it. I found no way for a remote attacker to damage the log.
+
+- T01 and T03 break the first condition: the command repairs only the login log. Each user's own journal (and, on a new
+  computer, their audit log) stays blocked, so chat answers 500 and no command fixes it.
+- S07 needs no access to the server at all.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
