@@ -30,6 +30,7 @@
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
     python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
+    python -m mahiki thermal status          read the temperature sensors once; the level and its limits (docs/THERMAL.md)
 
 Data lives in MAHIKI_HOME (default ~/.mahiki). Each user has their own folder under users/.
 """
@@ -51,6 +52,8 @@ from .devices import DEFAULT_MAX_DEVICES
 from .users import IDLE_TTL_S
 from .service import ApiError, Service
 from .users import UserError
+from .thermal import CONFIG_NAME, ThermalConfigError, ThermalController, load_config as load_thermal_config, status_lines
+from .thermal_sensors import SensorHub, default_sensors
 
 
 def default_home() -> Path:
@@ -119,6 +122,8 @@ def build_parser() -> argparse.ArgumentParser:
     desk = sub.add_parser("desktop", help="desktop control: doctor checks the setup")
     dsub = desk.add_subparsers(dest="desk_cmd")
     dsub.add_parser("doctor", help="show the active backend, prompts and a dry-run self-test")
+    therm = sub.add_parser("thermal", help="thermal limiter: status reads the sensors once and shows the level")
+    therm.add_argument("action", choices=["status"])
     kill = sub.add_parser("kill", help="background kill switch: on stops all tasks, off releases it")
     kill.add_argument("state", choices=["on", "off", "status"])
     sub.add_parser("selftest", help="run 20 safety probes in temporary folders; PASS or FAIL each")
@@ -247,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
 
         return run_guided(default_home(), os.environ, dry_run=args.dry_run, name=args.name)
     home = default_home()
+    if args.cmd == "thermal":
+        return _thermal(home)
     if args.cmd == "models" and args.models_cmd == "set":
         try:
             save_model(home, args.task, args.model)
@@ -266,7 +273,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         backend, dry_run, desktop_reason = build_desktop(home / "desktop.json")
         blocklist = extra_blocklist(home / "desktop.json")
-    except ConfigError as exc:
+        thermal_cfg = load_thermal_config(home / CONFIG_NAME)
+    except (ConfigError, ThermalConfigError) as exc:
         print(f"Refusing to start: {exc}.")
         return 2
     lock = None
@@ -282,7 +290,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             # The server key signs every journal head (created on first start, kept outside the data folder).
             service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run,
-                              desktop_blocklist=blocklist, journal_key=load_key(None, create=True))
+                              desktop_blocklist=blocklist, journal_key=load_key(None, create=True),
+                              thermal_config=thermal_cfg,
+                              thermal_hub=SensorHub(default_sensors(), thermal_cfg.sensor_timeout_s))
         except (ValueError, JournalError, BackupError) as exc:  # a clear refusal, not a traceback
             print(f"Refusing to start: {str(exc).rstrip('.')}.")
             return 2
@@ -718,6 +728,7 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         if recovered:
             print(f"Recovered {recovered} background task step(s) left by an earlier run.")
         service.worker.start()
+        service.start_thermal()
         warning = plain_http_warning(args.host, tls is not None)
         if warning:
             print("=" * 72)
@@ -738,6 +749,20 @@ def _run(service: Service, args: argparse.Namespace) -> int:
             server.server_close()
         return 0
     return _chat(service, args.user)
+
+
+def _thermal(home: Path) -> int:
+    """`thermal status`: one read of the sensors, no server, no database, nothing written."""
+    try:
+        cfg = load_thermal_config(home / CONFIG_NAME)
+    except ThermalConfigError as exc:
+        print(f"Refusing to read thermal settings: {exc}.")
+        return 2
+    controller = ThermalController(cfg, SensorHub(default_sensors(), cfg.sensor_timeout_s))
+    controller.poll()
+    for line in status_lines(controller.snapshot()):
+        print(line)
+    return 0
 
 
 def _task(service: Service, args: argparse.Namespace) -> int:

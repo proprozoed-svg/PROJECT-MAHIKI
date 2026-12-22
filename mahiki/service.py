@@ -11,6 +11,7 @@ that user's own journal.jsonl. Neither holds message text, keys, tokens or rules
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import shutil
@@ -36,10 +37,12 @@ from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, De
 from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal, JournalError
+from .resilience import RoutedModel
 from .status import build_status
 from .admin_key import AdminKeys
+from .thermal import ModelGate, ThermalConfig, ThermalController
+from .thermal_sensors import SensorHub
 from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSuchUser, User, Users, UserError
-from .users import UserError
 from .workspace import SettingsError, UserGone, Workspaces
 
 MAX_MESSAGE = 4000
@@ -69,7 +72,8 @@ EXPORT_GAP_S = 600  # one export per user per 10 minutes
 
 class Service:
     def __init__(self, root: str | Path, models, clock=time.time, desktop_backend=None,
-                 desktop_dry_run: bool = True, desktop_blocklist=(), journal_key: bytes | None = None) -> None:
+                 desktop_dry_run: bool = True, desktop_blocklist=(), journal_key: bytes | None = None,
+                 thermal_config: ThermalConfig | None = None, thermal_hub: SensorHub | None = None) -> None:
         root = Path(root)
         root.mkdir(parents=True, exist_ok=True)
         restrict_process()  # files created from here on are owner-only
@@ -99,9 +103,23 @@ class Service:
         self._device_saved: dict[str, float] = {}  # device id -> when last-seen was last written
         self._alerted_locks: dict[str, str] = {}  # user id -> lock key already alerted
         self.background = BackgroundStore(root / "background.db", approval_ttl=approval_ttl)
+        # Thermal limiter. Off unless a config is given (the server gives one; tests do not touch hardware).
+        self.thermal = ThermalController(thermal_config or ThermalConfig(enabled=False),
+                                         thermal_hub or SensorHub([]), on_change=self._thermal_changed,
+                                         on_critical=self._thermal_critical)
+        # Owner alert hook: called with no arguments when the level reaches critical. Nothing is attached yet;
+        # the family notifier (PR #18) can set it. Until then the journal and the status flag are the alert.
+        self.alert_hook = None
+        self.gate = ModelGate(lambda: self.thermal.policy().model_slots)
+        for model in (models.values() if isinstance(models, dict) else []):
+            if isinstance(model, RoutedModel):
+                model.gate = self.gate
+                model.route_hint = self.thermal.route_hint
         self.worker = BackgroundWorker(self.background, self.workspaces,
                                        desktop=DesktopTools(desktop_backend, dry_run=desktop_dry_run,
-                                                            blocklist=desktop_blocklist))
+                                                            blocklist=desktop_blocklist),
+                                       pace=lambda: self.thermal.policy().pace_s,
+                                       paused=lambda: self.thermal.policy().paused, gate=self.gate)
         self.worker.idle_hook = self.run_due_jobs  # the daily credit report runs on idle ticks, once a day
         # Fix anything another account could read or write, and remember what was fixed for the log.
         check_home(root)  # refuses a folder that is not ours, before anything is changed in it
@@ -409,7 +427,25 @@ class Service:
 
     def status(self) -> dict[str, Any]:
         # No lock: the probe waits on the network, and the breaker reads are plain attribute reads.
-        return build_status(self.models)
+        out = build_status(self.models)
+        out["thermal"] = self.thermal.snapshot()
+        return out
+
+    def start_thermal(self) -> None:
+        self.thermal.start()
+
+    def _thermal_critical(self) -> None:
+        notified = self.alert_hook is not None
+        with contextlib.suppress(JournalError):  # an unusable journal must not cost the owner the alert
+            self.auth_journal.append("server", "thermal_alert", state="critical",
+                                     reason="owner alert " + ("sent to hook" if notified else "no hook attached"))
+        if notified:
+            self.alert_hook()
+
+    def _thermal_changed(self, old: str, new: str, source: str, value: float | None) -> None:
+        # Server-wide event: no user, no temperature value, only the two levels and the source name.
+        with contextlib.suppress(JournalError):
+            self.auth_journal.append("server", "thermal_level", state=new, reason=f"{old} to {new} via {source}")
 
     # --- chat, plan -----------------------------------------------------
 
@@ -677,6 +713,7 @@ class Service:
         return data, manifest
 
     def close(self) -> None:
+        self.thermal.stop()
         self.worker.stop()
         self.background.close()
         self.workspaces.close()
