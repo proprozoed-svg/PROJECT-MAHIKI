@@ -499,7 +499,7 @@ def write_build(out, spec, plan):
         json.dump(spec, f, indent=2)
 
 
-def main():
+def run():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
     ap.add_argument("out")
@@ -509,12 +509,12 @@ def main():
 
     pal = dict(DEFAULT_PALETTE)
     if a.palette:
-        pal.update(json.load(open(a.palette)))
-    spec = json.load(open(a.spec))
+        pal.update(json.load(open(a.palette, encoding="utf-8")))
+    spec = json.load(open(a.spec, encoding="utf-8"))
     os.makedirs(a.out, exist_ok=True)
 
     def save(name, text):
-        with open(os.path.join(a.out, name), "w") as f:
+        with open(os.path.join(a.out, name), "w", encoding="utf-8") as f:
             f.write(text)
 
     # Stage 1: boxes
@@ -563,5 +563,14 @@ def main():
     print(f"\nAll {len(gates)} gates pass. Built {a.out}/ (Blender script + ffmpeg command in 04_plan.json).")
 
 
+def main():
+    try:
+        return run()
+    except (OSError, ValueError, KeyError, TypeError) as exc:  # a bad spec: one clear line, not a traceback
+        what = f"missing field {exc}" if isinstance(exc, KeyError) else str(exc)
+        print(f"error: could not use the spec: {what}. Compare it with examples/hero_spec.json.", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
