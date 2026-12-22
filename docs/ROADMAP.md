@@ -220,3 +220,5 @@ Ideas from the research agent. Each has a feasibility note. Nothing here is buil
 | WhatsApp through the official Business API only | Hard limit | Unofficial automation breaks the terms. | Family plan |
 
 Status of this feed: research only. The next run adds new ideas and keeps the table sorted by feasibility.
+
+Cadence: the research run goes every 2 hours (set by the owner). Each run adds 3 to 5 ideas.
