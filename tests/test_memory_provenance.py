@@ -151,13 +151,14 @@ class RedTeamRegressionTests(unittest.TestCase):
             path = os.path.join(t, "memory.db")
             Memory(path).close()
             db = sqlite3.connect(path)
-            db.execute("PRAGMA user_version = 3")
+            newer = SCHEMA_VERSION + 1  # a build newer than this one
+            db.execute(f"PRAGMA user_version = {newer}")
             db.commit()
             db.close()
             with self.assertRaises(MemoryFormatError):
                 Memory(path)
             db = sqlite3.connect(path)
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], newer)
             db.close()
 
     def test_row_written_by_old_build_after_upgrade_shows_a_confidence(self):  # M02

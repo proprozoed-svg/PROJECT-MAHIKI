@@ -9,6 +9,10 @@ Recall can return nothing, and then Core must say it does not know.
 Provenance (schema version 2): each entry carries a confidence value, set from who wrote it.
 Old databases are migrated in place under a lock; their rows keep their source and time, and get
 a confidence from their author. Nothing is deleted by the migration.
+
+Corrections (schema version 3): 'correct' replaces wording, 'contradict' marks a fact wrong. Both are
+never hard-overwrites: the prior state goes to memory_history first, so 'undo' can step back. A
+contradicted fact is not recalled. Deleting a fact also deletes its history.
 """
 from __future__ import annotations
 
@@ -22,11 +26,12 @@ from dataclasses import dataclass
 TRUSTED_AUTHORS = {"user", "core"}
 MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
 REPEATS_TO_ACCEPT = 2
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_SHOWN = 300  # characters of fact text shown in a prompt or in 'why'; longer text says how much was cut
 COUNTED_SOURCE_TYPES = ("web", "specialist")  # the only types that can confirm a fact together
 JOINERS = {"\u200c", "\u200d"}  # zero-width joiners inside Indic words; shown as they are
 SAFE_FIELD = re.compile(r"[A-Za-z0-9._:/@-]{1,120}")
+STATUS_CONTRADICTED = "contradicted"  # hidden from recall, kept for undo
 
 # Confidence is a plain 0-1 score chosen from who wrote the fact. These are design choices, not measurements.
 CONFIDENCE_BY_AUTHOR = {"user": 1.0, "core": 0.9}
@@ -45,6 +50,24 @@ CREATE TABLE IF NOT EXISTS memory (
     sources TEXT NOT NULL DEFAULT '',
     confidence REAL
 );
+-- Journal of changes. Each row is the state of one entry BEFORE a correction or a contradiction.
+-- Nothing is overwritten without a row here first; undo restores from these rows.
+CREATE TABLE IF NOT EXISTS memory_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    memory_id INTEGER NOT NULL,
+    changed_at REAL NOT NULL,
+    action TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    old_text TEXT NOT NULL,
+    old_norm TEXT NOT NULL,
+    old_source TEXT NOT NULL,
+    old_author TEXT NOT NULL,
+    old_status TEXT NOT NULL,
+    old_sources TEXT NOT NULL DEFAULT '',
+    old_confidence REAL,
+    undone_at REAL
+);
+CREATE INDEX IF NOT EXISTS memory_history_by_entry ON memory_history (memory_id, id);
 """
 
 # Characters that must never appear raw in a prompt or a terminal: controls, format marks, line and paragraph separators.
@@ -74,7 +97,12 @@ class Entry:
             origin = "I saved this myself"
         else:
             origin = f"it came from {safe_field(self.source)}, which I do not fully trust"
-        state = "in use" if self.status == "accepted" else "not used yet, waiting for your OK or a second source"
+        if self.status == "accepted":
+            state = "in use"
+        elif self.status == STATUS_CONTRADICTED:
+            state = "marked wrong, not used (you can undo this)"
+        else:
+            state = "not used yet, waiting for your OK or a second source"
         return (
             f"#{self.id} {safe_text(self.text)}: {origin}. Saved {when}. "
             f"Confidence {self.confidence:.0%}. {state.capitalize()}."
@@ -148,12 +176,15 @@ class Memory:
     def __init__(self, path: str = ":memory:") -> None:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA secure_delete = ON")  # deleted text is overwritten in the file
         self.db.executescript(SCHEMA)
         try:
             self._migrate()
         except Exception:
             self.db.close()  # a refused or failed file must not stay open
             raise
+        self.db.execute("DELETE FROM memory_history WHERE memory_id NOT IN (SELECT id FROM memory)")
+        self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -219,6 +250,9 @@ class Memory:
         key = _strict(text)
         if not any(ch.isalnum() for ch in key):
             return  # nothing to compare, so never promote on it
+        marked = self.db.execute("SELECT text FROM memory WHERE status = ?", (STATUS_CONTRADICTED,)).fetchall()
+        if any(_strict(r["text"]) == key for r in marked):
+            return  # you marked this wording wrong: web or specialist repeats must not bring it back
         rows = self.db.execute("SELECT id, text, source FROM memory WHERE status = 'candidate'").fetchall()
         matching = [r for r in rows if _strict(r["text"]) == key]
         types = {source_type(r["source"]) for r in matching} - {"other"}
@@ -252,14 +286,217 @@ class Memory:
 
     def accept(self, entry_id: int) -> None:
         """Your explicit OK on a candidate."""
-        self.db.execute("UPDATE memory SET status = 'accepted' WHERE id = ?", (entry_id,))
+        self.db.execute("UPDATE memory SET status = 'accepted' WHERE id = ? AND status = 'candidate'", (entry_id,))
         self.db.commit()
 
     def forget(self, entry_id: int) -> bool:
         """Delete means delete: the row is gone from search and from storage."""
-        cur = self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
+        if self.db.execute("SELECT 1 FROM memory WHERE id = ?", (entry_id,)).fetchone() is None:
+            return False
+        # Delete means delete: earlier and later wordings of the same fact go too, so no old wording stays stored.
+        group = sorted(self._lineage(entry_id))
+        marks = ",".join("?" * len(group))
+        self.db.execute(f"DELETE FROM memory WHERE id IN ({marks})", group)
+        self.db.execute(f"DELETE FROM memory_history WHERE memory_id IN ({marks})", group)
         self.db.commit()
-        return cur.rowcount == 1
+        return True
+
+    # --- corrections: nothing is hard-overwritten; every change keeps the prior state for undo ---
+
+    def _journal(self, r: sqlite3.Row, action: str, note: str = "") -> None:
+        self.db.execute(
+            "INSERT INTO memory_history (memory_id, changed_at, action, note, old_text, old_norm,"
+            " old_source, old_author, old_status, old_sources, old_confidence)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (r["id"], time.time(), action, note, r["text"], r["norm"], r["source"], r["author"],
+             r["status"], r["sources"], r["confidence"]),
+        )
+
+    def _row(self, entry_id: int) -> sqlite3.Row:
+        r = self.db.execute("SELECT * FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        if r is None:
+            raise KeyError(f"no stored fact #{entry_id}")
+        return r
+
+    def correct(self, entry_id: int, new_text: str, source: str = "user", author: str = "user") -> Entry:
+        """Store the new wording as a new fact, and link the old fact(s) to it.
+
+        The new wording goes through write(), so every gate on write() applies to it too. The old fact and
+        its saved copies stay in use until the new wording is accepted; then they are superseded, so only
+        one wording is in use. Everything is journaled first.
+
+        Only a trusted author (you or core) can supersede your fact. An untrusted correction is stored as a
+        separate candidate and never links to, or replaces, a fact that is already in use.
+        """
+        r = self._row(entry_id)
+        if r["status"] == STATUS_CONTRADICTED:
+            raise ValueError("that fact is marked wrong; undo the mark first")
+        new_text = new_text.strip()
+        if not new_text:
+            raise ValueError("empty correction")
+        if _strict(new_text) == _strict(r["text"]):
+            raise ValueError("the correction is the same as the stored fact")
+        new = self.write(new_text, source, author)
+        if author not in TRUSTED_AUTHORS:
+            return new
+        key = _strict(r["text"])
+        copies = [
+            s for s in self.db.execute("SELECT * FROM memory WHERE status = 'accepted' AND id <> ?", (entry_id,))
+            if _strict(s["text"]) == key
+        ]
+        self._journal(r, "correct", note=str(new.id))
+        for c in copies:
+            self._journal(c, "copy-of", note=str(new.id))
+        if new.status == "accepted":
+            for row_id in [entry_id] + [c["id"] for c in copies]:
+                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, row_id))
+        self.db.commit()
+        return new
+
+    def _reconcile(self) -> None:
+        """Supersede: an old wording linked to an accepted replacement is no longer in use.
+
+        Runs before every recall, so a yes on a held correction (which this class does not see directly)
+        still leaves only one wording in use. No journal row is written, so undo keeps its meaning.
+        """
+        ids = [r["id"] for r in self.db.execute(
+            "SELECT DISTINCT m.id AS id FROM memory m"
+            " JOIN memory_history h ON h.memory_id = m.id"
+            " JOIN memory n ON n.id = CAST(h.note AS INTEGER)"
+            " WHERE h.action IN ('correct', 'copy-of') AND h.undone_at IS NULL"
+            " AND m.status = 'accepted' AND n.status = 'accepted'"
+        ).fetchall()]
+        if ids:
+            marks = ",".join("?" * len(ids))
+            self.db.execute(f"UPDATE memory SET status = ? WHERE id IN ({marks})", [STATUS_CONTRADICTED, *ids])
+            self.db.commit()
+
+    def _lineage(self, entry_id: int, kinds: tuple[str, ...] = ("correct", "copy-of")) -> set[int]:
+        """Every wording linked to this fact by a correction, undone or not, in either direction."""
+        adj: dict[int, set[int]] = {}
+        marks = ",".join("?" * len(kinds))
+        for r in self.db.execute(
+            f"SELECT memory_id, note FROM memory_history WHERE action IN ({marks})", kinds
+        ).fetchall():
+            try:
+                a, b = r["memory_id"], int(r["note"])
+            except ValueError:
+                continue
+            adj.setdefault(a, set()).add(b)
+            adj.setdefault(b, set()).add(a)
+        seen, stack = {entry_id}, [entry_id]
+        while stack:
+            for m in adj.get(stack.pop(), ()):
+                if m not in seen:
+                    seen.add(m)
+                    stack.append(m)
+        return seen
+
+    def discard(self, entry_id: int) -> bool:
+        """'No' on a held or pending wording: delete that wording and every journal row that mentions it.
+
+        Older wordings it superseded come back into use. Nothing of the discarded text is kept.
+        """
+        row = self.db.execute("SELECT status FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        if row is None:
+            self.db.execute("DELETE FROM memory_history WHERE memory_id = ?", (entry_id,))
+            self.db.commit()
+            return False
+        if row["status"] == "accepted":
+            raise ValueError("that wording is in use; mark it wrong instead of discarding it")
+        self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
+        self.db.execute("DELETE FROM memory_history WHERE memory_id = ? OR note = ?", (entry_id, str(entry_id)))
+        self.db.commit()
+        return True
+
+    def contradict(self, entry_id: int, reason: str = "", author: str = "user") -> Entry:
+        """Mark a fact as wrong. Copies of the same wording that are in use are marked too, each journaled.
+
+        No free text is stored with the mark: a reason can carry a secret, so `reason` is accepted and dropped.
+        """
+        if author not in TRUSTED_AUTHORS:
+            raise PermissionError("only you can mark a fact wrong")
+        r = self._row(entry_id)
+        if r["status"] == STATUS_CONTRADICTED:
+            return self.provenance(entry_id)
+        key = _strict(r["text"])
+        siblings = [
+            s for s in self.db.execute("SELECT * FROM memory WHERE status = 'accepted' AND id <> ?", (entry_id,))
+            if _strict(s["text"]) == key
+        ]
+        self._journal(r, "contradict")
+        self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+        for s in siblings:
+            self._journal(s, "contradict", "copy")
+            self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, s["id"]))
+        self.db.commit()
+        return self.provenance(entry_id)
+
+    def undo(self, entry_id: int, author: str = "user") -> Entry:
+        """Undo the most recent change to one fact. Each call steps back one change.
+
+        Only one wording in a correction lineage may be in use. So when a wording comes back, every
+        other wording of the same lineage that is in use is marked wrong, and journaled.
+        """
+        if author not in TRUSTED_AUTHORS:
+            raise PermissionError("only you can undo a change")
+        self._row(entry_id)
+        j = self.db.execute(
+            "SELECT * FROM memory_history WHERE memory_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 1",
+            (entry_id,),
+        ).fetchone()
+        if j is None:
+            raise LookupError(f"nothing to undo for #{entry_id}")
+        lineage = self._lineage(entry_id, kinds=("correct",))
+        self.db.execute(
+            "UPDATE memory SET text = ?, norm = ?, source = ?, author = ?, status = ?, confidence = ?,"
+            " sources = ? WHERE id = ?",
+            (j["old_text"], j["old_norm"], j["old_source"], j["old_author"], j["old_status"],
+             j["old_confidence"], j["old_sources"], entry_id),
+        )
+        if j["action"] == "copy-of" and j["note"].isdigit():
+            # A saved copy stays superseded while its replacement is in use: undo never brings back two wordings.
+            rep_row = self.db.execute("SELECT status FROM memory WHERE id = ?", (int(j["note"]),)).fetchone()
+            if rep_row is not None and rep_row["status"] == "accepted":
+                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+        self.db.execute("UPDATE memory_history SET undone_at = ? WHERE id = ?", (time.time(), j["id"]))
+        if j["action"] == "correct" and j["note"].isdigit():
+            rep_row = self.db.execute("SELECT * FROM memory WHERE id = ?", (int(j["note"]),)).fetchone()
+            if rep_row is not None and rep_row["status"] != STATUS_CONTRADICTED:
+                self._journal(rep_row, "contradict", "undo")  # cancels the replacement, held or in use
+                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, rep_row["id"]))
+        if j["old_status"] == "accepted":
+            for other in sorted(lineage - {entry_id}):
+                o = self.db.execute("SELECT * FROM memory WHERE id = ?", (other,)).fetchone()
+                if o is not None and o["status"] == "accepted":
+                    self._journal(o, "contradict", "undo")
+                    self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, other))
+        self.db.commit()
+        return self.provenance(entry_id)
+
+    def history(self, entry_id: int) -> list[dict]:
+        """Every recorded change to one fact, oldest first. Undone changes stay listed, marked as undone."""
+        rows = self.db.execute(
+            "SELECT * FROM memory_history WHERE memory_id = ? ORDER BY id", (entry_id,)
+        ).fetchall()
+        return [
+            {
+                "changed_at": r["changed_at"],
+                "action": r["action"],
+                "note": r["note"],
+                "old_text": r["old_text"],
+                "old_status": r["old_status"],
+                "undone": r["undone_at"] is not None,
+            }
+            for r in rows
+        ]
+
+    def contradicted(self) -> list[Entry]:
+        """Facts marked wrong. Not recalled, but still here so you can undo the mark."""
+        rows = self.db.execute(
+            "SELECT * FROM memory WHERE status = ? ORDER BY id", (STATUS_CONTRADICTED,)
+        ).fetchall()
+        return [self._entry(r) for r in rows]
 
     def provenance(self, entry_id: int) -> Entry | None:
         """Where one entry came from, whatever its status. None when it does not exist."""
@@ -281,6 +518,7 @@ class Memory:
 
         Returns [] when nothing matches, which is a valid answer. Duplicates of the same text are shown once.
         """
+        self._reconcile()
         words = set(_norm(query).split())
         if not words:
             return []
