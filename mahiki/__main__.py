@@ -8,7 +8,7 @@ from pathlib import Path
 from .context import ChatSession
 from .core import Core
 from .gateway import ToolGateway
-from .memory import Memory
+from .memory import UNSURE_ENV, Memory, load_unsure_below
 from .models import build_models
 from .rules import load_rules
 from .skills import SkillRegistry
@@ -27,6 +27,7 @@ def main() -> int:
         session=ChatSession(),
         skills=SkillRegistry(home / "skills"),
         memory=Memory(str(home / "memory.db")),
+        unsure_below=load_unsure_below(os.environ.get(UNSURE_ENV)),
     )
     for task_id in core.recover():
         print(f"(task {task_id} was unfinished and is now marked interrupted)")
@@ -38,7 +39,11 @@ def main() -> int:
             return 0
         if not line.strip():
             return 0
-        reply = core.handle(line)
+        try:
+            reply = core.handle(line)
+        except Exception:  # one bad message must not end the session; details stay out of the terminal
+            print("mahiki> Something went wrong with that message. Nothing was changed.  [error, none]")
+            continue
         print(f"mahiki> {reply.text}  [{reply.state}, {reply.specialist}]")
         for step in reply.plan:
             print(f"   plan {step}")
