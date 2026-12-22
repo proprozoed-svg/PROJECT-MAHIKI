@@ -78,3 +78,7 @@ That refusal is the fix: nothing is stored. Both probes now count a refusal as s
 | R06 (latent) | Low | `write()` refuses the source labels `user` and `core` from an untrusted author, but `merge_source(id, "user:x")` still stores one. The row stays an untrusted candidate at 40% and cannot confirm anything, so only the label is wrong. Nothing calls `merge_source` today. | Put the same check in `merge_source`. |
 
 Accepted: `write()` trusts its `author` argument. A future web writer must set it in code.
+
+# Round 4, commit `360b426b`
+
+R06 is closed. 29 probes, 0 open. The branch's own 130 tests pass. PR #36 is clear to merge from the security side.
