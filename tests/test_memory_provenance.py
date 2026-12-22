@@ -215,6 +215,12 @@ class RedTeamRound2Tests(unittest.TestCase):
         self.m.write("The exam is cancelled", source="forum:y", author="study")
         self.assertEqual(self.m.provenance(e.id).status, "candidate")
 
+    def test_merge_cannot_label_a_source_as_yours(self):  # R06
+        e = self.m.write("exam is in march", source="web:a.example", author="web")
+        with self.assertRaises(ValueError):
+            self.m.merge_source(e.id, "user")
+        self.assertEqual(self.m.count(), 1)
+
     def test_superscript_does_not_equal_plain_digits(self):  # R03
         a = self.m.write("The limit is 10² mg", source="web:a.example", author="web")
         self.m.write("The limit is 102 mg", source="specialist:study", author="study")

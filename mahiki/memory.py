@@ -259,6 +259,8 @@ class Memory:
 
         The new row is always untrusted, even when it copies one of your own facts.
         """
+        if source.split(":", 1)[0].strip().lower() in TRUSTED_AUTHORS:
+            raise ValueError("untrusted writers may not use the user or core source label")
         row = self.db.execute("SELECT text FROM memory WHERE id = ?", (entry_id,)).fetchone()
         if row is None:
             return
