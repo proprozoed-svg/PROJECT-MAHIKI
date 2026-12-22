@@ -282,5 +282,127 @@ def _():
     return "the next person who signs in sees the last person's words" if w.voice_view.transcript_text() else ""
 
 
+# --- round 2: attacks on the fixes in 6c9949c1 ---
+
+def fill(v, n):
+    block = threading.Event()
+    for _ in range(n):
+        v._runner.submit(lambda: block.wait(15), lambda _r: None, lambda _m: None)
+    return block
+
+
+@probe("W01", "High", "letting go of the button closes the mic even when the shared thread pool is busy")
+def _():
+    card, v = rig(2)
+    v.talk.pressed.emit()
+    pump(lambda: card.live())
+    fill(v, 2)
+    v.talk.released.emit()
+    closed = pump(lambda: not card.live(), 3)
+    return "" if closed else f"still recording 3 s after release, label {v.mic_label.text()!r}"
+
+
+@probe("W02", "Medium", "changing the engine while a press is still queued does not leave the old mic open")
+def _():
+    card, v = rig(1)
+    block = fill(v, 1)
+    v.talk.pressed.emit()  # queued behind other work
+    v.set_backend(FasterWhisperBackend("small", Card().load))
+    pump(seconds=0.2)
+    block.set()
+    pump(lambda: card.live(), 1)
+    v.talk.released.emit()
+    pump(seconds=0.4)
+    v.mic.switch_off()
+    pump(seconds=0.6)
+    return "the old engine keeps recording after release and off" if card.live() else ""
+
+
+@probe("W03", "Medium", "words still being worked out at sign-out do not appear for the next person")
+def _():
+    card, v = rig()
+    card.model_wait = threading.Event()
+    v.talk.pressed.emit()
+    pump(lambda: card.live())
+    v.talk.released.emit()
+    pump(lambda: card.transcribed)
+    v.clear_transcript()  # what sign-out calls
+    card.model_wait.set()
+    pump(lambda: v.transcript_text(), 1)
+    return f"after sign-out the screen shows {v.transcript_text()!r}" if v.transcript_text() else ""
+
+
+def held_sign_out():
+    """The real window: the talk button is held with the mouse when the session ends."""
+    import tempfile
+
+    from mahiki_desktop.main_window import MainWindow
+    from mahiki_desktop.store import make_qsettings
+    from mahiki_desktop.tasks import SyncRunner
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    w = MainWindow(make_qsettings(os.path.join(tempfile.mkdtemp(), "s.ini")), runner=SyncRunner(), mock=True)
+    w.show()
+    w.root.setCurrentIndex(1)
+    w.sections.setCurrentWidget(w.voice_view)
+    APP.processEvents()
+    QTest.mousePress(w.voice_view.talk, Qt.MouseButton.LeftButton)
+    if not w.voice_backend.listening:
+        raise SystemExit("probe could not open the mic")
+    w._sign_out()
+    APP.processEvents()
+    return w
+
+
+@probe("W04", "High", "signing out while the button is held closes the mic")
+def _():
+    return "still recording after sign-out" if held_sign_out().voice_backend.listening else ""
+
+
+@probe("W07", "Medium", "signing out while the button is held leaves no words for the next person")
+def _():
+    text = held_sign_out().voice_view.transcript_text()
+    return f"after sign-out the screen holds {text!r}" if text else ""
+
+
+@probe("W05", "Low", "the talk button works again when the mic fails after a quick tap")
+def _():
+    card = Card()
+    card.opening = ev(1)
+    card, v = rig(4, card)
+    real = Stream.start
+
+    def fail(self):
+        raise OSError("no device")
+    Stream.start = fail
+    v.talk.pressed.emit()
+    pump(lambda: card.streams)
+    v.talk.released.emit()
+    card.opening[0].set()
+    pump(seconds=0.5)
+    Stream.start = real
+    return "" if v.talk.isEnabled() else "the talk button stays disabled"
+
+
+@probe("W06", "High", "40 random presses, releases, offs and ons always end closed")
+def _():
+    import random
+    for seed in range(4):
+        rnd = random.Random(seed)
+        card = Card()
+        card.opening = ev(60)
+        for e in card.opening:
+            threading.Timer(rnd.random() * 0.8, e.set).start()
+        card, v = rig(4, card)
+        for _ in range(40):
+            rnd.choice([v.talk.pressed.emit, v.talk.released.emit, v.mic.switch_off, v.mic.switch_on])()
+            pump(seconds=rnd.random() * 0.02)
+        v.talk.released.emit()
+        v.mic.switch_off()
+        if not pump(lambda: all(e.is_set() for e in card.opening) and not card.live(), 3):
+            return f"seed {seed}: streams {card.live()} still open"
+    return ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))

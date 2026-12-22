@@ -39,6 +39,7 @@ so no real microphone was tested.
 | #37 | 2a2f082c | 12 of 12 stopped | S01-S03, one open | Low S02 (budgets under about 170 characters are exceeded) |
 | #37 | 2a588a16 | 12 of 12 stopped | S01-S03 stopped | none |
 | #42 | 085060b5 | 12 of 12 stopped | G01 G02 stopped | none |
+| #39 | 6c9949c1 | 13 of 13 stopped | W01-W07, five open | High W01, Medium W02 W03 W07, Low W05 |
 
 PRs #37 and #42 are clean. R05 was also run on Python 3.11 and 3.12.
 
