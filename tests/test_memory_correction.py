@@ -299,6 +299,12 @@ class CorrectionRound4Tests(unittest.TestCase):
         secret_reason = "the real PIN is 4321"
         self.assertNotIn(secret_reason, self._dump())
 
+    def test_discard_refuses_a_wording_in_use(self):  # A08
+        e = self.m.write("Exam is on March 3", "user", "user")
+        with self.assertRaises(ValueError):
+            self.m.discard(e.id)
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 3"])
+
     def test_untrusted_correction_never_supersedes_a_trusted_fact(self):  # A07
         old = self.m.write("My salary is 50000 rupees", "user", "user")
         new = self.m.correct(old.id, "My salary is 60000 rupees", source="web:a", author="web")
