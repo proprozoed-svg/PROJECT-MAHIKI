@@ -25,7 +25,7 @@ GENESIS = "0" * 64
 FIELDS = frozenset({
     "task_id", "approval_id", "decision", "tool", "state",
     "specialist", "reason", "count", "item", "conversation",
-    "address", "seconds", "strikes",  # intrusion defence: an address is an owner-facing fact, never content
+    "address", "seconds", "strikes", "digest",  # intrusion defence: an address is an owner-facing fact, never content
 })
 MAX_TEXT = 80
 
@@ -173,8 +173,13 @@ def _mac(key: bytes, seq: int, digest: str) -> str:
 
 
 def _write_signed(target: Path, seq: int, digest: str, key: bytes) -> None:
+    """Written in full and flushed to disk before it replaces the old file, so a power cut never leaves an empty head."""
     tmp = target.with_name(target.name + ".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "hash": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
+    body = json.dumps({"seq": seq, "hash": digest, "mac": _mac(key, seq, digest)}).encode("utf-8")
+    with open(tmp, "wb") as fh:
+        fh.write(body)
+        fh.flush()
+        os.fsync(fh.fileno())
     os.replace(tmp, target)
 
 
@@ -198,6 +203,26 @@ def _remove_quietly(target: Path) -> None:
         target.unlink()
 
 
+def _tail_line_at_end(fh) -> tuple[str | None, bool]:
+    """The last complete line and whether the file ends with a newline. Reads from the end; never the whole file."""
+    fh.seek(0, os.SEEK_END)
+    pos = fh.tell()
+    buf = b""
+    while pos > 0:
+        step = min(65536, pos)
+        pos -= step
+        fh.seek(pos)
+        buf = fh.read(step) + buf
+        if buf.count(b"\n") >= 2 or pos == 0:
+            break
+    ends_clean = buf.endswith(b"\n") or buf == b""
+    lines = [x for x in buf.split(b"\n") if x.strip()]
+    if not ends_clean:
+        complete = buf[: buf.rfind(b"\n") + 1] if b"\n" in buf else b""
+        lines = [x for x in complete.split(b"\n") if x.strip()]
+    return (lines[-1].decode("utf-8") if lines else None), ends_clean
+
+
 def _recover(path: Path, fh) -> tuple[str | None, str, int]:
     """Make the file agree with its heads before a write. Returns (last line, digest of it, its seq).
 
@@ -205,19 +230,23 @@ def _recover(path: Path, fh) -> tuple[str | None, str, int]:
     - A pending head whose line is in the file means the head was not moved on yet: it is promoted.
     - A file with no key and a plain head (older version) is accepted, and gets a key and a signed head.
     - Anything else does not match: JournalBroken, and nothing is written."""
-    fh.seek(0)
-    data = fh.read()
-    if data and not data.endswith(b"\n"):
-        cut = data.rfind(b"\n") + 1
+    last, ends_clean = _tail_line_at_end(fh)
+    if not ends_clean:
+        fh.seek(0, os.SEEK_END)
+        size = fh.tell()
+        cut = size
+        # cut back to just after the last newline (a half-written line was never covered by a head)
+        while cut > 0:
+            fh.seek(max(0, cut - 65536))
+            chunk = fh.read(cut - max(0, cut - 65536))
+            idx = chunk.rfind(b"\n")
+            if idx >= 0:
+                cut = max(0, cut - 65536) + idx + 1
+                break
+            cut = max(0, cut - 65536)
         fh.truncate(cut)
         fh.flush()
         os.fsync(fh.fileno())
-        data = data[:cut]
-    try:
-        lines = [x for x in data.decode("utf-8").splitlines() if x.strip()]
-    except UnicodeDecodeError:
-        raise JournalBroken("the journal is not valid text; nothing was written") from None
-    last = lines[-1] if lines else None
     try:
         prev, seq = (_digest(last), json.loads(last)["seq"]) if last else (GENESIS, 0)
     except (ValueError, KeyError, TypeError):

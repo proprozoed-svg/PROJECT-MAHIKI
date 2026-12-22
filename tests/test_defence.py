@@ -318,3 +318,39 @@ class QuarantineTests(unittest.TestCase):
         conn.request("POST", "/api/v1/admin/quarantine-auth-log", body=b"", headers={"X-Requested-With": "mahiki"})
         self.assertEqual(conn.getresponse().status, 403)
         conn.close()
+
+
+class QuarantineRoundTwoTests(unittest.TestCase):
+    def test_two_quarantines_never_overwrite_each_other(self):
+        from mahiki.service import Service
+        from mahiki.adapters import ScriptedModel
+        from tests.support import good_responder
+        with tempfile.TemporaryDirectory() as d:
+            svc = Service(d, ScriptedModel(good_responder))
+            try:
+                for _ in range(2):
+                    svc.auth_journal.append("server", "login_ok")
+                    p = svc.auth_journal.path
+                    p.write_text("\n".join(p.read_text().splitlines()[:1]) + "\n")
+                    svc.quarantine_auth_log()
+                copies = sorted(x.name for x in Path(d).glob("*quarantined-*"))
+                self.assertEqual(len(copies), 4)  # log and head, twice: no copy replaced another
+            finally:
+                svc.close()
+
+    def test_a_paused_sign_in_answers_503_not_500(self):
+        from mahiki.service import Service, ApiError
+        from mahiki.adapters import ScriptedModel
+        from tests.support import good_responder
+        with tempfile.TemporaryDirectory() as d:
+            svc = Service(d, ScriptedModel(good_responder))
+            try:
+                made = svc.create_user("Ana")
+                svc.auth_journal.append("server", "login_ok")
+                p = svc.auth_journal.path
+                p.write_text("", encoding="utf-8")  # the log is gone but its head and key remain
+                with self.assertRaises(ApiError) as ctx:
+                    svc.login("Ana", made["key"], "local")
+                self.assertEqual(ctx.exception.status, 503)
+            finally:
+                svc.close()

@@ -43,6 +43,16 @@ class ApiError(Exception):
         self.message = message
 
 
+def _unused_name(base: Path, suffix: str) -> Path:
+    """base + suffix, with a counter if that name is taken, so an earlier copy is never overwritten."""
+    candidate = base.with_name(base.name + suffix)
+    n = 1
+    while candidate.exists():
+        candidate = base.with_name(f"{base.name}{suffix}-{n}")
+        n += 1
+    return candidate
+
+
 def _anon(raw: object) -> str:
     """A stand-in for a name that failed login: enough to group attempts, never the name itself."""
     return "anon:" + hashlib.sha256(repr(raw).encode("utf-8")).hexdigest()[:12]
@@ -101,7 +111,10 @@ class Service:
             except LoginFailed:
                 self.auth_journal.append(_anon(name), "login_failed", reason="wrong name or key")
                 raise ApiError(401, "wrong name or key") from None
-            self.auth_journal.append(user.id, "login_ok")
+            try:
+                self.auth_journal.append(user.id, "login_ok")
+            except Exception:  # JournalBroken: the auth log does not match its heads, so sign-in is paused
+                raise ApiError(503, "sign-in is paused: the owner must recover the auth log") from None
             return {"token": token, "expires_in": IDLE_TTL_S, "user": asdict(user)}
 
     def logout(self, token: str | None) -> None:
@@ -372,18 +385,20 @@ class Service:
         path = self.auth_journal.path
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         with self._users_lock:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
             moved = []
             for src in (path, jmod.head_path(path), jmod._pending_path(path)):
                 if src.exists():
-                    dst = src.with_name(f"{src.name}.quarantined-{stamp}")
+                    dst = _unused_name(src, f".quarantined-{stamp}")  # never replaces an existing file
                     os.replace(src, dst)
                     moved.append(dst.name)
             kp = jmod.key_path(path)
             if kp.exists():
-                kp.replace(kp.with_name(kp.name + f".retired-{stamp}"))
-            self.auth_journal.append("server", "log_quarantined", reason=f"auth log set aside by {by[:32]}")
+                kp.replace(_unused_name(kp, f".retired-{stamp}"))
+            self.auth_journal.append("server", "log_quarantined", reason=f"auth log set aside by {by[:32]}",
+                                     digest=digest)
         self.security_event("log_quarantined", {"address": "server", "reason": "auth log set aside; fresh signed log started"})
-        return {"quarantined": moved, "fresh_log": True}
+        return {"quarantined": moved, "sha256": digest, "fresh_log": True}
 
     def security_event(self, kind: str, fields: dict[str, Any]) -> None:
         """Intrusion defence events (bans, unbans). Journaled to auth.jsonl, then sent to the owner's

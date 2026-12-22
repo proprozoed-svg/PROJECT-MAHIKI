@@ -41,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd")
     add = sub.add_parser("adduser", help="create a named user")
     add.add_argument("name")
+    sub.add_parser("quarantine-auth-log", help="owner, on this machine: set a tampered auth log aside and start a fresh signed one")
     reset = sub.add_parser("reset-key", help="admin: new key for a user; ends their sessions")
     reset.add_argument("name")
     serve = sub.add_parser("serve", help="run the local API server")
@@ -153,6 +154,10 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         created = service.create_user(args.name)
         print(f"Created user {created['user']['name']}.")
         print(f"Key (shown once, keep it safe): {created['key']}")
+        return 0
+    if args.cmd == "quarantine-auth-log":  # runs on the server's own machine: the owner's shell, not the network
+        import json as _json
+        print(_json.dumps(service.quarantine_auth_log(by="owner command line")))
         return 0
     if args.cmd == "reset-key":
         done = service.reset_key(args.name)
