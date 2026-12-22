@@ -33,7 +33,7 @@ PROBE_LIMIT = 40  # refused requests per address per PROBE_WINDOW_S
 PROBE_WINDOW_S = 300.0
 BAN_STEPS_S = (15 * 60, 60 * 60, 6 * 60 * 60, 24 * 60 * 60)
 STRIKE_RESET_S = 24 * 60 * 60
-PROBE_STATUSES = frozenset({401, 403, 404, 405, 429})  # 429 counts too: lock answers must not be free guesses
+PROBE_STATUSES = frozenset({400, 401, 403, 404, 405, 429, 501})  # 429 counts too: lock answers must not be free guesses
 MAX_TRACKED = 10_000
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
 
@@ -165,10 +165,19 @@ class Guard:
                 break
             if victim is None and rec.banned_until <= now:
                 victim = address
-            if count >= 63:
+            if count >= 63 and victim is not None:
                 break
         if victim is None:
-            victim = next(iter(self._recs))  # every record is banned: drop the oldest
+            # The oldest 64 are all banned: look further for any record that is not banned. A live ban is
+            # never evicted; if every record is banned, the table grows instead (bounded by 2 x MAX_TRACKED).
+            for address, rec in self._recs.items():
+                if rec.banned_until <= now:
+                    victim = address
+                    break
+        if victim is None:
+            if len(self._recs) < 2 * MAX_TRACKED:
+                return
+            victim = next(iter(self._recs))
         del self._recs[victim]
 
     def _load(self) -> None:

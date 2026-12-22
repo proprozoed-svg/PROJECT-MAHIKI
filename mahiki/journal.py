@@ -11,8 +11,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -101,6 +103,7 @@ class Journal:
                         prev, seq = GENESIS, 0
                     else:
                         prev, seq = _digest(last), json.loads(last)["seq"]
+                    _refuse_if_out_of_step(self.path, last, prev, seq)  # never extend a journal that lost lines
                     record = {
                         "seq": seq + 1,
                         "ts": round(time.time(), 3),
@@ -114,7 +117,7 @@ class Journal:
                     fh.write((line + "\n").encode("utf-8"))
                     fh.flush()
                     os.fsync(fh.fileno())
-                    _write_head(self.path, record["seq"], _digest(line))
+                    _write_head(self.path, record["seq"], _digest(line), _key_for(self.path, create=True))
                 finally:
                     if fcntl is not None:
                         fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
@@ -127,12 +130,57 @@ def head_path(path: str | Path) -> Path:
     return p.with_name(p.name + ".head")
 
 
-def _write_head(path: str | Path, seq: int, digest: str) -> None:
-    """The head (last seq and its hash) lives in its own file, replaced atomically on every append.
-    A line dropped from the end of the journal then no longer matches it, and verify() reports that."""
+class JournalBroken(RuntimeError):
+    """The journal does not match its head: lines were cut, or the head was removed. Nothing is appended."""
+
+
+def _refuse_if_out_of_step(path: Path, last: str | None, prev: str, seq: int) -> None:
+    key = _key_for(path, create=False)
+    head = head_path(path)
+    if key is None:
+        return  # a journal with no key is the legacy form; it is checked by verify() alone
+    if not head.is_file():
+        if last is not None:
+            raise JournalBroken("the journal has lines but its head is missing; nothing was written")
+        return
+    try:
+        saved = json.loads(head.read_text(encoding="utf-8"))
+    except ValueError:
+        raise JournalBroken("the journal head is unreadable; nothing was written") from None
+    if saved.get("seq") != seq or saved.get("hash") != prev or \
+            not hmac.compare_digest(str(saved.get("mac", "")), _mac(key, seq, prev)):
+        raise JournalBroken("the journal does not match its head; nothing was written")
+
+
+def key_path(path: str | Path) -> Path:
+    p = Path(path)
+    return p.with_name(p.name + ".key")
+
+
+def _key_for(path: str | Path, create: bool) -> bytes | None:
+    """The secret that signs the head. Created once, owner-only. Without it, nobody can write a head
+    that verify() accepts, so re-chaining an edited journal is detected."""
+    kp = key_path(path)
+    if kp.is_file():
+        return kp.read_bytes()
+    if not create:
+        return None
+    fd = os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(secrets.token_hex(32).encode("ascii"))  # text, so every tool can read the file
+    return kp.read_bytes()
+
+
+def _mac(key: bytes, seq: int, digest: str) -> str:
+    return hmac.new(key, f"{seq}:{digest}".encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def _write_head(path: str | Path, seq: int, digest: str, key: bytes) -> None:
+    """The head (last seq, its hash, and a MAC keyed by the secret) lives in its own file, replaced atomically
+    on every append. A line dropped from the end, a rewritten chain, or a deleted journal no longer verifies."""
     head = head_path(path)
     tmp = head.with_name(head.name + ".tmp")
-    tmp.write_text(json.dumps({"seq": seq, "hash": digest}), encoding="utf-8")
+    tmp.write_text(json.dumps({"seq": seq, "hash": digest, "mac": _mac(key, seq, digest)}), encoding="utf-8")
     os.replace(tmp, head)
 
 
@@ -141,8 +189,11 @@ def verify(path: str | Path) -> tuple[bool, int]:
 
     A journal with no head file (written before heads existed) is checked by its chain alone."""
     p = Path(path)
+    head = head_path(p)
+    key = _key_for(p, create=False)
     if not p.is_file():
-        return True, 0
+        # A journal that once had a head or a key and now has no log was deleted: that is not intact.
+        return (not head.exists() and key is None), 0
     prev, seq = GENESIS, 0
     for line in p.read_text(encoding="utf-8").splitlines():
         try:
@@ -153,7 +204,8 @@ def verify(path: str | Path) -> tuple[bool, int]:
             return False, seq
         seq += 1
         prev = _digest(line)
-    head = head_path(p)
+    if key is not None and not head.is_file():
+        return False, seq  # the key exists, so a head was written: a missing head means it was removed
     if head.is_file():
         try:
             saved = json.loads(head.read_text(encoding="utf-8"))
@@ -161,4 +213,8 @@ def verify(path: str | Path) -> tuple[bool, int]:
             return False, seq
         if saved.get("seq") != seq or saved.get("hash") != prev:
             return False, seq  # the file lost lines from its end, or was rewritten behind the head
+        if key is None:
+            return False, seq  # a head with no key cannot be checked: refuse, never accept
+        if not hmac.compare_digest(str(saved.get("mac", "")), _mac(key, seq, prev)):
+            return False, seq  # re-chained by someone without the key
     return True, seq

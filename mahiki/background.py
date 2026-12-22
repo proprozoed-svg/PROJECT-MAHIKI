@@ -21,6 +21,7 @@ Stdlib only.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -247,7 +248,12 @@ class BackgroundStore:
         }
         if row["state"] == "needs_approval" and row["pending"]:
             pending = json.loads(row["pending"])
-            view["pending_approval"] = {"tool": pending["tool"], "action": pending["action"]}
+            view["pending_approval"] = {
+                "tool": pending["tool"],
+                "action": pending["action"],
+                # The owner sends this back to approve exactly the action shown (see approvals.action_hash).
+                "action_hash": hashlib.sha256(str(pending["action"]).encode("utf-8")).hexdigest(),
+            }
         if with_log:
             logs = self.db.execute(
                 "SELECT ts, event, detail FROM bg_log WHERE task_id = ? ORDER BY seq", (row["id"],)

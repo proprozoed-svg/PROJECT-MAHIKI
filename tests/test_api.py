@@ -101,7 +101,7 @@ class ApiTests(unittest.TestCase):
     def test_approvals_list_and_decide_routes_exist(self):
         status, body = self.auth("GET", "/api/v1/approvals")
         self.assertEqual((status, body), (200, {"pending": []}))
-        status, _ = self.auth("POST", "/api/v1/approvals/999", {"decision": "approve"})
+        status, _ = self.auth("POST", "/api/v1/approvals/999", {"decision": "approve", "key": self.key})
         self.assertEqual(status, 404)
         status, _ = self.auth("POST", "/api/v1/approvals/1", {"decision": "maybe"})
         self.assertEqual(status, 400)

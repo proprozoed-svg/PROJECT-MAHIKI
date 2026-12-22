@@ -13,12 +13,14 @@ Safety:
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import ipaddress
 import json
 import os
 import re
+import socket
 import ssl
 import threading
 import time
@@ -98,6 +100,64 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
 
+    def handle(self) -> None:
+        """One request per connection, and the whole request must finish within REQUEST_DEADLINE_S (a slow
+        drip of headers or body used to hold the thread past any limit). The clock stops once the request is read."""
+        self._deadline = threading.Timer(3 * self.timeout, self._expire)  # 30 s in production
+        self._deadline.daemon = True
+        self._deadline.start()
+        try:
+            super().handle()
+        finally:
+            self._cancel_deadline()
+
+    def _expire(self) -> None:
+        with contextlib.suppress(OSError):
+            self.connection.shutdown(socket.SHUT_RDWR)
+
+    def _cancel_deadline(self) -> None:
+        timer = getattr(self, "_deadline", None)
+        if timer is not None:
+            timer.cancel()
+            self._deadline = None
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        """Errors the base class answers itself (unknown method, bad request line) are counted too."""
+        self.close_connection = True
+        self.server.guard.refused(self._addr(), code)  # type: ignore[attr-defined]
+        super().send_error(code, message, explain)
+
+    def parse_request(self) -> bool:
+        """Every request is rate limited here, before its method is looked at, so an unknown method is counted too."""
+        if not super().parse_request():
+            return False
+        self._src_ip = self._source()
+        refusal = self.server.guard.admit(self._addr())  # type: ignore[attr-defined]
+        if refusal is not None and not (self._admin_key_given() or self._signed_in()):
+            self._send_error(429, refusal)
+            return False
+        return True
+
+    def _source(self) -> str:
+        """The address the rules apply to. X-Forwarded-For is read only when the direct peer is a listed proxy
+        (MAHIKI_TRUSTED_PROXIES), and then the rightmost address that is not a proxy is taken. Off by default."""
+        peer = self.client_address[0]
+        trusted = getattr(self.server, "trusted_proxies", frozenset())  # type: ignore[attr-defined]
+        if peer not in trusted:
+            return peer
+        hops = [h.strip() for line in (self.headers.get_all("X-Forwarded-For") or []) for h in line.split(",")]
+        for hop in reversed(hops):
+            try:
+                ipaddress.ip_address(hop)
+            except ValueError:
+                return peer
+            if hop not in trusted:
+                return hop
+        return peer
+
+    def _addr(self) -> str:
+        return getattr(self, "_src_ip", None) or self.client_address[0]
+
     def log_message(self, format: str, *args: Any) -> None:  # quiet: no request content in logs
         return
 
@@ -108,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
     # --- responses ------------------------------------------------------
 
     def _send_json(self, status: int, obj: Any) -> None:
-        self.server.guard.refused(self.client_address[0], status)  # type: ignore[attr-defined]
+        self.server.guard.refused(self._addr(), status)  # type: ignore[attr-defined]
         body = json.dumps(obj).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -180,22 +240,24 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if not self._framing_ok(method):
                 return self._send_error(400, "bad request framing")
-            refusal = self.server.guard.admit(self.client_address[0])  # type: ignore[attr-defined]
-            if refusal is not None and not (self._admin_key_given() or self._signed_in()):
-                return self._send_error(429, refusal)
             if not self._host_ok():
                 return self._send_error(403, "bad host")
             gate = self.server.entry_passphrase  # type: ignore[attr-defined]
             if gate is not None and urlsplit(self.path).path.rstrip("/") not in entry_gate.OPEN_PATHS:
-                given = self.headers.get(entry_gate.HEADER)
-                if not entry_gate.matches(given, gate) and not self._admin_key_given():
-                    limiter = self.server.entry_limiter  # type: ignore[attr-defined]
-                    address = self.client_address[0]
-                    if limiter.locked(address):  # guesses only: a correct passphrase or the admin key still passes
-                        return self._send_error(429, "too many wrong passphrases from this address; wait")
-                    for kind, fields in limiter.failed(address):
-                        self.service.security_event(kind, fields)
-                    return self._send_error(401, "entry passphrase needed")
+                limiter = self.server.entry_limiter  # type: ignore[attr-defined]
+                address = self._addr()
+                # While an address is locked, right and wrong guesses alike are refused. A valid session or the
+                # admin key still gets through, so the owner is never shut out.
+                # Every request needs the passphrase, a session included. Only while the address is locked does a
+                # valid session get through without it, so the owner is never shut out by someone else's guesses.
+                if not self._admin_key_given():
+                    if limiter.locked(address):  # right and wrong guesses both refused while locked
+                        if not self._signed_in():
+                            return self._send_error(429, "too many wrong passphrases from this address; wait")
+                    elif not entry_gate.matches(self.headers.get(entry_gate.HEADER), gate):
+                        for kind, fields in limiter.failed(address):
+                            self.service.security_event(kind, fields)
+                        return self._send_error(401, "entry passphrase needed")
             path = urlsplit(self.path).path
             if len(path) > 1:
                 path = path.rstrip("/")
@@ -214,6 +276,7 @@ class Handler(BaseHTTPRequestHandler):
             if method != "GET" and self.headers.get("X-Requested-With") != "mahiki":
                 return self._send_error(403, "missing header")
             body = self._body() if method in ("POST", "PUT") else {}
+            self._cancel_deadline()  # the request is read; a slow model answer is not cut off by the deadline
             user = None
             if needs_token:
                 user = self.service.user_for_token(self._bearer())
@@ -258,7 +321,7 @@ class Handler(BaseHTTPRequestHandler):
     def _check_admin_key(self, refusal: str) -> None:
         """Admin key check. The correct key is always accepted; wrong keys are limited per address."""
         gate = self.server.admin_gate  # type: ignore[attr-defined]
-        address = self.client_address[0]
+        address = self._addr()
         admin = self.server.admin_key  # type: ignore[attr-defined]
         given = self.headers.get("X-Admin-Key") or ""
         if admin and hmac.compare_digest(_digest(given), _digest(admin)):
@@ -267,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
         if gate.locked(address):
             raise ApiError(429, "too many admin attempts from this address; wait and try again")
         gate.failed(address)
+        self.service.security_event("admin_key_wrong", {"address": address, "reason": "wrong admin key"})
         raise ApiError(403, refusal)
 
     def _h_create_user(self, user, body, found):
@@ -287,7 +351,7 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {"unbanned": self.server.guard.unban(address)}  # type: ignore[attr-defined]
 
     def _h_login(self, user, body, found):
-        return 200, self.service.login(body.get("name"), body.get("key"), self.client_address[0])
+        return 200, self.service.login(body.get("name"), body.get("key"), self._addr())
 
     def _h_logout(self, user, body, found):
         self.service.logout(self._bearer())
@@ -350,7 +414,9 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if not self.service.decide(user, int(found.group(1)), decision == "approve"):
+        if decision == "approve":  # approving needs the key again, not just the session
+            self.service.step_up(user, body.get("key"))
+        if not self.service.decide(user, int(found.group(1)), decision == "approve", _action_hash(body)):
             raise ApiError(404, "no such pending request")
         return 200, {"ok": True}
 
@@ -381,7 +447,9 @@ class Handler(BaseHTTPRequestHandler):
         decision = body.get("decision")
         if decision not in ("approve", "deny"):
             raise ApiError(400, "decision must be approve or deny")
-        if not self.service.decide_task(user, found.group(1), decision == "approve"):
+        if decision == "approve":  # approving needs the key again, not just the session
+            self.service.step_up(user, body.get("key"))
+        if not self.service.decide_task(user, found.group(1), decision == "approve", _action_hash(body)):
             raise ApiError(404, "no such task waiting for approval")
         return 200, {"ok": True}
 
@@ -402,6 +470,19 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(engaged, bool):
             raise ApiError(400, "engaged must be true or false")
         return 200, self.service.kill_set_global(engaged, "admin key")
+
+
+HASH_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def _action_hash(body: dict[str, Any]) -> str | None:
+    """The action_hash the owner approved (the hash of the action text they were shown), or None."""
+    value = body.get("action_hash")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not HASH_RE.fullmatch(value):
+        raise ApiError(400, "action_hash must be the 64-character hex SHA-256 of the action")
+    return value
 
 
 def _plain_text(value: Any, depth: int = 0) -> bool:
@@ -476,8 +557,44 @@ class AdminGate:
             del self._recs[address]
 
 
+MAX_CONNECTIONS = 20  # open connections per address (loopback: 200, since a local proxy shares one address)
+MAX_CONNECTIONS_LOOPBACK = 200
+REQUEST_DEADLINE_S = 30.0  # the whole request, headers and body, must arrive within this
+
+
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._conn_lock = threading.Lock()
+        self._conns: dict[str, int] = {}
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        """One thread per connection, but never more than MAX_CONNECTIONS from one address: the extra are closed."""
+        address = client_address[0]
+        cap = MAX_CONNECTIONS_LOOPBACK if address in LOOPBACK_NAMES else MAX_CONNECTIONS
+        with self._conn_lock:
+            if self._conns.get(address, 0) >= cap:
+                self.shutdown_request(request)
+                return
+            self._conns[address] = self._conns.get(address, 0) + 1
+        thread = threading.Thread(target=self._serve_one, args=(request, client_address, address), daemon=True)
+        thread.start()
+
+    def _serve_one(self, request: Any, client_address: Any, address: str) -> None:
+        try:
+            self.finish_request(request, client_address)
+        except Exception:
+            self.handle_error(request, client_address)
+        finally:
+            self.shutdown_request(request)
+            with self._conn_lock:
+                left = self._conns.get(address, 1) - 1
+                if left <= 0:
+                    self._conns.pop(address, None)
+                else:
+                    self._conns[address] = left
 
 
 PLAIN_WARNING = (
@@ -495,7 +612,8 @@ def plain_http_warning(host: str, tls: bool) -> str | None:
 
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
                 tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
-                admin_key: str | None = None, entry_passphrase: str | None = None) -> ThreadingHTTPServer:
+                admin_key: str | None = None, entry_passphrase: str | None = None,
+                trusted_proxies: frozenset[str] | None = None) -> ThreadingHTTPServer:
     """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
 
     admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
@@ -533,4 +651,5 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
         entry_gate.check_strength(entry_passphrase)  # refuses a weak value before the server starts
     server.entry_passphrase = entry_passphrase  # type: ignore[attr-defined]
     server.entry_limiter = entry_gate.EntryLimiter()  # type: ignore[attr-defined]
+    server.trusted_proxies = frozenset(trusted_proxies or ())  # type: ignore[attr-defined]
     return server

@@ -11,7 +11,7 @@ from mahiki.api import make_server
 from mahiki.journal import Journal, verify
 from mahiki.service import ApiError, Service
 from mahiki.users import IDLE_TTL_S, LOCK_S, MAX_FAILS, TOKEN_TTL_S, Users
-from tests.support import good_responder
+from tests.support import approve_pending, good_responder
 
 
 class Clock:
@@ -206,7 +206,7 @@ class Journaling(unittest.TestCase):
         (ws.gateway.sandbox / "old.txt").write_text("x", encoding="utf-8")
         self.svc.chat(self.user, "delete old.txt")
         req = self.svc.approvals(self.user)[0]["id"]
-        self.svc.decide(self.user, req, True)
+        approve_pending(self.svc, self.user, req, True)
         self.svc.chat(self.user, "delete old.txt")
         lines = self.journal().read_text(encoding="utf-8").splitlines()
         self.assertTrue(any('"event": "approval_requested"' in ln and f'"approval_id": {req}' in ln for ln in lines))

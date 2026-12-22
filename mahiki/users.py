@@ -106,6 +106,7 @@ class Users:
         self._tokens: dict[str, tuple[str, int, float, float]] = {}
         self._fails: dict[str, list[float]] = {}  # name key -> [wrong count, window start, locked until]
         self._src_fails: dict[str, list[float]] = {}  # source address -> same record shape
+        self._appr_fails: dict[str, list[float]] = {}  # user id -> wrong approval keys (separate from login)
 
     def close(self) -> None:
         self.db.close()
@@ -172,6 +173,23 @@ class Users:
         return User(row["id"], row["name"]) if row else None
 
     # --- login and lockout --------------------------------------------------
+
+    def approval_locked(self, user_id: str) -> bool:
+        return _locked(self._appr_fails, user_id, self.clock())
+
+    def check_key(self, user_id: str, key: object) -> bool:
+        """Approvals need the user's key again. Five wrong keys lock approvals for 15 minutes; logins still work.
+        A correct key clears the count. Raises LockedOut while the approval lock holds."""
+        if self.approval_locked(user_id):
+            raise LockedOut("approvals are locked")
+        row = self.db.execute("SELECT key_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        given = _hash(key if isinstance(key, str) else "")
+        ok = row is not None and hmac.compare_digest(row["key_hash"], given)
+        if ok:
+            self._appr_fails.pop(user_id, None)
+        else:
+            self._bump(self._appr_fails, user_id, MAX_FAILS)
+        return ok
 
     def _check_lock(self, key: str, source: str = "local") -> None:
         now = self.clock()
