@@ -528,6 +528,26 @@ Held up: `kill` and `safe-mode` through other spellings of the folder and a link
 empty folders, a file, and an old copy of the data (J02); a disabled account's phone that keeps asking from the family's own network
 (J04); and stopping tasks with a damaged journal (J05).
 
+## Round 18 (`cee76bce`, PR #34 and the agent bridge)
+
+Verdict: not cleared. No High open, 1 Medium. 214 attacks: 211 pass, 2 accepted (S04, S05), 1 not safe. J03 of round 17 is fixed.
+4 are new (group I, `atk_round18.py`): 3 pass, 1 fails. Other suites on the same commit: 1,527 unit tests run, none failed (5 skipped, 1
+expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| I01 | Medium | New in this commit. When the server is full, the address with the most unread requests now gives way first, from 5 on. An attacker with 60 addresses and 4 connections each stays below that. A home where 8 phones share one address and take 0.3 s to send does not, so the home is thrown out: 5 of 80 visits answered. With the rule from before this commit the same attack passed | Set `CROWD` to 10. With 10 and 12, I01, I02, I03 and V04 all passed; with 8, I01 did not (65 of 80) |
+
+**V04.** The backend side is right that it was not really closed: it failed under three full runs at once, which my single runs did not
+show. With `CROWD` at 10, V04 and I01 passed 3 of 3 times under that load too, and 3 of 3 times without it.
+
+**Three full runs at once.** V04 passed in all three. N08 failed twice and S06 once because they measure time on a busy machine. N08 now
+counts processor time. One flood attack could not remove its own test folder in time, which is fixed in the attack. I01 passed there
+because a busy machine cannot flood fast enough. It now also asks the rule directly, so it no longer depends on speed.
+
+Limit: whoever has far more than 45 addresses and opens connections faster than visitors can send can still fill the server. That needs
+protection in front of it.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -541,7 +561,7 @@ empty folders, a file, and an old copy of the data (J02); a disabled account's p
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 17 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 18 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
