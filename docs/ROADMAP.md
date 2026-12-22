@@ -196,3 +196,27 @@ Phases follow the blueprint numbering. Each gate is a number you can check. A ga
 14. Skills: approve the 26 vendored skills on PROJECT-MAHIKI `claude/project-thread-lvi5kc` to push and open a PR?
 15. Merges: none merged yet. Which PRs do you want merged, and in what order? (Threads may push and open PRs; merges stay with you.)
 16. OS launcher and boot screen: keep on hold?
+
+## 5. Research feed (2026-12-22)
+
+Ideas from the research agent. Each has a feasibility note. Nothing here is built unless section 1 says so. Source cards are in `docs/features/*.json` on the `claude/features-*` branches.
+
+| Idea | Feasibility | Why it matters | Card |
+|---|---|---|---|
+| Mic indicator and one-tap kill switch for any listening | Easy | Needed before any always-listening mode. Trust builder. | VC-133 |
+| Push-to-talk as the safe default | Easy | Avoids false wakes and privacy complaints. | VC-152 |
+| Local-only voice setting (no audio leaves the machine) | Easy | Matches the family-only, local-model rule. | VC-160 |
+| Delete voice and screen data on request | Easy | Users ask for this most. Pairs with the export route. | VC-162, M183 |
+| "Why did you remember this?" on every recall | Easy | Answers the most common complaint about memory assistants. | M85 |
+| Memory quarantine for untrusted writes | Medium | Blocks poisoned facts from web pages. | M89, M184 |
+| Ask before remembering sensitive categories | Easy | Health, money, and passwords stay out unless approved. | M108 |
+| Repo map for big projects | Easy | Lets a small local coder model find the right file. | CODE-03 |
+| Wake word on CPU (openWakeWord) | Medium | Hands-free start. Check the non-commercial model licence first. | VC-01 |
+| Offline speech in and out (Whisper, Piper) | Medium | Works on the laptop without internet. Latency not measured yet. | VC-06, VC-10 |
+| Screen timeline with exclusions and pause | Medium | Strong demand, high privacy risk. Opt-in only. | SNS-001 |
+| Smart home control with confirmation on locks | Medium | Common ask. Home Assistant runs local. | CTRL-04 |
+| Sandboxed self-written tools shown before run | Medium | Lets Mahiki add a capability in the moment. | CTRL-05 |
+| Payments and orders keep one-tap phone approval | Hard limit | Safety rule. No public quick-commerce ordering API found. | Family plan |
+| WhatsApp through the official Business API only | Hard limit | Unofficial automation breaks the terms. | Family plan |
+
+Status of this feed: research only. The next run adds new ideas and keeps the table sorted by feasibility.

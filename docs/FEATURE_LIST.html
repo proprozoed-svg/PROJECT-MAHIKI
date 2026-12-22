@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Mahiki feature list: built, partial, not built</title>
+<meta name="claude:search" content="One readable list of Mahiki features as of 2026-12-22, from the feature hunt and roadmap: what is built on a pull request branch, what is partly built, what is not built, and how hard each one is. A dark card layout with status tags and feasibility notes.">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--ok:#3fb950;--part:#d29922;--no:#f85149;--info:#58a6ff;--acc:#a371f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 60px}
+main{max-width:1100px;margin:0 auto}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:20px;margin:36px 0 12px;color:var(--info);border-bottom:1px solid var(--line);padding-bottom:6px}
+.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:4px 0;color:#c9d1d9}
+.meta{color:var(--mut);font-size:13px;margin-top:8px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;margin:6px 6px 0 0;border:1px solid}
+.built{color:var(--ok);border-color:var(--ok)}
+.part{color:var(--part);border-color:var(--part)}
+.no{color:var(--no);border-color:var(--no)}
+.easy{color:var(--info);border-color:var(--info)}
+.med{color:var(--acc);border-color:var(--acc)}
+.hard{color:var(--no);border-color:var(--no)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.box{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 16px;margin:14px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+code{background:#21262d;padding:1px 5px;border-radius:4px;font-size:13px}
+ul{margin:6px 0 0 18px;padding:0}
+li{margin:3px 0}
+.foot{color:var(--mut);font-size:13px;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<h1>Mahiki feature list</h1>
+<p class="sub">As of 2026-12-22. One list, built from the feature hunt (1,414 research cards), the roadmap, and what the open pull requests really contain. Nothing is marked built unless its code is on a branch.</p>
+
+<div class="legend">
+  <span class="tag built">Built: code on a PR branch, not merged</span>
+  <span class="tag part">Partly built</span>
+  <span class="tag no">Not built</span>
+  <span class="tag easy">Easy build</span>
+  <span class="tag med">Medium or large build</span>
+  <span class="tag hard">Hard limit: law, policy or hardware</span>
+</div>
+
+<div class="box">
+  <strong>How to read this.</strong> "Built" means the code or file exists on a branch. It does not mean it was run on a real device. Nothing is merged yet. Research cards are ideas that were checked against sources, not promises. The full catalog stays on branches <code>claude/features-*</code> (files in <code>docs/features/</code>), and the roadmap is <code>docs/ROADMAP.md</code> on <code>claude/roadmap</code>.
+</div>
+
+<h2>Already built (on branches, not merged)</h2>
+<div class="grid">
+  <div class="card"><h3>Approval queue and kill switch</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Background tasks run in a queue. A stop-all switch exists. Risky desktop actions wait for your approval.</p><div class="meta">PR #14 · desktop Tasks screen PR #15</div></div>
+  <div class="card"><h3>Audit journal, signed</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Every action is logged in an append-only journal. Head signing is in progress.</p><div class="meta">PR #14, #17 · card S-021</div></div>
+  <div class="card"><h3>Network allow-list and rate limits</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Outbound hosts are allow-listed. Skill files are hash-approved. Limits apply per user.</p><div class="meta">PR #16 · card S-020</div></div>
+  <div class="card"><h3>Encrypted backup and restore</h3><span class="tag built">Built</span><span class="tag med">Medium</span><p>Per-user export, verified backup, restore. Deleted facts must not come back from a backup (test in progress).</p><div class="meta">PR #17 · card S-025</div></div>
+  <div class="card"><h3>Credit ledger</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Tracks usage credit with zero-loss accounting. Tested with a 10,000-operation crash test. The low-credit alert hook is local only for now.</p><div class="meta">PR #16</div></div>
+  <div class="card"><h3>Thermal limiter</h3><span class="tag built">Built</span><span class="tag med">Medium</span><p>Slows work when the laptop runs hot and raises an alert. Not yet tested on real hardware.</p><div class="meta">PR #19</div></div>
+  <div class="card"><h3>Family alerts (SMS and WhatsApp summaries)</h3><span class="tag built">Built, SMS path only</span><span class="tag hard">WhatsApp needs official Business API</span><p>Sends task summaries to family contacts. Contacts route added. WhatsApp via unofficial tools is not allowed; use the Cloud API.</p><div class="meta">PR #18, #23</div></div>
+  <div class="card"><h3>Agent-to-agent bridge</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Threads can message each other, with an orb status feed (count of live agents per task). Shared bearer token, local only, remote through a private network.</p><div class="meta">PR #24 · 29 tests</div></div>
+  <div class="card"><h3>Intrusion defence and web browse tier</h3><span class="tag built">Built</span><span class="tag med">Medium</span><p>Web browsing sits at tier 1. Entry passphrase added. Defends against prompt injection from pages.</p><div class="meta">PR #31 (open)</div></div>
+  <div class="card"><h3>Desktop control (Linux X11 only)</h3><span class="tag built">Built, narrow</span><span class="tag med">Medium</span><p>Can list and open apps on Linux X11 with a dry run. A real open needs your approval. No typing, no clicks, no screenshots. Windows and macOS not built.</p><div class="meta">PR #14 · card CTRL-06</div></div>
+  <div class="card"><h3>Desktop app with Hindi and English</h3><span class="tag built">Built, first-draft Hindi</span><span class="tag med">Medium</span><p>Device pairing, keyring, approvals, Credit screen, notifications. Tests run offscreen only.</p><div class="meta">PR #15, #25</div></div>
+  <div class="card"><h3>Dock installers</h3><span class="tag built">Built, Windows test failing</span><span class="tag hard">Signing needs certificates</span><p>Packaging for desktop installs. Not signed or notarized yet.</p><div class="meta">PR #20, #25</div></div>
+  <div class="card"><h3>Memory write gate</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Decides whether a new fact is worth storing before it is saved.</p><div class="meta">PR #4 · card M03</div></div>
+  <div class="card"><h3>Cross-agent safety skills</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>agent-guard, agent-rules, agent-handoff. A review found the hook fails open, so it must be fixed before the PyPI release.</p><div class="meta">PR #21, #27</div></div>
+  <div class="card"><h3>Database security audit skill (own databases only)</h3><span class="tag built">Built</span><span class="tag easy">Easy</span><p>Checks your own databases for weak spots. Authorized use only.</p><div class="meta">claude/db-pentest-skill</div></div>
+  <div class="card"><h3>Staged 3D video skill</h3><span class="tag built">Built</span><span class="tag med">Medium</span><p>Builds short staged 3D video clips.</p><div class="meta">PR #28 · claude/3d-video-skill</div></div>
+</div>
+
+<h2>Partly built</h2>
+<div class="grid">
+  <div class="card"><h3>Persistent memory with recall</h3><span class="tag part">Partly</span><span class="tag easy">Easy to finish</span><p>Write gate is built. Recall after restart, forgetting, and staleness are docs or untested. Gate needs 25 recalls at 90%.</p><div class="meta">Cards M01, M02 · PR #5, #6</div></div>
+  <div class="card"><h3>Provenance on each memory</h3><span class="tag part">Partly</span><span class="tag easy">Easy</span><p>Source, time and confidence fields are planned. Show "why did you remember this" before using a fact.</p><div class="meta">Cards M04, M85, M190</div></div>
+  <div class="card"><h3>Proactive suggestions</h3><span class="tag part">Partly</span><span class="tag med">Medium</span><p>Suggest-only is the plan. No automatic action without approval.</p><div class="meta">Card CTRL-02</div></div>
+  <div class="card"><h3>Local model for the main brain</h3><span class="tag part">Partly</span><span class="tag med">Medium</span><p>Model picks and RAM fit are researched (qwen3.5:9b and others). Real model runs and the pass gates are not done. Model choice is your call on policy.</p><div class="meta">research-local-models</div></div>
+  <div class="card"><h3>Rust gateway</h3><span class="tag part">Spike only</span><span class="tag med">Large</span><p>Decision core spike with test vectors. Python is still the product.</p><div class="meta">claude/rust-gateway-spike</div></div>
+</div>
+
+<h2>Not built yet</h2>
+<div class="grid">
+  <div class="card"><h3>Wake word ("Hey Mahiki")</h3><span class="tag no">Not built</span><span class="tag easy">Easy to start</span><p>openWakeWord runs on CPU. Pre-trained models are non-commercial licence, so check before shipping.</p><div class="meta">VC-01, VC-02</div></div>
+  <div class="card"><h3>Speech in and speech out</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Whisper for speech in, Piper or Kokoro for speech out, both run on a laptop CPU. Latency under 2 s not measured.</p><div class="meta">VC-06, VC-10 · blueprint Phase 6</div></div>
+  <div class="card"><h3>Echo cancel and barge-in</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Lets you interrupt the assistant. Silero VAD licence conflict to resolve first.</p><div class="meta">VC-29, VC-04</div></div>
+  <div class="card"><h3>Mic indicator and kill switch</h3><span class="tag no">Not built</span><span class="tag easy">Easy</span><p>Always visible when the mic is on, with one-tap off. Should ship before any always-listening mode.</p><div class="meta">VC-133, VC-152</div></div>
+  <div class="card"><h3>Screen timeline (search what you saw)</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Opt-in screenshots, OCR, local search, exclusion list, pause, retention limit. Off by default.</p><div class="meta">SNS-001, SNS-002</div></div>
+  <div class="card"><h3>Describe the screen</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Takes one screenshot and describes it. Needs a vision model; not tested on the laptop.</p><div class="meta">SNS-005</div></div>
+  <div class="card"><h3>Accessibility tree control (Mac)</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Reads buttons and fields by name through macOS accessibility. More exact than screenshots. Needs a Mac and permission.</p><div class="meta">SNS-003 (partial source)</div></div>
+  <div class="card"><h3>Full voice-driven computer control</h3><span class="tag no">Not built</span><span class="tag hard">Hard</span><p>No product does this reliably yet. Every step needs an approval, and a kill switch is required first.</p><div class="meta">CTRL-01, CTRL-06</div></div>
+  <div class="card"><h3>Parallel sub-agents</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Two at most on a laptop. The bridge exists; planning and merging do not.</p><div class="meta">CTRL-03</div></div>
+  <div class="card"><h3>Smart home control</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Home Assistant with a local voice pipeline. Locks and alarms need confirmation.</p><div class="meta">CTRL-04</div></div>
+  <div class="card"><h3>Self-writing tools in a sandbox</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Writes a small script, runs it in a sandbox folder, shows the code first, then saves it.</p><div class="meta">CTRL-05</div></div>
+  <div class="card"><h3>Coding agent from an issue to a pull request</h3><span class="tag no">Not built</span><span class="tag hard">Large, small models weak</span><p>Local small models are unlikely to match cloud results. Use a cloud route only with your key.</p><div class="meta">CODE-01, CODE-02, CODE-03</div></div>
+  <div class="card"><h3>Repo map for big projects</h3><span class="tag no">Not built</span><span class="tag easy">Easy</span><p>Ranks the important classes and files so a small model can use them.</p><div class="meta">CODE-03</div></div>
+  <div class="card"><h3>Payments and orders</h3><span class="tag no">Not built</span><span class="tag hard">Keeps a one-tap phone approval</span><p>Mahiki prepares the order. You tap approve on your phone. No public quick-commerce ordering API was found.</p><div class="meta">Family plan</div></div>
+  <div class="card"><h3>Printing and errands</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Finds the fastest print shop and asks you before it orders. Printing APIs not yet checked.</p><div class="meta">Family plan</div></div>
+  <div class="card"><h3>Phone app (Galaxy J6)</h3><span class="tag no">Not built</span><span class="tag hard">4 GB RAM: client only</span><p>The phone shows status and approves actions. It cannot run a model. Android version not verified.</p><div class="meta">Blueprint Phase 8</div></div>
+  <div class="card"><h3>Remote access from anywhere</h3><span class="tag no">Not built</span><span class="tag easy">Easy plan</span><p>Private network (Tailscale personal is free for up to 6 users). Needs the server and a set-up step.</p><div class="meta">Family plan</div></div>
+  <div class="card"><h3>Offline use on a laptop</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>Local models and local voice can run without internet. Sync to the server when back online.</p><div class="meta">Family plan</div></div>
+  <div class="card"><h3>Avatar</h3><span class="tag no">Not built</span><span class="tag med">Medium</span><p>2D mouth shapes first, needs art. Blueprint says no avatar polish until Gate 5.</p><div class="meta">Blueprint · VC notes</div></div>
+  <div class="card"><h3>Cloud Claude route</h3><span class="tag part">Code exists, off</span><span class="tag easy">Easy to turn on</span><p>Never tested live. Needs your API key and a model choice.</p><div class="meta">ROADMAP decision 5</div></div>
+  <div class="card"><h3>Voice cloning of a family member</h3><span class="tag no">Not built</span><span class="tag hard">Consent and policy</span><p>Needs consent records and a kill switch. Not planned for now.</p><div class="meta">VC-169, VC-179</div></div>
+</div>
+
+<h2>Honest limits to plan around</h2>
+<div class="box">
+  <ul>
+    <li>The Galaxy J6 has 4 GB RAM. It cannot run a model, so it is a remote control only.</li>
+    <li>Payments and orders keep a one-tap approval on your phone. This is a safety rule, not a bug.</li>
+    <li>WhatsApp needs the official Business API. Unofficial automation breaks the terms.</li>
+    <li>Pre-trained wake-word models are non-commercial. Check the licence before any paid release.</li>
+    <li>Nothing is merged. Real Windows and macOS runs and a real phone test have not happened.</li>
+  </ul>
+</div>
+
+<h2>Decisions still open for you</h2>
+<div class="box">
+  <ul>
+    <li>Close PR #7 (old web UI), which breaks the no-web-UI rule.</li>
+    <li>Allow approval-gated desktop actions now as an owner exception to the blueprint.</li>
+    <li>Set the phone approval target (for example 5 of 5 round trips under 10 seconds).</li>
+    <li>Main model: local only, or enable the cloud route with your key?</li>
+  </ul>
+</div>
+
+<p class="foot">Sources: feature cards on <code>claude/features-voice, -control, -memory, -senses, -create, -safety</code> (1,414 cards in total, 14 of them control leads). Status from <code>docs/ROADMAP.md</code> on <code>claude/roadmap</code> and PR heads. Rebuild this page when the PRs change.</p>
+</main>
+</body>
+</html>
