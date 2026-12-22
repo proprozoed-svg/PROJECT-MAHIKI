@@ -38,12 +38,20 @@ def indicator_text(snap: MicSnapshot) -> str:
     return "Mic: ready. Hold to talk."
 
 
+@dataclass(frozen=True)
+class Press:
+    """One press of the talk button. `number` names the press; `epoch` is the switch-off count when it began."""
+    number: int
+    epoch: int
+
+
 class MicState:
     def __init__(self, mode: str = DEFAULT_MODE) -> None:
         self._lock = threading.Lock()
         self._mode = mode if mode in MODES else DEFAULT_MODE
         self._open = False
-        self._generation = 0  # bumps on every switch-off, so an old press can never open the mic
+        self._presses = 0      # bumps on every press: only the newest press may release the mic
+        self._off_epoch = 0    # bumps on every switch-off: a press begun before it is no longer current
         self._listeners: list[Callable[[MicSnapshot], None]] = []
 
     def snapshot(self) -> MicSnapshot:
@@ -57,30 +65,35 @@ class MicState:
         for listener in list(self._listeners):
             listener(snap)  # the window's listener only emits a Qt signal, so this is safe from any thread
 
-    def request_open(self) -> int | None:
-        """Called on press. Returns the generation to check later, or None when listening is off."""
+    def request_open(self) -> Press | None:
+        """Called on press. Returns the press, or None when listening is off."""
         with self._lock:
             if self._mode == OFF:
                 return None
+            self._presses += 1
             self._open = True
-            gen = self._generation
+            press = Press(self._presses, self._off_epoch)
             snap = MicSnapshot(self._mode, self._open)
         self._notify(snap)
-        return gen
+        return press
 
-    def allowed(self, generation: int) -> bool:
-        """True while this press is still wanted: listening on, mic still requested, no switch-off since."""
+    def allowed(self, press: Press) -> bool:
+        """True while this press is the newest one, still held, and listening has not been switched off."""
         with self._lock:
-            return self._mode != OFF and self._open and generation == self._generation
+            return (self._mode != OFF and self._open and press.number == self._presses
+                    and press.epoch == self._off_epoch)
 
-    def still_current(self, generation: int) -> bool:
-        """True while listening has not been switched off since this press began (release does not count)."""
+    def still_current(self, press: Press) -> bool:
+        """True while listening has not been switched off since this press began. Release does not count:
+        a person may release before the words are turned into text, and those words still count."""
         with self._lock:
-            return self._mode != OFF and generation == self._generation
+            return self._mode != OFF and press.epoch == self._off_epoch
 
-    def release(self) -> None:
-        """Called on release in push-to-talk."""
+    def release(self, press: Press | None = None) -> None:
+        """Called on release, or when a press fails. A stale press (an older one) is ignored."""
         with self._lock:
+            if press is not None and press.number != self._presses:
+                return
             self._open = False
             snap = MicSnapshot(self._mode, self._open)
         self._notify(snap)
@@ -90,7 +103,7 @@ class MicState:
         with self._lock:
             self._mode = OFF
             self._open = False
-            self._generation += 1
+            self._off_epoch += 1
             snap = MicSnapshot(self._mode, self._open)
         self._notify(snap)
 

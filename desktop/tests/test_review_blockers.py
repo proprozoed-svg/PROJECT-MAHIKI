@@ -219,7 +219,7 @@ class W3ThreadingTests(unittest.TestCase):
         backend = FakeSpeechBackend(transcript="hi")
         started_on = []
         real_start = backend.start
-        backend.start = lambda: (started_on.append(threading.current_thread()), real_start())[1]
+        backend.start = lambda **kw: (started_on.append(threading.current_thread()), real_start(**kw))[1]
         runner = RecordingRunner()
         view = VoiceView(backend, runner=runner)
         view._press()

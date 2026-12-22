@@ -82,6 +82,44 @@ class MicStateTests(unittest.TestCase):
         self.assertEqual(seen, [(PUSH_TO_TALK, True), (PUSH_TO_TALK, False), (OFF, False), (PUSH_TO_TALK, False)])
 
 
+class SecurityRegressionTests(unittest.TestCase):
+    """Fixes from the security check of PR #39 (probes V03, V08, V13)."""
+
+    def test_an_old_press_cannot_release_a_newer_open_mic(self):
+        mic = MicState()
+        old = mic.request_open()
+        mic.switch_off()
+        mic.switch_on()
+        new = mic.request_open()
+        mic.release(old)
+        self.assertTrue(mic.snapshot().open, "a stale release must not close the newer press's mic")
+        self.assertTrue(mic.allowed(new))
+
+    def test_a_press_is_still_current_after_release_but_not_after_switch_off(self):
+        mic = MicState()
+        press = mic.request_open()
+        mic.release(press)
+        self.assertTrue(mic.still_current(press), "words from a released press still count")
+        mic.switch_off()
+        self.assertFalse(mic.still_current(press))
+        mic.switch_on()
+        self.assertFalse(mic.still_current(press), "switching back on does not revive an old press")
+
+    def test_a_start_that_is_no_longer_wanted_does_not_listen(self):
+        backend = FakeSpeechBackend()
+        with self.assertRaises(RuntimeError):
+            backend.start(still_wanted=lambda: False)
+        self.assertFalse(backend.listening)
+
+    def test_clearing_the_voice_transcript_at_sign_out(self):
+        view = VoiceView(FakeSpeechBackend(transcript="private words"), SyncRunner(), MicState())
+        view.talk.pressed.emit()
+        view.talk.released.emit()
+        self.assertEqual(view.transcript_text(), "private words")
+        view.clear_transcript()
+        self.assertEqual(view.transcript_text(), "")
+
+
 class MicVoiceScreenTests(unittest.TestCase):
     def test_press_with_listening_off_does_not_start_the_backend(self):
         mic = MicState()
