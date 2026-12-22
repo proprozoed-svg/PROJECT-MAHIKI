@@ -10,7 +10,12 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
+
+
+WAIT_S = 1.0  # a command that only looks (seems_in_use) holds the lock for a moment; a real owner keeps it
+LOOK_S = 0.2
 
 
 class LockHeld(Exception):
@@ -29,6 +34,18 @@ def marker_path(home: str | Path) -> Path:
 
 def inside_lock_path(home: str | Path) -> Path:
     return Path(home) / ".mahiki.lock"
+
+
+def _lock_soon(path: Path, wait_s: float):
+    """_lock until it works, for at most `wait_s`."""
+    until = time.monotonic() + wait_s
+    while True:
+        try:
+            return _lock(path)
+        except LockHeld:
+            if time.monotonic() >= until:
+                raise
+            time.sleep(0.02)
 
 
 def _lock(path: Path):
@@ -74,17 +91,17 @@ class DataLock:
         self.path = lock_path(home)
         self._fh = None
 
-    def acquire(self) -> "DataLock":
+    def acquire(self, wait_s: float = WAIT_S) -> "DataLock":
         inside = inside_lock_path(self.home)
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            fh = _lock(self.path)
+            fh = _lock_soon(self.path, wait_s)
         except PermissionError:
-            self._fh = _lock(inside)
+            self._fh = _lock_soon(inside, wait_s)
             return self
         try:
             if inside.exists():
-                _unlock(_lock(inside))  # only checked, not held: on Windows an open file would block a restore's move
+                _unlock(_lock_soon(inside, wait_s))  # only checked, not held: on Windows an open file would block a restore's move
         except BaseException:
             _unlock(fh)
             raise
@@ -109,7 +126,7 @@ def seems_in_use(home: str | Path) -> bool:
         if not lock_path(folder).exists() and not inside_lock_path(folder).exists():
             continue  # never locked, and asking must not leave a file
         try:
-            DataLock(folder).acquire().release()
+            DataLock(folder).acquire(LOOK_S).release()
         except LockHeld:
             return True
         except OSError:

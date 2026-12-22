@@ -511,6 +511,23 @@ it is on, or "NOT confirmed"); a task database held by another process for 12 se
 places of accounts deleted, disabled and enabled by command (K05); agents taken out of tasks (K08); and the permission fix while files
 come and go (K09).
 
+## Round 17 (`9932ec21`, PR #34 and the agent bridge)
+
+Verdict: no High and no Medium open; 1 Low. This commit meets the bar set for this loop. Round 14 met it too and was wrong, so read
+this as "nothing these 210 attacks can find", not as "no holes".
+210 attacks: 207 pass, 2 accepted (S04, S05), 1 not safe. All 3 failures of round 16 are fixed. 5 are new (group J, `atk_round17.py`):
+4 pass, 1 fails. Three of them check the server lock, two of those with a real `mahiki serve` process. Other suites on the same commit:
+1,524 unit tests run, none failed (5 skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+The load attacks ran at their normal length of 8 seconds this time.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| J03 | Low | `kill on` and `safe-mode on` take the server's lock for a moment to see whether one is running. A server or restore that starts in that moment is refused. With a loop that looks about every millisecond, 4 to 169 of 2,000 starts were refused; one command by hand will rarely hit it. The backend side pointed this out itself | Let `serve` and `restore` try for about a second before they refuse |
+
+Held up: `kill` and `safe-mode` through other spellings of the folder and a linked parent, with a real server (J01); wrong, missing and
+empty folders, a file, and an old copy of the data (J02); a disabled account's phone that keeps asking from the family's own network
+(J04); and stopping tasks with a damaged journal (J05).
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -524,7 +541,7 @@ come and go (K09).
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 16 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 17 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.

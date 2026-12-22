@@ -25,6 +25,7 @@ import ssl
 import sys
 import threading
 import time
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -784,12 +785,13 @@ MAX_CONNECTIONS = 20  # open connections from one address
 MAX_CONNECTIONS_SHARED = 200  # from this machine or a trusted proxy, which many people share
 MAX_CONNECTIONS_TOTAL = 200  # on the whole server; each unread request also holds a timer thread
 MAX_CONNECTIONS_OUTSIDE = 180  # of the total: the rest is kept for the server's own machine
+CROWD = 5  # an address with this many unread requests gives way first when the server is full
 IDLE_REQUEST_S = 5.0  # a new connection must send its request line and headers within this
 
 
 class _Server(ThreadingHTTPServer):
-    """One thread per connection, with limits. When a limit is reached, a new connection takes the place of the
-    oldest one whose request has not fully arrived, so idle or slow connections cannot shut anyone out. A request
+    """One thread per connection, with limits. When a limit is reached, a new connection takes the place of
+    one whose request has not fully arrived (see _gives_way), so idle or slow connections cannot shut anyone out. A request
     that is being answered is never cut off for this."""
 
     daemon_threads = True
@@ -818,6 +820,17 @@ class _Server(ThreadingHTTPServer):
         else:
             self._conns.pop(entry["key"], None)
 
+    @staticmethod
+    def _gives_way(pool: list[dict[str, Any]]) -> dict[str, Any]:
+        """The oldest connection of the address with the most unread requests, so a few flooding addresses push out each
+        other and not a visitor with one. Without such a crowd it is the oldest of all: a home where many phones share
+        an address must not lose to a flood from many addresses with one connection each."""
+        waiting = Counter(e["key"] for e in pool)
+        most = max(waiting.values())
+        if most >= CROWD:
+            pool = [e for e in pool if waiting[e["key"]] == most]
+        return min(pool, key=lambda e: e["since"])
+
     def process_request(self, request: Any, client_address: Any) -> None:
         address = client_address[0]
         key, outside = Guard.key_for(address), address not in LOOPBACK
@@ -829,7 +842,7 @@ class _Server(ThreadingHTTPServer):
                 if not pool:
                     self.shutdown_request(request)
                     return
-                victim = min(pool, key=lambda e: e["since"])
+                victim = self._gives_way(pool)
                 self._release_locked(victim)
                 with contextlib.suppress(OSError, ValueError):
                     victim["request"].shutdown(socket.SHUT_RDWR)
