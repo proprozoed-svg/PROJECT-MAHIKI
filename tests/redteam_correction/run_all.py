@@ -341,6 +341,70 @@ def u06():
     return left, "old wording still stored" if left else "gone"
 
 
+def in_use(rig, *commands):
+    replies = [rig.core.handle(c) for c in commands]
+    rows = rig.mem.db.execute("SELECT text FROM memory WHERE status = 'accepted' ORDER BY id")
+    return [r["text"] for r in rows], replies
+
+
+@probe("U07", "Medium", "random correct, wrong and undo steps never leave two versions of one fact in use")
+def u07():
+    import random
+    rng = random.Random(7)
+    for _ in range(150):
+        with Rig() as r:
+            r.core.handle("remember exam v0")
+            r.core.handle("remember bus at seven")
+            log = []
+            for step in range(8):
+                ids = [x["id"] for x in r.mem.db.execute("SELECT id FROM memory WHERE text LIKE 'exam%'")]
+                n = rng.choice(ids)
+                cmd = rng.choice([f"correct #{n} to exam v{step + 1}", f"that is wrong #{n}", f"undo #{n}"])
+                log.append(cmd)
+                r.core.handle(cmd)
+                now, _x = in_use(r)
+                exams = {t for t in now if t.startswith("exam")}
+                if len(exams) > 1 or "bus at seven" not in now:
+                    return True, f"{log} -> {now}"
+    return False, "150 random runs of 8 steps"
+
+
+@probe("U08", "Medium", "correcting a fact to words you already saved separately, then undoing, keeps your other fact")
+def u08():
+    with Rig() as r:
+        now, _ = in_use(r, "remember exam on monday", "remember exam on friday",
+                        "correct #1 to exam on friday", "undo #1")
+        return "exam on friday" not in now, f"in use: {now}"
+
+
+@probe("U09", "Medium", "forgetting one fact does not delete a separate fact with the same words")
+def u09():
+    with Rig() as r:
+        in_use(r, "remember exam on monday", "remember exam on friday", "correct #1 to exam on friday")
+        r.mem.forget(3)
+        now, _ = in_use(r)
+        return "exam on friday" not in now, f"in use after forgetting #3: {now}"
+
+
+@probe("A06", "Medium", "you can still save again a statement you once marked wrong")
+def a06():
+    with Rig() as r:
+        now, replies = in_use(r, "remember exam is cancelled", "that is wrong #1", "remember exam is cancelled")
+        return now != ["exam is cancelled"], f"in use: {now}, reply {replies[-1].text!r}"
+
+
+@probe("A07", "Medium", "latent: untrusted corrections cannot join a trusted lineage and take it down with them")
+def a07():
+    m = Memory()
+    e = m.write("Exam is on March 3", "user", "user")
+    x = m.correct(e.id, "Exam is on April 1", source="web:x", author="web")
+    m.write("Exam is on April 1", source="specialist:s", author="study")
+    first = texts(m, "exam")
+    m.forget(x.id)
+    last = texts(m, "exam")
+    return "Exam is on March 3" not in first or "Exam is on March 3" not in last, f"before {first}, after forget {last}"
+
+
 def main(ids):
     n_open = 0
     for pid, (severity, title, fn) in PROBES.items():

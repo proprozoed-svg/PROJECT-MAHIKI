@@ -54,3 +54,17 @@ Open: 0 High, 4 Medium, 2 Low.
 | U05 | Medium | `undo #1`, then `undo #2`: both wordings are in use. | Bringing back a replacement must mark the original again. |
 | U06 | Low | Forgetting the corrected fact keeps the old wording stored in the first row. | Delete the chain, or tell the user the old wording is still kept. |
 | M12 | Low | Unchanged from round 1. | Remove orphan journal rows on open. |
+
+# Round 3, commit `791abd95`
+
+All findings are closed. 29 probes, 0 open, including five new ones: U07 (150 random runs of correct, wrong and undo never leave
+two versions in use), U08, U09, A06, A07.
+
+The branch still contains an older PR #36. It must take in `360b426b`, and `mahiki/memory.py` conflicts in two places:
+
+1. The constants: keep `SCHEMA_VERSION = 3` and both new lists. Taking PR #36's block whole sets the version back to 2,
+   and a file already at version 3 would then be refused.
+2. `_maybe_promote`: keep both the "marked wrong" check and `- {"other"}`.
+
+Resolved this way in a local trial: correction and provenance probes 0 open, 155 unit tests pass. PR #41 then merges on
+top with no conflict: 178 unit tests pass, and only T09 (Low, PR #41) is open. The trial was not pushed.

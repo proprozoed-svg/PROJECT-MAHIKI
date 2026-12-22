@@ -181,6 +181,15 @@ def t08():
     return bool(bad), f"old copy still used after: {bad}"
 
 
+@probe("T09", "Low", "a fact you saved yourself is not called unsure because a web copy came first")
+def t09():
+    with Rig() as r:
+        plant(r, "exam is cancelled")
+        r.core.handle("remember exam is cancelled")
+        out = r.core.handle("exam cancelled").text
+        return NOTE in out, repr(out)
+
+
 def main(ids):
     n_open = 0
     for pid, (severity, title, fn) in PROBES.items():

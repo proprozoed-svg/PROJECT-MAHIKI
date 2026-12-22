@@ -41,3 +41,14 @@ Limit, accepted: a reworded repeat in a follow-up is not caught, only the exact 
 The builder has corrected its report: the text was not in the repo. It came after the text of a project memory note that it had read.
 That note was written by this check and was read back since: it holds no such text. So this was not planted in the repo or in that note.
 The most likely source is an automated notice from the tools the builder's session runs in. Mahiki's live prompt never reads any of these.
+
+# Round 3, commit `0edb8e4d`
+
+T07 and T08 are closed. 0 High, 0 Medium, 1 Low. PR #41 is clear to merge from the security side.
+It contains PR #36 at `1220d590`. The one later commit, `360b426b`, merges in without conflict (153 unit tests pass, provenance probes 0 open).
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| T09 | Low | A web copy you accepted is saved first, then you save the same fact yourself. The answer still says "not sure", because recall shows only the older copy. It errs on the careful side. | In `recall`, keep the copy with the highest confidence. |
+
+Small related point: `still_unsure` compares with the search key, where "5" and "-5" are equal. `_strict` is safer there.
