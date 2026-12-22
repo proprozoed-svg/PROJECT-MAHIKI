@@ -294,7 +294,7 @@ recover, and that a remote attacker cannot cause it. I found no way for a remote
 
 ## Round 8 (`c15b2a9f`)
 
-Verdict: no High open, one Medium open. 95 attacks: 90 pass, 4 accepted, 1 not safe {'High': 0, 'Medium': 1, 'Low': 0}.
+Verdict: no High and no Medium open, one Low open. 95 attacks: 90 pass, 4 accepted, 1 not safe {'High': 0, 'Medium': 0, 'Low': 1}.
 T01, T03 and S07 are confirmed fixed. Regression: 693 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
 
 ```
@@ -306,11 +306,15 @@ ACCEPT  S04  High    Restoring the data on a new computer locks every user out
          login gives 503, a tool call ends as None
 ACCEPT  S05  High    A damaged log file (empty head after a power cut) locks every user out for good
          correct logins answer [503, 503]
-FAIL    U01  Medium  Connections that send headers but never the body fill the cap and cannot be evicted
+FAIL    U01  Low     Connections that send headers but never the body fill the cap and cannot be evicted
          240 requests waiting for a body, from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 200}
 ```
 
 - U01 is what is left of S07: a connection can no longer be evicted once its headers arrive, even if its body never does.
+  First rated Medium, then measured: 12 addresses kept 240 such requests open for 100 seconds. A visitor from another
+  address was refused in 61 of 76 tries in the first 20 seconds, 21 of 91 in the next 40, and 0 of 75 in the last 40,
+  after the guard had banned 4 of the 12. The server's own machine was never shut out in the U01 run. So it is a short
+  outage that clears by itself, rated Low. More addresses would make it longer.
 - Q04 was wrong as written: it cut a one-line log, so nothing was removed. It now cuts a two-line log, and passes.
 
 ## Notes on severity (round 1)
@@ -323,6 +327,14 @@ FAIL    U01  Medium  Connections that send headers but never the body fill the c
 - G09 is a trade-off, not a coding slip: a ban on a shared address also blocks signed-in people behind it.
 - L01 and L03 need write access to the data folder. They matter because the log is the evidence after a break-in.
 - G12 only checks that the server code sets the alert hook. It does not prove that a message is delivered.
+
+## Limits of this result
+
+- It covers PR #31 only. The code still has to be combined with `claude/backend-init-on-tasks` (12 files conflicted when
+  checked at `c1c65aa0`). The combined code needs its own run.
+- "No High or Medium open" means none that these 95 attacks and the older 72 found. It does not prove there are none.
+- Clicking, typing and form filling on websites is not built, so it has not been attacked.
+- An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
 
 ## Cannot be tested in this container
 

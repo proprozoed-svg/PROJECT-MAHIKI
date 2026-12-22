@@ -638,7 +638,7 @@
   },
   {
     "id": "U01",
-    "severity": "Medium",
+    "severity": "Low",
     "title": "Connections that send headers but never the body fill the cap and cannot be evicted",
     "verdict": "FAIL",
     "proof": "240 requests waiting for a body, from 12 addresses: {'family member': 'RemoteDisconnected', \"server's own machine\": 200}"

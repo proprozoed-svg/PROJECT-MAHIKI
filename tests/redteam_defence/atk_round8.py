@@ -8,7 +8,7 @@ from pathlib import Path
 from common import ADMIN, box, probe
 
 
-@probe("U01", "Medium", "Connections that send headers but never the body fill the cap and cannot be evicted")
+@probe("U01", "Low", "Connections that send headers but never the body fill the cap and cannot be evicted")
 def u01():
     with box() as b:
         socks = []
