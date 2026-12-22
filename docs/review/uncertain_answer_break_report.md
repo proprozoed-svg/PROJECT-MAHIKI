@@ -61,3 +61,8 @@ One new Low comes from the T09 fix:
 | Id | Level | Problem | Suggested fix |
 |---|---|---|---|
 | E06 | Low | `recall` sorts by the raw confidence column. If an older build wrote a row after the upgrade, that value is empty and `recall` raises `TypeError`, so every question that matches the row fails. PR #36 handled this in `_entry`. | Sort by the confidence that `_entry` returns. |
+
+# Round 5, commit `11097b03`
+
+E06 is closed. Unsure and provenance probes 0 open, 156 unit tests pass locally. Joined with PR #40 at `c56be8bf`: 0 open, 181 pass.
+PR #41 is clear to merge from the security side, with nothing left open.
