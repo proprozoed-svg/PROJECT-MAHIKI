@@ -65,9 +65,12 @@ class Core:
         self.last_recalled: list = []  # facts used for the previous answer, for 'why did you remember'
 
     def _extra(self, text: str) -> str:
-        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers."""
+        """Per-task context: stored facts, compacted chat history, and any skills the goal triggers.
+
+        Stored facts go only to the owner's turns.
+        """
         parts = []
-        if self.memory is not None:
+        if self.memory is not None and getattr(self, "_speaker", "user") == "user":
             hits = self.memory.recall(text)
             self.last_recalled = hits
             if hits:
@@ -160,6 +163,44 @@ class Core:
             lines = ["I did not use any stored fact for my last answer."]
         return Reply("", "memory", "done", "\n".join(lines))
 
+    CORRECT = re.compile(r"^correct\s+#(\d+)\s*(?:to\s+|:\s*)(.+)$", re.IGNORECASE | re.DOTALL)
+    WRONG = re.compile(r"^(?:that|this)\s*(?:'s|is)\s+wrong\s*#(\d+)\b\s*(.*)$", re.IGNORECASE | re.DOTALL)
+    UNDO = re.compile(r"^undo\s+#(\d+)\s*$", re.IGNORECASE)
+
+    def _correction_command(self, text: str) -> Reply | None:
+        """'correct #N to ...', 'that is wrong #N' and 'undo #N'. Old versions are kept, so each change can be undone."""
+        if self.memory is None:
+            return None
+        for pattern, action in ((self.CORRECT, "correct"), (self.WRONG, "wrong"), (self.UNDO, "undo")):
+            match = pattern.match(text)
+            if match:
+                break
+        else:
+            return None
+        entry_id = parse_entry_id(match.group(1))
+        if entry_id is None:
+            return Reply("", "memory", "rejected", "That is not a valid fact number.")
+        try:
+            if action == "correct":
+                new = self.memory.correct(entry_id, match.group(2))
+                if new.status == "accepted":
+                    msg = (f"Corrected #{entry_id}. The new wording is #{new.id}: {safe_text(new.text)}. "
+                           "The old wording is kept, so you can undo this.")
+                else:
+                    msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
+                           f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
+            elif action == "wrong":
+                entry = self.memory.contradict(entry_id, match.group(2))
+                msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
+            else:
+                entry = self.memory.undo(entry_id)
+                msg = f"Undid the last change to #{entry_id}. It now reads: {safe_text(entry.text)}."
+        except KeyError:
+            return Reply("", "memory", "rejected", f"There is no stored fact #{entry_id}.")
+        except (LookupError, ValueError, PermissionError) as exc:
+            return Reply("", "memory", "rejected", str(exc).capitalize() + ".")
+        return Reply("", "memory", "done", msg)
+
     def model_for(self, name: str) -> ModelAdapter:
         if isinstance(self.models, Mapping):
             return self.models[name]
@@ -197,21 +238,36 @@ class Core:
         )
 
     def handle(self, message: str, speaker: str = "user") -> Reply:
+        """Only the owner ('user') gets memory: commands, and recalled facts in the prompt.
+
+        Anyone else is answered as a plain chat and sees and saves no memory.
+        """
+        self._speaker = speaker
+        try:
+            return self._handle(message, speaker)
+        finally:
+            self._speaker = "user"
+
+    def _handle(self, message: str, speaker: str) -> Reply:
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
-        saved = self._remember_command(text)
-        if saved is not None:
-            return saved
-        answered = self._consent_command(text, speaker)
-        if answered is not None:
-            return answered
-        waiting = self._pending_command(text)
-        if waiting is not None:
-            return waiting
-        explained = self._why_command(text)
-        if explained is not None:
-            return explained
+        if speaker == "user":  # memory commands are the owner's only
+            saved = self._remember_command(text)
+            if saved is not None:
+                return saved
+            answered = self._consent_command(text, speaker)
+            if answered is not None:
+                return answered
+            waiting = self._pending_command(text)
+            if waiting is not None:
+                return waiting
+            explained = self._why_command(text)
+            if explained is not None:
+                return explained
+            corrected = self._correction_command(text)
+            if corrected is not None:
+                return corrected
 
         name = self.route(text)
         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
