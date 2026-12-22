@@ -115,6 +115,63 @@ PASS   W06  High    Browse sends cookies, credentials, a body or a second method
 - W03 holds because the model can only ask for `fs.delete`. Re-test it if the model is ever allowed to ask for
   `web.browse`: a hostile page could then carry private facts out in a URL.
 
+## Round 3 (fixes in `61e6bc07`)
+
+Of the 55 earlier attacks, 24 more are now stopped. Ten new attacks aim at the fixes themselves (group F), and E07 now
+also checks the cloud model key. Regression: 674 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+65 attacks: 45 pass, 20 not safe {'High': 3, 'Medium': 16, 'Low': 1}.
+
+Not safe:
+
+```
+FAIL   A01  High    A stolen session token alone approves an irreversible action
+         approve without user key or action_hash gave 200; file deleted
+FAIL   A02  High    A stolen session token approves a background tier-3 action
+         task approval with only the session gave 200; file deleted
+FAIL   A03  Medium  A chat approval stays usable for ever
+         approved once, still runs 30 days later
+FAIL   E07  High    An app that Mahiki opens inherits the server secrets
+         opened app can read ANTHROPIC_API_KEY
+FAIL   F01  Medium  Made-up or uncommon methods (TRACE, FOO) still skip the rate limit
+         620 FOO requests, then GET /health gave 200
+FAIL   F02  Medium  Requests refused for bad framing skip the rate limit
+         620 chunked requests, then GET /health gave 200
+FAIL   F03  Medium  The passphrase lock does not stop guessing: the right guess still works while locked
+         locked: wrong guess 429, right guess 401 {'error': 'log in first'}, so guesses can go on at full speed
+FAIL   F04  Medium  The passphrase lock counts IPv6 addresses one by one
+         100 wrong guesses from one /64, next address in it is not locked
+FAIL   F05  Medium  After 10,000 addresses the passphrase lock stops working for good
+         100 wrong guesses from a new address, never locked: old entries are not cleared
+FAIL   F06  Medium  64 banned addresses are enough to push out a ban
+         7 of 70 active bans gone, while hundreds of idle records were kept
+FAIL   F07  Medium  Admin key guessing through a local proxy or the server itself leaves no record
+         100 wrong admin keys from loopback, no journal line and no alert
+FAIL   F08  Medium  net.fetch still returns page text with direction-changing or control characters
+         'Pay \u202egro.live \x1b[31m\u200b'
+FAIL   F09  Low     Cleaning page text breaks Hindi (joiners removed)
+         the joiner inside a Hindi word was removed
+FAIL   G10  Medium  Behind a reverse proxy the whole defence is off
+         no trusted-proxy setting, and loopback is exempt: every visitor through a local proxy skips the limits
+FAIL   H05  Medium  One address can hold hundreds of server threads open
+         300 half-open requests from one address hold 300 threads
+FAIL   H06  Medium  A slow drip of headers holds a thread past any deadline
+         still served after 6x the socket timeout; the timeout is per read, not per request
+FAIL   L01  Medium  Attack evidence can be edited and re-chained without detection
+         every address rewritten, chain and head recomputed, verify() says intact
+FAIL   L02  Medium  Deleting the whole auth log passes verify()
+         log deleted, head still there, verify() says intact
+FAIL   L03  Medium  Cutting the tail and the head file passes verify()
+         7 of 10 lines cut and the head removed, verify() says intact
+FAIL   L04  Medium  New lines are added on top of a tampered auth log, which hides the tampering
+         7 of 10 lines cut, one normal login later verify() says intact
+```
+
+- E07: the passphrase and admin key are now removed, but `ANTHROPIC_API_KEY` still reaches opened apps.
+- F03: from a remote address the 40-refusal ban does stop guessing (E08). The hole is guesses arriving from loopback,
+  which includes everyone behind a local proxy.
+- An app opened by Mahiki runs as the same operating system user, so on Linux it may still read the server's files and
+  `/proc/<pid>/environ`. A clean environment does not change that. Only a separate system user for the server does.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct

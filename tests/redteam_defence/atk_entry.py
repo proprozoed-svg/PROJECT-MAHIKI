@@ -93,10 +93,11 @@ def e06():
             assert guess not in text and PHRASE not in text and "tiny-Secret1" not in text
 
 
-@probe("E07", "High", "An app that Mahiki opens inherits the passphrase and admin key")
+@probe("E07", "High", "An app that Mahiki opens inherits the server secrets")
 def e07():
     from mahiki.desktop_x11 import SubprocessRunner
-    names = {"MAHIKI_ENTRY_PASSPHRASE": PHRASE, "MAHIKI_ADMIN_KEY": ADMIN}
+    names = {"MAHIKI_ENTRY_PASSPHRASE": PHRASE, "MAHIKI_ADMIN_KEY": ADMIN,
+             "ANTHROPIC_API_KEY": "fake-cloud-key-for-test"}  # every secret the server reads from its environment
     old = {k: os.environ.get(k) for k in names}
     os.environ.update(names)
     try:
