@@ -102,14 +102,19 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
 
     def handle(self) -> None:
-        """One request per connection, and the whole request must finish within REQUEST_DEADLINE_S (a slow
-        drip of headers or body used to hold the thread past any limit). The clock stops once the request is read."""
+        """One request per connection. A connection that sends no request line within IDLE_REQUEST_S is closed,
+        so idle sockets cannot hold the connection slots. The whole request must then finish within 3 x the read
+        timeout (a slow drip of headers or body used to hold the thread past any limit)."""
+        self._idle = threading.Timer(IDLE_REQUEST_S, self._expire)
+        self._idle.daemon = True
+        self._idle.start()
         self._deadline = threading.Timer(3 * self.timeout, self._expire)  # 30 s in production
         self._deadline.daemon = True
         self._deadline.start()
         try:
             super().handle()
         finally:
+            self._cancel_idle()
             self._cancel_deadline()
 
     def _expire(self) -> None:
@@ -122,6 +127,12 @@ class Handler(BaseHTTPRequestHandler):
             timer.cancel()
             self._deadline = None
 
+    def _cancel_idle(self) -> None:
+        timer = getattr(self, "_idle", None)
+        if timer is not None:
+            timer.cancel()
+            self._idle = None
+
     def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
         """Errors the base class answers itself (unknown method, bad request line) are counted too."""
         self.close_connection = True
@@ -132,6 +143,7 @@ class Handler(BaseHTTPRequestHandler):
         """Every request is rate limited here, before its method is looked at, so an unknown method is counted too."""
         if not super().parse_request():
             return False
+        self._cancel_idle()  # the request line and headers arrived in time
         self._src_ip = self._source()
         refusal = self.server.guard.admit(self._addr())  # type: ignore[attr-defined]
         if refusal is not None and not (self._admin_key_given() or self._signed_in()):
@@ -565,6 +577,8 @@ class AdminGate:
 MAX_CONNECTIONS = 20  # open connections per address (loopback: 200, since a local proxy shares one address)
 MAX_CONNECTIONS_LOOPBACK = 200
 MAX_CONNECTIONS_TOTAL = 200  # all addresses together: many addresses cannot exhaust the threads either
+MAX_CONNECTIONS_OUTSIDE = 150  # of the total, the rest is kept for the owner's own machine (loopback)
+IDLE_REQUEST_S = 5.0  # a connection must send its request line and headers within this, or it is closed
 REQUEST_DEADLINE_S = 30.0  # the whole request, headers and body, must arrive within this
 
 
@@ -576,17 +590,22 @@ class _Server(ThreadingHTTPServer):
         self._conn_lock = threading.Lock()
         self._conns: dict[str, int] = {}
         self._total = 0
+        self._outside = 0  # connections from addresses other than loopback
 
     def process_request(self, request: Any, client_address: Any) -> None:
         """One thread per connection, but never more than MAX_CONNECTIONS from one address: the extra are closed."""
         address = client_address[0]
         cap = MAX_CONNECTIONS_LOOPBACK if address in LOOPBACK_NAMES else MAX_CONNECTIONS
         with self._conn_lock:
-            if self._conns.get(address, 0) >= cap or self._total >= MAX_CONNECTIONS_TOTAL:
+            outside = address not in LOOPBACK_NAMES
+            if (self._conns.get(address, 0) >= cap or self._total >= MAX_CONNECTIONS_TOTAL
+                    or (outside and self._outside >= MAX_CONNECTIONS_OUTSIDE)):
                 self.shutdown_request(request)
                 return
             self._conns[address] = self._conns.get(address, 0) + 1
             self._total += 1
+            if outside:
+                self._outside += 1
         thread = threading.Thread(target=self._serve_one, args=(request, client_address, address), daemon=True)
         thread.start()
 
@@ -599,6 +618,8 @@ class _Server(ThreadingHTTPServer):
             self.shutdown_request(request)
             with self._conn_lock:
                 self._total -= 1
+                if address not in LOOPBACK_NAMES:
+                    self._outside -= 1
                 left = self._conns.get(address, 1) - 1
                 if left <= 0:
                     self._conns.pop(address, None)

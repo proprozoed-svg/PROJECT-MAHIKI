@@ -91,6 +91,8 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 
 ---
 
+See docs/SECURITY.md for the fail-closed behaviour and how to recover a damaged auth log.
+
 ## NOT_BUILT
 
 Things this round does not do, and what would be needed.
