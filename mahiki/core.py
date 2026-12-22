@@ -107,15 +107,19 @@ class Core:
             )
         return Reply("", "memory", "done", f"Saved. I will use it when it is relevant (#{entry.id}).")
 
-    def _consent_command(self, text: str) -> Reply | None:
-        """'yes #N' or 'no #N' answers a held sensitive fact. Only held facts can be answered."""
+    def _consent_command(self, text: str, speaker: str = "user") -> Reply | None:
+        """'yes #N' or 'no #N' answers a held sensitive fact. Only the owner can answer, and only held facts."""
         match = self.CONSENT.match(text.strip())
         if not match or self.memory is None:
             return None
         entry_id = parse_entry_id(match.group(2))
         if entry_id is None:
             return Reply("", "memory", "rejected", "That is not a fact number.")
-        if not self.memory.consent(entry_id, match.group(1).lower() == "yes"):
+        try:
+            answered = self.memory.consent(entry_id, match.group(1).lower() == "yes", answered_by=speaker)
+        except PermissionError:
+            return Reply("", "memory", "rejected", "Only the owner can answer that.")
+        if not answered:
             return Reply("", "memory", "done", f"Nothing is waiting under #{entry_id}.")
         return Reply("", "memory", "done", "Kept it." if match.group(1).lower() == "yes" else "Dropped it.")
 
@@ -192,14 +196,14 @@ class Core:
             max_tokens=1200,
         )
 
-    def handle(self, message: str) -> Reply:
+    def handle(self, message: str, speaker: str = "user") -> Reply:
         text = (message or "").strip()
         if not text:
             return Reply("", "", "rejected", "Say something and I will help.")
         saved = self._remember_command(text)
         if saved is not None:
             return saved
-        answered = self._consent_command(text)
+        answered = self._consent_command(text, speaker)
         if answered is not None:
             return answered
         waiting = self._pending_command(text)

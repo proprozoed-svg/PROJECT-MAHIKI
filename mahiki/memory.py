@@ -430,13 +430,16 @@ class Memory:
         rows = self.db.execute("SELECT * FROM memory WHERE status = ? ORDER BY id", (PENDING,)).fetchall()
         return [_entry_from_row(r) for r in rows]
 
-    def consent(self, entry_id: int, approved: bool) -> bool:
+    def consent(self, entry_id: int, approved: bool, answered_by: str = "user") -> bool:
         """Your answer on a held sensitive fact. Only True and False count.
 
-        True moves it on like any new write. False removes every copy of that fact, held or not.
+        Only the owner can answer: answered_by must be a trusted author (user or core), otherwise
+        PermissionError. True moves the fact on like any new write. False removes every copy of it.
         """
         if type(approved) is not bool:
             raise TypeError("consent needs True (yes) or False (no)")
+        if answered_by not in TRUSTED_AUTHORS:
+            raise PermissionError("only the owner can answer a held fact")
         row = self.db.execute(
             "SELECT text, author FROM memory WHERE id = ? AND status = ?", (entry_id, PENDING)
         ).fetchone()

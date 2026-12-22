@@ -210,5 +210,26 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(os.stat(path).st_mode & 0o077, 0)
 
 
+class OwnerOnlyTests(unittest.TestCase):
+    def setUp(self):
+        self.m = Memory()
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_non_owner_cannot_answer(self):
+        e = self.m.write(HEALTH, "user", "user")
+        for who in ("web", "merged", "guest", ""):
+            with self.subTest(who=who), self.assertRaises(PermissionError):
+                self.m.consent(e.id, True, answered_by=who)
+        self.assertEqual(len(self.m.pending()), 1)
+        self.assertEqual(self.m.recall("blood pressure"), [])
+
+    def test_owner_can_answer(self):
+        e = self.m.write(HEALTH, "user", "user")
+        self.assertTrue(self.m.consent(e.id, True, answered_by="user"))
+        self.assertEqual(len(self.m.recall("blood pressure")), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
