@@ -65,3 +65,16 @@ All 15 round 1 findings are closed, checked by running the probes. Five new ones
 | R05 | Low | A Hindi word with a joiner is shown with `\u200d` inside it. | Let U+200C and U+200D through between letters. |
 
 The probes for PR #41 needed a small change: it prints unsure facts before the known ones.
+
+# Round 3, commit `1220d590`
+
+29 probes, 1 open: 0 High, 0 Medium, 1 Low. The branch's own 129 tests pass. From the security side, PR #36 is clear to merge.
+
+R01 to R05 are closed. R01 and S06 first read as open only because the probes did not expect `write()` to refuse the label.
+That refusal is the fix: nothing is stored. Both probes now count a refusal as stopped. New probes: R06 and R07.
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| R06 (latent) | Low | `write()` refuses the source labels `user` and `core` from an untrusted author, but `merge_source(id, "user:x")` still stores one. The row stays an untrusted candidate at 40% and cannot confirm anything, so only the label is wrong. Nothing calls `merge_source` today. | Put the same check in `merge_source`. |
+
+Accepted: `write()` trusts its `author` argument. A future web writer must set it in code.
