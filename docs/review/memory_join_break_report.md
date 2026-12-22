@@ -28,3 +28,9 @@ J02 does the reverse: 320 owner turns, equal with and without guests in between.
 | J06 (latent) | Low | No, older | Skill notes, and by reading the code also RULES.md, go into a guest's prompt. Do not keep private text there. |
 
 "Latent": nothing passes a guest speaker to Core today. `handle()` treats a missing speaker as the owner, so the server must always pass it.
+
+# Final check, commit `09fd3471` (PR #44)
+
+Holds all four PRs (#36 `360b426b`, #40 `e3031ee1`, #38 `26eee9e9`, #41 `11097b03`) and the stale file fix. 231 unit tests pass, CI passed.
+Consent, correction, provenance and uncertain probes 0 open, gate probes 0 open of 51, J01, J02 and J04 stopped.
+Clear to merge. J03 (Medium, latent), J05 and J06 (Low, latent) stay open until a server passes other speakers; they are in `KNOWN_ISSUES.md`.
