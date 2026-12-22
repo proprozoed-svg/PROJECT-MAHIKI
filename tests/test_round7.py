@@ -136,7 +136,7 @@ class LoopbackEvictionTests(unittest.TestCase):
 
 
 class BodyWaitTests(unittest.TestCase):
-    def test_a_body_that_never_arrives_is_a_counted_408_not_an_empty_body(self):
+    def test_a_body_that_never_arrives_is_a_408_not_an_empty_body(self):
         import io
         from mahiki import api
 
@@ -159,7 +159,7 @@ class BodyWaitTests(unittest.TestCase):
         with self.assertRaises(api.ApiError) as ctx:
             h._body()
         self.assertEqual(ctx.exception.status, 408)
-        self.assertEqual(h.server.guard.calls, [("203.0.113.9", 408)])
+        self.assertEqual(h.server.guard.calls, [])  # the answer itself is counted once, in _send_json
 
 
 if __name__ == "__main__":

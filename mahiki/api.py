@@ -228,8 +228,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:  # timed out or cut off while waiting for the body
             raw = None
         if raw is None or len(raw) != length:  # a short body is never treated as an empty one (U01)
-            self.server.guard.refused(self._addr(), 408)  # type: ignore[attr-defined]
-            raise ApiError(408, "request body not received in time")
+            raise ApiError(408, "request body not received in time")  # counted once, when the answer is sent
         if not raw:
             return {}
         try:
