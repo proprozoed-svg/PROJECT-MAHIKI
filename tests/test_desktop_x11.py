@@ -122,37 +122,37 @@ class ConfigAndSwitch(unittest.TestCase):
         self.path.write_text(json.dumps(data), encoding="utf-8")
 
     def test_off_by_default_when_there_is_no_file(self) -> None:
-        backend, dry, reason = build_desktop(self.path, which=which_all, environ={"DISPLAY": ":0"})
+        backend, dry, reason = build_desktop(self.path, platform="linux", which=which_all, environ={"DISPLAY": ":0"})
         self.assertIsInstance(backend, NoBackend)
         self.assertTrue(dry)
         self.assertIn("off", reason)
 
     def test_off_when_enabled_is_false(self) -> None:
         self.write({"enabled": False, "apps": {"Calc": ["/usr/bin/gnome-calculator"]}})
-        backend, _, _ = build_desktop(self.path, which=which_all, environ={"DISPLAY": ":0"})
+        backend, _, _ = build_desktop(self.path, platform="linux", which=which_all, environ={"DISPLAY": ":0"})
         self.assertIsInstance(backend, NoBackend)
 
     def test_off_without_a_display_even_when_enabled(self) -> None:
         self.write({"enabled": True, "apps": {}})
-        backend, _, reason = build_desktop(self.path, which=which_all, environ={})
+        backend, _, reason = build_desktop(self.path, platform="linux", which=which_all, environ={})
         self.assertIsInstance(backend, NoBackend)
         self.assertIn("DISPLAY", reason)
 
     def test_enabled_builds_x11_with_dry_run_on_by_default(self) -> None:
         self.write({"enabled": True, "apps": {"Calc": ["/usr/bin/gnome-calculator"]}})
-        backend, dry, _ = build_desktop(self.path, which=which_all, environ={"DISPLAY": ":0"})
+        backend, dry, _ = build_desktop(self.path, platform="linux", which=which_all, environ={"DISPLAY": ":0"})
         self.assertIsInstance(backend, X11Backend)
         self.assertTrue(dry)
 
     def test_relative_command_is_resolved_on_the_path_at_startup(self) -> None:
         self.write({"enabled": True, "apps": {"Calc": ["gnome-calculator"]}})
-        backend, _, _ = build_desktop(self.path, which=lambda n: "/usr/bin/" + n, environ={"DISPLAY": ":0"})
+        backend, _, _ = build_desktop(self.path, platform="linux", which=lambda n: "/usr/bin/" + n, environ={"DISPLAY": ":0"})
         self.assertEqual(backend.apps["Calc"], ["/usr/bin/gnome-calculator"])
 
     def test_missing_program_refuses_to_start(self) -> None:
         self.write({"enabled": True, "apps": {"Calc": ["no-such-program"]}})
         with self.assertRaises(ConfigError):
-            build_desktop(self.path, which=which_none, environ={"DISPLAY": ":0"})
+            build_desktop(self.path, platform="linux", which=which_none, environ={"DISPLAY": ":0"})
 
     def test_bad_config_refuses_to_start(self) -> None:
         for bad in [

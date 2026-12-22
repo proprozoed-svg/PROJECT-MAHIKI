@@ -33,7 +33,7 @@ class ApiTests(unittest.TestCase):
 
     @classmethod
     def call(cls, method, path, body=None, headers=None, host=None):
-        conn = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=10)
+        conn = http.client.HTTPConnection("127.0.0.1", cls.port, timeout=60)  # slow CI runners (Windows) can take over 10 s for a chat
         hdrs = {"X-Requested-With": "mahiki"} if headers is None else dict(headers)
         if host is not None:
             hdrs["Host"] = host
