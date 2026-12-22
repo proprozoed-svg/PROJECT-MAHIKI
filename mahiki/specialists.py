@@ -25,6 +25,8 @@ def parse_model_text(text: str, task_id: str) -> SpecialistResult:
         raw = json.loads(text[start : end + 1])
     except json.JSONDecodeError as exc:
         raise ContractError(f"invalid JSON: {exc.msg}") from None
+    except (ValueError, RecursionError):  # huge numbers, deep nesting
+        raise ContractError("JSON too large or too deeply nested") from None
     return parse_result(raw, task_id)
 
 

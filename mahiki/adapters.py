@@ -8,6 +8,20 @@ import urllib.request
 from typing import Callable, Protocol
 
 
+MAX_LOCAL_REPLY_BYTES = 2_000_000  # a model reply above this is refused, not read into memory
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect from the local server is an error. The prompt never follows it to another address."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# Local calls ignore system proxy settings, so prompts never leave through a proxy.
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
 class ModelError(RuntimeError):
     """A model call failed. The message never contains keys or prompts."""
 
@@ -42,7 +56,7 @@ class LocalOpenAIAdapter:
 
     def healthy(self, timeout: float = 2.0) -> bool:
         try:
-            with urllib.request.urlopen(f"{self.base_url}/v1/models", timeout=timeout) as resp:
+            with _LOCAL_OPENER.open(f"{self.base_url}/v1/models", timeout=timeout) as resp:
                 return resp.status == 200
         except Exception:
             return False
@@ -66,10 +80,15 @@ class LocalOpenAIAdapter:
             headers={"content-type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.load(resp)
+            with _LOCAL_OPENER.open(req, timeout=self.timeout) as resp:
+                raw = resp.read(MAX_LOCAL_REPLY_BYTES + 1)
+            if len(raw) > MAX_LOCAL_REPLY_BYTES:
+                raise ModelError("local reply too large")
+            data = json.loads(raw)
             text = data["choices"][0]["message"]["content"]
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        except ModelError:
+            raise
+        except (OSError, ValueError, RecursionError, KeyError, IndexError, TypeError) as exc:
             raise ModelError(f"local call failed: {type(exc).__name__}") from None
         if not isinstance(text, str) or not text:
             raise ModelError("local model returned no text")

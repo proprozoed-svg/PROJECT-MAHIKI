@@ -68,7 +68,7 @@ def parse_result(raw: Any, expected_task_id: str) -> SpecialistResult:
     _require(isinstance(raw, dict), "result must be a JSON object")
     _require(raw.get("task_id") == expected_task_id, "task_id does not match the request")
     status = raw.get("status")
-    _require(status in STATUSES, f"bad status: {status!r}")
+    _require(status in STATUSES, f"bad status: {str(status)[:40]!r}")
 
     arts = raw.get("artifacts")
     _require(isinstance(arts, list), "artifacts must be a list")
