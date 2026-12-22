@@ -372,6 +372,51 @@ alone (checked at `f2a8cf31`: a file was deleted with no audit line). PR #31's r
 
 Not attacked: the agent bridge, and anything on Windows, macOS, a real proxy or a real phone.
 
+## Round 12 (`0016800b`, PR #34, plus first attacks on the agent bridge)
+
+Verdict: the server has no High open, but 2 Medium text faults and 1 Medium approval fault, so it is not cleared yet.
+155 attacks: 136 pass, 2 accepted (S04, S05), 17 not safe: 0 High, 6 Medium, 11 Low.
+All 14 failures of round 11 are fixed. 30 attacks are new: 20 on the server (`atk_writeahead.py`: 10 pass, 10 fail) and 10 on the
+bridge (`atk_bridge.py`: 3 pass, 7 fail). Other suites on the same commit: 1,494 unit tests run, none failed (5 skipped,
+1 expected failure); bridge 37 tests pass; queue attacks 52 of 53 (#24, known); egress 72 of 72.
+
+**The two guarantees.** "On disk before the action" was not defeated: a full disk, a power cut at every file step, and a line
+cut off part way never let a payment or delete run without its line (Y01, Y02, Y20). Deleted, older, swapped and linked logs
+were all refused in place (Y07). Two gaps remain in deleted-log detection: a renamed data folder (Y08) and a power cut during recovery (Y10).
+
+Server:
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| Y03 | Medium | An approved tool runs, then `approvals.commit` writes `approval_used`; if that write fails, the call raises. The person is told a payment failed when it went through, and may pay again | Treat it like the closing line: report the error, return the result |
+| Y14 | Medium | A gateway that sends the text and then answers 5xx gets it again: 19 times in 72 h. `_post` does not set `maybe_sent` for HTTP errors | Set `maybe_sent=True` for 5xx, so the limit of 3 applies. A 429 can stay a plain retry |
+| Y16 | Medium | Opening a second `NotifyService` (every command does) marks rows the server is sending right now as failed and blanks them. If that send fails, the row is queued again empty: the attack alert is lost and an empty text goes to an empty number | Do the clean-up only in the server's worker, under a lock; never queue a blanked row again |
+| Y15 | Low | The server and `notify test` can send the same row twice | `UPDATE ... WHERE id = ? AND state = 'queued'`, and send only if one row changed |
+| Y04 | Low | With a damaged login log, `POST /users` and `/admin/users/enable` answer with an error but have already acted | Write the line first, or check the log first |
+| Y05 | Low | Same for `rotate_admin_key`: the old key is retired and the new one is never shown | Same |
+| Y06 | Low | Calls refused because of a damaged log use up the daily allowance of 5 | Count after the attempt line is written |
+| Y08 | Low | Records go by path. Delete logs, rename the data folder, and nothing is noticed | Key the records by `home.id` and the path inside the home |
+| Y10 | Low | Recovery forgets the record before the first new line is on disk. A cut between them leaves no sign of the deletion | Forget after the new line, or replace the record in one step |
+| Y18 | Low | `192.0.2.7/login` and `[2001:db8::1]/x` pass the link filter | Hide bare addresses followed by a path |
+
+Bridge (binds to 127.0.0.1 unless told otherwise, and is not wired into the app yet):
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| Z03 | Medium | 400 silent connections without a token hold 400 threads | Cap connections, as the main server does |
+| Z04 | Medium | A header sent a byte at a time keeps a connection open: the 30 s timeout starts again with each byte | An overall deadline for each request |
+| Z10 | Medium | Any agent can speak as another, or mark its messages as read, so a "stop" message is never seen. **Known**: one shared token, listed in NOT_BUILT | A token for each agent, before agents act on messages |
+| Z02 | Low | 500 wrong tokens in under a second, no limit and no log. Low because a random 16-character token cannot be guessed this way | Slow down and log wrong tokens |
+| Z05 | Low | `Content-Length :` (a space before the colon) is ignored, so the body is read as a second request. That request still needs the token, so it matters only behind a proxy. The main server closes the connection | Refuse malformed headers and close |
+| Z07 | Low | Names accept direction-changing characters, escape codes and line breaks | Refuse control and format characters in names |
+| Z09 | Low | Messages are never removed or capped. **Known**, in NOT_BUILT | A cap or an age limit |
+
+**The backend's choice that a call still returns when only its closing line fails** is right: the attempt line is already on disk,
+and an error would invite a second payment. Y03 is the one place that does not follow it.
+
+Severities are my judgement. During this round Y06, Y15, Z02 and Z05 were lowered after checking what an attacker really gains.
+Y03 was shown on the gateway and approval queue with a failing hook; `workspace.py` wires that hook to the journal write.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -385,9 +430,8 @@ Not attacked: the agent bridge, and anything on Windows, macOS, a real proxy or 
 
 ## Limits of this result
 
-- It covers PR #31 only. The code still has to be combined with `claude/backend-init-on-tasks` (12 files conflicted when
-  checked at `c1c65aa0`). The combined code needs its own run.
-- "No High or Medium open" means none that these 95 attacks and the older 72 found. It does not prove there are none.
+- Rounds 1 to 10 cover PR #31. Rounds 11 and 12 cover the combined backend, PR #34.
+- "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
 
