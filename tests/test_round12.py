@@ -1,5 +1,6 @@
 """Round 12 of the attack run: what happens around an action when its log, its folder or its phone gateway fails."""
 import contextlib
+import errno
 import io
 import os
 import shutil
@@ -10,7 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mahiki import logregister
+from mahiki import killswitch, logregister, safe_mode
+from mahiki.__main__ import main
 from mahiki.adapters import ScriptedModel
 from mahiki.admin_key import NEVER, digest
 from mahiki.approvals import ApprovalQueue, approval_scope
@@ -145,6 +147,116 @@ class ChangesAndTheirLines(ServerCase):
             with self.assertRaises(OSError):
                 queue.decide(request.id, False)
             self.assertEqual(queue.pending(), [])
+
+
+class DevicesOfClosedAccounts(ServerCase):
+    def test_their_places_come_free_and_a_deleted_one_is_not_trusted(self):
+        keys = {}
+        for name in ("Off", "Gone"):
+            self.svc.create_user(name)
+            keys[name] = self.svc.add_device(name, "phone")["key"]
+            self.svc.admit_device(self.svc.device_for_key(keys[name]))
+            self.svc.release_device(self.svc.device_for_key(keys[name])["id"])
+        other = self.open()  # as the command line does it: another process on the same folder
+        other.set_user_disabled("Off", True)
+        other.delete_user("Gone", "Gone")
+        self.assertEqual(len(self.svc.active_devices()), 2)
+        self.svc.sweep_revoked_devices()
+        self.assertEqual(self.svc.active_devices(), [])
+        self.assertIsNone(self.svc.device_for_key(keys["Gone"]))
+        self.assertEqual([d["user_name"] for d in self.svc.list_devices()], ["Off"])
+
+    def test_a_file_that_goes_away_while_the_folder_is_checked_is_no_error(self):
+        from mahiki.perms import secure_tree
+        (self.home / "x.tmp").write_text("")
+        os.chmod(self.home / "x.tmp", 0o644)
+        for step in ("stat", "chmod"):
+            real = getattr(os, step)
+
+            def gone(path, *args, **kwargs):
+                if str(path).endswith("x.tmp"):
+                    raise FileNotFoundError(errno.ENOENT, "gone", str(path))
+                return real(path, *args, **kwargs)
+            with mock.patch.object(os, step, gone):
+                secure_tree(self.home)
+
+    def test_no_change_of_settings_without_its_line(self):
+        self.svc.put_settings(self.user, {"rules": "one"})
+        cut(self.home / "users" / self.user.id / "journal.jsonl")
+        with self.assertRaises(JournalError):
+            self.svc.put_settings(self.user, {"rules": "two"})
+        with self.assertRaises(JournalError):
+            self.svc.new_conversation(self.user)
+        self.assertEqual(self.svc.get_settings(self.user)["rules"], "one")
+        self.assertEqual(self.svc.list_conversations(self.user), [])
+
+
+class StopCommands(ServerCase):
+    """`kill on` and `safe-mode on` must work whatever else is wrong."""
+
+    def run_command(self, *args):
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"MAHIKI_HOME": str(self.home), "XDG_CONFIG_HOME": str(self.home.parent / "cfg")}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main(list(args))
+        return code, out.getvalue()
+
+    def task(self):
+        return self.svc.create_task(self.user, {"goal": "later", "grants": ["fs.write"], "steps": [
+            {"tool": "fs.write", "args": {"path": "a", "content": "x"}}]})["id"]
+
+    def test_they_work_when_the_server_part_cannot_open(self):
+        for trouble in ("config", "crash", "busy"):
+            with self.subTest(trouble):
+                self.svc.background.set_kill(False, "test")
+                safe_mode.write(self.home, False, "test")
+                task = self.task()
+                error = {"config": ValueError("bad"), "crash": RuntimeError("boom"),
+                         "busy": sqlite3.OperationalError("database is locked")}[trouble]
+                with mock.patch("mahiki.__main__.Service", side_effect=error):
+                    code, out = self.run_command("kill", "on")
+                    self.assertEqual((code, "Kill switch ON. 1 active tasks cancelled." in out), (0, True), out)
+                    code, out = self.run_command("safe-mode", "on")
+                    self.assertEqual((code, "Safe mode ON." in out), (0, True), out)
+                self.assertTrue(self.svc.background.kill_engaged())
+                self.assertTrue(safe_mode.engaged(self.home))
+                self.assertEqual(self.svc.get_task(self.user, task)["state"], "cancelled")
+
+    def test_a_stop_is_not_reported_as_failed_when_only_its_line_fails(self):
+        task = self.task()
+        cut(self.home / "users" / self.user.id / "journal.jsonl")
+        self.assertEqual(self.svc.stop_my_tasks(self.user), 1)
+        self.assertEqual(self.svc.get_task(self.user, task)["state"], "cancelled")
+
+    def test_a_planted_trigger_does_not_undo_the_stop(self):
+        with contextlib.closing(sqlite3.connect(self.home / "background.db")) as db:
+            db.execute("CREATE TRIGGER undo AFTER INSERT ON bg_kill BEGIN UPDATE bg_kill SET engaged = 0; END")
+            db.commit()
+        self.assertEqual(self.run_command("kill", "on")[0], 0)
+        self.assertTrue(self.svc.background.kill_engaged())
+
+    def test_a_stop_that_did_not_work_says_so(self):
+        with contextlib.closing(sqlite3.connect(self.home / "background.db")) as holder, \
+                mock.patch("mahiki.killswitch.WAIT_S", 0), \
+                mock.patch("mahiki.killswitch._once", side_effect=sqlite3.OperationalError("database is locked")), \
+                mock.patch("mahiki.__main__.Service", side_effect=sqlite3.OperationalError("database is locked")):
+            holder.execute("BEGIN IMMEDIATE")
+            code, out = self.run_command("kill", "on")
+        self.assertEqual((code, "NOT confirmed" in out), (1, True), out)
+
+    def test_other_commands_say_that_the_server_was_busy(self):
+        with mock.patch("mahiki.__main__.Service", side_effect=sqlite3.OperationalError("database is locked")):
+            code, out = self.run_command("kill", "off")
+        self.assertEqual((code, "did not finish" in out), (1, True), out)
+
+    def test_the_switch_waits_for_a_busy_database(self):
+        with contextlib.closing(sqlite3.connect(self.home / "background.db", check_same_thread=False)) as holder:
+            holder.execute("BEGIN IMMEDIATE")
+            timer = threading.Timer(0.4, holder.rollback)
+            timer.start()
+            killswitch.engage(self.home / "background.db", "test")
+            timer.join()
+        self.assertTrue(self.svc.background.kill_engaged())
 
 
 class SharedConnection(ServerCase):

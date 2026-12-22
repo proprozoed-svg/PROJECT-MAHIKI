@@ -46,13 +46,16 @@ from datetime import datetime, timezone
 import getpass
 import json
 import os
+import sqlite3
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from .model_config import TASK_ENV, ModelConfigError, describe, load_config, save_model
 from .desktop_x11 import ConfigError, build_desktop, extra_blocklist
 from .journal import JournalError
+from .killswitch import is_busy
 from .models import build_models
 from .notify_templates import text_for
 from .devices import DEFAULT_MAX_DEVICES
@@ -270,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         return _run_backup(args)
     if args.cmd == "sign-journals":
         return _run_sign_journals(default_home(), args.without_head)
-    from .serverlock import DataLock, LockHeld, startup_problem
+    from .serverlock import startup_problem
 
     problem = startup_problem(default_home())  # any command that opens the data folder waits for a finished restore
     if problem:
@@ -297,6 +300,58 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Note: {TASK_ENV[args.task]} is set in the environment and still wins. "
                   "Unset it to use the saved value.")
         return 0
+    if args.cmd in ("kill", "safe-mode") and args.state == "on":
+        return _protect(home, args)
+    return _with_service(home, args)
+
+
+def _protect(home: Path, args) -> int:
+    """`kill on` and `safe-mode on`. The switch itself is thrown first and needs nothing else. The Service then does the
+    rest (log lines, alerts, each user's journal). When that part fails, the protection still stands and this says so."""
+    from . import killswitch, safe_mode
+
+    tasks, by, kill = home / "background.db", "local command line", args.cmd == "kill"
+    name = "Kill switch" if kill else "Safe mode"
+
+    def throw(cancel: bool) -> int:
+        if kill:
+            return killswitch.engage(tasks, by, cancel=cancel)
+        safe_mode.write(home, True, by)
+        return 0
+
+    try:
+        throw(cancel=False)
+    except (OSError, sqlite3.Error):
+        pass  # no database yet, or it stays busy: the Service tries next, and then this once more
+    try:
+        if _with_service(home, args) == 0:
+            return 0
+    except Exception as exc:
+        print(f"The rest of the command failed ({type(exc).__name__}: {exc}).")
+    try:
+        stopped = throw(cancel=True)
+    except (OSError, sqlite3.Error) as exc:
+        print(f"{name} NOT confirmed ({type(exc).__name__}: {exc}). Run the command again, or stop the server itself.")
+        return 1
+    print(f"{name} ON." + (f" {stopped} active tasks cancelled." if kill else "")
+          + " Its log line and alerts may be missing, because of the problem above.")
+    return 0
+
+
+def _open_service(make: Callable[[], Service]) -> Service:
+    """Opening only reads and prepares, so it is tried again while another process holds a database."""
+    for left in range(4, -1, -1):
+        try:
+            return make()
+        except sqlite3.OperationalError as exc:
+            if not left or not is_busy(exc):
+                raise
+    raise AssertionError("not reached")
+
+
+def _with_service(home: Path, args) -> int:
+    from .serverlock import DataLock, LockHeld
+
     try:
         config = load_config(home)
     except ModelConfigError as exc:
@@ -321,10 +376,10 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             # The server key signs every journal head (created on first start, kept outside the data folder).
-            service = Service(home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run,
-                              desktop_blocklist=blocklist, journal_key=load_key(None, create=True),
-                              thermal_config=thermal_cfg,
-                              thermal_hub=SensorHub(default_sensors(), thermal_cfg.sensor_timeout_s))
+            service = _open_service(lambda: Service(
+                home, build_models(os.environ, config), desktop_backend=backend, desktop_dry_run=dry_run,
+                desktop_blocklist=blocklist, journal_key=load_key(None, create=True), thermal_config=thermal_cfg,
+                thermal_hub=SensorHub(default_sensors(), thermal_cfg.sensor_timeout_s)))
         except (ValueError, JournalError, BackupError) as exc:  # a clear refusal, not a traceback
             print(f"Refusing to start: {str(exc).rstrip('.')}.")
             if isinstance(exc, JournalError):
@@ -343,6 +398,11 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         finally:
             service.close()
+    except sqlite3.OperationalError as exc:
+        if not is_busy(exc):
+            raise
+        print("The server kept its database busy, so this command did not finish. Check what it changed, then run it again.")
+        return 1
     finally:
         if lock is not None:
             lock.release()

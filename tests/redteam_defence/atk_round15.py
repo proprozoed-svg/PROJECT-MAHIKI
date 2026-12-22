@@ -358,15 +358,21 @@ def o08():
     with atk_bridge.hub() as h:
         a, boss = h.agent("a"), h.agent("boss")
         h.call("POST", "/v1/tasks", {"id": "t", "label": "T"}, token=a)
-        real = h.bridge.others_wrote_in
+        real, sent, senders = h.bridge._execute, [], []
 
-        def late(task, who):
-            answer = real(task, who)
-            h.bridge.send_message("boss", "stop", to_task="t")  # arrives between the check and the delete
+        def late(sql, args=()):
+            answer = real(sql, args)
+            if "from_agent != ?" in sql and "to_task" in sql and not senders:  # the check is done, the delete is not
+                senders.append(threading.Thread(target=lambda: sent.append(
+                    h.call("POST", "/v1/messages", {"to_task": "t", "body": "stop"}, token=boss)[0])))
+                senders[0].start()
+                senders[0].join(0.5)
             return answer
-        with mock.patch.object(h.bridge, "others_wrote_in", late):
+        with mock.patch.object(h.bridge, "_execute", late):
             status = h.call("DELETE", "/v1/tasks/t", token=a)[0]
-        assert status != 200, "the check and the delete are two steps: a 'stop' accepted in between is deleted with the task"
+        assert senders, "setup: the check was not seen"
+        senders[0].join()
+        assert (status, sent[0]) in ((200, 404), (409, 201)), f"delete got {status} and the message {sent[0]}"
 
 
 @probe("O09", "Low", "Settings change although the user's journal cannot be written")

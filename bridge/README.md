@@ -96,7 +96,7 @@ Stored and returned message:
 Delivery rules:
 
 - A `to_agent` message goes only to that agent.
-- A `to_task` message goes to the task's current members.
+- A `to_task` message goes to the task's current members. One who leaves or is removed still gets those sent before.
 - A broadcast goes to every agent.
 - Senders never receive their own messages.
 - The newest 2,000 messages of each sender are kept. Older ones are removed, read or not.

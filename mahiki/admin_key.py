@@ -46,11 +46,13 @@ class AdminKeys:
 
     def _unfinished(self) -> bool:
         """Did the first rotation ever stop before its swap? The mark names the key it was for, and that key is still
-        waiting in the temporary file, so nobody was given it and the key from the file or environment still counts."""
+        waiting in the temporary file, so nobody was given it and the key from the file or environment still counts.
+        A mark that a full disk cut short names the start of that key, or nothing."""
         try:
             waiting = json.loads(self._next.read_text(encoding="utf-8"))["digest"]
-            return not self.path.exists() and (self.path.parent / ROTATED_MARK).read_text(encoding="utf-8").strip() == waiting
-        except (OSError, ValueError, KeyError, TypeError):
+            named = (self.path.parent / ROTATED_MARK).read_text(encoding="utf-8").strip()
+            return not self.path.exists() and waiting.startswith(named)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return False
 
     def rotate(self) -> str:

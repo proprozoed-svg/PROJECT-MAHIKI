@@ -76,6 +76,12 @@ CREATE TABLE IF NOT EXISTS members (
     joined_at REAL NOT NULL,
     PRIMARY KEY (task_id, agent_id)
 );
+CREATE TABLE IF NOT EXISTS past_members (
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    agent_id TEXT NOT NULL REFERENCES agents(id),
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (task_id, agent_id)
+);
 CREATE TABLE IF NOT EXISTS messages (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     id TEXT NOT NULL UNIQUE,
@@ -296,11 +302,6 @@ class Bridge:
         with self._lock:
             return self._get_task_row(task_id)["created_by"]
 
-    def others_wrote_in(self, task_id: str, agent_id: str) -> bool:
-        with self._lock:
-            return self._execute("SELECT 1 FROM messages WHERE to_task = ? AND from_agent != ? LIMIT 1",
-                                 (task_id, agent_id)).fetchone() is not None
-
     def is_member(self, task_id: str, agent_id: str) -> bool:
         with self._lock:
             return self._execute("SELECT 1 FROM members WHERE task_id = ? AND agent_id = ?",
@@ -395,13 +396,19 @@ class Bridge:
             )
             return self.get_task(task_id)
 
-    def delete_task(self, task_id: str) -> dict:
-        """Remove a task with its members and its messages."""
+    def delete_task(self, task_id: str, by: str | None = None) -> dict:
+        """Remove a task with its members and its messages. With `by`, an agent's id, it is refused when another agent
+        wrote in the task: a "stop" must not vanish unread."""
         with self._lock:
             self._get_task_row(task_id)
-            self._execute("BEGIN IMMEDIATE")
+            self._execute("BEGIN IMMEDIATE")  # the check and the delete are one step, for other processes too
             try:
-                for table, column in (("messages", "to_task"), ("members", "task_id"), ("tasks", "id")):
+                if by is not None and self._execute("SELECT 1 FROM messages WHERE to_task = ? AND from_agent != ? LIMIT 1",
+                                                    (task_id, by)).fetchone() is not None:
+                    raise BridgeError(409, "other agents wrote in this task, so only the family token can delete it; "
+                                           "set its status instead")
+                for table, column in (("messages", "to_task"), ("members", "task_id"), ("past_members", "task_id"),
+                                      ("tasks", "id")):
                     self._execute(f"DELETE FROM {table} WHERE {column} = ?", (task_id,))
                 self._execute("COMMIT")
             except BaseException:
@@ -423,15 +430,23 @@ class Bridge:
                    ON CONFLICT(task_id, agent_id) DO UPDATE SET role = excluded.role""",
                 (task_id, agent_id, role, self._now()),
             )
+            self._execute("DELETE FROM past_members WHERE task_id = ? AND agent_id = ?", (task_id, agent_id))
             return self.orb(task_id)
 
     def leave_task(self, task_id: str, agent_id: str) -> dict:
+        """The agent gets no new messages of the task. Those sent while it was a member stay in its inbox, so nobody can
+        hide one from it by taking it out."""
         with self._lock:
-            cur = self._execute(
-                "DELETE FROM members WHERE task_id = ? AND agent_id = ?", (task_id, agent_id)
-            )
-            if cur.rowcount == 0:
-                raise BridgeError(404, "agent is not a member of this task")
+            self._execute("BEGIN IMMEDIATE")
+            try:
+                if self._execute("DELETE FROM members WHERE task_id = ? AND agent_id = ?", (task_id, agent_id)).rowcount == 0:
+                    raise BridgeError(404, "agent is not a member of this task")
+                self._execute("INSERT OR REPLACE INTO past_members (task_id, agent_id, seq) "
+                              "SELECT ?, ?, COALESCE(MAX(seq), 0) FROM messages", (task_id, agent_id))
+                self._execute("COMMIT")
+            except BaseException:
+                self._execute("ROLLBACK")
+                raise
             return self.orb(task_id)
 
     # ------------------------------------------------------------ messages
@@ -490,9 +505,11 @@ class Bridge:
                           to_agent = ?
                        OR (to_agent IS NULL AND to_task IS NULL)
                        OR to_task IN (SELECT task_id FROM members WHERE agent_id = ?)
+                       OR EXISTS (SELECT 1 FROM past_members p WHERE p.task_id = to_task AND p.agent_id = ?
+                                  AND messages.seq <= p.seq)
                      )
                    ORDER BY seq LIMIT ?""",
-                (cursor, agent_id, agent_id, agent_id, limit),
+                (cursor, agent_id, agent_id, agent_id, agent_id, limit),
             ).fetchall()
             return {
                 "agent_id": agent_id,
