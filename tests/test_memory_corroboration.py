@@ -39,6 +39,18 @@ class Corroboration(unittest.TestCase):
         self.mem.write("!!!", "specialist:study", "study")
         self.assertEqual(self.accepted(), [])
 
+    def test_other_labels_do_not_count_and_yours_cannot_be_used(self):
+        self.mem.write("the shop is closed", "http://a.example", "web")
+        fact = self.mem.write("the shop is closed", "https://a.example", "web")
+        self.mem.write("take 10² mg", "web:a", "web")
+        self.mem.write("take 102 mg", "specialist:study", "study")
+        self.assertEqual(self.accepted(), [])
+        for label in ("user", " Core:x"):
+            with self.assertRaises(ValueError):
+                self.mem.write("the shop is closed", label, "web")
+            with self.assertRaises(ValueError):
+                self.mem.merge_source(fact.id, label)
+
     def test_a_copy_of_your_own_fact_is_not_yours(self):
         mine = self.mem.write("my door code changed", "chat", "user")
         self.mem.merge_source(mine.id, "web:a")

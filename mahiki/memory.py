@@ -17,13 +17,25 @@ from .dbcheck import refuse_planted
 
 TRUSTED_AUTHORS = {"user", "core"}
 MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
+COUNTED_SOURCE_TYPES = ("web", "specialist")  # the only types that can confirm a fact together
 REPEATS_TO_ACCEPT = 2  # from two different source TYPES, e.g. web and specialist
 STALE_AFTER_S = 180 * 24 * 3600
 
 
 def source_type(source: str) -> str:
-    """'web:site-a' -> 'web'. Two sites of one type are still one independent source."""
+    """'web:site-a' -> 'web'. Two sites of one type are still one independent source. A type that is not in
+    COUNTED_SOURCE_TYPES never confirms anything, so 'http:' and 'https:' cannot pass for two sources."""
+    head = _label(source)
+    return head if head in COUNTED_SOURCE_TYPES else "other"
+
+
+def _label(source: str) -> str:
     return source.split(":", 1)[0].strip().lower()
+
+
+def _refuse_trusted_label(source: str) -> None:
+    if _label(source) in TRUSTED_AUTHORS:
+        raise ValueError("an untrusted writer may not use the user or core source label")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory (
@@ -67,8 +79,8 @@ def _norm(text: str) -> str:
 
 
 def _strict(text: str) -> str:
-    """Are two facts the same? Only case and spacing are ignored: '1.5 mg' and '1-5 mg' stay different."""
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    """Are two facts the same? Only case and spacing are ignored: '1.5 mg', '1-5 mg' and '10² mg' stay different."""
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
 
 class Memory:
@@ -96,6 +108,8 @@ class Memory:
         if self.count() >= MAX_MEMORY_ENTRIES:
             raise MemoryFull(f"memory is full ({MAX_MEMORY_ENTRIES} facts); forget some first")
         status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
+        if status == "candidate":
+            _refuse_trusted_label(source)
         cur = self.db.execute(
             "INSERT INTO memory (text, norm, source, author, created, status, sources) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (text, _norm(text), source, author, self.clock(), status, source),
@@ -113,7 +127,7 @@ class Memory:
             return  # nothing to compare
         rows = self.db.execute("SELECT id, text, source FROM memory WHERE status = 'candidate'").fetchall()
         same = [r for r in rows if _strict(r["text"]) == key]
-        if len({source_type(r["source"]) for r in same if source_type(r["source"])}) >= REPEATS_TO_ACCEPT:
+        if len({source_type(r["source"]) for r in same} - {"other"}) >= REPEATS_TO_ACCEPT:
             self.db.executemany("UPDATE memory SET status = 'accepted' WHERE id = ? AND status = 'candidate'",
                                 [(r["id"],) for r in same])
             self.db.commit()
@@ -121,6 +135,7 @@ class Memory:
     def merge_source(self, entry_id: int, source: str) -> None:
         """Record the same fact seen again from another source, then re-check promotion. The new row is
         never trusted, even when it copies one of your own facts."""
+        _refuse_trusted_label(source)
         row = self.db.execute("SELECT text FROM memory WHERE id = ?", (entry_id,)).fetchone()
         if row is None:
             return

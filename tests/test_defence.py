@@ -214,6 +214,9 @@ class GuardApiTests(unittest.TestCase):
             held = [socket.create_connection(("127.0.0.1", self.port), timeout=5) for _ in range(6)]
             try:
                 self.assertEqual(held[0].recv(10), b"")  # the oldest idle ones gave way
+                deadline = time.monotonic() + 5  # the last of the six may still be on its way
+                while self.server._conns.get("127.0.0.1") != 3 and time.monotonic() < deadline:
+                    time.sleep(0.01)
                 self.assertEqual(self.server._conns["127.0.0.1"], 3)
             finally:
                 for sock in held:

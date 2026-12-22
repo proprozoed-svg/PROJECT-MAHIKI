@@ -766,6 +766,7 @@ class _Server(ThreadingHTTPServer):
     that is being answered is never cut off for this."""
 
     daemon_threads = True
+    request_queue_size = 128  # with the default of 5, a burst makes new visitors wait a second for a retry
     trusted_proxies: frozenset[str] = frozenset()
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

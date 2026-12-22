@@ -33,6 +33,7 @@ tested together. #38 (consent for sensitive facts) stays out until its security 
 - They conflict with this branch in `mahiki/memory.py` and `mahiki/core.py`. The rule for confirming a fact is already
   here, copied from #36. Take the rest of #36 around it, and keep this branch's per-user cap (`MAX_MEMORY_ENTRIES`),
   its `clock`, the `check_same_thread=False` connection and the `refuse_planted` call.
+- #43 (one daily digest per person) builds on the family alerts, which are already here. It comes after this branch too.
 - When #38 is joined: in `Core._extra`, `self.last_unsure = []` must run before the check of who is speaking.
   Otherwise a guest can see the owner's last "not sure" note.
 
