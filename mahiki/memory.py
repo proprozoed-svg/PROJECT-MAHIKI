@@ -9,6 +9,10 @@ Recall can return nothing, and then Core must say it does not know.
 Provenance (schema version 2): each entry carries a confidence value, set from who wrote it.
 Old databases are migrated in place under a lock; their rows keep their source and time, and get
 a confidence from their author. Nothing is deleted by the migration.
+
+Corrections (schema version 3): 'correct' replaces wording, 'contradict' marks a fact wrong. Both are
+never hard-overwrites: the prior state goes to memory_history first, so 'undo' can step back. A
+contradicted fact is not recalled. Deleting a fact also deletes its history.
 """
 from __future__ import annotations
 
@@ -22,9 +26,10 @@ from dataclasses import dataclass
 TRUSTED_AUTHORS = {"user", "core"}
 MERGED_AUTHOR = "merged"  # rows added by merge_source are never trusted, whoever merged them
 REPEATS_TO_ACCEPT = 2
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_SHOWN = 300  # characters of fact text shown in a prompt or in 'why'
 SAFE_FIELD = re.compile(r"[A-Za-z0-9._:/@-]{1,120}")
+STATUS_CONTRADICTED = "contradicted"  # hidden from recall, kept for undo
 
 # Confidence is a plain 0-1 score chosen from who wrote the fact. These are design choices, not measurements.
 CONFIDENCE_BY_AUTHOR = {"user": 1.0, "core": 0.9}
@@ -43,6 +48,24 @@ CREATE TABLE IF NOT EXISTS memory (
     sources TEXT NOT NULL DEFAULT '',
     confidence REAL
 );
+-- Journal of changes. Each row is the state of one entry BEFORE a correction or a contradiction.
+-- Nothing is overwritten without a row here first; undo restores from these rows.
+CREATE TABLE IF NOT EXISTS memory_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    memory_id INTEGER NOT NULL,
+    changed_at REAL NOT NULL,
+    action TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    old_text TEXT NOT NULL,
+    old_norm TEXT NOT NULL,
+    old_source TEXT NOT NULL,
+    old_author TEXT NOT NULL,
+    old_status TEXT NOT NULL,
+    old_sources TEXT NOT NULL DEFAULT '',
+    old_confidence REAL,
+    undone_at REAL
+);
+CREATE INDEX IF NOT EXISTS memory_history_by_entry ON memory_history (memory_id, id);
 """
 
 # Characters that must never appear raw in a prompt or a terminal: controls, format marks, line and paragraph separators.
@@ -72,7 +95,12 @@ class Entry:
             origin = "I saved this myself"
         else:
             origin = f"it came from {safe_field(self.source)}, which I do not fully trust"
-        state = "in use" if self.status == "accepted" else "not used yet, waiting for your OK or a second source"
+        if self.status == "accepted":
+            state = "in use"
+        elif self.status == STATUS_CONTRADICTED:
+            state = "marked wrong, not used (you can undo this)"
+        else:
+            state = "not used yet, waiting for your OK or a second source"
         return (
             f"#{self.id} {safe_text(self.text)}: {origin}. Saved {when}. "
             f"Confidence {self.confidence:.0%}. {state.capitalize()}."
@@ -241,8 +269,105 @@ class Memory:
     def forget(self, entry_id: int) -> bool:
         """Delete means delete: the row is gone from search and from storage."""
         cur = self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
+        self.db.execute("DELETE FROM memory_history WHERE memory_id = ?", (entry_id,))
         self.db.commit()
         return cur.rowcount == 1
+
+    # --- corrections: nothing is hard-overwritten; every change keeps the prior state for undo ---
+
+    def _journal(self, r: sqlite3.Row, action: str, note: str = "") -> None:
+        self.db.execute(
+            "INSERT INTO memory_history (memory_id, changed_at, action, note, old_text, old_norm,"
+            " old_source, old_author, old_status, old_sources, old_confidence)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (r["id"], time.time(), action, note, r["text"], r["norm"], r["source"], r["author"],
+             r["status"], r["sources"], r["confidence"]),
+        )
+
+    def _row(self, entry_id: int) -> sqlite3.Row:
+        r = self.db.execute("SELECT * FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        if r is None:
+            raise KeyError(f"no stored fact #{entry_id}")
+        return r
+
+    def correct(self, entry_id: int, new_text: str, source: str = "user", author: str = "user") -> Entry:
+        """Replace the wording of a fact. The old wording goes to the journal, so undo can bring it back.
+
+        The gate still applies: a correction from an untrusted author starts as a candidate.
+        """
+        new_text = new_text.strip()
+        if not new_text:
+            raise ValueError("empty correction")
+        r = self._row(entry_id)
+        if _strict(new_text) == _strict(r["text"]):
+            raise ValueError("the correction is the same as the stored fact")
+        self._journal(r, "correct")
+        status = "accepted" if author in TRUSTED_AUTHORS else "candidate"
+        self.db.execute(
+            "UPDATE memory SET text = ?, norm = ?, source = ?, author = ?, status = ?, confidence = ?,"
+            " sources = ? WHERE id = ?",
+            (new_text, _norm(new_text), source, author, status, _confidence_for(author), source, entry_id),
+        )
+        self.db.commit()
+        if status == "candidate":
+            self._maybe_promote(new_text)
+        return self.provenance(entry_id)
+
+    def contradict(self, entry_id: int, reason: str = "") -> Entry:
+        """Mark a fact as wrong. It stops being recalled as truth but stays in storage for undo."""
+        r = self._row(entry_id)
+        if r["status"] == STATUS_CONTRADICTED:
+            return self.provenance(entry_id)
+        self._journal(r, "contradict", reason.strip())
+        self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+        self.db.commit()
+        return self.provenance(entry_id)
+
+    def undo(self, entry_id: int) -> Entry:
+        """Undo the most recent change to one fact by restoring its journaled state.
+
+        Each call steps back one change. The undone journal row is kept, marked with the time it was undone.
+        """
+        self._row(entry_id)
+        j = self.db.execute(
+            "SELECT * FROM memory_history WHERE memory_id = ? AND undone_at IS NULL ORDER BY id DESC LIMIT 1",
+            (entry_id,),
+        ).fetchone()
+        if j is None:
+            raise LookupError(f"nothing to undo for #{entry_id}")
+        self.db.execute(
+            "UPDATE memory SET text = ?, norm = ?, source = ?, author = ?, status = ?, confidence = ?,"
+            " sources = ? WHERE id = ?",
+            (j["old_text"], j["old_norm"], j["old_source"], j["old_author"], j["old_status"],
+             j["old_confidence"], j["old_sources"], entry_id),
+        )
+        self.db.execute("UPDATE memory_history SET undone_at = ? WHERE id = ?", (time.time(), j["id"]))
+        self.db.commit()
+        return self.provenance(entry_id)
+
+    def history(self, entry_id: int) -> list[dict]:
+        """Every recorded change to one fact, oldest first. Undone changes stay listed, marked as undone."""
+        rows = self.db.execute(
+            "SELECT * FROM memory_history WHERE memory_id = ? ORDER BY id", (entry_id,)
+        ).fetchall()
+        return [
+            {
+                "changed_at": r["changed_at"],
+                "action": r["action"],
+                "note": r["note"],
+                "old_text": r["old_text"],
+                "old_status": r["old_status"],
+                "undone": r["undone_at"] is not None,
+            }
+            for r in rows
+        ]
+
+    def contradicted(self) -> list[Entry]:
+        """Facts marked wrong. Not recalled, but still here so you can undo the mark."""
+        rows = self.db.execute(
+            "SELECT * FROM memory WHERE status = ? ORDER BY id", (STATUS_CONTRADICTED,)
+        ).fetchall()
+        return [self._entry(r) for r in rows]
 
     def provenance(self, entry_id: int) -> Entry | None:
         """Where one entry came from, whatever its status. None when it does not exist."""
