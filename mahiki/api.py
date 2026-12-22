@@ -22,6 +22,7 @@ import os
 import re
 import socket
 import ssl
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -184,6 +185,9 @@ class Handler(BaseHTTPRequestHandler):
     def parse_request(self) -> bool:
         """Every request is counted here, before its method is looked at, so an unknown method counts too."""
         if not super().parse_request():
+            return False
+        if self.server.gave_way():  # type: ignore[attr-defined]
+            self.close_connection = True  # cut off to make room: what arrived is not a whole request
             return False
         self._start_deadline(3 * self.timeout)  # now the body
         refusal = self.server.guard.admit(self._source())  # type: ignore[attr-defined]
@@ -826,6 +830,17 @@ class _Server(ThreadingHTTPServer):
         finally:
             with self._conn_lock:
                 self._release_locked(entry)
+
+    def gave_way(self) -> bool:
+        entry = getattr(self._local, "entry", None)
+        return entry is not None and entry["released"]
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        """A visitor who hangs up is normal, and a flood of them must not fill the console. Anything else is one
+        line with the kind of error, never a traceback."""
+        exc = sys.exc_info()[1]
+        if not isinstance(exc, OSError):
+            print(f"request from {client_address[0]} failed: {type(exc).__name__}", file=sys.stderr, flush=True)
 
     def mark_waiting(self, waiting: bool) -> None:
         """The handler says whether its connection still waits for a request, or has read one whole."""

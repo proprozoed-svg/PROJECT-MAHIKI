@@ -1,5 +1,7 @@
 """Intrusion defence: rate limits, probe counts, escalating bans, owner alerts. Defence only."""
 import http.client
+import contextlib
+import io
 import json
 import socket
 import tempfile
@@ -221,6 +223,16 @@ class GuardApiTests(unittest.TestCase):
             finally:
                 for sock in held:
                     sock.close()
+
+    def test_a_flood_of_hang_ups_leaves_the_console_quiet(self):
+        with mock.patch("mahiki.api.LOOPBACK", frozenset()), mock.patch("mahiki.api.MAX_CONNECTIONS", 3), \
+                contextlib.redirect_stderr(io.StringIO()) as console:
+            for _ in range(30):  # each one gives way to a later one with half a request sent
+                sock = socket.create_connection(("127.0.0.1", self.port), timeout=5)
+                self.addCleanup(sock.close)
+                sock.sendall(b"GET /api/v1/health HTTP/1.1\r\n")
+            time.sleep(0.3)
+        self.assertEqual(console.getvalue(), "")
 
     def test_a_mapped_address_is_its_own_visitor(self):
         self.assertEqual(Guard.key_for("::ffff:203.0.113.7"), "203.0.113.7")
