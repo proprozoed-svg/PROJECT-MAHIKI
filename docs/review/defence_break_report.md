@@ -578,7 +578,7 @@ skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 
 
 | Id | Severity | What happens | Suggested fix |
 |---|---|---|---|
-| D01 | Medium | A way around the fix for M01. One whole request marks a connection as fine for good. 60 addresses that send one `/health` request on each connection and then hold it open stay below 600 requests a minute, are never banned and never counted. In a full server, visitors who need 0.7 s to send were shut out: 0 of 40 answered in two recorded runs, 16 of 40 in a third, and 0 of 48 still after 35 s | When the server is full, a connection that already had an answer and waits for its next request gives way first, oldest first. Then the rules of today. A browser opens a new connection by itself when an idle one is closed |
+| D01 | Medium | A way around the fix for M01. One whole request marks a connection as fine for good. 60 addresses that send one `/health` request on each connection and then hold it open stay below 600 requests a minute, are never banned and never counted. In a full server, visitors who need 0.7 s to send were shut out: 0 of 40 answered in three runs, 16 of 40 in a fourth, and 0 of 48 still after 35 s | When the server is full, a connection that already had an answer and waits for its next request gives way first, oldest first. Then the rules of today. A browser opens a new connection by itself when an idle one is closed |
 
 **Tried out.** With only that rule patched into a running copy, D01, D02, M01, M02, I01, I02 and I03 passed 3 of 3 times. The unit tests
 were not run against that patch.
