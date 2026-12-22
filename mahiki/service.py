@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 from . import approvals
 from .audit_summary import summarize
-from .background import BackgroundStore, BackgroundWorker, TaskError, validate_new_task
+from .background import ActionMismatch, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from .context import ChatSession
 from .desktop import DesktopTools
 from .perms import restrict_process, secure_tree
@@ -285,14 +285,17 @@ class Service:
         return self.background.cancel(user.id, task_id)
 
     def decide_task(self, user: User, task_id: str, approve: bool, action_hash: str | None = None) -> bool:
+        """The hash is compared inside the store, under its lock, so the action cannot change between check and yes."""
         if approve:
             view = self.background.get(user.id, task_id, with_log=False)
             if view is None or view.get("state") != "needs_approval":
-                return False
-            shown = (view.get("pending_approval") or {}).get("action_hash")
-            if shown is None or action_hash != shown:
+                return False  # not yours, not waiting: nothing to approve
+            if action_hash is None:
                 raise ApiError(409, "the action changed or the hash was not sent; nothing was approved")
-        return self.background.decide(user.id, task_id, approve)
+        try:
+            return self.background.decide(user.id, task_id, approve, expected_hash=action_hash if approve else None)
+        except ActionMismatch:
+            raise ApiError(409, "the action changed or the hash was not sent; nothing was approved") from None
 
     def stop_my_tasks(self, user: User) -> int:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""

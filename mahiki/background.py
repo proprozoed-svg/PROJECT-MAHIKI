@@ -103,6 +103,10 @@ CREATE TABLE IF NOT EXISTS bg_kill (
 """
 
 
+
+class ActionMismatch(RuntimeError):
+    """The approved action is not the one waiting. Nothing is approved."""
+
 class TaskError(ValueError):
     """A task request that is not allowed."""
 
@@ -328,12 +332,17 @@ class BackgroundStore:
             self.db.commit()
             return True
 
-    def decide(self, owner: str, task_id: str, approve: bool) -> bool:
-        """Answer a pending approval. Approving allows the one exact action, once."""
+    def decide(self, owner: str, task_id: str, approve: bool, expected_hash: str | None = None) -> bool:
+        """Answer a pending approval. Approving allows the one exact action, once. With expected_hash, the action
+        waiting must still be the one shown; that is checked under the same lock as the approval."""
         with self._lock:
             row = self._row(task_id)
             if row is None or row["owner"] != owner or row["state"] != "needs_approval":
                 return False
+            if approve and expected_hash is not None:
+                waiting = str(json.loads(row["pending"] or "{}").get("action", ""))
+                if hashlib.sha256(waiting.encode("utf-8")).hexdigest() != expected_hash:
+                    raise ActionMismatch("the action changed")
             if approve:
                 self._update_if(task_id, ("needs_approval",), state="queued", approval_state="approved",
                                 approved_fp=json.loads(row["pending"])["fp"], detail="approved once")
