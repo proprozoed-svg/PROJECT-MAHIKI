@@ -689,10 +689,13 @@ class Memory:
 
         Older wordings it superseded come back into use. Nothing of the discarded text is kept.
         """
-        if self.db.execute("SELECT 1 FROM memory WHERE id = ?", (entry_id,)).fetchone() is None:
+        row = self.db.execute("SELECT status FROM memory WHERE id = ?", (entry_id,)).fetchone()
+        if row is None:
             self.db.execute("DELETE FROM memory_history WHERE memory_id = ?", (entry_id,))
             self.db.commit()
             return False
+        if row["status"] == "accepted":
+            raise ValueError("that wording is in use; mark it wrong instead of discarding it")
         self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
         self.db.execute("DELETE FROM memory_history WHERE memory_id = ? OR note = ?", (entry_id, str(entry_id)))
         self.db.commit()
