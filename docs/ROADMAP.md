@@ -4,6 +4,16 @@ Status as of 2026-12-21. Written from the NOT_BUILT sections, README, ARCHITECTU
 
 Product: a native cross-platform app. Desktop app (PySide6) plus a Python backend with named users and a key. No web UI. Local LLMs run on the Mac. The Galaxy J6 (4 GB RAM, 32 GB storage) is a client only and cannot run a model.
 
+## Update, 2026-12-22 (read this first)
+
+The sections below are the 2026-12-21 snapshot. Since then:
+
+- Added after the snapshot: family alerts (#18, #23), thermal limiter (#19), installers (#20), Windows test fixes (#22), cross-agent skills (#21). So "no installer" and "no notifications" below are out of date for those branches. Nothing is merged.
+- A second review opened fixes that should go in with their base PR: #25 (desktop and installers, into #20), #26 (notify, into #18), #27 (agent-guard, into #21), #28 (3D video skill), #29 (db-pentest docs).
+- #20 did not yet contain the latest #15 work; #25 brings it in. Merge #25 into #20 before #20 goes anywhere.
+- Merge #27 before publishing agent-guard to PyPI.
+- Backend, security, queue, backup and audit are being re-reviewed separately and are not covered by this update.
+
 ## 0. Decisions the owner must make
 
 Each item has a recommendation and what happens if it is skipped. Plain words are in `docs/GLOSSARY.md`.
