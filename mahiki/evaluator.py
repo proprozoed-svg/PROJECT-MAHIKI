@@ -89,7 +89,9 @@ def judge(
         if acc.type == "schema":
             checks.append(Check(ref, f"schema {acc.ref}", True, "result.v1 valid"))
         elif acc.type == "command":
-            ok, detail = run_command(acc.run, sandbox)
+            # Only a file this task wrote counts: an earlier task may have left one under the same name.
+            wrote = any(art.path == request.output_path for art in result.artifacts)
+            ok, detail = run_command(acc.run, sandbox) if wrote else (False, "this task did not write the file")
             checks.append(Check(ref, acc.run, ok, detail))
         else:
             checks.append(Check(ref, acc.type, False, "unknown acceptance type"))
