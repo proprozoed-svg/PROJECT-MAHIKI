@@ -490,6 +490,27 @@ account's). With the fix it passed every run, including one of 60 seconds for ea
 
 O05 and O08 were shown by forcing the unlucky moment, not by waiting for it.
 
+## Round 16 (`f904cc47`, PR #34 and the agent bridge)
+
+Verdict: not cleared, but close. No High open, 1 Medium and 2 Low. 205 attacks: 200 pass, 2 accepted (S04, S05), 3 not safe.
+All 7 failures of round 15 are fixed. 9 are new (group K, `atk_round16.py`): 6 pass, 3 fail. Other suites on the same commit: 1,523
+unit tests run, none failed (5 skipped, 1 expected failure); bridge 53 pass; egress 72 of 72; queue attacks 52 of 53 (#24, known).
+PR #34's later head `43aa6c13` changes one test file only, so this result holds for its code too. The suites were not run again on it.
+
+The five load attacks (O01 to O04, O10) also passed one by one for 60 seconds each. The backend's change to O08 is fair: it sends a real
+message between the check and the delete.
+
+| Id | Severity | What happens | Suggested fix |
+|---|---|---|---|
+| K03 | Medium | `kill on` uses `MAHIKI_HOME`, or `~/.mahiki` when it is not set. In a terminal where it is not set, or is mistyped, the command makes a new empty home and answers "Kill switch ON. 0 active tasks cancelled." The real server goes on, and nothing says which folder was meant. `safe-mode on` goes the same way in the code | When there is no data there, say so, make nothing, and end with an error. Always print the folder in the answer |
+| K06 | Low | O12 was closed for deleted accounts only. The phone of a disabled account still passes a ban | Ask for `disabled = 0` in `for_key` too, if the app can still show a clear message |
+| K07 | Low | With a damaged user journal, "stop my tasks" stops them and then answers with an error, because opening the workspace raises before the guarded line | Put the opening of the workspace inside the guard |
+
+Held up: `kill on` and `safe-mode on` with 13 kinds of damage each, from a cut login log to a broken task database (K01: always ON when
+it is on, or "NOT confirmed"); a task database held by another process for 12 seconds (K02); a running server after the switch (K04);
+places of accounts deleted, disabled and enabled by command (K05); agents taken out of tasks (K08); and the permission fix while files
+come and go (K09).
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -503,7 +524,7 @@ O05 and O08 were shown by forcing the unlucky moment, not by waiting for it.
 
 ## Limits of this result
 
-- Rounds 1 to 10 cover PR #31. Rounds 11 to 15 cover the combined backend, PR #34.
+- Rounds 1 to 10 cover PR #31. Rounds 11 to 16 cover the combined backend, PR #34.
 - "No High open" means none that these attacks found. It does not prove there are none.
 - Clicking, typing and form filling on websites is not built, so it has not been attacked.
 - An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
