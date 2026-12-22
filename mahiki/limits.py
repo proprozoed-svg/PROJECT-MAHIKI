@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 DEFAULT_PER_MINUTE = 30
-PER_TOOL_PER_MINUTE = {"net.fetch": 6}
+PER_TOOL_PER_MINUTE = {"net.fetch": 6, "web.browse": 20}
 TIER3_PER_DAY = 5  # total across every tier-3 tool for one user
 REMOTE_PER_DAY = 50
 TOKENS_PER_DAY = 200_000

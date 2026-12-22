@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from . import __version__
 from .audit_summary import route_contract
+from . import entry_gate
 from .defence import Guard
 from .service import ApiError, Service
 
@@ -163,6 +164,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_error(429, refusal)
             if not self._host_ok():
                 return self._send_error(403, "bad host")
+            gate = self.server.entry_passphrase  # type: ignore[attr-defined]
+            if gate is not None and urlsplit(self.path).path.rstrip("/") not in entry_gate.OPEN_PATHS:
+                given = self.headers.get(entry_gate.HEADER)
+                if not entry_gate.matches(given, gate) and not self._admin_key_given():
+                    return self._send_error(401, "entry passphrase needed")
             path = urlsplit(self.path).path
             if len(path) > 1:
                 path = path.rstrip("/")
@@ -443,7 +449,7 @@ def plain_http_warning(host: str, tls: bool) -> str | None:
 
 def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
                 tls: tuple[str, str] | None = None, accept_plain_http: bool = False,
-                admin_key: str | None = None) -> ThreadingHTTPServer:
+                admin_key: str | None = None, entry_passphrase: str | None = None) -> ThreadingHTTPServer:
     """Local by default. Another address needs TLS (cert, key) or accept_plain_http=True.
 
     admin_key enables creating users over HTTP (POST /users with X-Admin-Key). None means it is off.
@@ -476,4 +482,7 @@ def make_server(service: Service, host: str = "127.0.0.1", port: int = 8765,
     server.admin_key = admin_key  # type: ignore[attr-defined]
     server.admin_gate = AdminGate()  # type: ignore[attr-defined]
     server.guard = Guard(on_event=service.security_event)  # type: ignore[attr-defined]
+    if entry_passphrase is not None:
+        entry_gate.check_strength(entry_passphrase)  # refuses a weak value before the server starts
+    server.entry_passphrase = entry_passphrase  # type: ignore[attr-defined]
     return server

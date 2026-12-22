@@ -95,6 +95,15 @@ Each item names the test file that checks it. Run `python3 -m unittest` for all 
 
 Things this round does not do, and what would be needed.
 
+- **Interactive web (clicks, forms, logins, POST).** Not built. `web.browse` (tier 1, auto-approved)
+  is a plain GET of a public https page: no headers, cookies, body or login. Clicking and filling forms
+  needs a real browser engine and a one-tap approval on every send, because a form submit can be
+  irreversible. Until both exist, interactions are refused rather than opened.
+- **Interactive app use beyond opening listed apps.** Not built. `app.open` stays tier 2 with one-tap
+  approval. Typing, clicking and reading other apps' screens need the desktop backend on Windows and
+  macOS and a gate per action.
+- **Entry passphrase is per server, not per user.** `MAHIKI_ENTRY_PASSPHRASE` is one value for all
+  users, supplied by the owner at deploy. Rotating it needs a restart. Not built: a passphrase per user.
 - **Desktop control, beyond Linux X11.** `screen.list_windows` (tier 0) and `app.open` (tier 2)
   exist behind the gateway. Real backend: Linux X11 (`wmctrl`) only, off until `desktop.json`
   enables it; the default refuses every call. Not built: Windows, macOS, Wayland, typing and clicks,

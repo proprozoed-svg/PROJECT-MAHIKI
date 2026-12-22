@@ -222,8 +222,16 @@ def _run(service: Service, args: argparse.Namespace) -> int:
         tls = (args.tls_cert, args.tls_key) if args.tls_cert else None
         admin_key = os.environ.get("MAHIKI_ADMIN_KEY") or None
         try:
+            from . import entry_gate
+            entry = entry_gate.load()  # a weak value refuses to start; the value is never printed
             server = make_server(service, args.host, args.port, tls=tls,
-                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key)
+                                 accept_plain_http=args.accept_plain_http, admin_key=admin_key,
+                                 entry_passphrase=entry)
+            if entry is None:
+                print("Entry passphrase: off. Set MAHIKI_ENTRY_PASSPHRASE to require one for every user.")
+        except entry_gate.WeakPassphrase as exc:
+            print(f"Refusing to start: {exc}.")
+            return 2
         except ValueError as exc:
             print(f"Refusing to start: {exc}.")
             return 2
