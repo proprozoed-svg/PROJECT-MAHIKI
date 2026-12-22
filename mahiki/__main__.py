@@ -78,6 +78,9 @@ def build_parser() -> argparse.ArgumentParser:
     ncon.add_argument("--calls", choices=["on", "off"], help="urgent voice calls for this user (off by default)")
     ncon.add_argument("--calls-respect-quiet", choices=["on", "off"],
                       help="on: urgent calls also wait for quiet hours (default off: calls ignore quiet hours)")
+    ncon.add_argument("--digest", choices=["on", "off"],
+                      help="daily digest of this user's own tasks; it is only prepared, and sent after their approval")
+    ncon.add_argument("--digest-hour", type=int, help="local hour (0-23) from which the digest is prepared")
     onoff = ncon.add_mutually_exclusive_group()
     onoff.add_argument("--on", action="store_true", help="turn alerts on")
     onoff.add_argument("--off", action="store_true", help="turn alerts off")
@@ -267,6 +270,10 @@ def _notify(service: Service, args: argparse.Namespace) -> int:
             current.call_enabled = args.calls == "on"
         if args.calls_respect_quiet is not None:
             current.calls_respect_quiet = args.calls_respect_quiet == "on"
+        if args.digest is not None:
+            current.digest = args.digest == "on"
+        if args.digest_hour is not None:
+            current.digest_hour = args.digest_hour
         if args.on or args.off:
             current.enabled = bool(args.on)
         try:
