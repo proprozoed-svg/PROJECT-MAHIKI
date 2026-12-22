@@ -147,7 +147,6 @@ class Handler(BaseHTTPRequestHandler):
         if not super().parse_request():
             return False
         self._cancel_idle()  # the request line and headers arrived in time
-        self.server.mark_parsed()  # type: ignore[attr-defined]  # no longer evictable
         self._src_ip = self._source()
         refusal = self.server.guard.admit(self._addr())  # type: ignore[attr-defined]
         if refusal is not None and not (self._admin_key_given() or self._signed_in()):
@@ -224,7 +223,13 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(400, "bad Content-Length") from None
         if length > MAX_BODY:
             raise ApiError(413, "body too large")
-        raw = self.rfile.read(length) if length > 0 else b""
+        try:
+            raw = self.rfile.read(length) if length > 0 else b""
+        except OSError:  # timed out or cut off while waiting for the body
+            raw = None
+        if raw is None or len(raw) != length:  # a short body is never treated as an empty one (U01)
+            self.server.guard.refused(self._addr(), 408)  # type: ignore[attr-defined]
+            raise ApiError(408, "request body not received in time")
         if not raw:
             return {}
         try:
@@ -293,6 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             if method != "GET" and self.headers.get("X-Requested-With") != "mahiki":
                 return self._send_error(403, "missing header")
             body = self._body() if method in ("POST", "PUT") else {}
+            self.server.mark_parsed()  # type: ignore[attr-defined]  # headers and body are in: no longer evictable (U01)
             self._cancel_deadline()  # the request is read; a slow model answer is not cut off by the deadline
             user = None
             if needs_token:
@@ -649,7 +655,7 @@ class _Server(ThreadingHTTPServer):
         thread.start()
 
     def mark_parsed(self) -> None:
-        """Called by the handler once its request line is read: the connection is no longer evictable."""
+        """Called by the handler once the headers and body are read: only then is the connection no longer evictable."""
         entry = getattr(self._local, "entry", None)
         if entry is not None:
             with self._conn_lock:
