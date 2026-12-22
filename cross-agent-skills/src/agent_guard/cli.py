@@ -35,17 +35,21 @@ GIT = r"\bgit\b(?:\s+(?:-C\s+\S+|-c\s+\S+|--[\w-]+(?:=\S+)?))*\s+"
 RULES: list[tuple[str, str, str]] = [
     ("git-reset-hard", GIT + r"reset\b.*--hard\b",
      "git reset --hard throws away uncommitted changes"),
-    ("git-checkout-discard", GIT + r"checkout\s+(?:-f\b|--\s|\.(?:\s|$))",
+    ("git-checkout-discard", GIT + r"checkout\s+(?:-f\b|--force\b|\.(?:\s|$)|(?:\S+\s+)?--\s)",
      "git checkout here overwrites working-tree files"),
-    ("git-restore", GIT + r"restore\b(?!.*--staged\b)",
+    ("git-restore", GIT + r"restore\b(?:(?!.*(?:\s--staged\b|\s-S\b))|(?=.*(?:\s--worktree\b|\s-W\b)))",
      "git restore overwrites working-tree files"),
+    ("git-switch-discard", GIT + r"switch\b(?=.*(?:\s-f\b|\s--force\b|\s--discard-changes\b))",
+     "git switch here throws away uncommitted changes"),
+    ("git-branch-delete", GIT + r"branch\b(?=.*(?:\s-[a-zA-Z]*D\b|\s--delete\s+--force\b|\s--force\s+--delete\b))",
+     "force-deleting a branch can lose commits"),
     ("git-clean", GIT + r"clean\b.*-[a-zA-Z]*[fF]",
      "git clean deletes untracked files"),
     ("git-stash-drop", GIT + r"stash\s+(?:drop|clear)\b",
      "dropping a stash loses saved work"),
-    ("git-force-push", GIT + r"push\b(?!.*--force-with-lease)(?=.*(?:\s--force\b|\s-f\b))",
+    ("git-force-push", GIT + r"push\b(?=.*(?:\s--force(?![\w-])|\s-f\b|\s\+\S))",
      "force push rewrites remote history"),
-    ("rm-recursive", r"\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive\b)",
+    ("rm-recursive", r"\brm\b(?=.*(?:\s-[a-zA-Z]*[rR][a-zA-Z]*(?![\w-])|\s--recursive\b))",
      "recursive delete"),
     ("find-delete", r"\bfind\b.*\s-delete\b", "find -delete removes files in bulk"),
     ("shred", r"\bshred\b", "shred destroys files unrecoverably"),
@@ -56,7 +60,7 @@ RULES: list[tuple[str, str, str]] = [
 RISKY_WORDS = re.compile(
     r"\b(rm|rmdir|unlink|del|find|shred|truncate|mv|python3?|node|bash|sh|pwsh|powershell)\b")
 
-_SPLIT = re.compile(r"&&|\|\||;|\|")
+_SPLIT = re.compile(r"&&|\|\||;|\||\n|(?<![>&])&(?![>&])")
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,7 @@ def _allowed_rules() -> set[str]:
 def check(command: str) -> Verdict:
     """Return the first destructive rule a shell command trips, or an allowed verdict."""
     allow = _allowed_rules()
+    command = command.replace("\\\n", " ")  # a backslash at the end of a line continues it
     for piece in _SPLIT.split(command):
         piece = piece.strip()
         if not piece:
@@ -125,7 +130,7 @@ def _write_untracked(files: list[str], root: Path, dest: Path) -> tuple[list[str
     saved, skipped = [], []
     for rel in files:
         src = root / rel
-        if not src.is_file():
+        if src.is_symlink() or not src.is_file():
             continue
         if src.stat().st_size > MAX_FILE_BYTES:
             skipped.append(rel)
@@ -153,6 +158,10 @@ def _write_meta(dest: Path, kind: str, root: Path, head: str, patch_bytes: int,
 
 # ---------- snapshots (git: tracked diff + untracked files) ----------
 
+def _git_bytes(args: list[str], cwd: Path) -> bytes:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, check=True).stdout
+
+
 def snapshot(cwd: Path, label: str = "") -> Path:
     repo = _git_root(cwd)
     if repo is None:
@@ -162,15 +171,15 @@ def snapshot(cwd: Path, label: str = "") -> Path:
 
     head = _git(["rev-parse", "--verify", "-q", "HEAD"], repo, check_ok=False).stdout.strip()
     if head:
-        patch = _git(["diff", "HEAD", "--binary"], repo).stdout
+        patch = _git_bytes(["diff", "HEAD", "--binary"], repo)
     else:  # brand-new repo with no commits yet
-        patch = _git(["diff", "--cached", "--binary"], repo).stdout + \
-                _git(["diff", "--binary"], repo).stdout
-    (dest / "tracked.patch").write_text(patch, encoding="utf-8")
+        patch = _git_bytes(["diff", "--cached", "--binary"], repo) + \
+                _git_bytes(["diff", "--binary"], repo)
+    (dest / "tracked.patch").write_bytes(patch)
 
     untracked = _git(["ls-files", "--others", "--exclude-standard", "-z"], repo).stdout
     saved, skipped = _write_untracked([r for r in untracked.split("\0") if r], repo, dest)
-    _write_meta(dest, "git", repo, head, len(patch.encode("utf-8")), saved, skipped)
+    _write_meta(dest, "git", repo, head, len(patch), saved, skipped)
     return dest
 
 
@@ -180,14 +189,16 @@ def _tree_files(paths: list[Path], root: Path) -> list[str]:
     found: set[str] = set()
     base = root.resolve()
     for p in paths:
-        p = p if p.is_absolute() else (root / p)
+        p = (p if p.is_absolute() else (base / p)).resolve()
         if p.is_file():
-            found.add(str(p.resolve().relative_to(base)))
+            found.add(str(p.relative_to(base)))
             continue
         for dirpath, dirnames, filenames in os.walk(p):
             dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
             for name in filenames:
-                found.add(str((Path(dirpath) / name).resolve().relative_to(base)))
+                full = Path(dirpath) / name
+                if not full.is_symlink():
+                    found.add(str(full.relative_to(base)))
     return sorted(found)
 
 
@@ -324,8 +335,8 @@ def _cmd_hook(_: argparse.Namespace) -> int:
         if not recent:
             try:
                 backup(cwd, None, "hook-tree")
-            except OSError:
-                pass  # a failed backup must not block the agent's own work
+            except (Exception, SystemExit) as exc:  # must not stop the check below from running
+                print(f"agent-guard: backup failed ({type(exc).__name__})", file=sys.stderr)
 
     v = check(command)
     if v.allowed:
@@ -333,7 +344,7 @@ def _cmd_hook(_: argparse.Namespace) -> int:
     try:
         snapshot(cwd, "blocked")
         saved = " A snapshot of uncommitted work was saved (agent-guard restore)."
-    except SystemExit:
+    except (Exception, SystemExit):  # a failed snapshot must never let the command through
         saved = ""
     print(f"agent-guard blocked this command [{v.rule}]: {v.reason}. Ask the user before "
           f"running it.{saved}", file=sys.stderr)
