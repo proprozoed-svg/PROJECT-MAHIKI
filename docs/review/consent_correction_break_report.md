@@ -33,3 +33,17 @@ It is built on `182ed916`, so R01, R04, R05 and R06 are open in it. After the me
 With these choices the provenance and correction probes show 0 open. 5 of 182 unit tests fail. All five use texts the gate now
 refuses or holds on purpose (a PIN, "Rent is 9000 rupees", "10² mg"), so those tests need other example facts.
 My own probes had the same problem and now use neutral texts.
+
+# Round 2, commit `ebab63f9` (PR #38 with the final PR #36 and PR #40 merged in)
+
+The merge is right: provenance and correction probes 0 open, 184 unit tests pass, schema version 3, and the older PR #36 problems are closed.
+G01 to G03 still hold. But G04, G05, G06 and G07 are unchanged: the code for the reason, the held correction, the "no" answer
+and the reply text is the same as before. The builder reported 0 open for this probe set, which this run does not confirm.
+
+New: the speaker gate hides memory commands and recalled facts from a guest, and that works for all commands tried.
+
+| Id | Level | Problem | Suggested fix |
+|---|---|---|---|
+| G08 (latent) | Medium | A guest's question still goes to the model with the owner's earlier chat, because `_extra` adds `session.render()` for every speaker. Nothing passes a guest speaker today. | Give each speaker a session of their own, or leave the history out for a guest. A guest's turn should not be added to the owner's session either. |
+
+Open: 4 Medium, 1 Low. PR #38 is not clear to merge.
