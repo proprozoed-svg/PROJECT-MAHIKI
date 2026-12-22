@@ -68,18 +68,22 @@ def secure_tree(root: str | Path) -> dict[str, object]:
         for name in dirnames + filenames:
             if (here / name).is_symlink():
                 warnings.append(f"symlink in the data folder was not followed: {name}")
-        if _loose(here, DIR_MODE):
-            os.chmod(here, DIR_MODE)
-            fixed += 1
+        fixed += _tighten(here, DIR_MODE)
         for name in filenames:
             path = here / name
             if path.is_symlink():
                 continue
-            if _loose(path, FILE_MODE):
-                os.chmod(path, FILE_MODE)
-                fixed += 1
+            fixed += _tighten(path, FILE_MODE)
     return {"fixed": fixed, "warnings": warnings}
 
 
-def _loose(path: Path, wanted: int) -> bool:
-    return (path.stat().st_mode & 0o777) & ~wanted != 0
+def _tighten(path: Path, wanted: int) -> bool:
+    """True when the mode was too open and is fixed. A running server makes and removes temporary files all the time, so
+    one that is gone by now is no error: a command run beside it must not stop here."""
+    try:
+        if (path.stat().st_mode & 0o777) & ~wanted == 0:
+            return False
+        os.chmod(path, wanted)
+    except FileNotFoundError:
+        return False
+    return True

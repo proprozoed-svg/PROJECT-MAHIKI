@@ -51,6 +51,9 @@ def valid_device_name(raw: object) -> str:
     return raw.strip()
 
 
+_USABLE = "revoked = 0 AND user_id IN (SELECT id FROM users WHERE disabled = 0 AND deleting = 0)"
+
+
 class DeviceStore:
     def __init__(self, db: sqlite3.Connection) -> None:
         self.db = db
@@ -79,11 +82,12 @@ class DeviceStore:
         return device_id, key
 
     def for_key(self, key: object) -> dict[str, Any] | None:
-        """The live (not revoked) device with this key, or None."""
+        """The device with this key, or None when it was revoked or its account is deleted."""
         if not isinstance(key, str) or not key.startswith(DEVICE_KEY_PREFIX):
             return None
         digest = _hash(key)
-        row = self.db.execute("SELECT * FROM devices WHERE key_hash = ? AND revoked = 0", (digest,)).fetchone()
+        row = self.db.execute("SELECT * FROM devices WHERE key_hash = ? AND revoked = 0 AND user_id IN "
+                              "(SELECT id FROM users WHERE deleting = 0)", (digest,)).fetchone()
         if row is None or not hmac.compare_digest(row["key_hash"], digest):
             return None
         return dict(row)
@@ -105,8 +109,13 @@ class DeviceStore:
             raise DeviceError("that id matches more than one device; give more characters")
         return dict(rows[0])
 
-    def revoked_ids(self) -> set[str]:
-        return {r["id"] for r in self.db.execute("SELECT id FROM devices WHERE revoked = 1")}
+    def usable_ids(self) -> set[str]:
+        """Devices that may hold a slot: not revoked, and their account exists and is on."""
+        return {r["id"] for r in self.db.execute(f"SELECT id FROM devices WHERE {_USABLE}")}
+
+    def forget_user(self, user_id: str) -> None:
+        self.db.execute("DELETE FROM devices WHERE user_id = ?", (user_id,))
+        self.db.commit()
 
     def revoke(self, device_id: str) -> None:
         self.db.execute("UPDATE devices SET revoked = 1 WHERE id = ?", (device_id,))
@@ -115,7 +124,7 @@ class DeviceStore:
     def recently_seen(self, since: float) -> list[dict[str, Any]]:
         """Live devices with a request at or after `since`. Used at startup to rebuild the slots."""
         rows = self.db.execute(
-            "SELECT id, name, last_seen FROM devices WHERE revoked = 0 AND last_seen >= ? AND last_seen > 0",
+            "SELECT id, name, last_seen FROM devices WHERE " + _USABLE + " AND last_seen >= ? AND last_seen > 0",
             (since,)).fetchall()
         return [dict(r) for r in rows]
 
@@ -175,6 +184,10 @@ class DeviceSlots:
             self._last.pop(device_id, None)
             if self._inflight.get(device_id, 0) == 0:
                 self._names.pop(device_id, None)
+
+    def holders(self) -> set[str]:
+        with self._lock:
+            return set(self._last)
 
     def restore(self, rows: list[dict[str, Any]]) -> None:
         """Put back the sessions saved in the database, so a restart does not free the slots early."""

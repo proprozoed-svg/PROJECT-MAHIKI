@@ -403,6 +403,21 @@ class AgentTokenTests(HttpTestCase):
         self.assertEqual(self.call("GET", "/v1/tasks/tk_b")[0], 404)
         self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_b"), 404)
 
+    def test_a_removed_member_still_gets_what_was_sent_before(self):
+        self.act("b", "POST", "/v1/tasks", {"id": "tk_r", "label": "R"})
+        self.act("b", "POST", "/v1/tasks/tk_r/members", {"agent_id": "c"})
+        self.act("a", "POST", "/v1/messages", {"body": "stop", "to_task": "tk_r"})
+        self.assertEqual(self.act("b", "DELETE", "/v1/tasks/tk_r/members/c"), 200)
+        self.act("a", "POST", "/v1/messages", {"body": "not for c", "to_task": "tk_r"})
+
+        def bodies():
+            return [m["body"] for m in self.call("GET", "/v1/agents/c/inbox", token=self.tokens["c"])[1]["messages"]
+                    if m["to_task"] == "tk_r"]
+        self.assertEqual(bodies(), ["stop"])
+        self.act("b", "POST", "/v1/tasks/tk_r/members", {"agent_id": "c"})
+        self.assertEqual(bodies(), ["stop", "not for c"])
+        self.assertEqual(self.call("DELETE", "/v1/tasks/tk_r")[0], 200)
+
     def test_one_agent_cannot_fill_the_board(self):
         with mock.patch.object(core, "MAX_TASKS_PER_AGENT", 2):
             got = [self.act("c", "POST", "/v1/tasks", {"id": f"tk_c{n}", "label": "x"}) for n in range(3)]

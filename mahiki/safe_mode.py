@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -41,7 +42,7 @@ def write(root: str | Path, on: bool, by: str, clock: Callable[[], float] = time
     """Atomic replace, so a crash never leaves a half-written file (which would read as on)."""
     path = _path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f"{path.name}.{secrets.token_hex(4)}.tmp")  # own name: two writers must not take each other's
     tmp.write_text(json.dumps({"engaged": bool(on), "changed": clock(), "by": by[:64]}), encoding="utf-8")
     with open(tmp, "rb+") as fh:
         os.fsync(fh.fileno())

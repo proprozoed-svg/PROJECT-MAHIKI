@@ -802,7 +802,13 @@ class BackgroundStore:
         also keeps a create on another process out until this commits. Returns how many were cancelled."""
         ended: list[tuple[str, str]] = []
         with self._lock:
-            self.db.execute("BEGIN IMMEDIATE")
+            for left in range(5, -1, -1):  # each try waits a few seconds: a busy server must not keep the switch out
+                try:
+                    self.db.execute("BEGIN IMMEDIATE")
+                    break
+                except sqlite3.OperationalError as exc:
+                    if not left or "locked" not in str(exc):
+                        raise
             try:
                 self.db.execute("UPDATE bg_kill SET engaged = ?, changed = ?, by_whom = ? WHERE id = 1",
                                 (int(engaged), self.clock(), by[:64]))

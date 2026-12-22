@@ -174,13 +174,13 @@ class Service:
             self._closing(user.id, "user_created")
             return {"user": asdict(user), "key": key}
 
-    def _closing(self, who: str, event: str, **fields: Any) -> None:
+    def _closing(self, who: str, event: str, journal: Journal | None = None, **fields: Any) -> None:
         """The line after a change whose "started" line is already on disk. The change has happened, so a failed
         write is printed and not raised: an error would lose a new key, or invite a second try."""
         try:
-            self.auth_journal.append(who, event, **fields)
+            (journal or self.auth_journal).append(who, event, **fields)
         except (JournalError, OSError) as exc:
-            print(f"auth log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
+            print(f"log: {event} happened, but its line could not be written ({type(exc).__name__})", file=sys.stderr)
 
     @contextlib.contextmanager
     def _goes_on(self, what: str) -> Iterator[None]:
@@ -313,16 +313,14 @@ class Service:
         return {"device": {"id": row["id"], "name": row["name"]}}
 
     def sweep_revoked_devices(self) -> None:
-        """Drop what a revoked device still holds in this server: its slot, and the sessions started
-        from it. The revoke may have come from the command line, in another process, so this checks
-        the device table, not only what this process did."""
+        """Drop what a device that is no longer usable still holds in this server: its slot, and the sessions started
+        from it. It was revoked, or its account was disabled or deleted. That may have come from the command line, in
+        another process, so this checks the tables, not only what this process did."""
         with self._users_lock:
-            revoked = self.devices.revoked_ids()
-            for device_id in list(self._device_tokens):
-                if device_id in revoked:
-                    for token in self._device_tokens.pop(device_id, []):
-                        self.users.logout(token)
-            for device_id in revoked:
+            holding = set(self._device_tokens) | self.slots.holders()
+            for device_id in holding - self.devices.usable_ids():
+                for token in self._device_tokens.pop(device_id, []):
+                    self.users.logout(token)
                 self.slots.end(device_id)
 
     def forget_device_slot(self, device_id: str) -> None:
@@ -446,7 +444,7 @@ class Service:
             self._revoke_approvals(user.id)
         with self._users_lock:
             if disabled:
-                self.auth_journal.append(user.id, "user_disabled", count=stopped)
+                self._closing(user.id, "user_disabled", count=stopped)
             else:
                 self._closing(user.id, "user_enabled", count=stopped)
         return {"user": {"id": user.id, "name": user.name, "disabled": disabled}, "tasks_stopped": stopped}
@@ -495,8 +493,9 @@ class Service:
         self.background.purge_owner(user.id)
         self.notify.forget(user.id)  # waiting messages hold their phone number
         with self._users_lock:
+            self.devices.forget_user(user.id)
             self.users.delete_row(user.id, user.name)
-        self.auth_journal.append("server", "user_deleted", count=files)
+        self._closing("server", "user_deleted", count=files)
         return {"deleted": True, "files": files}
 
     def _find_user(self, name: object) -> User:
@@ -598,11 +597,12 @@ class Service:
 
     def new_conversation(self, user: User) -> dict[str, Any]:
         with self.workspaces.locked(user.id) as ws:
+            ws.journal.check()  # a damaged journal stops it here
             try:
                 cid = ws.history.create()
             except ConversationLimit as exc:
                 raise ApiError(409, str(exc)) from None
-            ws.journal.append(user.id, "conversation_created", conversation=cid)
+            self._closing(user.id, "conversation_created", ws.journal, conversation=cid)
             return {"id": cid, "title": "", "turns": 0}
 
     def get_conversation(self, user: User, cid: str) -> dict[str, Any] | None:
@@ -616,7 +616,7 @@ class Service:
             ws.journal.append(user.id, "conversation_delete_started", conversation=cid)  # first: no line, no delete
             if not ws.history.delete(cid):
                 return False
-            ws.journal.append(user.id, "conversation_deleted", conversation=cid)
+            self._closing(user.id, "conversation_deleted", ws.journal, conversation=cid)
             return True
 
     # --- memory ---------------------------------------------------------
@@ -635,7 +635,7 @@ class Service:
             ws.journal.append(user.id, "memory_forget_started", item=entry_id)  # first: no line, no delete
             gone = ws.memory.forget(entry_id)
             if gone:
-                ws.journal.append(user.id, "memory_forgotten", item=entry_id)
+                self._closing(user.id, "memory_forgotten", ws.journal, item=entry_id)
             return gone
 
     # --- approvals ------------------------------------------------------
@@ -686,7 +686,7 @@ class Service:
         if not on:  # turning protection on never waits for the log; turning it off does
             self.auth_journal.append(by[:64], "safe_mode_off_started")
         safe_mode.write(self._home, on, by, clock=self._clock)
-        self.auth_journal.append(by[:64], "safe_mode_on" if on else "safe_mode_off")
+        self._closing(by[:64], "safe_mode_on" if on else "safe_mode_off")
         return self.safe_mode_status()
 
     # --- settings -------------------------------------------------------
@@ -697,12 +697,13 @@ class Service:
 
     def put_settings(self, user: User, patch: object) -> dict[str, Any]:
         with self.workspaces.locked(user.id) as ws:
+            ws.journal.append(user.id, "settings_change_started")  # first: no line, no change
             try:
                 saved = ws.settings.update(patch)
             except SettingsError as exc:
                 raise ApiError(400, str(exc)) from None
             ws.core.rules = saved["rules"]  # takes effect on the next message
-            ws.journal.append(user.id, "settings_changed", reason="settings updated")
+            self._closing(user.id, "settings_changed", ws.journal, reason="settings updated")
             return saved
 
     # --- background tasks -----------------------------------------------
@@ -721,7 +722,7 @@ class Service:
             self.background.create(user.id, fields, task_id=task_id)
         except TaskError as exc:
             with self.workspaces.locked(user.id) as ws:
-                ws.journal.append(user.id, "task_refused", reason=str(exc)[:80])
+                self._closing(user.id, "task_refused", ws.journal, reason=str(exc)[:80])
             conflict = "kill switch" in str(exc) or "too many" in str(exc)
             raise ApiError(409 if conflict else 400, str(exc)) from None
         return self.background.get(user.id, task_id)
@@ -753,7 +754,7 @@ class Service:
         """Cancel this user's active tasks only. Other users' tasks are not touched."""
         stopped = self.background.stop_owner(user.id)
         with self.workspaces.locked(user.id) as ws:
-            ws.journal.append(user.id, "tasks_stopped", count=stopped)
+            self._closing(user.id, "tasks_stopped", ws.journal, count=stopped)
         return stopped
 
     def kill_status(self) -> dict[str, Any]:
@@ -791,12 +792,11 @@ class Service:
         if not engaged:
             self.auth_journal.append(by[:64], "kill_switch_off_started")
         cancelled = self.background.set_kill(engaged, by)
-        self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
-                                 reason=f"{cancelled} tasks cancelled")
+        self._closing(by[:64], "kill_switch_on" if engaged else "kill_switch_off", reason=f"{cancelled} tasks cancelled")
         for owner in owners:  # each user's own journal says why their tasks stopped
             try:
                 self.workspaces.journal_for(owner).append(owner, "kill_switch", reason="kill switch is on")
-            except (JournalError, UserGone):
+            except (JournalError, OSError, UserGone):
                 continue  # one unusable journal must not keep the others from being told
         return {**self.background.kill_status(), "cancelled": cancelled}
 
