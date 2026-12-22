@@ -47,3 +47,9 @@ New: the speaker gate hides memory commands and recalled facts from a guest, and
 | G08 (latent) | Medium | A guest's question still goes to the model with the owner's earlier chat, because `_extra` adds `session.render()` for every speaker. Nothing passes a guest speaker today. | Give each speaker a session of their own, or leave the history out for a guest. A guest's turn should not be added to the owner's session either. |
 
 Open: 4 Medium, 1 Low. PR #38 is not clear to merge.
+
+## For PR #41 on top of PR #38 (planned order #36, #40, #38, #41)
+
+`core.py` and `memory.py` conflict in two places each. In `Core._extra`, `self.last_unsure = []` must run before the speaker check.
+Otherwise a guest's answer can get the owner's last "not sure" note, with the fact in it. The follow-up notes (`flagged_ids`)
+must be skipped for a guest too. This was read from the code, not run. In `memory.py`, keep both sides.
