@@ -135,5 +135,32 @@ class LoopbackEvictionTests(unittest.TestCase):
         self.assertEqual(srv._outside, api.MAX_CONNECTIONS_OUTSIDE)
 
 
+class BodyWaitTests(unittest.TestCase):
+    def test_a_body_that_never_arrives_is_a_counted_408_not_an_empty_body(self):
+        import io
+        from mahiki import api
+
+        class Guard:
+            def __init__(self):
+                self.calls = []
+
+            def refused(self, address, status):
+                self.calls.append((address, status))
+
+        class Cut(io.BytesIO):
+            def read(self, n=-1):  # the deadline has cut the socket: the read fails
+                raise OSError("timed out")
+
+        h = api.Handler.__new__(api.Handler)
+        h.headers = {"Content-Length": "50"}
+        h.rfile = Cut(b"")
+        h.client_address = ("203.0.113.9", 4000)
+        h.server = type("S", (), {"guard": Guard()})()
+        with self.assertRaises(api.ApiError) as ctx:
+            h._body()
+        self.assertEqual(ctx.exception.status, 408)
+        self.assertEqual(h.server.guard.calls, [("203.0.113.9", 408)])
+
+
 if __name__ == "__main__":
     unittest.main()
