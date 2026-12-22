@@ -119,16 +119,18 @@ class VoiceView(QWidget):
         self._pressed = press
         self._opening = press
         backend, mic = self.backend, self.mic
+        sign_in = self._sign_in_id
 
         def start() -> None:
-            # Still wanted: no switch-off since the press, and the engine has not been changed since then.
-            backend.start(still_wanted=lambda: mic.still_current(press) and self.backend is backend)
+            # Still wanted: no switch-off since the press, the engine unchanged, and no sign-out since the press.
+            backend.start(still_wanted=lambda: (mic.still_current(press) and self.backend is backend
+                                                and self._sign_in_id == sign_in))
 
         # Opening the microphone can be slow: it runs off the UI thread.
-        self._runner.submit(start, lambda _r: self._opened(press, backend),
+        self._runner.submit(start, lambda _r: self._opened(press, backend, sign_in),
                             lambda message: self._start_failed(press, message))
 
-    def _opened(self, press: Press, backend: SpeechBackend) -> None:
+    def _opened(self, press: Press, backend: SpeechBackend, sign_in: int) -> None:
         if self._opening == press:
             self._opening = None
         if self._pressed == press and self.mic.still_current(press) and self.backend is backend:
@@ -136,7 +138,7 @@ class VoiceView(QWidget):
             self._timer.start()
         elif self._pressed is None and self.mic.still_current(press):
             # Released while the microphone was still opening: close it now, and transcribe what it heard.
-            self._stop_and_transcribe(press, backend)
+            self._stop_and_transcribe(press, backend, sign_in)
         # Otherwise listening was switched off or the engine changed: the discard closes the stream, and any
         # stream that opens late is closed by the engine itself.
 
@@ -160,10 +162,9 @@ class VoiceView(QWidget):
         self.status.setText("Working out what you said...")
         if press is not None and self._opening == press:
             return  # still opening: _opened closes it once the microphone is open
-        self._stop_and_transcribe(press, self.backend)
+        self._stop_and_transcribe(press, self.backend, self._sign_in_id)
 
-    def _stop_and_transcribe(self, press: Press | None, backend: SpeechBackend) -> None:
-        sign_in = self._sign_in_id
+    def _stop_and_transcribe(self, press: Press | None, backend: SpeechBackend, sign_in: int) -> None:
 
         def captured(result) -> None:
             # Closing the microphone is quick and runs on the urgent path, so a busy pool cannot keep it open.
