@@ -68,3 +68,9 @@ The branch still contains an older PR #36. It must take in `360b426b`, and `mahi
 
 Resolved this way in a local trial: correction and provenance probes 0 open, 155 unit tests pass. PR #41 then merges on
 top with no conflict: 178 unit tests pass, and only T09 (Low, PR #41) is open. The trial was not pushed.
+
+# Round 4, commit `c56be8bf` (contains the final PR #36, `360b426b`)
+
+Correction probes 0 of 29 open, provenance probes 0 of 29 open, 155 unit tests pass, schema version 3.
+PR #41 at `0edb8e4d` merges on top without conflict. PR #40 is clear to merge from the security side.
+Still to test: PR #38's consent gate on a real merge with this branch.
