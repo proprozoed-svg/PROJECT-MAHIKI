@@ -150,7 +150,7 @@ class Core:
                     msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
                            f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
             elif action == "wrong":
-                entry = self.memory.contradict(entry_id, match.group(2))
+                entry = self.memory.contradict(entry_id)  # the reason text is not stored: it can carry a secret
                 msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
             else:
                 entry = self.memory.undo(entry_id)

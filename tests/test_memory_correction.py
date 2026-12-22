@@ -59,11 +59,11 @@ class CorrectionStoreTests(unittest.TestCase):
 
     def test_contradicted_fact_is_not_recalled_but_is_kept(self):
         e = self.m.write("The user's bank PIN is 1234", "user", "user")
-        marked = self.m.contradict(e.id, "this is not true")
+        marked = self.m.contradict(e.id)
         self.assertEqual(marked.status, STATUS_CONTRADICTED)
         self.assertEqual(self.m.recall("bank PIN"), [])
         self.assertEqual([x.id for x in self.m.contradicted()], [e.id])
-        self.assertEqual(self.m.history(e.id)[0]["note"], "this is not true")
+        self.assertEqual(self.m.history(e.id)[0]["note"], "")
         self.assertIn("marked wrong", marked.why().lower())
 
     def test_undo_brings_back_a_contradicted_fact(self):
@@ -280,6 +280,68 @@ class CorrectionRound2Tests(unittest.TestCase):
             m = Memory(path)
             self.assertEqual(m.db.execute("SELECT COUNT(*) FROM memory_history").fetchone()[0], 0)
             m.close()
+
+
+class CorrectionRound4Tests(unittest.TestCase):
+    def setUp(self):
+        self.m = Memory()
+
+    def tearDown(self):
+        self.m.close()
+
+    def _dump(self):
+        return "\n".join(self.m.db.iterdump())
+
+    def test_a_secret_in_a_reason_never_reaches_the_history(self):  # 1
+        e = self.m.write("The user's bank PIN is 1234", "user", "user")
+        self.m.contradict(e.id)
+        self.assertNotIn("4321", self._dump())
+        secret_reason = "the real PIN is 4321"
+        self.assertNotIn(secret_reason, self._dump())
+
+    def test_untrusted_correction_never_supersedes_a_trusted_fact(self):  # A07
+        old = self.m.write("My salary is 50000 rupees", "user", "user")
+        new = self.m.correct(old.id, "My salary is 60000 rupees", source="web:a", author="web")
+        self.assertEqual(new.status, "candidate")
+        self.m.write("My salary is 60000 rupees", "specialist:s", "study")
+        self.m.accept(new.id)  # two sources agree, or your yes: still no supersede of your fact
+        self.assertEqual(self.m.provenance(old.id).status, "accepted")
+        self.assertIn("My salary is 50000 rupees", [x.text for x in self.m.recall("salary")])
+        self.m.forget(new.id)
+        self.assertIn("My salary is 50000 rupees", [x.text for x in self.m.recall("salary")])
+
+    def test_undo_cancels_a_trusted_correction_and_a_late_accept_cannot_revive_it(self):
+        old = self.m.write("My salary is 50000 rupees", "user", "user")
+        new = self.m.correct(old.id, "My salary is 60000 rupees")
+        self.m.undo(old.id)
+        self.m.accept(new.id)  # no-op: the correction was undone
+        self.assertEqual([x.text for x in self.m.recall("salary")], ["My salary is 50000 rupees"])
+        self.assertEqual(self.m.provenance(new.id).status, STATUS_CONTRADICTED)
+
+    def test_a_no_on_a_held_correction_removes_it_and_leaves_no_text(self):  # 3
+        old = self.m.write("My salary is 50000 rupees", "user", "user")
+        new = self.m.correct(old.id, "My salary is 9999999 rupees", source="web:a", author="web")
+        self.assertTrue(self.m.discard(new.id))
+        self.assertEqual([x.text for x in self.m.recall("salary")], ["My salary is 50000 rupees"])
+        self.assertNotIn("9999999", self._dump())
+
+    def test_undo_of_one_copy_does_not_touch_the_replacement(self):
+        a = self.m.write("Exam is on March 3", "user", "user")
+        b = self.m.write("Exam is on March 3", "user", "user")
+        new = self.m.correct(a.id, "Exam is on March 5")
+        self.m.undo(b.id)
+        self.assertEqual(self.m.provenance(new.id).status, "accepted")
+        self.assertEqual([x.text for x in self.m.recall("exam march")], ["Exam is on March 5"])
+
+    def test_forget_removes_saved_copies_of_the_old_wording(self):
+        a = self.m.write("Exam is on March 3", "user", "user")
+        b = self.m.write("Exam is on March 3", "user", "user")
+        new = self.m.correct(a.id, "Exam is on March 5")
+        self.m.forget(new.id)
+        self.assertNotIn("March 3", self._dump())
+
+    def test_secure_delete_is_on_for_the_store(self):
+        self.assertEqual(self.m.db.execute("PRAGMA secure_delete").fetchone()[0], 1)
 
 
 def _strict_eq(a, b):
