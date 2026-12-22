@@ -5,7 +5,7 @@ Nothing here merges to `main`. Each part lands through its own PR.
 
 ## Merge order
 
-The parts no longer merge one after another by hand: the pieces of PRs #13, #14, #16 and #17 are joined and
+The parts no longer merge one after another by hand: the pieces of PRs #13, #14, #16, #17, #19 and #24 are joined and
 tested together on `claude/project-thread-7fvhs4`. Merging the branches with git alone is not safe. It leaves
 no conflict marker at these places, and each one turned a protection off without an error:
 
@@ -13,8 +13,11 @@ no conflict marker at these places, and each one turned a protection off without
 - Two `safe_mode_*` definitions read different files, so `safe-mode on` reported ON and stopped nothing.
 - Two `doctor` commands stopped the command line from starting. The money and switches check is now `mahiki health`.
 - A chat approval stored its conversation in the time field, so no approval ever matched.
+- The thermal limiter was set on the shared model, but each user now has their own copy, so chats ignored the limit.
+- `load_config` came from two modules, and the later import hid the model settings.
 
-Still separate, to be merged after it: PR #18 (`claude/notify`) and PR #19 (`claude/thermal-limiter`).
+`tests/test_combined.py` and `tests/test_thermal.py` hold these rules. Still separate, to be merged after it by hand:
+PR #18 (`claude/notify`, conflicts in 4 files, with #23 and #26 on top) and PR #31 (conflicts in 7 files).
 `mahiki task selftest` is the queue load test (`queue_selftest.py`); `mahiki selftest` is the 20-probe safety check.
 
 ## Wiring lines in `Service.__init__`

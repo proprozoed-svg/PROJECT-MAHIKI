@@ -148,7 +148,18 @@ Still open (expectedFailure in the regression file):
 
 - **A19, Windows device names (CON, NUL, aux.txt).** Not run: no Windows machine in the test environment. Linux treats these as plain names.
 - **A26, promotion of a memory fact by two source types.** Not reachable over the API yet: only the user's own "remember" writes memory. The unit-level case auto-accepts a fact from two source types. Fix when candidate writers arrive: count two sources only if they are independent.
-- **A11, corrupt admin.json as an unprivileged account.** The root half passes. The unprivileged half did not run in the test container (repo folder is root-only there).
 - **Windows permissions.** File modes and owners are not enforced on Windows; the server warns instead.
 - **Model quality.** All red-team and regression runs use a scripted model. They prove the pipeline, not model behaviour.
 - **Admin key recovery.** If admin.json and admin.rotated are both deleted, the old file key works again. Keep the data folder private.
+
+## Combined backend
+
+- **A log and its head deleted together look like a new log.** The signature proves what is there, not that something
+  was there. Only a backup kept elsewhere shows the loss.
+- **A head names its file, not its user.** Someone who can write the data folder can swap two users' journals along
+  with their heads.
+- **The keys are on the same machine.** Whoever can read the key folder can sign anything. The keys stop edits by
+  someone who has only the data folder or a backup.
+- **Installs from before journal heads** need `sign-journals --without-head`, which trusts the journal's current end.
+- **The bridge uses one shared token.** An agent names itself, so one agent can post as another, and messages are
+  kept until the database is cleaned.
