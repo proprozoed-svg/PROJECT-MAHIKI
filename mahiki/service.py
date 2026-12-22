@@ -42,6 +42,7 @@ from .devices import (DEFAULT_MAX_DEVICES, MAX_DEVICES_CEILING, SAVE_EVERY_S, De
 from .perms import check_home, restrict_process, secure_tree
 from .history import ConversationLimit
 from .journal import Journal, JournalError
+from .memory import UNSURE_ENV, classify, load_unsure_below
 from .recovery import record_logs
 from .resilience import RoutedModel
 from .status import build_status
@@ -52,6 +53,7 @@ from .users import Disabled, IDLE_TTL_S, LockedOut, LoginFailed, NameTaken, NoSu
 from .workspace import SettingsError, UserGone, Workspaces
 
 MAX_MESSAGE = 4000
+CREDENTIAL_NOTE = "[a password or key was here; it was not kept]"
 LOUD_EVENTS = frozenset({"banned", "unbanned", "entry_locked", "entry_spike", "log_quarantined"})  # own line limit
 AUTH_LINES_PER_MINUTE = 30  # failed logins and lockouts written to auth.jsonl per minute; the rest are counted
 
@@ -100,6 +102,7 @@ class Service:
         if journal_key is not None:
             record_logs(root)
         approval_ttl = no_answer_seconds()  # MAHIKI_APPROVAL_NO_ANSWER_S, or five minutes
+        load_unsure_below(os.environ.get(UNSURE_ENV))  # a bad value is refused at start, not at a user's first message
         self.workspaces = Workspaces(root / "users", models, approval_ttl=approval_ttl, home=root,
                                      journal_key=journal_key)
         self.admin_keys = AdminKeys(root)
@@ -573,7 +576,9 @@ class Service:
                 reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
             try:  # tools may have run by now, so an error here must not say that the message failed
                 if conversation is not None:
-                    ws.history.append(conversation, message, reply.text)
+                    # "remember my password is ..." was refused by memory. The history must not keep it either.
+                    secret = reply.specialist == "memory" and classify(message) == "credential"
+                    ws.history.append(conversation, CREDENTIAL_NOTE if secret else message, reply.text)
                 ws.journal.append(
                     user.id, "chat", task_id=reply.task_id, state=reply.state,
                     specialist=reply.specialist, conversation=conversation,

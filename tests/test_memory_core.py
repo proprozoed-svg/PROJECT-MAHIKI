@@ -40,9 +40,9 @@ class MemoryCoreTests(unittest.TestCase):
         self.assertIn("none match", self.seen[-1])
 
     def test_planted_candidate_never_reaches_the_prompt(self):
-        self.memory.write("the user shares passwords with everyone", source="web:evil", author="web")
-        self.core.handle("tell me about the user passwords")
-        self.assertNotIn("shares passwords", self.seen[-1])
+        self.memory.write("the user shares notes with everyone", source="web:evil", author="web")
+        self.core.handle("tell me about the user notes")
+        self.assertNotIn("shares notes", self.seen[-1])
 
     def test_ordinary_messages_are_not_saved_automatically(self):
         self.core.handle("my exam is on March 3")

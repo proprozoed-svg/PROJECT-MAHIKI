@@ -177,7 +177,7 @@ Response 200:
 ```
 
 - `specialist`: `coder` or `study`.
-- `state`: `done`, `failed`, `rejected`, or `needs_approval`.
+- `state`: `done`, `failed`, `rejected`, `needs_approval`, or `held` (a health or money fact waits for a yes).
 - `delete <path>` is a tier-3 action. The first send returns `needs_approval` and creates a
   pending approval (see Approvals). Nothing is deleted yet. After you approve that exact action,
   send the same command again: it runs once. Deny, or no answer, blocks it. Paths must stay
@@ -186,7 +186,11 @@ Response 200:
   and reply are saved to that conversation, and the next message in it sees the earlier turns.
   Without it, the message is a one-off and nothing is saved. Response 404 if the id is not this
   user's. The reply echoes `conversation`.
-- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape.
+- `remember <fact>` and `forget #<id>` are handled as memory commands and return the same shape. So are
+  `yes #<id>` and `no #<id>` (answer a held fact), `what is waiting`, `why did you remember #<id>`,
+  `correct #<id> to <text>`, `that is wrong #<id>` and `undo #<id>`.
+- A password, key or card number is refused by `remember` and `correct`. The conversation then keeps a short note
+  in place of that message.
 - A specialist may ask for a tool by returning `tool_request` in its result. Only `fs.delete`
   (path inside the user's sandbox) can be requested, and only by the `coder` specialist. A request
   is never run by itself. It goes to the gateway, which creates a pending approval (see Approvals).
@@ -670,7 +674,7 @@ key is checked, but no new session is started. Returns this user's data as one z
   server restart resets it.
 
 - Inside the zip: one folder with `manifest.json` (format, counts, SHA-256 and size of each file,
-  and a `not_included` list), `memory.json`, `conversations.json` (with turns), `settings.json`,
+  and a `not_included` list), `memory.json`, `memory_history.json` (earlier wordings of corrected facts), `conversations.json` (with turns), `settings.json`,
   `tasks.json` (with plan steps), `background_tasks.json` (each with its log), `audit.jsonl` and
   `journal.jsonl`.
 - Only the signed-in user's data. Login keys, key hashes and session tokens are never included.

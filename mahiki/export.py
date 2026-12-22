@@ -47,8 +47,9 @@ def _collect(user_id: str, workspaces, background) -> dict[str, bytes]:
     with workspaces.locked(user_id) as ws:
         files["memory.json"] = _json_bytes(_rows(
             ws.memory.db,
-            "SELECT id, text, source, sources, author, created, status FROM memory ORDER BY id",
+            "SELECT id, text, source, sources, author, created, status, confidence FROM memory ORDER BY id",
         ))
+        files["memory_history.json"] = _json_bytes(_rows(ws.memory.db, "SELECT * FROM memory_history ORDER BY id"))
         conversations = _rows(
             ws.history.db, "SELECT id, title, created, updated FROM conversations ORDER BY created, id"
         )
@@ -93,6 +94,7 @@ def _estimate(user_id: str, workspaces, background) -> int:
     with workspaces.locked(user_id) as ws:
         for db, sql in (
             (ws.memory.db, "SELECT COALESCE(SUM(LENGTH(text)), 0) FROM memory"),
+            (ws.memory.db, "SELECT COALESCE(SUM(LENGTH(old_text)), 0) FROM memory_history"),
             (ws.history.db, "SELECT COALESCE(SUM(LENGTH(text)), 0) FROM turns"),
             (ws.core.store.db, "SELECT COALESCE(SUM(LENGTH(message)), 0) FROM tasks"),
         ):

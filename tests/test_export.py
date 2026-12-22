@@ -18,7 +18,7 @@ from tests.support import good_responder
 from tests.support import device_headers
 
 ALICE_NOTE = "alice private garden plan"
-BOB_NOTE = "bob secret harbour plan"
+BOB_NOTE = "bob quiet harbour plan"
 
 
 def _read_zip(raw: bytes) -> dict[str, bytes]:

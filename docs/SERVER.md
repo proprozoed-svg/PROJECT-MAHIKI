@@ -25,7 +25,8 @@ Use TLS. It is the default you should choose.
 
    Put the server's real LAN address in `IP:` and its name in `DNS:`.
 
-2. Start the server with both files:
+2. Start the server with both files. Before the family uses it for real, serve on the Tailscale address, not on a Wi-Fi
+   one like in these examples ("Condition for going live" in docs/SECURITY.md):
 
    ```
    python3 -m mahiki serve --host 192.168.1.20 --tls-cert mahiki-cert.pem --tls-key mahiki-key.pem
