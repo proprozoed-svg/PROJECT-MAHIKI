@@ -282,5 +282,51 @@ class CorrectionAndGuestTests(unittest.TestCase):
         self.assertNotIn("summer", core._extra("what do I like", "guest"))
 
 
+class RoundFourTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+        from mahiki.adapters import ScriptedModel
+        from mahiki.core import Core
+        from mahiki.gateway import ToolGateway
+        from mahiki.store import TaskStore
+        self.m = Memory()
+        d = tempfile.mkdtemp()
+        self.core_factory = lambda session=None: Core(
+            TaskStore(os.path.join(d, "t.db")),
+            ToolGateway(os.path.join(d, "box"), audit_path=os.path.join(d, "audit.jsonl")),
+            ScriptedModel(lambda s, u: "guest answer"), memory=self.m, session=session,
+        )
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_guest_answer_stays_out_of_owner_history(self):  # G14
+        from mahiki.context import ChatSession
+        session = ChatSession()
+        self.core_factory(session=session).handle("tell me a joke", speaker="guest")
+        self.assertNotIn("guest answer", session.render())
+
+    def test_rewording_a_held_correction_leaves_one_wording_in_use(self):  # G17
+        salary = self.m.write("my fare is 1000 units", "user", "user")
+        held = self.m.correct(salary.id, "my bank balance is 2000 units")
+        self.assertEqual(held.status, "pending_consent")
+        new = self.m.correct(held.id, "my fare is 3000 units")
+        self.assertEqual(new.status, "accepted")
+        self.assertEqual([x.text for x in self.m.recall("fare")], ["my fare is 3000 units"])
+        self.assertNotIn("my fare is 1000 units", [x.text for x in self.m.recall("fare 1000 units")])
+
+    def test_no_in_the_middle_of_a_chain_keeps_the_rest_linked(self):  # G16
+        a = self.m.write("my fare is 1000 units", "user", "user")
+        b = self.m.correct(a.id, "my fare is 2000 units")
+        c = self.m.correct(b.id, "my fare is 3000 units")
+        held = self.m.correct(c.id, "my bank balance is 4000 units")
+        self.assertEqual(held.status, "pending_consent")
+        self.m.consent(held.id, False)
+        in_use = [x.text for x in self.m.recall("fare")]
+        self.assertEqual(in_use, ["my fare is 3000 units"])
+        self.assertEqual(self.m.provenance(c.id).status, "accepted")
+
+
 if __name__ == "__main__":
     unittest.main()

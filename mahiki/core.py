@@ -314,7 +314,7 @@ class Core:
         if self.session is not None:
             if speaker == "user":  # a guest's turn never enters the owner's history
                 self.session.add("user", text)
-            self.session.add("assistant", words)
+                self.session.add("assistant", words)
         return Reply(
             task_id=task_id,
             specialist=name,

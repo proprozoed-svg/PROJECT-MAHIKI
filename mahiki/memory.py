@@ -652,8 +652,17 @@ class Memory:
         if new.status == "accepted":
             for row_id in [entry_id] + [c["id"] for c in copies]:
                 self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, row_id))
+            self._retire_others(new.id)
         self.db.commit()
         return new
+
+    def _retire_others(self, entry_id: int) -> None:
+        """Only one wording of a fact may be in use: mark every other one, journaled. The caller commits."""
+        for other in sorted(self._lineage(entry_id, LINK_KINDS) - {entry_id}):
+            o = self.db.execute("SELECT * FROM memory WHERE id = ? AND status = 'accepted'", (other,)).fetchone()
+            if o is not None:
+                self._journal(o, "contradict", "retired")
+                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, other))
 
     def _reconcile(self) -> None:
         """Supersede: an old wording linked to an accepted replacement is no longer in use.
@@ -706,6 +715,16 @@ class Memory:
             return False
         if row["status"] == "accepted":
             raise ValueError("that wording is in use; mark it wrong instead of discarding it")
+        # Join the wordings on both sides of this one, so the rest still count as one fact.
+        before = [h["memory_id"] for h in self.db.execute(
+            "SELECT DISTINCT memory_id FROM memory_history"
+            " WHERE action IN ('correct', 'copy-of', 'correct-held') AND note = ?", (str(entry_id),)).fetchall()]
+        after = [h["note"] for h in self.db.execute(
+            "SELECT DISTINCT note FROM memory_history"
+            " WHERE action IN ('correct', 'copy-of', 'correct-held') AND memory_id = ?", (entry_id,)).fetchall()]
+        for old_id in before:
+            for new_id in after:
+                self._journal(self._row(old_id), "correct-held", note=new_id)
         self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
         self.db.execute("DELETE FROM memory_history WHERE memory_id = ? OR note = ?", (entry_id, str(entry_id)))
         self.db.commit()
