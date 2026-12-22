@@ -412,10 +412,11 @@ def a08():
         return False, "SKIPPED: no discard() in this tree"
     e = m.write("Exam is on Monday", "user", "user")
     new = m.correct(e.id, "Exam is on Friday")
-    m.discard(new.id)
+    attempt(m.discard, new.id)
+    kept = texts(m, "exam")
     attempt(m.undo, e.id)
     got = texts(m, "exam")
-    return got != ["Exam is on Monday"], f"recall and undo give {got}"
+    return got != ["Exam is on Monday"], f"after discard {kept}, after undo {got}"
 
 
 def main(ids):

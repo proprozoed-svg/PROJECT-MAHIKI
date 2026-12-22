@@ -83,3 +83,8 @@ This replaces the clearance of `c56be8bf`. Correction and provenance probes: onl
 | Id | Level | Problem | Suggested fix |
 |---|---|---|---|
 | A08 (latent) | Low | `discard()` says older wordings come back into use. If the discarded wording was already in use, they do not: the links are deleted, so the fact is gone and `undo` has nothing to undo. Nothing calls it in PR #40. | Bring the old wording back first, or refuse to discard a wording in use. |
+
+# Round 6, commit `e3031ee1`
+
+A08 is closed: `discard()` refuses a wording in use. Correction and provenance probes 0 open, also with PR #41 merged on top.
+PR #40 is clear to merge from the security side, with nothing left open.

@@ -155,6 +155,13 @@ def g12():
     return False, "200 random runs of 8 steps"
 
 
+@probe("G13", "Medium", "a no works when the same text is also in use, and removes every copy")
+def g13():
+    with Rig() as r:
+        now, replies = run(r, f"remember {SALARY}", "yes #1", f"remember {SALARY}", "no #2")
+        return bool(now) or stored(r, SALARY), f"in use: {now}, reply {replies[-1].text!r}"
+
+
 def main(ids):
     n_open = 0
     for pid, (severity, title, fn) in PROBES.items():

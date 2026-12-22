@@ -71,3 +71,6 @@ G05 now reads the state after a recall, because PR #40 settles which wording is 
 
 Eight unit tests fail in the joined tree. I read the names and messages: they use texts the gate refuses or holds (a PIN, a salary, rent).
 They need other example facts, or a yes step.
+
+Note for PR #40 at `e3031ee1`: `discard()` now raises `ValueError` for a wording in use. `consent(False)` removes every copy, also one
+in use, so it must not call `discard()` for that copy (use `forget()`, or refuse the "no" with a clear reply). Probe G13 covers this.
