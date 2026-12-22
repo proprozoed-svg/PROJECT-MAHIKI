@@ -13,6 +13,7 @@ from typing import Protocol
 
 from .api import _OPENER  # no environment proxy: the probe must not leak to a proxy either
 
+MAX_PROBE_BYTES = 1_048_576  # a longer reply is cut, fails to parse, and reads as "not running"
 SERVER_FIX = "python -m mahiki serve"
 OLLAMA_FIX = "ollama serve"
 
@@ -51,17 +52,20 @@ class HttpProbe:
     def server_running(self) -> bool:
         try:
             with _OPENER.open(self.server_url + "/api/v1/health", timeout=self.timeout) as resp:
-                return bool(json.loads(resp.read()).get("ok"))
+                return bool(json.loads(resp.read(MAX_PROBE_BYTES)).get("ok"))
         except (OSError, ValueError, AttributeError):
             return False
 
     def ollama(self) -> OllamaState:
         try:
             with _OPENER.open(self.ollama_url + "/api/tags", timeout=self.timeout) as resp:
-                data = json.loads(resp.read())
+                data = json.loads(resp.read(MAX_PROBE_BYTES))
         except (OSError, ValueError):
             return OllamaState(False)
-        names = {str(m.get("name", "")) for m in data.get("models", []) if isinstance(m, dict)}
+        models = data.get("models") if isinstance(data, dict) else None
+        if not isinstance(models, list):
+            return OllamaState(False)
+        names = {str(m.get("name", "")) for m in models if isinstance(m, dict)}
         return OllamaState(True, frozenset(n for n in names if n))
 
 

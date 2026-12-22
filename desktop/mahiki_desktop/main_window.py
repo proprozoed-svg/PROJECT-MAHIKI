@@ -33,7 +33,7 @@ from .views.credit_view import CreditScreen
 from .views.notifications_view import NotificationsScreen
 from .views.policy_view import PolicyView
 from .voice import build_voice_backend
-from .tasks import ThreadRunner
+from .tasks import SessionRunner, ThreadRunner
 from .views.approvals_view import ApprovalsView
 from .fatigue import FatigueCounter, fatigue_lines
 from .hotkey import build_global_hotkey
@@ -84,7 +84,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(800, 600)  # the smallest window the screens are checked at (tests/test_small_screens.py)
         self.qs = qs
         self.mock = mock
-        self.runner = runner or ThreadRunner()
+        self.runner = SessionRunner(runner or ThreadRunner())
         self.settings = load_settings(qs)
         apply_text_size(QApplication.instance(), self.settings.text_size)  # at once
         apply_language(QApplication.instance(), self.settings.language)  # the screens below are built in this language
@@ -118,7 +118,7 @@ class MainWindow(QMainWindow):
 
         self.sections = QStackedWidget()
         self.voice_backend = build_voice_backend(self.settings.speech_engine, self.settings.speech_model, mock)
-        self.voice_view = VoiceView(self.voice_backend, self.runner)
+        self.voice_view = VoiceView(self.voice_backend, self.runner.inner)
         self.voice_view.talk.pressed.connect(lambda: self.chat.companion.set_state("listening"))
         self.voice_view.talk.released.connect(lambda: self.chat.companion.set_state("idle"))
         self.audit_view = AuditView()
@@ -354,10 +354,24 @@ class MainWindow(QMainWindow):
         else:
             self.settings_view.show_report_result("Nothing to copy yet.")
 
+    def _new_session(self) -> None:
+        """Another user or server from here on: late replies are dropped and the old data leaves the screen."""
+        self.runner.new_session()
+        self.chat.set_busy(False)
+        self.chat.companion.set_state("idle")
+        self.approvals.show_pending([])
+        self.tasks_view.clear()
+        self.memory.show_facts([])
+        self.plan.show_steps([])
+        self.voice_view.transcript.clear()
+        for view in (self.audit_view, self.policy_view, self.credit_screen, self.notifications_screen):
+            view.lines.clear()
+
     def _sign_out(self, keep_draft: bool = False) -> None:
         old = self.api
         if not self.mock:
             self.runner.submit(old.logout, lambda _: None, lambda _: None)  # ends the server session too
+        self._new_session()
         save_user(self.qs, "")
         self.settings.user_name = ""
         self.timer.stop()  # no polling once signed out
@@ -391,6 +405,7 @@ class MainWindow(QMainWindow):
         if not self.mock and new.server_url != old_server:
             # A new server address needs a new login. The old session ends on the old server first.
             self.runner.submit_urgent(old_api.logout, lambda _r: None, lambda _m: None)
+            self._new_session()
             self.api = build_api(new, False)
             self._apply_device_key()
         self.check_health()
@@ -645,7 +660,8 @@ class MainWindow(QMainWindow):
         self.runner.submit(self.api.audit_summary, self._audit_loaded, self.audit_view.show_error)
 
     def _audit_loaded(self, summary) -> None:
-        self._set_safe_mode(summary.safe_mode is True)
+        if summary.safe_mode is not None:  # an audit reply without the field must not hide the banner
+            self._set_safe_mode(summary.safe_mode)
         self.audit_view.show_summary(summary)
 
     def refresh_notifications(self) -> None:

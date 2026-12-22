@@ -6,8 +6,5 @@ set -eu
 python3 -m venv .build-venv-desktop
 . .build-venv-desktop/bin/activate
 python -m pip install --quiet -r desktop/requirements.txt -r packaging/requirements-build.txt
-pyinstaller --noconfirm --clean --onedir --name Mahiki \
-  --paths . --paths desktop \
-  --distpath dist --workpath build --specpath build \
-  packaging/desktop_entry.py
+pyinstaller --noconfirm --clean --distpath dist --workpath build packaging/desktop.spec  # one spec for every build
 echo "Built: dist/Mahiki/"

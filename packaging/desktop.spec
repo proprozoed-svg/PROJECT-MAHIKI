@@ -12,8 +12,11 @@ a = Analysis(  # noqa: F821
     [os.path.join(ROOT, "packaging", "desktop_entry.py")],
     pathex=[ROOT, os.path.join(ROOT, "desktop")],
     binaries=[],
-    datas=[],
-    hiddenimports=[],
+    # The Hindi translation is a data file: without this line the installed app silently stays English.
+    datas=[(os.path.join(ROOT, "desktop", "mahiki_desktop", "translations", "*.qm"),
+            os.path.join("mahiki_desktop", "translations"))],
+    # keystore.py imports keyring by name, which PyInstaller cannot see.
+    hiddenimports=["keyring"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

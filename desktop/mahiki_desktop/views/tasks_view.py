@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QCheckBox, QFormLayout, QHBoxLayout, QLineEdit, Q
 from ..i18n import tr
 from .. import theme
 from ..api import ACTIVE_STATES, Task
-from ..text import plain_label
+from ..text import plain_label, reveal
 
 DRY_RUN_TAG = "DRY RUN"
 STATE_TEXT = {"queued": "Queued", "running": "Running", "needs_approval": "Needs your approval",
@@ -219,6 +219,11 @@ class TasksView(QWidget):
         if not tasks:
             self._show_detail(None)
 
+    def clear(self) -> None:
+        """Forgets every task, for a sign-out."""
+        self._expected = self._shown_id = ""
+        self.show_tasks([])
+
     def show_task(self, task: Task) -> None:
         """Fills the pane only with the task that is selected now. A late reply for another task is dropped."""
         if task.id != self._expected:
@@ -237,7 +242,7 @@ class TasksView(QWidget):
 
     def shown_action(self) -> str:
         """The exact action text on the pane, or "" when the pane shows no waiting task."""
-        return self.pending.text() if self._shown_id else ""
+        return self._action if self._shown_id else ""
 
     def shown_id(self) -> str:
         """The task the detail pane shows. Approve and Cancel act on this one, never on the list row."""
@@ -245,6 +250,7 @@ class TasksView(QWidget):
 
     def _selected(self, current, _previous) -> None:
         self._shown_id = ""
+        self._action = ""
         if current is None:
             self._expected = ""
             self._show_detail(None)
@@ -263,6 +269,7 @@ class TasksView(QWidget):
             self.detail_title.setText("No task selected. Create one on the left, or pick one in the list.")
             self.banner.setText("")
             self.state.setText("")
+            self._action = ""
             self.pending.setText("")
             self.log.clear()
             self.dry_output.clear()
@@ -274,7 +281,8 @@ class TasksView(QWidget):
         grants = ", ".join(task.grants) if task.grants else "none"
         self.state.setText(f"State: {STATE_TEXT.get(task.state, task.state)}.   Granted tools: {grants}")
         waiting = task.state == "needs_approval"
-        self.pending.setText(task.pending_approval if waiting else "")
+        self._action = task.pending_approval if waiting else ""  # raw: this is what gets hashed
+        self.pending.setText(reveal(self._action))
         self.approve.setEnabled(waiting)
         self.deny.setEnabled(waiting)
         self.cancel.setEnabled(task.state in ACTIVE_STATES)

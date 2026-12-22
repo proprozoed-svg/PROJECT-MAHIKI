@@ -59,6 +59,33 @@ class ThreadRunner:
         threading.Thread(target=_Job(fn, signals).run, name="mahiki-urgent", daemon=True).start()
 
 
+class SessionRunner:
+    """Wraps a runner. A reply that was asked for before new_session() is dropped, so one user's late
+    reply never lands on the next user's screen."""
+
+    def __init__(self, inner) -> None:
+        self.inner = inner
+        self._generation = 0
+
+    def new_session(self) -> None:
+        self._generation += 1
+
+    def _bound(self, callback: Callable[[Any], None]) -> Callable[[Any], None]:
+        generation = self._generation
+
+        def deliver(value: Any) -> None:
+            if generation == self._generation:
+                callback(value)
+
+        return deliver
+
+    def submit(self, fn, done, failed) -> None:
+        self.inner.submit(fn, self._bound(done), self._bound(failed))
+
+    def submit_urgent(self, fn, done, failed) -> None:
+        self.inner.submit_urgent(fn, self._bound(done), self._bound(failed))
+
+
 class SyncRunner:
     """Runs the function on the calling thread. Used in tests so results are ready at once."""
 

@@ -15,10 +15,21 @@ import sys
 import time
 
 
+def has_translation(exe: str) -> bool:
+    """The app folder, or the whole Contents folder of a macOS .app."""
+    top = os.path.dirname(exe)
+    if os.path.basename(top) == "MacOS":
+        top = os.path.dirname(top)
+    return any("mahiki_hi.qm" in files for _root, _dirs, files in os.walk(top))
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2 or not os.path.isfile(argv[1]):
         print(__doc__)
         return 2
+    if not has_translation(os.path.abspath(argv[1])):
+        print("the Hindi translation (mahiki_hi.qm) is not inside the build")
+        return 1
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     proc = subprocess.Popen([os.path.abspath(argv[1]), "--mock"], env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

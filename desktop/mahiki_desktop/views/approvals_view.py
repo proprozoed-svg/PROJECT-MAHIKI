@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..i18n import tr
-from ..text import plain_label
+from ..text import plain_label, reveal
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
@@ -25,13 +25,13 @@ class _Card(QFrame):
         self._timer.setInterval(1000)
         self._timer.timeout.connect(self.tick)
         self.setProperty("role", "card")
-        head = plain_label(f"Approval needed  ·  tier {approval.tier}  ·  tool {approval.tool}")
+        head = plain_label(f"Approval needed  ·  tier {approval.tier}  ·  tool {reveal(approval.tool)}")
         head.setProperty("role", "warn")
         head.setWordWrap(True)
         what = plain_label(tr("Exact action. This is the only thing that will run:"))
         what.setProperty("role", "muted")
         what.setWordWrap(True)
-        exact = plain_label(approval.action)
+        exact = plain_label(reveal(approval.action))
         exact.setProperty("role", "mono")
         exact.setWordWrap(True)
         exact.setAccessibleName("Exact action")
@@ -40,10 +40,10 @@ class _Card(QFrame):
         consequence.setWordWrap(True)
         approve = QPushButton(tr("Approve"))
         approve.setProperty("role", "primary")
-        approve.setAccessibleName(f"Approve: {approval.action}")
+        approve.setAccessibleName(f"Approve: {reveal(approval.action)}")
         deny = QPushButton(tr("Deny"))
         deny.setProperty("role", "danger")
-        deny.setAccessibleName(f"Deny: {approval.action}")
+        deny.setAccessibleName(f"Deny: {reveal(approval.action)}")
         approve.clicked.connect(lambda: on_decide(approval.id, True))
         deny.clicked.connect(lambda: on_decide(approval.id, False))
         self._approve, self._deny = approve, deny
