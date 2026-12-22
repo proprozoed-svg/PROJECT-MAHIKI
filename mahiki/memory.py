@@ -266,6 +266,20 @@ class Memory:
         self.db.commit()
         return cur.rowcount == 1
 
+    def still_unsure(self, entry_id: int, threshold: float) -> Entry | None:
+        """The fact as it is now, if it still exists, is still accepted and is still below the bar.
+
+        None when it was deleted, raised above the bar, or an accepted copy with the same text is above the bar.
+        """
+        e = self.provenance(entry_id)
+        if e is None or e.status != "accepted" or not e.unsure(threshold):
+            return None
+        raised = self.db.execute(
+            "SELECT 1 FROM memory WHERE norm = ? AND status = 'accepted' AND confidence >= ? LIMIT 1",
+            (_norm(e.text), threshold),
+        ).fetchone()
+        return None if raised else e
+
     def provenance(self, entry_id: int) -> Entry | None:
         """Where one entry came from, whatever its status. None when it does not exist."""
         r = self.db.execute("SELECT * FROM memory WHERE id = ?", (entry_id,)).fetchone()

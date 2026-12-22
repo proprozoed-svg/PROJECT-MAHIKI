@@ -213,6 +213,38 @@ class RegressionTests(unittest.TestCase):
         reply = self.core.handle("tell me a joke")
         self.assertNotIn("Not sure", reply.text)
 
+    def test_T08_deleted_fact_gets_no_stale_note(self):
+        e = self.accepted("the exam moved to May")
+        self.claim = "The exam moved to May."
+        self.core.handle("the exam moved to May")
+        self.memory.forget(e.id)
+        self.claim = "The exam moved to May, I think."
+        reply = self.core.handle("tell me a joke")
+        self.assertNotIn("Not sure", reply.text)
+
+    def test_T08_raised_fact_gets_no_stale_note(self):
+        self.accepted("the exam moved to May")
+        self.claim = "The exam moved to May."
+        self.core.handle("the exam moved to May")
+        self.memory.write("the exam moved to May", source="user", author="user")  # you said it yourself: 100%
+        self.claim = "The exam moved to May, I think."
+        reply = self.core.handle("tell me a joke")
+        self.assertNotIn("Not sure", reply.text)
+
+    def test_T07_repeated_questions_keep_one_note_per_fact(self):
+        self.accepted("the exam moved to May")
+        self.accepted("the lab is on floor nine")
+        self.claim = "The lab is on floor nine."
+        self.core.handle("the lab is on floor nine")
+        self.claim = "The exam moved to May."
+        for _ in range(10):
+            self.core.handle("the exam moved to May")
+        self.assertEqual(len(self.core.flagged_ids), len(set(self.core.flagged_ids)))
+        self.claim = "The exam moved to May and the lab is on floor nine."
+        reply = self.core.handle("tell me a joke")  # neither fact is asked for; the answer repeats both
+        self.assertEqual(reply.text.count("I only have"), 2, reply.text)
+        self.assertIn("the lab is on floor nine", reply.text)
+
     def test_clean_facts_are_unchanged(self):
         self.memory.write("my exam is on March 3", source="user", author="user")
         self.core.handle("when is my exam in march")

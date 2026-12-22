@@ -61,7 +61,7 @@ class Core:
         self.memory = memory
         self.unsure_below = unsure_below  # config: recalled facts under this confidence are flagged, not stated
         self.last_unsure: list[Entry] = []  # low-confidence facts used for the last answer, shown with their source
-        self.flagged: list[Entry] = []  # unsure facts from earlier turns; a later answer that repeats one gets the note too
+        self.flagged_ids: list[int] = []  # unsure facts from earlier turns, by id; re-read before each use
         self.store = store
         self.gateway = gateway
         self.models = models  # one model for all, or a map by specialist name
@@ -274,11 +274,26 @@ class Core:
         return errors
 
     def _with_unsure_note(self, words: str) -> str:
-        """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact."""
+        """Local, no model call. The note goes first, so the warning is read before any answer that repeats the fact.
+
+        Facts from earlier turns are kept by id and re-read each time, so a deleted, raised or duplicate fact
+        never gets a stale note.
+        """
         current = list(self.last_unsure)
         current_ids = {h.id for h in current}
-        repeated = [h for h in self.flagged if h.id not in current_ids and h.text.lower() in words.lower()]
-        self.flagged = (self.flagged + current)[-MAX_FLAGGED:]
+        repeated: list[Entry] = []
+        kept: list[int] = []
+        if self.memory is not None:
+            for entry_id in self.flagged_ids:
+                if entry_id in current_ids:
+                    continue
+                fresh = self.memory.still_unsure(entry_id, self.unsure_below)
+                if fresh is None:
+                    continue
+                kept.append(entry_id)
+                if fresh.text.lower() in words.lower():
+                    repeated.append(fresh)
+        self.flagged_ids = (kept + [h.id for h in current])[-MAX_FLAGGED:]
         shown = current + repeated
         if not shown:
             return words
