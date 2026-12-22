@@ -222,6 +222,25 @@ class WhoGivesWay(unittest.TestCase):
         with mock.patch("mahiki.api.time.monotonic", return_value=time.monotonic() + UNFINISHED_S + 1):
             self.assertEqual(self.pick("visitor", "half")["key"], "visitor")  # forgotten after a while
 
+    def test_an_answered_connection_held_open_gives_way_first_and_one_being_answered_never(self):
+        sockets = [mock.Mock() for _ in range(4)]
+        with mock.patch.object(self.server, "_serve_one"), mock.patch.object(self.server, "shutdown_request") as refuse, \
+                mock.patch("mahiki.api.MAX_CONNECTIONS_OUTSIDE", 3):
+            for n, sock in enumerate(sockets[:3]):
+                self.server.process_request(sock, (f"203.0.113.{n}", 1))
+            unread, held, answering = self.server._waiting.values()
+            for entry, waits in ((answering, False), (held, False), (held, True)):  # `held` waits for a next request
+                self.server._local.entry = entry
+                self.server.mark_waiting(waits)
+            self.server.process_request(sockets[3], ("203.0.113.9", 1))
+            self.assertEqual([s.shutdown.called for s in sockets], [False, True, False, False])
+            for _ in range(3):  # more arrivals: they push out each other, or are refused
+                self.server.process_request(mock.Mock(), ("203.0.113.10", 1))
+            self.assertFalse(sockets[2].shutdown.called)
+            refuse.assert_not_called()
+            self.assertFalse(answering["released"])
+            self.assertTrue(unread["released"])
+
     def test_the_memory_of_addresses_is_bounded(self):
         for n in range(UNFINISHED_KEPT + 50):
             self.ended(f"a{n}", 1)
