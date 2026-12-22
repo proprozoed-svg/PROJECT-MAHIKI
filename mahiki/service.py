@@ -24,6 +24,7 @@ from typing import Any
 
 from .approvals import ActionChanged, HashRequired, approval_scope, no_answer_seconds
 from .audit_summary import summarize
+from .backup import home_id, record_change
 from .background import ApprovalExpired, BackgroundStore, BackgroundWorker, TaskError, validate_new_task
 from . import policy as policy_module
 from .policy import explain as explain_policy
@@ -212,6 +213,7 @@ class Service:
             except DeviceError as exc:
                 raise ApiError(404, str(exc)) from None
             self.devices.revoke(row["id"])
+            record_change("device_revoked", device=row["id"])
             for token in self._device_tokens.pop(row["id"], []):
                 self.users.logout(token)
             self.auth_journal.append(row["user_id"], "device_revoked", item=row["id"][:12])
@@ -312,8 +314,7 @@ class Service:
             except UserError as exc:
                 raise ApiError(400, str(exc)) from None
             # Kept outside the backup, so a later restore re-applies this reset (see backup.reapply_resets).
-            from .backup import record_reset
-            record_reset(user.id, user.name, hashlib.sha256(key.encode("utf-8")).hexdigest(), time.time())
+            record_change("key_reset", user=user.id, key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
             self.auth_journal.append(user.id, "key_reset", reason="admin reset; sessions ended")
             self.workspaces.approvals_for(user.id).revoke_all()
             self.background.stop_owner(user.id)  # armed background tasks and their approvals end with the key
@@ -324,6 +325,7 @@ class Service:
         (stored, or from the admin key file or environment) stops working at once, with no restart."""
         key = self.admin_keys.rotate()
         self.auth_journal.append("server", "admin_key_rotated")
+        record_change("admin_key", home=home_id(self._home), key_hash=hashlib.sha256(key.encode("utf-8")).hexdigest())
         return key
 
     # --- user management (admin only: CLI, or the API with the admin key) ----
@@ -336,6 +338,7 @@ class Service:
         with self._users_lock:
             user = self._find_user(name)
             self.users.set_disabled(user.id, disabled)
+            record_change("user_disabled" if disabled else "user_enabled", user=user.id)
         stopped = 0
         if disabled:  # queued and waiting work of this account stops now; nothing else of theirs runs
             stopped = self.background.stop_owner(user.id)
@@ -367,6 +370,7 @@ class Service:
                 raise ApiError(400, "type the user's exact name to confirm the delete")
             if not deleting:
                 self.users.mark_deleting(user.id)
+                record_change("user_deleted", user=user.id)
         self.background.stop_owner(user.id)  # queued and waiting tasks stop; running steps stop at their next check
         self._revoke_approvals(user.id)
         self.workspaces.forget(user.id)  # waits for any chat already running for them

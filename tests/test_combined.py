@@ -2,6 +2,8 @@
 lost, with no merge conflict, when the branches were merged by git alone."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -14,11 +16,12 @@ from unittest import mock
 
 from mahiki import journal as journal_module
 from mahiki.adapters import ScriptedModel
+from mahiki.admin_key import AdminKeys, digest
 from mahiki.backup import BackupError, create_backup, load_key, restore_backup
 from mahiki.chainlog import verify_log
 from mahiki.credit import Credit
 from mahiki.journal import Journal, JournalError, verify
-from mahiki.service import Service
+from mahiki.service import ApiError, Service
 from tests.support import good_responder
 
 REPO = Path(__file__).resolve().parent.parent
@@ -123,6 +126,82 @@ class BackupOfSignedFiles(Base):
             create_backup(self.home, self.root / "bk", key=self.key)
         with self.assertRaises(JournalError):  # and the running server does not sign over it
             self.svc.auth_journal.append("server", "next")
+
+
+class RestoreKeepsRevocations(Base):
+    """A backup is a copy of the past. Putting it back must not give access back to anyone."""
+
+    def restored(self, change, home="r", overwrite=False):
+        archive = create_backup(self.home, self.root / "bk", key=self.key, clock=lambda: 1_700_000_000.0)
+        change()
+        notes: list[str] = []
+        target = self.home if overwrite else self.root / home
+        restore_backup(archive, target, key=self.key, overwrite=overwrite, notes=notes)
+        return self.open(target), notes
+
+    def test_disabled_deleted_and_revoked_stay_that_way(self) -> None:
+        bob = self.svc.create_user("Bob")
+        cat = self.svc.create_user("Cat")
+        dan = self.svc.create_user("Dan")
+        device = self.svc.add_device("Ann", "phone")
+
+        def change() -> None:
+            self.svc.set_user_disabled("Bob", True)
+            self.svc.delete_user("Cat", "Cat")
+            self.svc.set_user_disabled("Dan", True)
+            self.svc.set_user_disabled("Dan", False)
+            self.svc.revoke_device(device["device"]["id"])
+
+        svc, notes = self.restored(change)
+        for name, made in (("Bob", bob), ("Cat", cat)):
+            with self.assertRaises(ApiError):
+                svc.login(name, made["key"])
+        self.assertTrue(svc.login("Dan", dan["key"])["token"])  # enabled again later: the newest change wins
+        self.assertIsNone(svc.devices.for_key(device["key"]))
+        self.assertTrue(any("deleted after this backup" in note for note in notes), notes)
+
+    def test_a_retired_admin_key_stays_retired_on_this_server_only(self) -> None:
+        old = self.svc.rotate_admin_key()
+        new = []
+        svc, _ = self.restored(lambda: new.append(self.svc.rotate_admin_key()))
+        self.assertEqual(svc.admin_keys.stored_digest(), digest(new[0]))
+        self.assertNotEqual(svc.admin_keys.stored_digest(), digest(old))
+        other = self.open(self.root / "other")  # another server that shares the key folder
+        other.create_user("Eve")
+        theirs = other.rotate_admin_key()
+        archive = create_backup(self.root / "other", self.root / "bk2", key=self.key, clock=lambda: 1_700_000_000.0)
+        self.svc.rotate_admin_key()
+        restore_backup(archive, self.root / "r2", key=self.key)
+        self.assertEqual(AdminKeys(self.root / "r2").stored_digest(), digest(theirs))
+
+    def test_a_task_active_in_the_backup_does_not_run_again(self) -> None:
+        task = self.svc.create_task(self.ann, {
+            "goal": "w", "grants": ["fs.write"], "dry_run": False,
+            "steps": [{"tool": "fs.write", "args": {"path": "a.txt", "content": "x"}}]})
+        svc, notes = self.restored(lambda: self.svc.worker.run_once())
+        svc.worker.run_once()
+        self.assertEqual(svc.get_task(self.ann, task["id"])["state"], "cancelled")
+        self.assertFalse((self.root / "r" / "users" / self.ann.id / "sandbox" / "a.txt").exists())
+        self.assertTrue(any("nothing runs twice" in note for note in notes), notes)
+
+    def test_safety_switches_survive_a_restore_in_place(self) -> None:
+        def change() -> None:
+            self.svc.safe_mode_set(True, "owner")
+            self.svc.background.set_kill(True, "owner")
+            self.svc.close()
+
+        svc, _ = self.restored(change, overwrite=True)
+        self.assertTrue(svc.safe_mode_status()["engaged"])
+        self.assertTrue(svc.background.kill_engaged())
+
+    def test_a_change_goes_ahead_when_the_log_cannot_be_written(self) -> None:
+        folder = self.root / "keys"
+        (folder / "key-resets.log").mkdir(parents=True)  # a folder in its place: every write to it fails
+        with mock.patch.dict(os.environ, {"MAHIKI_BACKUP_KEY": str(folder / "backup.key")}), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.svc.set_user_disabled("Ann", True)
+        self.assertIn("make the change again", err.getvalue())
+        self.assertTrue(self.svc.list_users()[0]["disabled"])
 
 
 class JournalCrash(unittest.TestCase):

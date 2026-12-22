@@ -112,6 +112,9 @@ def cli(args: list[str], home: Path, env_extra: dict | None = None, umask: int =
     env["MAHIKI_HOME"] = str(home)
     if os.environ.get("MAHIKI_BACKUP_KEY"):  # the test's own key location, the same one the test made
         env["MAHIKI_BACKUP_KEY"] = os.environ["MAHIKI_BACKUP_KEY"]
+    for name in ("MAHIKI_AUDIT_KEY", "MAHIKI_CREDIT_KEY"):  # likewise: one server has one set of keys
+        if os.environ.get(name):
+            env[name] = os.environ[name]
     env.update(env_extra or {})
     return subprocess.run([sys.executable, "-m", "mahiki", *args], cwd=REPO, env=env, capture_output=True,
                           text=True, timeout=timeout, preexec_fn=lambda: os.umask(umask))

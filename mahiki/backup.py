@@ -30,6 +30,7 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import sys
 import tempfile
 import time
@@ -326,24 +327,41 @@ def load_key(home: str | Path | None, create: bool = False) -> bytes:
     return key
 
 
-# --- key resets: kept OUTSIDE the backup, so a restore can take them back ----------------------
+# --- admin changes: kept OUTSIDE the backup, so a restore cannot undo them ----------------------
 
 RESET_LOG = "key-resets.log"
+RESTORED_TASK = "stopped by a restore; start it again if you still need it"
 
 
 def reset_log_path() -> Path:
     return key_path().parent / RESET_LOG
 
 
-def record_reset(user_id: str, name: str, key_hash: str, when: float) -> None:
-    """Append one key reset (the hash of the new key, never the key). Called by the admin reset."""
-    path = reset_log_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    line = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(when)), "user": user_id,
-                       "name": name, "key_hash": key_hash}, sort_keys=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | _NO_FOLLOW, 0o600)
-    with os.fdopen(fd, "a", encoding="utf-8") as fh:
-        fh.write(line + "\n")
+def record_change(event: str, **fields: str) -> None:
+    """Append one change that a restore must not undo: a new key, a disabled, enabled or deleted account, a
+    revoked device, a new admin key. Keys appear only as hashes. The change itself always goes ahead: when the
+    line cannot be written the owner is told, because locking someone out matters more than the log."""
+    line = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": event, **fields},
+                      sort_keys=True)
+    try:
+        path = reset_log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | _NO_FOLLOW, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError as exc:
+        print(f"Warning: this change could not be noted for later restores ({exc}). "
+              "After restoring an older backup, make the change again.", file=sys.stderr)
+
+
+def home_id(home: str | Path) -> str:
+    """Tells one server's data from another's: the hash of the first line of its login journal."""
+    try:
+        with (Path(home) / "auth.jsonl").open("rb") as fh:
+            first = fh.readline()
+    except OSError:
+        return ""
+    return hashlib.sha256(first).hexdigest() if first.endswith(b"\n") else ""
 
 
 def _archive_created(raw) -> str:
@@ -351,34 +369,120 @@ def _archive_created(raw) -> str:
         return str(json.loads(zf.read("manifest.json")).get("created_utc", ""))
 
 
-def reapply_resets(home: Path, backup_created: str) -> int:
-    """After a restore: put back every key reset made after the backup, then end every session.
+def _changes_since(backup_created: str) -> list[dict[str, Any]]:
+    path = reset_log_path()
+    if not path.is_file():
+        return []
+    entries = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            entry = json.loads(line)
+            # The same second counts: applying a change that the backup already has is harmless.
+            if entry.get("at", "") >= backup_created:
+                entries.append(entry)
+        except (ValueError, AttributeError, TypeError):
+            raise BackupError(f"the key-reset log is damaged ({path}); nothing restored") from None
+    return entries
 
-    Returns how many resets were re-applied. Sessions end by bumping each user's session generation,
-    so a token issued before the restore is refused afterwards."""
-    users_db = Path(home) / "users.db"
+
+def reapply_resets(home: Path, backup_created: str, notes: list[str] | None = None) -> int:
+    """Put back every admin change made after the backup, then end every session. Returns how many were put back.
+
+    A deleted account returns disabled, not gone: a restore may be meant to bring it back, and that is for the
+    owner to decide. Tasks that were active in the backup are cancelled (dry runs, which change nothing, stay), because
+    they may have finished since, and a second run could repeat something that was approved once."""
+    home = Path(home)
+    users_db = home / "users.db"
     if not users_db.is_file():
         return 0
-    reapplied = 0
-    path = reset_log_path()
-    entries = []
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            try:
-                entries.append(json.loads(line))
-            except ValueError:
-                raise BackupError(f"the key-reset log is damaged ({path}); nothing restored") from None
+    notes = notes if notes is not None else []
+    this_home, reapplied = home_id(home), 0
     conn = sqlite3.connect(str(users_db))
     try:
-        for entry in entries:  # oldest first, so the newest reset wins
-            if entry.get("at", "") >= backup_created:  # same second counts: re-applying a reset the backup has is harmless
-                conn.execute("UPDATE users SET key_hash = ? WHERE id = ?", (entry["key_hash"], entry["user"]))
-                reapplied += 1
+        tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+        if "disabled" not in columns:  # a backup made by an older version
+            conn.execute("ALTER TABLE users ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0")
+        for entry in _changes_since(backup_created):  # oldest first, so the newest change wins
+            event, user, changed = entry.get("event", "key_reset"), entry.get("user"), 0
+            if event == "key_reset":
+                changed = conn.execute("UPDATE users SET key_hash = ? WHERE id = ?",
+                                       (entry["key_hash"], user)).rowcount
+            elif event in ("user_disabled", "user_enabled", "user_deleted"):
+                changed = conn.execute("UPDATE users SET disabled = ? WHERE id = ?",
+                                       (int(event != "user_enabled"), user)).rowcount
+                if changed and event == "user_deleted":
+                    notes.append(f"account {user[:12]} was deleted after this backup: it is back, but disabled")
+            elif event == "device_revoked" and "devices" in tables:
+                changed = conn.execute("UPDATE devices SET revoked = 1 WHERE id = ?", (entry["device"],)).rowcount
+            elif event == "admin_key" and this_home and entry.get("home") == this_home:
+                _write_private_over(home / "admin.json", json.dumps({"digest": entry["key_hash"]}).encode())
+                _write_private_over(home / "admin.rotated", b"rotated\n")
+                changed = 1
+            reapplied += changed
         conn.execute("UPDATE users SET session_gen = session_gen + 1")  # ends every session
         conn.commit()
     finally:
         conn.close()
+    if reapplied:
+        notes.append(f"{reapplied} account, device or key change(s) made after this backup were kept")
+    stopped = _stop_restored_tasks(home / "background.db")
+    if stopped:
+        notes.append(f"{stopped} task(s) that were active in this backup were stopped, so nothing runs twice")
     return reapplied
+
+
+def _write_private_over(path: Path, data: bytes) -> None:
+    path.unlink(missing_ok=True)
+    _write_private(path, data)
+
+
+def _stop_restored_tasks(db_path: Path) -> int:
+    if not db_path.is_file():
+        return 0
+    conn = sqlite3.connect(str(db_path))
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'bg_tasks'").fetchone():
+            return 0
+        stopped = conn.execute("UPDATE bg_tasks SET state = 'cancelled', in_flight = 0, pending = NULL, detail = ?"
+                               " WHERE dry_run = 0 AND state IN ('queued', 'running', 'needs_approval')",
+                               (RESTORED_TASK,)).rowcount
+        conn.commit()
+        return stopped
+    finally:
+        conn.close()
+
+
+def _carry_switches(old: Path, new: Path, notes: list[str]) -> None:
+    """A stop that is on in the folder being replaced stays on: a restore never turns safety off."""
+    from . import safe_mode
+
+    if safe_mode.read(old)["engaged"]:
+        safe_mode.write(new, True, "restore")
+        notes.append("safe mode was on and stays on")
+    if _kill_is_on(old / "background.db") and (new / "background.db").is_file():
+        conn = sqlite3.connect(str(new / "background.db"))
+        try:
+            conn.execute("UPDATE bg_kill SET engaged = 1, changed = ?, by_whom = 'restore' WHERE id = 1",
+                         (time.time(),))
+            conn.commit()
+        finally:
+            conn.close()
+        notes.append("the kill switch was on and stays on")
+
+
+def _kill_is_on(db_path: Path) -> bool:
+    if not db_path.is_file():
+        return False
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+        try:
+            row = conn.execute("SELECT engaged FROM bg_kill WHERE id = 1").fetchone()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return False  # the old folder may be the damaged one that this restore replaces
+    return bool(row and row[0])
 
 
 def _restore_key(home: Path, key: bytes | None) -> bytes:
@@ -449,7 +553,12 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 if report is not None and ".db-" in name:
                     report.append(f"not copied (SQLite sidecar file, the database is copied instead): {rel}")
                 continue
-            if src.stat().st_nlink > 1:
+            info = src.stat()
+            if not stat.S_ISREG(info.st_mode):  # a pipe would hang the backup, a socket or device has no content
+                if report is not None:
+                    report.append(f"skipped (not a regular file): {rel}")
+                continue
+            if info.st_nlink > 1:
                 if report is not None:
                     report.append(f"skipped file with more than one hard link (not copied): {rel}")
                 continue
@@ -496,6 +605,8 @@ def _snapshot(home: Path, out: Path, skip: Path | None,
                 with file_lock(src.with_name(name + ".lock")):  # no line is being written while both are read
                     data = src.read_bytes()
                     head_file = src.with_name(name + ".head")
+                    if head_file.exists() and not head_file.is_file():
+                        raise BackupError(f"the head of {rel} is not a regular file; nothing kept")
                     head_body = head_file.read_bytes() if head_file.is_file() else None
                     if JOURNAL_PATH.fullmatch(rel):
                         data = data[:data.rfind(b"\n") + 1]  # drop a line cut off by a crash
@@ -895,11 +1006,13 @@ def _has_data(home: Path) -> bool:
 
 
 def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None = None,
-                   overwrite: bool = False, clock=time.time, key: bytes | None = None) -> Path | None:
+                   overwrite: bool = False, clock=time.time, key: bytes | None = None,
+                   notes: list[str] | None = None) -> Path | None:
     """Restore into `home`. Returns the path the old folder was moved to, if there was one.
 
     Refused while a server (or another restore) holds the data folder's lock. A marker is written
     before the first move and removed after the last, so a crash in between blocks the next start.
+    `notes` collects what the owner should know about the restored data.
     """
     from .serverlock import DataLock, LockHeld, clear_marker, write_marker
 
@@ -910,12 +1023,13 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
         raise RestoreRefused(f"{exc}. Stop the server first; nothing was changed.") from None
     try:
         with plain_archive(Path(archive), passphrase) as plain:
-            return _restore_plain(plain, home, overwrite, clock, key)
+            return _restore_plain(plain, home, overwrite, clock, key, notes if notes is not None else [])
     finally:
         lock.release()
 
 
-def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | None) -> Path | None:
+def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | None,
+                   notes: list[str]) -> Path | None:
     from .serverlock import clear_marker, write_marker
 
     if _has_data(home) and not overwrite:
@@ -926,6 +1040,10 @@ def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | N
     try:
         used = _restore_key(home, key)
         data = _extract(raw, staging, key=used)  # verified before `home` is touched
+        # Also before the move, so the data never sits in place with an old key or a revoked device working.
+        reapply_resets(data, _archive_created(raw), notes)
+        if _has_data(home):
+            _carry_switches(home, data, notes)
         aside = None
         if home.exists():
             if _has_data(home):
@@ -935,7 +1053,6 @@ def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | N
             else:
                 home.rmdir()
         os.replace(data, home)
-        reapply_resets(home, _archive_created(raw))  # still under the marker: a crash here is refused next start
         clear_marker(home)
         return aside
     finally:

@@ -244,6 +244,8 @@ def _write_head(path: str | Path, seq: int, digest: str, key: bytes | None = Non
 def read_head(path: str | Path) -> dict[str, Any] | None:
     """The head of a journal, or None when it is missing or not readable as one."""
     try:
+        if not head_path(path).is_file():  # missing, or a pipe that a read would wait on forever
+            return None
         saved = json.loads(head_path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None

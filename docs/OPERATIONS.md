@@ -142,6 +142,8 @@ Practise the restore before you need it. Use a second data folder, not the real 
 
 **Server key:** `python3 -m mahiki doctor` checks the data folder, the key and restore state (writes nothing). `python3 -m mahiki backup key export` prints the signing key as a recovery copy. Store it away from the backups.
 
+**Moving to a new machine:** copy the whole key folder (`~/.config/mahiki`, on Windows `%APPDATA%\mahiki`, on macOS `~/Library/Application Support/mahiki`), not only `backup.key`. It holds four files the restored data needs: `backup.key` (journals and backups), `audit.key` (audit logs), `credit.key` (credit ledgers) and `key-resets.log` (key resets, revoked devices and disabled accounts that a restore must not undo). Without `audit.key` and `credit.key` the server refuses the restored audit logs and ledgers.
+
 **For a real restore:** stop the server first. A running server holds the data folder lock, so restore refuses to run while it is up; it never stops the server for you. Then:
 
 ```

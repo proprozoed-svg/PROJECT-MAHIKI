@@ -69,6 +69,8 @@ def _write_head(path: Path, key: bytes, seq: int, digest: str, following: str | 
 
 def _head_matches(path: Path, key: bytes, seq: int, digest: str) -> bool:
     """Does the signed head say the log ends here? Raises OSError or ValueError when it cannot be read."""
+    if not _head_path(path).is_file():  # missing, or a pipe that a read would wait on forever
+        raise FileNotFoundError(_head_path(path))
     head = json.loads(_head_path(path).read_text(encoding="utf-8"))
     if not isinstance(head, dict):
         raise ValueError("head is not an object")

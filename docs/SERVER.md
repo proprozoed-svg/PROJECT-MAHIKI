@@ -355,8 +355,12 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
   reports any it refuses.
 - The passphrase can come from `MAHIKI_BACKUP_PASSPHRASE`, but an environment variable is visible to
   other users on the machine and can end up in shell history. Prefer the prompt for anything real.
-- Key resets are logged next to the key (hashes only, not keys). A restore re-applies every reset made
-  after the backup's date, then ends all sessions, so an old key does not come back.
+- Admin changes are logged next to the key, in `key-resets.log` (ids and key hashes only). After a restore,
+  every change made after the backup's date is applied again: new keys, a new admin key, disabled accounts,
+  revoked devices. An account deleted since then comes back disabled, so you can decide. All sessions end.
+- Tasks that were active in the backup are cancelled, because they may have finished since then. Safe mode
+  and the kill switch stay on if they were on in the folder being replaced.
+- A restore also puts the credit ledger back to the backup's date, so anything spent since then shows as unspent.
 - `serve` takes a lock on the data folder. A restore is refused while a server is running, and a server
   is refused while a restore holds the lock. If a restore crashes between its two renames, a marker file
   stays and `serve` will not start until the folder is checked by hand.

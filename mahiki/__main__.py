@@ -373,7 +373,8 @@ def _run_backup(args: argparse.Namespace) -> int:
             plan = plan_restore(archive, home, passphrase=passphrase, key=key)
             _print_plan(plan)
             return 0
-        aside = restore_backup(archive, home, passphrase=passphrase, overwrite=args.overwrite, key=key)
+        notes: list[str] = []
+        aside = restore_backup(archive, home, passphrase=passphrase, overwrite=args.overwrite, key=key, notes=notes)
     except RestoreRefused as exc:
         print(exc)
         return 2
@@ -381,6 +382,8 @@ def _run_backup(args: argparse.Namespace) -> int:
         print(f"Backup problem: {exc}")
         return 1
     print(f"Restored into {home}.")
+    for note in notes:
+        print(f"  {note}")
     if aside is not None:
         print(f"The old data folder was moved to {aside} (not deleted).")
     return 0
