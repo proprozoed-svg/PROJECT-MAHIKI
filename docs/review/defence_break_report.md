@@ -631,8 +631,8 @@ and J05 open, both only matter once other people can talk to one Core, and both 
 against that patch, and no fix was tried for C04.
 
 **Held up.** A second person cannot read, answer, change or delete the first one's facts, held ones included (C05). Long or odd messages and a
-fact corrected 1,989 times do not hold the server up (C06). Ten other ways to have a password remembered were refused, and nothing of
-it was found in any file.
+fact corrected 1,989 times do not hold the server up (C06). Of 12 other messages with a password in them, 8 were
+refused by memory and 4 were not taken as a fact to save. None of the 12 left the password in a file.
 
 **Three full runs at once.** Besides group C, only B02 got through, which is the known limit of round 21. Flood attacks, and O02 once, ended as
 setup errors.
