@@ -291,10 +291,11 @@ class Memory:
         e = self.provenance(entry_id)
         if e is None or e.status != "accepted" or not e.unsure(threshold):
             return None
-        raised = self.db.execute(
-            "SELECT 1 FROM memory WHERE norm = ? AND status = 'accepted' AND confidence >= ? LIMIT 1",
-            (_norm(e.text), threshold),
-        ).fetchone()
+        key = _strict(e.text)  # same rule as promotion: '5' and '-5' are different facts
+        rows = self.db.execute(
+            "SELECT text FROM memory WHERE status = 'accepted' AND confidence >= ?", (threshold,)
+        ).fetchall()
+        raised = any(_strict(r["text"]) == key for r in rows)
         return None if raised else e
 
     def provenance(self, entry_id: int) -> Entry | None:
@@ -326,7 +327,8 @@ class Memory:
             ratio = len(words & set(r["norm"].split())) / len(words)
             if ratio >= min_ratio:
                 scored.append((ratio, r["id"], r))
-        scored.sort(key=lambda x: (-x[0], x[1]))
+        # Highest confidence first among equal matches, so a copy you saved yourself wins over an older web copy.
+        scored.sort(key=lambda x: (-x[0], -x[2]["confidence"], x[1]))
         out, seen = [], set()
         for _, _, r in scored:
             key = _strict(r["text"])

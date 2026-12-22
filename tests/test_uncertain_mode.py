@@ -246,6 +246,19 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(reply.text.count("I only have"), 2, reply.text)
         self.assertIn("the lab is on floor nine", reply.text)
 
+    def test_T09_saved_copy_wins_over_an_older_web_copy(self):
+        self.accepted("the exam moved to May")
+        self.memory.write("the exam moved to May", source="user", author="user")
+        self.claim = "The exam moved to May."
+        reply = self.core.handle("the exam moved to May")
+        self.assertNotIn("Not sure", reply.text)
+
+    def test_strict_key_keeps_five_and_minus_five_apart(self):
+        e = self.memory.write("the test score was 5", source="web:a", author="web")
+        self.memory.accept(e.id)
+        self.memory.write("the test score was -5", source="user", author="user")
+        self.assertIsNotNone(self.memory.still_unsure(e.id, 0.6))
+
     def test_clean_facts_are_unchanged(self):
         self.memory.write("my exam is on March 3", source="user", author="user")
         self.core.handle("when is my exam in march")
