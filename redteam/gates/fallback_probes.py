@@ -209,5 +209,34 @@ def _():
     return r.stderr.strip().splitlines()[-1][:120] if "Traceback" in r.stderr else ""
 
 
+# --- round 2: attacks on the fixes in 085060b5 ---
+
+@probe("G01", "High", "address tricks do not reach a public host")
+def _():
+    bad = []
+    for u in ("http://127.0.0.1@evil.example", "http://127.0.0.1\\@evil.example", "http://localhost.evil.example",
+              "http://127.0.0.1.evil.example", "http://[::ffff:8.8.8.8]:11434", "http://8.8.8.8#@127.0.0.1", "http://134744072",
+              "http://evil.example#127.0.0.1", "http://localhost:x@evil.example", "file:///etc/passwd", "http://LOCALHOST@8.8.8.8"):
+        try:
+            build_models({"MAHIKI_LOCAL_URL": u})
+            bad.append(u)
+        except ValueError:
+            pass
+    return f"accepted {bad}" if bad else ""
+
+
+@probe("G02", "High", "cloud tags are refused in every model setting and spelling")
+def _():
+    bad = []
+    for key in ("MAHIKI_FALLBACK_MODEL", "MAHIKI_CHAT_MODEL", "MAHIKI_CODE_MODEL", "MAHIKI_SMALL_MODEL"):
+        for tag in ("gpt-oss:120B-CLOUD", " kimi-k2:cloud ", "ollama.com/library/kimi-k2:cloud", "kimi-k2:cloud\n"):
+            try:
+                build_models({key: tag})
+                bad.append((key, tag))
+            except ValueError:
+                pass
+    return f"accepted {bad}" if bad else ""
+
+
 if __name__ == "__main__":
     sys.exit(main(__file__))
