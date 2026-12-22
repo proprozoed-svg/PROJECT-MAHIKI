@@ -17,6 +17,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "approval_needed": "MAHIKI needs your OK before it does one action. Open the app to approve or decline.",
         "kill_switch": "MAHIKI kill switch is on. Background tasks have stopped. Nothing new will run until it is turned off.",
         "credit_low": "MAHIKI is running low on service credit. Please top up when you can.",
+        "digest_head": "MAHIKI daily ({when}): {count} task(s) in the last 24 hours. ",
+        "digest_item": "'{goal}' {state}, steps {done} of {total}",
+        "digest_more": "And {count} more.",
         "states": {"done": "finished", "failed": "stopped with a problem", "cancelled": "cancelled"},
     },
     "hi": {
@@ -27,6 +30,9 @@ TEMPLATES: dict[str, dict[str, str]] = {
         "approval_needed": "MAHIKI को एक काम से पहले आपकी अनुमति चाहिए. ऐप खोलकर मंज़ूरी दें या मना करें.",
         "kill_switch": "MAHIKI का किल स्विच चालू है. पृष्ठभूमि के काम रुक गए हैं. बंद होने तक कुछ नया नहीं चलेगा.",
         "credit_low": "MAHIKI की सेवा का बैलेंस कम हो रहा है. हो सके तो रिचार्ज करें.",
+        "digest_head": "MAHIKI दैनिक सार ({when}): पिछले 24 घंटों में {count} काम. ",
+        "digest_item": "'{goal}' {state}, {done} में से {total} चरण",
+        "digest_more": "और {count} काम.",
         "states": {"done": "पूरा हो गया", "failed": "किसी समस्या के साथ रुक गया", "cancelled": "रद्द कर दिया गया"},
     },
 }

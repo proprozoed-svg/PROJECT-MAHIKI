@@ -25,9 +25,13 @@ from typing import Any
 from .gateway import Denied, ToolGateway
 from .guardrails import default_hooks
 from .notify import CONFIG_NAME, ConfigError, NotifyConfig, NotifyError, Permanent, Transient, load_config, valid_phone
+from .notify_digest import build_digest
 from .notify_summary import summary_for
 from .notify_templates import LANGUAGES, text_for
 from .workspace import USER_DIR
+
+DIGEST_TOOL = "notify.send_digest"  # the approval name: one approval per exact digest text
+AWAITING = "awaiting_approval"
 
 CHANNELS = ("sms", "whatsapp")
 URGENT_KINDS = ("approval_needed", "kill_switch", "credit_low")
@@ -77,6 +81,8 @@ class Contact:
     enabled: bool = False
     call_enabled: bool = False  # urgent voice calls only; off by default
     calls_respect_quiet: bool = False  # False: urgent calls ignore quiet hours (the default)
+    digest: bool = False  # the daily digest of this person's own tasks; off by default
+    digest_hour: int = 21  # local hour from which the digest is prepared (once a day)
 
     def check(self) -> None:
         if self.phone and not valid_phone(self.phone):
@@ -91,7 +97,9 @@ class Contact:
         if isinstance(self.utc_offset_min, bool) or not isinstance(self.utc_offset_min, int) \
                 or not -720 <= self.utc_offset_min <= 840:
             raise ContactError("utc offset must be whole minutes between -720 and 840")
-        if (self.enabled or self.call_enabled) and not valid_phone(self.phone):
+        if isinstance(self.digest_hour, bool) or not isinstance(self.digest_hour, int) or not 0 <= self.digest_hour <= 23:
+            raise ContactError("digest hour must be a whole number from 0 to 23")
+        if (self.enabled or self.call_enabled or self.digest) and not valid_phone(self.phone):
             raise ContactError("a phone number is needed before alerts or calls can be turned on")
 
 
@@ -157,11 +165,12 @@ def _egress_hook(allowed: frozenset[str]):
 
 class NotifyService:
     def __init__(self, root: str | Path, background, clock=time.time, config: NotifyConfig | None = None,
-                 resolve_user=None) -> None:
+                 resolve_user=None, approvals_for=None) -> None:
         self.root = Path(root)
         self.clock = clock
         self.background = background
         self.resolve_user = resolve_user  # name -> user id, or None; used for owner_contact only
+        self.approvals_for = approvals_for  # user id -> that user's ApprovalQueue; digests need it
         self.contacts = Contacts(self.root / "users")
         self._fixed_config = config  # tests pass one; the server reads notify.json on every pass
         self._lock = threading.Lock()
@@ -272,7 +281,7 @@ class NotifyService:
         with self._lock:
             self.db.execute(
                 "UPDATE outbox SET state = 'failed', body = '', to_number = '', last_error = 'expired: not sent in 72 hours' "
-                "WHERE state = 'queued' AND created < ?", (now - MAX_AGE_S,))
+                "WHERE state IN ('queued', 'awaiting_approval') AND created < ?", (now - MAX_AGE_S,))
             self.db.commit()
 
     def _over_rate(self, owner: str, config: NotifyConfig, now: float, channel: str) -> bool:
@@ -325,6 +334,7 @@ class NotifyService:
         self._expire(now)
         if not config.enabled:
             return counts
+        self.queue_due_digests(now)
         for row in self._rows_due(now):
             owner = row["owner"]
             contact = self.contacts.get(owner)
@@ -364,7 +374,130 @@ class NotifyService:
             else:
                 self._close_row(row["id"], "sent", provider_id=provider_id, now=now)
                 counts["sent"] += 1
+        self._digest_pass(now, config)  # digests: counted in the outbox, not in these numbers
         return counts
+
+    # --- daily digest (parked until the recipient approves the exact text) -------
+
+    def queue_digest(self, owner: str, now: float | None = None) -> str:
+        """Prepare today's digest for one person and park it as awaiting_approval. Nothing is sent here.
+
+        Returns queued, duplicate (already prepared today), skipped (nothing finished in 24 hours; a marker row
+        keeps it from repeating), off, digest_off, no_contact, no_adapter or no_approvals.
+        """
+        now = self.clock() if now is None else now
+        config = self.config()
+        if not config.enabled:
+            return "off"
+        contact = self.contacts.get(owner)
+        if not contact.digest:
+            return "digest_off"
+        if not contact.enabled or not valid_phone(contact.phone):
+            return "no_contact"
+        if self.approvals_for is None:
+            return "no_approvals"  # fail closed: a digest is never sent without an approval queue
+        if config.adapter_for(contact.channel) is None:
+            return "no_adapter"
+        local = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=contact.utc_offset_min)
+        dedupe = f"digest:{owner}:{local:%Y-%m-%d}"
+        if self.latest_for(dedupe) is not None:
+            return "duplicate"
+        views = self.background.list(owner, limit=200)  # owner-scoped: only this person's tasks
+        text = build_digest(views, now, contact.language, when=f"{local:%d %b}")
+        if text is None:
+            self._insert_row(owner, dedupe, "digest", contact, "", "skipped", now)
+            return "skipped"
+        self._insert_row(owner, dedupe, "digest", contact, text, AWAITING, now)
+        return "queued"
+
+    def _insert_row(self, owner: str, dedupe: str, kind: str, contact: Contact, text: str, state: str,
+                    now: float) -> str:
+        with self._lock:
+            cur = self.db.execute(
+                "INSERT OR IGNORE INTO outbox (id, owner, dedupe, kind, channel, lang, to_number, body, state, "
+                "attempts, next_at, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                (uuid.uuid4().hex, owner, dedupe[:120], kind[:40], contact.channel, contact.language,
+                 contact.phone if text else "", text[:600], state, now, now))
+            self.db.commit()
+            return "queued" if cur.rowcount == 1 else "duplicate"
+
+    def queue_due_digests(self, now: float | None = None) -> int:
+        """Once a day per person, after their digest hour (local time), prepare the digest. Never sends."""
+        now = self.clock() if now is None else now
+        users = self.root / "users"
+        if not users.is_dir():
+            return 0
+        queued = 0
+        for entry in users.iterdir():
+            if not USER_DIR.fullmatch(entry.name) or not (entry / "notify_contact.json").is_file():
+                continue
+            try:  # one person's broken settings file must not stop anyone else's digest or alerts
+                contact = self.contacts.get(entry.name)
+                if not contact.digest:
+                    continue
+                local = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=contact.utc_offset_min)
+                if local.hour < contact.digest_hour:
+                    continue
+                if self.queue_digest(entry.name, now) == "queued":
+                    queued += 1
+            except Exception as exc:  # type only: no settings text or numbers in the log
+                print(f"notify: digest not prepared for one user ({type(exc).__name__})", file=sys.stderr)
+        return queued
+
+    def _digest_pass(self, now: float, config: NotifyConfig) -> int:
+        """Send parked digests whose exact text the recipient has approved. Each approval is spent once.
+
+        No approval yet: the request waits in the recipient's approval list, and nothing is sent.
+        Quiet hours, rate limits and a missing adapter hold the digest and do not use up the approval.
+        """
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT * FROM outbox WHERE state = ? AND next_at <= ? ORDER BY created LIMIT ?",
+                (AWAITING, now, BATCH)).fetchall()
+        sent = 0
+        for row in rows:
+            owner = row["owner"]
+            try:
+                contact = self.contacts.get(owner)
+                approvals = self.approvals_for(owner) if self.approvals_for is not None else None
+            except Exception as exc:  # one person's broken settings must not stop the others
+                print(f"notify: digest skipped for one user ({type(exc).__name__})", file=sys.stderr)
+                continue
+            if approvals is None or not contact.enabled or not contact.digest:
+                continue
+            adapter = config.adapter_for(row["channel"])
+            if adapter is None:
+                self._reschedule(row["id"], now + RATE_RETRY_S)
+                continue
+            args = {"to": row["to_number"], "text": row["body"], "lang": row["lang"], "host": adapter.host}
+            # A no is final: close the row and clear its text. No new question is ever filed for it.
+            if approvals.status_for(DIGEST_TOOL, args) == "denied":
+                self._close_row(row["id"], "failed", "declined by the recipient")
+                continue
+            # The yes covers one number. If the person changed their number since, nothing goes out.
+            if row["to_number"] != contact.phone:
+                self._close_row(row["id"], "failed", "number changed since the digest was prepared")
+                continue
+            if quiet_until(contact, now) is not None or self._over_rate(owner, config, now, row["channel"]):
+                self._reschedule(row["id"], now + RATE_RETRY_S)
+                continue
+            if approvals.approver(row["id"], DIGEST_TOOL, args) is not True:
+                continue  # not approved yet: the request is now listed for the recipient to decide
+            try:
+                provider_id = self._send(owner, row, adapter)
+            except Transient as exc:
+                # The provider may have accepted the message before the reply failed. Never resend on a
+                # guess: the yes is spent and the outbox says the delivery is unknown.
+                approvals.commit(row["id"], DIGEST_TOOL, args)
+                self._close_row(row["id"], "failed", f"delivery unknown, not resent: {exc}")
+            except (Permanent, Denied, NotifyError) as exc:
+                approvals.release(row["id"], DIGEST_TOOL, args)
+                self._close_row(row["id"], "failed", str(exc))
+            else:
+                approvals.commit(row["id"], DIGEST_TOOL, args)
+                self._close_row(row["id"], "sent", provider_id=provider_id, now=now)
+                sent += 1
+        return sent
 
     # --- background thread ---------------------------------------------------
 

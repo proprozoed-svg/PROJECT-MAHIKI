@@ -15,6 +15,21 @@ message and sends it by SMS (or WhatsApp). Everything is **off** until you turn 
 - Sent and failed messages lose their text and phone number. The outbox keeps only an id, state, and a short reason.
 - The audit log records `notify.send` with argument names only, never values.
 
+## Daily family digest (off by default, needs approval)
+
+Each person can get one short message a day listing their own finished tasks from the last 24 hours.
+
+- Turn it on per person: `python3 -m mahiki notify contact --user Asha --digest on --digest-hour 21`.
+  The hour is local time. It is prepared once a day, after that hour.
+- Nothing is sent by itself. The digest waits as "awaiting approval". The person sees one request in
+  their own approval list, with the exact text. Approving it sends that one digest. Denying it, or
+  letting it sit 72 hours, sends nothing.
+- Each person's digest holds only their own tasks. Nobody sees another person's tasks in it.
+- A day with no finished tasks prepares nothing and asks for nothing.
+- Limits: the text is capped at 600 characters ("And N more" for the rest). Quiet hours and the
+  per-user limit still apply. A failed send gives the approval back, unspent.
+- Not built yet: a schedule that lets the person pick the days, and a preview in the app.
+
 ## Urgent voice calls (off by default)
 
 A voice call is used only for three urgent events. Nothing else calls:
