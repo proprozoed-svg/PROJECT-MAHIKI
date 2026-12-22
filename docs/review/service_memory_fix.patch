@@ -1,0 +1,74 @@
+diff --git a/mahiki/core.py b/mahiki/core.py
+index 23c157fb..4f544e4f 100644
+--- a/mahiki/core.py
++++ b/mahiki/core.py
+@@ -22,6 +22,7 @@ from .memory import (
+     UNSURE_BELOW_DEFAULT,
+     Entry,
+     Memory,
++    classify,
+     parse_entry_id,
+     safe_field,
+     safe_text,
+@@ -155,6 +156,14 @@ class Core:
+             return Reply("", "memory", "done" if gone else "rejected", words)
+         return None
+ 
++    # A memory command with a slip in it ("please remember ...", "remember:my ..."). It is not run, but a password in it
++    # must not go to the model or stay in the chat.
++    NEAR_COMMAND = re.compile(
++        r"^\W*(?:(?:please|mahiki|hey)\W+)*"
++        r"(?:remember\b|correct\s+(?:#\d|\d+\s*(?:to\b|:))|(?:that|this)\s*(?:'s|is)\s+wrong\b)",
++        re.IGNORECASE,
++    )
++
+     CONSENT = re.compile(r"^(yes|no)\s*#(\d+)\s*[.!]*$", re.IGNORECASE)
+     PENDING_LIST = re.compile(r"^(?:what(?:'s| is) waiting|pending(?: facts)?|waiting)\s*[?.!]*$", re.IGNORECASE)
+ 
+@@ -367,7 +376,7 @@ class Core:
+             max_tokens=1200,
+         )
+ 
+-    def handle(self, message: str, session: ChatSession | None = None, speaker: str = "user") -> Reply:
++    def handle(self, message: str, *, session: ChatSession | None = None, speaker: str = "user") -> Reply:
+         """Only the owner ('user') gets memory, chat history and commands. Anyone else is answered as a plain chat, and
+         sees and saves no memory."""
+         with remote.scope(self.remote_folder, self.remote_gate):  # every model call in this turn runs under this user's gate
+@@ -385,6 +394,8 @@ class Core:
+                 reply = command(text)
+                 if reply is not None:
+                     return reply
++            if self.memory is not None and self.NEAR_COMMAND.match(text) and classify(text) == "credential":
++                return Reply("", "memory", "rejected", "Not saved, and not sent to the model: that looks like a credential.")
+ 
+         name = self.route(text)
+         task_id, trace_id = uuid.uuid4().hex, uuid.uuid4().hex
+diff --git a/mahiki/service.py b/mahiki/service.py
+index afe9c36c..720befce 100644
+--- a/mahiki/service.py
++++ b/mahiki/service.py
+@@ -54,6 +54,8 @@ from .workspace import SettingsError, UserGone, Workspaces
+ 
+ MAX_MESSAGE = 4000
+ CREDENTIAL_NOTE = "[a password or key was here; it was not kept]"
++SENSITIVE_NOTE = "[a health or money fact was here; only memory keeps it]"
++CHAT_NOTES = {"credential": CREDENTIAL_NOTE, "health": SENSITIVE_NOTE, "money": SENSITIVE_NOTE}
+ LOUD_EVENTS = frozenset({"banned", "unbanned", "entry_locked", "entry_spike", "log_quarantined"})  # own line limit
+ AUTH_LINES_PER_MINUTE = 30  # failed logins and lockouts written to auth.jsonl per minute; the rest are counted
+ 
+@@ -576,9 +578,12 @@ class Service:
+                 reply = ws.core.handle(message, session=session)  # the model call runs under this user's lock only
+             try:  # tools may have run by now, so an error here must not say that the message failed
+                 if conversation is not None:
+-                    # "remember my password is ..." was refused by memory. The history must not keep it either.
+-                    secret = reply.specialist == "memory" and classify(message) == "credential"
+-                    ws.history.append(conversation, CREDENTIAL_NOTE if secret else message, reply.text)
++                    # A memory command's text belongs to memory only. The history is sent to the model with the next
++                    # message, so it must not keep a refused password, or a health or money fact you may say no to.
++                    kept = [message, reply.text]
++                    if reply.specialist == "memory":
++                        kept = [CHAT_NOTES.get(classify(part), part) for part in kept]
++                    ws.history.append(conversation, *kept)
+                 ws.journal.append(
+                     user.id, "chat", task_id=reply.task_id, state=reply.state,
+                     specialist=reply.specialist, conversation=conversation,
