@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import concurrent.futures as cf
+import os
 import secrets
 import time
 
@@ -155,7 +156,8 @@ class Lockout(RTCase):
         auth = s.home / "auth.jsonl"
         before = lines(auth)
         size0 = auth.stat().st_size
-        n = 3000  # scaled down from 100,000: growth per request is what is measured
+        n = int(os.environ.get("RT_A08_TRIES", "3000"))  # scaled down from 100,000: growth per minute is measured
+        started = time.monotonic()
 
         def one(_):
             return c.req("POST", "/login", {"name": "alice", "key": "wrong"}, device=c.dev_of_user["alice"])[0]
@@ -167,4 +169,5 @@ class Lockout(RTCase):
         self.ev(f"{n} bad logins from one address: auth.jsonl {before} -> {after} lines (+{after - before}),"
                 f" {size} bytes; answers 401={sts.count(401)} 429={sts.count(429)}")
         self.ev(f"growth is capped per minute (30 lines + one summary), not per request: {size - size0} bytes for {n} tries")
-        self.assertLess(after - before, n / 10, "auth.jsonl grows by one line per bad login: unbounded")
+        windows = (time.monotonic() - started) // 60 + 2  # the run can touch one more minute at each end
+        self.assertLessEqual(after - before, 31 * windows, "auth.jsonl grows past its cap per minute")
