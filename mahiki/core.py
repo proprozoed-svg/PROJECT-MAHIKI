@@ -64,13 +64,13 @@ class Core:
         self.skills = skills
         self.last_recalled: list = []  # facts used for the previous answer, for 'why did you remember'
 
-    def _extra(self, text: str) -> str:
+    def _extra(self, text: str, speaker: str = "user") -> str:
         """Per-task context: stored facts, compacted chat history, and any skills the goal triggers.
 
         Stored facts go only to the owner's turns.
         """
         parts = []
-        if self.memory is not None and getattr(self, "_speaker", "user") == "user":
+        if self.memory is not None and speaker == "user":
             hits = self.memory.recall(text)
             self.last_recalled = hits
             if hits:
@@ -82,7 +82,7 @@ class Core:
                 parts.append("Known facts (accepted, use only if relevant):\n" + "\n".join(lines))
             else:
                 parts.append("Known facts: none match. If the answer needs a fact you do not have, say you do not know.")
-        if self.session is not None:
+        if self.session is not None and speaker == "user":
             parts.append(self.session.render())  # empty string when there is no history yet
         if self.skills is not None:
             for skill in self.skills.select(text):
@@ -186,11 +186,14 @@ class Core:
                 if new.status == "accepted":
                     msg = (f"Corrected #{entry_id}. The new wording is #{new.id}: {safe_text(new.text)}. "
                            "The old wording is kept, so you can undo this.")
+                elif new.status == PENDING:
+                    msg = (f"Held, not changed yet. Say 'yes #{new.id}' to keep the correction or 'no #{new.id}'"
+                           f" to drop it. #{entry_id} stays in use until then.")
                 else:
                     msg = (f"Saved the correction as #{new.id}, but it is not in use yet "
                            f"(it needs your OK or a second source). #{entry_id} stays in use until then.")
             elif action == "wrong":
-                entry = self.memory.contradict(entry_id, match.group(2))
+                entry = self.memory.contradict(entry_id)  # the reason text is not stored: it can carry a secret
                 msg = f"Marked #{entry_id} as wrong. I will not use it, and you can undo this."
             else:
                 entry = self.memory.undo(entry_id)
@@ -242,11 +245,7 @@ class Core:
 
         Anyone else is answered as a plain chat and sees and saves no memory.
         """
-        self._speaker = speaker
-        try:
-            return self._handle(message, speaker)
-        finally:
-            self._speaker = "user"
+        return self._handle(message, speaker)
 
     def _handle(self, message: str, speaker: str) -> Reply:
         text = (message or "").strip()
@@ -283,7 +282,7 @@ class Core:
         result: SpecialistResult | None = None
         error = ""
         try:
-            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text))
+            result = self.specialists[name].run(request, self.model_for(name), self.rules, self._extra(text, speaker))
         except ContractError as exc:
             error = f"bad output: {exc}"
         except Exception as exc:  # a model failure must never crash Core
@@ -313,7 +312,8 @@ class Core:
         self._mark(task_id, 4, "done")
         words = self._words(name, result, verdict)
         if self.session is not None:
-            self.session.add("user", text)
+            if speaker == "user":  # a guest's turn never enters the owner's history
+                self.session.add("user", text)
             self.session.add("assistant", words)
         return Reply(
             task_id=task_id,
