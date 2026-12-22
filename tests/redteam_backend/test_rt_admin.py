@@ -110,9 +110,11 @@ class AdminKeyFile(RTCase):
         home = base / "home"
         home.mkdir()
         kf, key = write_key_file(base)
-        for p in (home, kf):
+        keys = base / "keys"  # the account's own key folder; HOME is still root's here
+        keys.mkdir()
+        for p in (home, kf, keys):
             os.chown(p, 65534, 65534)
-        s2 = self.own(Live(home=home, base=base, key_file=kf, prefix=NOBODY))
+        s2 = self.own(Live(home=home, base=base, key_file=kf, prefix=NOBODY, env={"XDG_CONFIG_HOME": keys}))
         s2.client.admin_key = key
         aj2 = home / "admin.json"
         aj2.write_text('{"digest": "%s"}' % ("00" * 32))

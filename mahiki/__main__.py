@@ -298,6 +298,10 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, JournalError, BackupError) as exc:  # a clear refusal, not a traceback
             print(f"Refusing to start: {str(exc).rstrip('.')}.")
             return 2
+        except PermissionError as exc:
+            print(f"Refusing to start: this account may not use {exc.filename}. The data folder and the key folder "
+                  "must belong to the account that runs Mahiki (set XDG_CONFIG_HOME to move the key folder).")
+            return 2
         service.desktop_reason = desktop_reason
         try:
             return _run(service, args)
