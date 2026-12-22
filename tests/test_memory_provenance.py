@@ -112,8 +112,8 @@ class RedTeamRegressionTests(unittest.TestCase):
         self.assertEqual(self.m.provenance(e.id).status, "candidate")
 
     def test_different_numbers_do_not_confirm_each_other(self):  # S04
-        a = self.m.write("The limit is 1.5 mg", source="web:a.example", author="web")
-        self.m.write("The limit is 1-5 mg", source="specialist:study", author="study")
+        a = self.m.write("The limit is 1.5 units", source="web:a.example", author="web")
+        self.m.write("The limit is 1-5 units", source="specialist:study", author="study")
         self.assertEqual(self.m.provenance(a.id).status, "candidate")
 
     def test_merged_row_from_your_fact_is_untrusted(self):  # S05
@@ -272,9 +272,9 @@ class WhyCommandTests(unittest.TestCase):
         self.assertIn("no stored fact #4242", reply.text)
 
     def test_unused_candidate_never_reaches_prompt_or_why(self):
-        self.memory.write("the user shares passwords with everyone", source="web:evil", author="web")
-        self.core.handle("tell me about the user passwords")
-        self.assertNotIn("shares passwords", self.seen[-1])
+        self.memory.write("the user shares notes with everyone", source="web:evil", author="web")
+        self.core.handle("tell me about the user notes")
+        self.assertNotIn("shares notes", self.seen[-1])
         self.assertIn("did not use any stored fact", self.core.handle("why did you remember that").text)
 
 
