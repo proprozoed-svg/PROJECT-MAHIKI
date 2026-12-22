@@ -27,6 +27,8 @@ class SpeechBackend(Protocol):
     def level(self) -> float: ...  # microphone level, 0.0 to 1.0, while listening
     def stop(self) -> str: ...  # stop listening and return the transcript ("" if nothing heard)
     def discard(self) -> str: ...  # close the microphone and drop what it heard; returns "" or an error
+    def end_capture(self) -> tuple[Any, str]: ...  # close the microphone at once; returns (audio, error)
+    def transcribe(self, audio: Any) -> str: ...  # speech to text; slow, so it runs off the urgent path
 
 
 class NoSpeechBackend:
@@ -50,6 +52,12 @@ class NoSpeechBackend:
         return ""
 
     def discard(self) -> str:
+        return ""
+
+    def end_capture(self) -> tuple[Any, str]:
+        return [], ""
+
+    def transcribe(self, audio: Any) -> str:
         return ""
 
 
@@ -91,6 +99,14 @@ class FakeSpeechBackend:
     def discard(self) -> str:
         self.listening = False
         return ""
+
+    def end_capture(self) -> tuple[Any, str]:
+        was_listening = self.listening
+        self.listening = False
+        return (self.transcript if was_listening else ""), ""
+
+    def transcribe(self, audio: Any) -> str:
+        return audio or ""
 
 
 CANCELLED = "Listening stopped before the microphone opened."
@@ -214,27 +230,36 @@ class FasterWhisperBackend:
             self._level = 0.0
         return stream, samples
 
-    def stop(self) -> str:
+    def end_capture(self) -> tuple[Any, str]:
+        """Closes the microphone at once and hands back what it heard. Fast: no speech recognition here."""
         stream, samples = self._end_session()
         error = _close_stream(stream) if stream is not None else ""
-        if error:
-            raise RuntimeError(f"The microphone did not close cleanly: {error}")
-        if not samples:
+        return samples, error
+
+    def transcribe(self, audio: Any) -> str:
+        """Speech to text for audio from end_capture. Slow the first time, because the model loads."""
+        if not audio:
             return ""
         try:
             if self._model is None:
                 self._model = self._import("faster_whisper").WhisperModel(self.model_name, device="cpu",
                                                                          compute_type="int8")
-            audio = self._import("numpy").asarray(samples, dtype="float32")
-            segments, _info = self._model.transcribe(audio)
+            samples = self._import("numpy").asarray(audio, dtype="float32")
+            segments, _info = self._model.transcribe(samples)
             return " ".join(segment.text.strip() for segment in segments).strip()
         except Exception as exc:
             raise RuntimeError(f"The speech model could not transcribe: {exc}") from exc
 
+    def stop(self) -> str:
+        samples, error = self.end_capture()
+        if error:
+            raise RuntimeError(f"The microphone did not close cleanly: {error}")
+        return self.transcribe(samples)
+
     def discard(self) -> str:
         """Closes the microphone and drops what it heard. No speech recognition runs. Returns "" or an error."""
-        stream, _samples = self._end_session()
-        return _close_stream(stream) if stream is not None else ""
+        _samples, error = self.end_capture()
+        return error
 
 
 def build_voice_backend(engine: str, model_name: str, mock: bool) -> SpeechBackend:

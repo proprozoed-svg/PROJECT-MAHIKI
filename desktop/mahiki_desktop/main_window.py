@@ -382,7 +382,7 @@ class MainWindow(QMainWindow):
         self._apply_device_key()
         self._cid = ""
         self.chat.clear_transcript()
-        self.voice_view.clear_transcript()  # the next person must not see these words
+        self.voice_view.end_session()  # closes the mic and drops any words still in progress
         self.chat.panel.show_list([], "")
         self.sign_in.prefill("")
         self.root.setCurrentIndex(0)

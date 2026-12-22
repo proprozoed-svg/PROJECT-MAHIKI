@@ -22,6 +22,7 @@ class VoiceView(QWidget):
         self.mic = mic or MicState()
         self._pressed: Press | None = None   # the press the person is holding now
         self._opening: Press | None = None   # the press whose microphone is still opening
+        self._sign_in_id = 0                 # bumps at sign-out: words still being worked out are then dropped
         self._runner = runner or SyncRunner()  # the transcript work runs off the UI thread in the app
         title = plain_label(tr("Voice"))
         theme.style_title(title)
@@ -75,6 +76,9 @@ class VoiceView(QWidget):
         still opening on it is cancelled by the engine itself."""
         self._timer.stop()
         old, self.backend = self.backend, backend
+        if self._pressed is not None:  # a press still queued or opening belongs to the old engine: cancel it
+            press, self._pressed, self._opening = self._pressed, None, None
+            self.mic.release(press)
         if old is not backend:
             self._runner.submit_urgent(old.discard, lambda _error: None, lambda _message: None)
         self.meter.setValue(0)
@@ -89,8 +93,20 @@ class VoiceView(QWidget):
         return self.transcript.toPlainText()
 
     def clear_transcript(self) -> None:
-        """Called at sign-out, so the next person to sign in does not see these words."""
+        """Clears the screen. Words still being worked out are dropped too, so they cannot appear afterwards."""
+        self._sign_in_id += 1
         self.transcript.clear()
+
+    def end_session(self) -> None:
+        """Sign-out: stop the mic if it is open, forget the held press, drop every transcript in progress."""
+        press, self._pressed, self._opening = self._pressed, None, None
+        if press is not None:
+            self.mic.release(press)
+        self._timer.stop()
+        self.meter.setValue(0)
+        self.clear_transcript()
+        self._runner.submit_urgent(self.backend.discard, lambda _error: None, lambda _message: None)
+        self._show_availability()
 
     # --- press, release, and the kill switch ---------------------------------
     def _press(self) -> None:
@@ -102,22 +118,27 @@ class VoiceView(QWidget):
             return
         self._pressed = press
         self._opening = press
-        # Opening the microphone can be slow: it runs off the UI thread.
         backend, mic = self.backend, self.mic
-        self._runner.submit(lambda: backend.start(still_wanted=lambda: mic.still_current(press)),
-                            lambda _r: self._opened(press), lambda message: self._start_failed(press, message))
 
-    def _opened(self, press: Press) -> None:
+        def start() -> None:
+            # Still wanted: no switch-off since the press, and the engine has not been changed since then.
+            backend.start(still_wanted=lambda: mic.still_current(press) and self.backend is backend)
+
+        # Opening the microphone can be slow: it runs off the UI thread.
+        self._runner.submit(start, lambda _r: self._opened(press, backend),
+                            lambda message: self._start_failed(press, message))
+
+    def _opened(self, press: Press, backend: SpeechBackend) -> None:
         if self._opening == press:
             self._opening = None
-        if self._pressed == press and self.mic.still_current(press):
+        if self._pressed == press and self.mic.still_current(press) and self.backend is backend:
             self.status.setText("Listening... release to stop.")
             self._timer.start()
         elif self._pressed is None and self.mic.still_current(press):
             # Released while the microphone was still opening: close it now, and transcribe what it heard.
-            self._stop_and_transcribe(press)
-        # Otherwise listening was switched off: the switch-off already asked the engine to discard, and the
-        # engine closes any stream that opens late.
+            self._stop_and_transcribe(press, backend)
+        # Otherwise listening was switched off or the engine changed: the discard closes the stream, and any
+        # stream that opens late is closed by the engine itself.
 
     def _start_failed(self, press: Press, message: str) -> None:
         if self._opening == press:
@@ -125,6 +146,7 @@ class VoiceView(QWidget):
         if self._pressed == press:
             self._pressed = None
         self.mic.release(press)
+        self.talk.setEnabled(not self.backend.unavailable_reason())  # a failed open must not leave the button dead
         if self.mic.still_current(press):  # a failure of a press that is still current is shown; an old one is not
             self.status.setText(message)
 
@@ -138,14 +160,33 @@ class VoiceView(QWidget):
         self.status.setText("Working out what you said...")
         if press is not None and self._opening == press:
             return  # still opening: _opened closes it once the microphone is open
-        self._stop_and_transcribe(press)
+        self._stop_and_transcribe(press, self.backend)
 
-    def _stop_and_transcribe(self, press: Press | None) -> None:
-        # Transcription can take seconds the first time the model loads: it runs off the UI thread.
-        self._runner.submit(self.backend.stop, lambda text: self._transcribed(text, press), self._release_failed)
+    def _stop_and_transcribe(self, press: Press | None, backend: SpeechBackend) -> None:
+        sign_in = self._sign_in_id
 
-    def _transcribed(self, text: str, press: Press | None) -> None:
+        def captured(result) -> None:
+            # Closing the microphone is quick and runs on the urgent path, so a busy pool cannot keep it open.
+            audio, error = result
+            if error:
+                self._release_failed(f"The microphone did not close cleanly: {error}")
+                return
+            if sign_in != self._sign_in_id:
+                return  # signed out meanwhile: nothing is shown or kept
+            if press is not None and not self.mic.still_current(press):
+                self.talk.setEnabled(not self.backend.unavailable_reason())
+                self.status.setText("Listening is off. Nothing was added.")
+                return
+            # Transcription can take seconds the first time the model loads: it runs on the shared pool.
+            self._runner.submit(lambda: backend.transcribe(audio),
+                                lambda text: self._transcribed(text, press, sign_in), self._release_failed)
+
+        self._runner.submit_urgent(backend.end_capture, captured, self._release_failed)
+
+    def _transcribed(self, text: str, press: Press | None, sign_in: int) -> None:
         self.talk.setEnabled(not self.backend.unavailable_reason())
+        if sign_in != self._sign_in_id:
+            return  # signed out while this was being worked out: the words are dropped
         if press is not None and not self.mic.still_current(press):
             self.status.setText("Listening is off. Nothing was added.")  # switched off while it was being heard
             return
