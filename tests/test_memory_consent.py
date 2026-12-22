@@ -328,5 +328,21 @@ class RoundFourTests(unittest.TestCase):
         self.assertEqual(self.m.provenance(c.id).status, "accepted")
 
 
+class ChainUndoTests(unittest.TestCase):
+    def setUp(self):
+        self.m = Memory()
+
+    def tearDown(self):
+        self.m.close()
+
+    def test_undo_of_a_copy_in_a_corrected_chain_leaves_one_wording(self):  # G18
+        a = self.m.write("my fare is 1000 units", "user", "user")
+        b = self.m.write("my fare is 1000 units", "user", "user")
+        y = self.m.correct(b.id, "my fare is 2000 units")
+        self.m.correct(y.id, "my fare is 3000 units")
+        self.m.undo(a.id)
+        self.assertEqual([x.text for x in self.m.recall("fare")], ["my fare is 3000 units"])
+
+
 if __name__ == "__main__":
     unittest.main()

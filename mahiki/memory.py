@@ -725,6 +725,14 @@ class Memory:
         for old_id in before:
             for new_id in after:
                 self._journal(self._row(old_id), "correct-held", note=new_id)
+        if not (before and after):
+            # The first (or last) wording goes, so nothing above ties its neighbours together: link them directly.
+            # The link is stored as already undone, so it never uses up one of your undo steps.
+            near = [r["id"] for r in self.db.execute("SELECT id FROM memory ORDER BY id")
+                    if str(r["id"]) in {str(n) for n in before + after}]
+            for a, b in zip(near, near[1:]):
+                self._journal(self._row(a), "correct-held", note=str(b))
+                self.db.execute("UPDATE memory_history SET undone_at = ? WHERE id = last_insert_rowid()", (time.time(),))
         self.db.execute("DELETE FROM memory WHERE id = ?", (entry_id,))
         self.db.execute("DELETE FROM memory_history WHERE memory_id = ? OR note = ?", (entry_id, str(entry_id)))
         self.db.commit()
@@ -777,18 +785,24 @@ class Memory:
             (j["old_text"], j["old_norm"], j["old_source"], j["old_author"], j["old_status"],
              j["old_confidence"], j["old_sources"], entry_id),
         )
-        if j["action"] == "copy-of" and j["note"].isdigit():
-            # A saved copy stays superseded while its replacement is in use: undo never brings back two wordings.
-            rep_row = self.db.execute("SELECT status FROM memory WHERE id = ?", (int(j["note"]),)).fetchone()
-            if rep_row is not None and rep_row["status"] == "accepted":
-                self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+        restored = j["old_status"] == "accepted"
+        if j["action"] == "copy-of" and restored:
+            # A saved copy stays superseded while any other wording of the fact is in use, not only its direct
+            # replacement: that one may itself have been replaced since. Undo never brings back two wordings.
+            key = _strict(j["old_text"])
+            for other in self._lineage(entry_id, LINK_KINDS) - {entry_id}:
+                o = self.db.execute("SELECT text, status FROM memory WHERE id = ?", (other,)).fetchone()
+                if o is not None and o["status"] == "accepted" and _strict(o["text"]) != key:
+                    self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, entry_id))
+                    restored = False
+                    break
         self.db.execute("UPDATE memory_history SET undone_at = ? WHERE id = ?", (time.time(), j["id"]))
         if j["action"] == "correct" and j["note"].isdigit():
             rep_row = self.db.execute("SELECT * FROM memory WHERE id = ?", (int(j["note"]),)).fetchone()
             if rep_row is not None and rep_row["status"] != STATUS_CONTRADICTED:
                 self._journal(rep_row, "contradict", "undo")  # cancels the replacement, held or in use
                 self.db.execute("UPDATE memory SET status = ? WHERE id = ?", (STATUS_CONTRADICTED, rep_row["id"]))
-        if j["old_status"] == "accepted":
+        if restored:
             for other in sorted(lineage - {entry_id}):
                 o = self.db.execute("SELECT * FROM memory WHERE id = ?", (other,)).fetchone()
                 if o is not None and o["status"] == "accepted":
