@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import re
@@ -63,17 +64,32 @@ def _basic(user: str, password: str) -> str:
     return "Basic " + base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib copies the Authorization header to wherever a redirect points, which would hand the
+    gateway password or API token to a host outside the allow-list. So no redirect is followed."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open(request: urllib.request.Request):
+    handlers: list[urllib.request.BaseHandler] = [_NoRedirect]
+    if request.type == "http":  # plain http (the phone on a private network): never hand it to a proxy
+        handlers.append(urllib.request.ProxyHandler({}))
+    return urllib.request.build_opener(*handlers).open(request, timeout=HTTP_TIMEOUT_S)
+
+
 def _post(url: str, headers: dict[str, str], data: bytes) -> dict:
     """POST and return the JSON reply. Errors carry no URL, headers or body."""
     request = urllib.request.Request(url, data=data, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_S) as reply:
+        with _open(request) as reply:
             raw = reply.read(MAX_REPLY_BYTES)
     except urllib.error.HTTPError as exc:  # must come before URLError: it is a subclass
         if exc.code == 429 or exc.code >= 500:
             raise Transient(f"provider answered {exc.code}") from None
         raise Permanent(f"provider refused the message ({exc.code})") from None
-    except (urllib.error.URLError, socket.timeout, OSError):
+    except (urllib.error.URLError, http.client.HTTPException, socket.timeout, OSError):
         raise Transient("gateway or network unreachable") from None
     try:
         parsed = json.loads(raw.decode("utf-8") or "{}")

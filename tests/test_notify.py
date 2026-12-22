@@ -1,4 +1,4 @@
-"""Family alerts. All offline: FakeNotifier for sends, and urlopen is mocked for the adapter request shapes.
+"""Family alerts. All offline: FakeNotifier for sends, and notify._open is mocked for the adapter request shapes.
 
 Covers: off by default, owner-only config, HTTPS required, secrets kept out of errors, retry vs refuse,
 quiet hours, rate limits, the durable outbox, redaction, per-user isolation, and the audit log (no values).
@@ -141,7 +141,7 @@ class AdapterSettings(unittest.TestCase):
 class AdapterRequests(unittest.TestCase):
     def test_android_request_shape_and_auth(self) -> None:
         gw = AndroidSmsGateway("https://gw.example", "family", "pw-123")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"id":"m1"}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"id":"m1"}')) as opened:
             self.assertEqual(gw.send(PHONE, "Printed the form."), "m1")
         req = opened.call_args.args[0]
         self.assertEqual(req.full_url, "https://gw.example/message")
@@ -152,7 +152,7 @@ class AdapterRequests(unittest.TestCase):
     def test_twilio_request_shape(self) -> None:
         sid = "AC" + "a" * 32
         tw = TwilioSms(sid, "tok", "+14155550100")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"sid":"SM1"}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"sid":"SM1"}')) as opened:
             self.assertEqual(tw.send(PHONE, "Done"), "SM1")
         req = opened.call_args.args[0]
         self.assertEqual(req.full_url, f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json")
@@ -160,7 +160,7 @@ class AdapterRequests(unittest.TestCase):
 
     def test_whatsapp_uses_template_only(self) -> None:
         wa = WhatsAppCloudApi("123456789", "tok", "mahiki_update", language="en")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"messages":[{"id":"wamid.1"}]}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"messages":[{"id":"wamid.1"}]}')) as opened:
             self.assertEqual(wa.send(PHONE, "Line one\n\nline two"), "wamid.1")
         req = opened.call_args.args[0]
         self.assertEqual(req.full_url, "https://graph.facebook.com/v21.0/123456789/messages")
@@ -175,13 +175,13 @@ class AdapterRequests(unittest.TestCase):
         cases = [(429, Transient), (503, Transient), (400, Permanent), (401, Permanent)]
         for code, expected in cases:
             err = urllib.error.HTTPError("https://gw.example/message", code, "x", {}, None)
-            with mock.patch("urllib.request.urlopen", side_effect=err):
+            with mock.patch("mahiki.notify._open", side_effect=err):
                 with self.assertRaises(expected):
                     gw.send(PHONE, "hi")
 
     def test_network_loss_is_transient_and_hides_the_host_and_password(self) -> None:
         gw = AndroidSmsGateway("https://gw.example", "family", "pw-very-secret")
-        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("gw.example refused")):
+        with mock.patch("mahiki.notify._open", side_effect=urllib.error.URLError("gw.example refused")):
             with self.assertRaises(Transient) as ctx:
                 gw.send(PHONE, "hi")
         text = str(ctx.exception)

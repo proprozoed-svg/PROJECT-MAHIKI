@@ -1,5 +1,5 @@
 """Family alerts: urgent voice calls, Hindi and English text, and the background hooks that raise
-urgent events. All offline: fakes, and urlopen is mocked for the request shapes."""
+urgent events. All offline: fakes, and notify._open is mocked for the request shapes."""
 from __future__ import annotations
 
 import json
@@ -334,7 +334,7 @@ class Languages(unittest.TestCase):
 class AdapterShapes(unittest.TestCase):
     def test_android_call_contract(self) -> None:
         gw = AndroidCallGateway("https://phone.example", "family", "pw")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"id":"c1"}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"id":"c1"}')) as opened:
             self.assertEqual(gw.send(PHONE, "Hello", "hi"), "c1")
         req = opened.call_args.args[0]
         self.assertEqual(req.full_url, "https://phone.example/call")
@@ -343,7 +343,7 @@ class AdapterShapes(unittest.TestCase):
     def test_twilio_voice_escapes_text_and_sets_language(self) -> None:
         sid = "AC" + "b" * 32
         tw = TwilioVoice(sid, "tok", "+14155550100")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"sid":"CA1"}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"sid":"CA1"}')) as opened:
             self.assertEqual(tw.send(PHONE, "Cash & <carry> 'on'", "hi"), "CA1")
         form = urllib.parse.parse_qs(opened.call_args.args[0].data.decode())
         twiml = form["Twiml"][0]
@@ -361,7 +361,7 @@ class AdapterShapes(unittest.TestCase):
         with self.assertRaises(Permanent):
             wa.send(PHONE, "नमस्ते", "hi")
         wa_hi = WhatsAppCloudApi("123456", "tok", "mahiki_update", template_hi="mahiki_update_hi")
-        with mock.patch("urllib.request.urlopen", return_value=Reply(b'{"messages":[{"id":"w"}]}')) as opened:
+        with mock.patch("mahiki.notify._open", return_value=Reply(b'{"messages":[{"id":"w"}]}')) as opened:
             wa_hi.send(PHONE, "नमस्ते", "hi")
         self.assertEqual(json.loads(opened.call_args.args[0].data)["template"]["name"], "mahiki_update_hi")
 
