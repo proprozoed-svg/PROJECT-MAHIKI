@@ -4,6 +4,13 @@ All notable changes to this project are listed here. Format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- The hook let a destructive command run when saving a snapshot or backup crashed (non-UTF-8 changes, or a link pointing outside the folder).
+- More ways to discard work are now caught: `rm` with flags in any order, `git switch -f`, `git branch -D`, `git push origin +branch`, `git restore --staged --worktree`, `git checkout HEAD -- file`.
+
+### Known limit
+- `git checkout <file>` without `--` is not caught, because it looks the same as switching to a branch.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
