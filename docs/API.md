@@ -550,6 +550,16 @@ Approvals given in chat lapse 5 minutes after the yes, unless used in that time.
 - A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
 - Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
 
+## Recovering a tampered auth log (admin only)
+
+If the auth log fails its signed-head check, new writes are refused on purpose (logins answer 500). The owner recovers with:
+
+`POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`.
+
+The damaged log, its head and its pending head are moved aside with a `.quarantined-<time>` name, never deleted.
+Its signing key is retired. A fresh signed log starts with a `log_quarantined` record, and the event is alerted.
+Without the admin key this route refuses, so an attacker cannot reset the evidence.
+
 ## Intrusion defence (bans and alerts)
 
 Defence only: the server detects, blocks, logs and alerts. It never probes or acts on a visitor's device.

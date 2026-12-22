@@ -72,6 +72,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/policy", "policy", True),
     ("GET", API + "/credit", "credit", True),
     ("GET", API + "/admin/bans", "admin_bans", False),  # admin key header; see docs/API.md
+    ("POST", API + "/admin/quarantine-auth-log", "admin_quarantine", False),  # admin key only; see docs/API.md
     ("POST", API + "/admin/unban", "admin_unban", False),  # admin key header; see docs/API.md
     ("GET", API + "/kill-switch", "kill_get", True),
     ("PUT", API + "/kill-switch", "kill_put", True),
@@ -342,6 +343,10 @@ class Handler(BaseHTTPRequestHandler):
     def _h_admin_bans(self, user, body, found):
         self._check_admin_key("admin key needed")
         return 200, {"bans": self.server.guard.bans()}  # type: ignore[attr-defined]
+
+    def _h_admin_quarantine(self, user, body, found):
+        self._check_admin_key("admin key needed")
+        return 200, self.service.quarantine_auth_log()
 
     def _h_admin_unban(self, user, body, found):
         self._check_admin_key("admin key needed")

@@ -12,6 +12,7 @@ that user's own journal.jsonl. Neither holds message text, keys, tokens or rules
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from dataclasses import asdict
@@ -362,6 +363,27 @@ class Service:
         self.auth_journal.append(by[:64], "kill_switch_on" if engaged else "kill_switch_off",
                                  reason=f"{cancelled} tasks cancelled")
         return {**self.background.kill_status(), "cancelled": cancelled}
+
+    def quarantine_auth_log(self, by: str = "admin key") -> dict[str, Any]:
+        """Owner recovery after a real tamper event. The damaged auth log, its head and pending head move aside
+        (kept as evidence, never deleted), its signing key is retired, and a fresh signed log starts with one
+        loud record saying so. Callers must have checked the admin key: this is not reachable without it."""
+        from . import journal as jmod
+        path = self.auth_journal.path
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        with self._users_lock:
+            moved = []
+            for src in (path, jmod.head_path(path), jmod._pending_path(path)):
+                if src.exists():
+                    dst = src.with_name(f"{src.name}.quarantined-{stamp}")
+                    os.replace(src, dst)
+                    moved.append(dst.name)
+            kp = jmod.key_path(path)
+            if kp.exists():
+                kp.replace(kp.with_name(kp.name + f".retired-{stamp}"))
+            self.auth_journal.append("server", "log_quarantined", reason=f"auth log set aside by {by[:32]}")
+        self.security_event("log_quarantined", {"address": "server", "reason": "auth log set aside; fresh signed log started"})
+        return {"quarantined": moved, "fresh_log": True}
 
     def security_event(self, kind: str, fields: dict[str, Any]) -> None:
         """Intrusion defence events (bans, unbans). Journaled to auth.jsonl, then sent to the owner's
