@@ -298,6 +298,7 @@ class InProc:
                  stub: StubModel | None = None) -> None:
         sys.path.insert(0, str(REPO))
         from mahiki.api import make_server
+        from mahiki.backup import load_key
         from mahiki.models import build_models
         from mahiki.service import Service
 
@@ -305,7 +306,8 @@ class InProc:
         self.home = home or (self.base / "home")
         self.stub = stub or StubModel()
         self.admin_key = "adm_" + secrets.token_urlsafe(32)
-        self.service = Service(self.home, build_models({"MAHIKI_LOCAL_URL": self.stub.url}))
+        self.service = Service(self.home, build_models({"MAHIKI_LOCAL_URL": self.stub.url}),
+                               journal_key=load_key(None, create=True))  # as serve opens it: CLI calls share the folder
         self.server = make_server(self.service, port=0, admin_key=self.admin_key,
                                   trusted_proxies=trusted_proxies)
         self.port = self.server.server_address[1]

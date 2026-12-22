@@ -186,7 +186,9 @@ def build_parser() -> argparse.ArgumentParser:
     policy_p.add_argument("--zone", help="for init: the IANA time zone for quiet hours, such as Europe/London")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
-    sub.add_parser("sign-journals", help="once after an upgrade: sign journal heads whose chains check out")
+    sign = sub.add_parser("sign-journals", help="once after an upgrade: sign journal heads whose chains check out")
+    sign.add_argument("--without-head", action="store_true",
+                      help="also sign journals from before heads existed; lines cut from their end cannot be noticed")
     sched = sub.add_parser("schedule-backup", help="print a cron, launchd and Task Scheduler entry (prints only)")
     sched.add_argument("--to", required=True, help="folder the scheduled backups go into")
     sched.add_argument("--keep", type=int, default=14, help="keep the newest N backups (default 14)")
@@ -240,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd in ("backup", "restore"):  # no Service here: it would create files in the data folder
         return _run_backup(args)
     if args.cmd == "sign-journals":
-        return _run_sign_journals(default_home())
+        return _run_sign_journals(default_home(), args.without_head)
     from .serverlock import DataLock, LockHeld, startup_problem
 
     problem = startup_problem(default_home())  # any command that opens the data folder waits for a finished restore
@@ -399,7 +401,7 @@ def _run_backup(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_sign_journals(home: Path) -> int:
+def _run_sign_journals(home: Path, without_head: bool = False) -> int:
     """Sign the heads of journals written before signing. Refuses any journal whose chain does not match
     its head, and never signs a head that is already signed. Needs the server stopped."""
     from .backup import load_key
@@ -419,7 +421,7 @@ def _run_sign_journals(home: Path) -> int:
             if not path.is_file():
                 continue
             try:
-                Journal(path, key, adopt=True)
+                Journal(path, key, adopt=True, adopt_headless=without_head)
                 print(f"OK   {path.relative_to(home).as_posix()}")
             except JournalError as exc:
                 failed += 1

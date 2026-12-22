@@ -479,14 +479,15 @@ class CriticalAlertTests(unittest.TestCase):
                 svc.close()
 
 
-OWNER = "a" * 32
-
-
 class UrgentTests(unittest.TestCase):
     def body(self, **extra):
         from mahiki.background import validate_new_task
         return validate_new_task({"goal": "x", "steps": [{"tool": "fs.read", "args": {"path": "a"}}],
                                   "grants": ["fs.read"], "dry_run": True, **extra})
+
+    def owner(self, svc):
+        found = svc.users.find("Ann")
+        return found.id if found else svc.create_user("Ann")["user"]["id"]
 
     def test_urgent_flag_is_validated(self):
         from mahiki.background import TaskError, validate_new_task
@@ -501,13 +502,13 @@ class UrgentTests(unittest.TestCase):
             svc = Service(tmp, {}, thermal_config=ThermalConfig(),
                           thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
             try:
-                normal_id = svc.background.create(OWNER, self.body())
-                urgent_id = svc.background.create(OWNER, self.body(urgent=True))
+                normal_id = svc.background.create(self.owner(svc), self.body())
+                urgent_id = svc.background.create(self.owner(svc), self.body(urgent=True))
                 svc.thermal.poll(now=0)
                 self.assertTrue(svc.worker.run_once())  # the urgent task runs (dry run)
                 self.assertFalse(svc.worker.run_once())  # the normal one is still waiting
-                self.assertGreater(svc.background.get(OWNER, urgent_id)["steps_done"], 0)
-                self.assertEqual(svc.background.get(OWNER, normal_id)["state"], "queued")
+                self.assertGreater(svc.background.get(self.owner(svc), urgent_id)["steps_done"], 0)
+                self.assertEqual(svc.background.get(self.owner(svc), normal_id)["state"], "queued")
             finally:
                 svc.close()
 
@@ -515,10 +516,10 @@ class UrgentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             svc = Service(tmp, {})
             try:
-                task_id = svc.background.create(OWNER, self.body())
+                task_id = svc.background.create(self.owner(svc), self.body())
                 svc.background.db.execute("UPDATE bg_tasks SET urgent = 1")
                 svc.worker.run_once()
-                self.assertEqual(svc.background.get(OWNER, task_id)["state"], "failed")
+                self.assertEqual(svc.background.get(self.owner(svc), task_id)["state"], "failed")
             finally:
                 svc.close()
 
@@ -541,16 +542,16 @@ class UrgentTests(unittest.TestCase):
             svc = Service(tmp, {}, thermal_config=ThermalConfig(),
                           thermal_hub=SensorHub([FakeSensor([95], name="linux-sysfs")], timeout_s=1))
             try:
-                urgent_id = svc.background.create(OWNER, self.body(urgent=True))
+                urgent_id = svc.background.create(self.owner(svc), self.body(urgent=True))
                 svc.thermal.poll(now=0)
                 self.assertTrue(svc.gate.acquire())  # the one critical slot is taken by a chat call
                 try:
                     self.assertFalse(svc.worker.run_once())  # urgent step does not jump the slot limit
-                    self.assertEqual(svc.background.get(OWNER, urgent_id)["steps_done"], 0)
+                    self.assertEqual(svc.background.get(self.owner(svc), urgent_id)["steps_done"], 0)
                 finally:
                     svc.gate.release()
                 self.assertTrue(svc.worker.run_once())
-                self.assertGreater(svc.background.get(OWNER, urgent_id)["steps_done"], 0)
+                self.assertGreater(svc.background.get(self.owner(svc), urgent_id)["steps_done"], 0)
             finally:
                 svc.close()
 

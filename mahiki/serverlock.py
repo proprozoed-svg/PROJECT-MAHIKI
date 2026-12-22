@@ -27,46 +27,74 @@ def marker_path(home: str | Path) -> Path:
     return home.parent / f".{home.name}.restore-pending"
 
 
+def inside_lock_path(home: str | Path) -> Path:
+    return Path(home) / ".mahiki.lock"
+
+
+def _lock(path: Path):
+    """An open file holding the lock. OSError when the file cannot be opened, LockHeld when it is taken."""
+    fh = open(path, "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        raise LockHeld(f"another MAHIKI process is using this data folder (lock: {path.name})") from None
+    return fh
+
+
+def _unlock(fh) -> None:
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    finally:
+        fh.close()
+
+
 class DataLock:
+    """The lock next to the data folder. A server account often cannot write there (/var/lib/mahiki belongs to it,
+    /var/lib does not), so it then holds a lock inside the folder, which every other owner also checks."""
+
     def __init__(self, home: str | Path) -> None:
+        self.home = Path(home)
         self.path = lock_path(home)
         self._fh = None
 
     def acquire(self) -> "DataLock":
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fh = open(self.path, "a+")
+        inside = inside_lock_path(self.home)
         try:
-            if os.name == "nt":
-                import msvcrt
-
-                fh.seek(0)
-                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            fh.close()
-            raise LockHeld(f"another MAHIKI process is using this data folder (lock: {self.path.name})") from None
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fh = _lock(self.path)
+        except PermissionError:
+            self._fh = _lock(inside)
+            return self
+        try:
+            if inside.exists():
+                _unlock(_lock(inside))  # only checked, not held: on Windows an open file would block a restore's move
+        except BaseException:
+            _unlock(fh)
+            raise
         self._fh = fh
         return self
 
     def release(self) -> None:
-        if self._fh is None:
-            return
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                self._fh.seek(0)
-                msvcrt.locking(self._fh.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(self._fh.fileno(), fcntl.LOCK_UN)
-        finally:
-            self._fh.close()
-            self._fh = None
+        if self._fh is not None:
+            fh, self._fh = self._fh, None
+            _unlock(fh)
 
     def __enter__(self) -> "DataLock":
         return self.acquire()

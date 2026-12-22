@@ -67,11 +67,14 @@ MAX_MANIFEST_BYTES = 64 * 1024 ** 2
 MAX_MEMBERS = 10_000  # files in one backup; checked before anything is written
 CHUNK = 1 << 20
 _DRIVE = re.compile(r"^[A-Za-z]:")
+INSIDE_LOCK = ".mahiki.lock"  # see serverlock.inside_lock_path
+
+
 def _is_internal(rel: str) -> bool:
     """Files MAHIKI itself makes and does not back up as files: SQLite's sidecars next to a .db (the .db is
     copied with SQLite's backup API instead), lock files, and the signed heads, which are written together
     with the log or ledger they belong to. A user's own file named draft.tmp or plan.head IS backed up."""
-    if re.search(r"\.db-(journal|wal|shm)$", rel):
+    if re.search(r"\.db-(journal|wal|shm)$", rel) or rel == INSIDE_LOCK:
         return True
     log = re.sub(r"\.(head|lock|head\.tmp|tmp)$", "", rel)
     if log != rel and (JOURNAL_PATH.fullmatch(log) or AUDIT_PATH.fullmatch(log)):
@@ -1002,7 +1005,7 @@ def apply_retention(dest: str | Path, keep: int, now: float | None = None,
 # --- restore --------------------------------------------------------------
 
 def _has_data(home: Path) -> bool:
-    return home.is_dir() and any(home.iterdir())
+    return home.is_dir() and any(item.name != INSIDE_LOCK for item in home.iterdir())
 
 
 def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None = None,
@@ -1024,6 +1027,10 @@ def restore_backup(archive: str | Path, home: str | Path, passphrase: str | None
     try:
         with plain_archive(Path(archive), passphrase) as plain:
             return _restore_plain(plain, home, overwrite, clock, key, notes if notes is not None else [])
+    except PermissionError as exc:
+        raise BackupError(f"this account may not write to {exc.filename or home.parent}. A restore moves the whole data "
+                          "folder, so run it as an account that can write in the folder above it, then give the "
+                          "restored files back to the server's account") from None
     finally:
         lock.release()
 
@@ -1051,6 +1058,7 @@ def _restore_plain(raw: Path, home: Path, overwrite: bool, clock, key: bytes | N
                 write_marker(home, str(aside))  # a crash from here on is reported at the next start
                 os.replace(home, aside)
             else:
+                (home / INSIDE_LOCK).unlink(missing_ok=True)
                 home.rmdir()
         os.replace(data, home)
         clear_marker(home)

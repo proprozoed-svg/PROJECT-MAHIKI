@@ -39,6 +39,15 @@ class SignedHeadTests(unittest.TestCase):
         with self.assertRaises(JournalError):
             Journal(self.path, OTHER)
 
+    def test_a_journal_from_before_heads_is_signed_only_when_the_owner_says_so(self):
+        head_path(self.path).unlink()
+        for given in ({}, {"adopt": True}):
+            with self.assertRaises(JournalError):
+                Journal(self.path, KEY, **given)
+        Journal(self.path, KEY, adopt_headless=True)
+        Journal(self.path, KEY).append("a", "two")
+        self.assertTrue(verify(self.path, KEY)[0])
+
     def test_an_unsigned_head_is_refused_until_sign_journals_adopts_it(self):
         h = json.loads(head_path(self.path).read_text())
         head_path(self.path).write_text(json.dumps({"seq": h["seq"], "hash": h["hash"]}))  # pre-signing head

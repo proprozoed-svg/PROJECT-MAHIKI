@@ -47,7 +47,8 @@ def _clean(value: Any) -> Any:
 
 
 class Journal:
-    def __init__(self, path: str | Path, key: bytes | None = None, adopt: bool = False) -> None:
+    def __init__(self, path: str | Path, key: bytes | None = None, adopt: bool = False,
+                 adopt_headless: bool = False) -> None:
         """With a server key, the head must be signed by it, and an unsigned or mismatched head is refused.
         `adopt=True` is only for `python -m mahiki sign-journals`: it signs a legacy head whose chain checks out."""
         self.path = Path(path)
@@ -57,20 +58,24 @@ class Journal:
         if key is not None:  # without a key nothing is checked or repaired here; append() reads the position
             with self._lock():
                 self._prev, self._seq = self._tail()
-                self._check_head(adopt)
+                self._check_head(adopt, adopt_headless)
 
     def _lock(self):
         return file_lock(self.path.with_name(self.path.name + ".lock"))
 
-    def _check_head(self, adopt: bool = False) -> None:
+    def _check_head(self, adopt: bool = False, adopt_headless: bool = False) -> None:
         """The signed head must end where the journal ends. Called under the lock, on open and before each
         append, so lines changed by hand while the server runs are never signed over."""
         name, head = self.path.name, read_head(self.path)
         if head is None:
             if head_path(self.path).exists():
                 raise JournalError(f"the head of {name} is unreadable: refusing to use it")
-            if self._seq:
-                raise JournalError(f"{name} has lines but no head: refusing to use it")
+            if self._seq and adopt_headless and verify_chain(self.path.read_text(encoding="utf-8"))[0]:
+                _write_head(self.path, self._seq, self._prev, self.key)  # the owner vouches for where it ends
+            elif self._seq:
+                raise JournalError(f"{name} has lines but no head: refusing to use it. "
+                                   "If this install is from before journals had heads, run "
+                                   "`python -m mahiki sign-journals --without-head` once.")
             return
         if head_ends_at(head, name, self._seq, self._prev, self.key):
             return

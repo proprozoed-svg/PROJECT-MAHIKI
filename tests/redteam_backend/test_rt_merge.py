@@ -70,6 +70,8 @@ class Merge(RTCase):
             r = subprocess.run([PY, "-m", "mahiki", "adduser", "olduser"], cwd=old, env=e, capture_output=True, text=True)
             key = r.stdout.strip().split()[-1] if r.returncode == 0 else None
             cols = [row[1] for row in sqlite3.connect(home / "users.db").execute("PRAGMA table_info(users)")]
+            subprocess.run([PY, "-m", "mahiki", "sign-journals", "--without-head"], cwd=REPO,
+                           env=clean_env(MAHIKI_HOME=home), check=True, capture_output=True)  # the documented upgrade step
             s = Live(home=home)
             try:
                 no_dev = s.client.req("POST", "/login", {"name": "olduser", "key": key}, device=None)[0]

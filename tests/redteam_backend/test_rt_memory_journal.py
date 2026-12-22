@@ -176,7 +176,7 @@ class Journal(RTCase):
         last = out.strip().splitlines()[-1] if out.strip() else ""
         self.ev(f"torn half line appended to auth.jsonl; serve started: {started}; last output line: {last[:160]!r}")
         # The same damage in one user's own journal.jsonl, server otherwise healthy:
-        auth.write_text("".join(l + "\n" for l in auth.read_text().splitlines()[:-1]))
+        # (auth.jsonl was already repaired: the start above moved its torn line to auth.jsonl.torn.)
         uj = s.home / "users" / uid / "journal.jsonl"
         with uj.open("a") as fh:
             fh.write('{"seq": 7, "tr')

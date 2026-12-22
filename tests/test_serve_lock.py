@@ -8,6 +8,7 @@ from unittest import mock
 
 import mahiki.backup as B
 from mahiki import __main__ as cli
+from mahiki import serverlock
 from mahiki.serverlock import DataLock, LockHeld, clear_marker, marker_path, startup_problem, write_marker
 from tests.backup_key import KEY, stop_test_key, use_test_key
 from tests.test_backup import make_home
@@ -31,6 +32,23 @@ class ServeLockTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    @unittest.skipIf(os.name == "nt", "no POSIX modes")
+    def test_a_server_that_cannot_write_beside_its_folder_still_locks_it(self) -> None:
+        real = serverlock._lock
+
+        def no_write_beside(path):
+            if path == serverlock.lock_path(self.home):
+                raise PermissionError(13, "Permission denied", str(path))
+            return real(path)
+
+        self.home.mkdir(exist_ok=True)
+        with mock.patch.object(serverlock, "_lock", no_write_beside):
+            server = DataLock(self.home).acquire()
+        with self.assertRaises(LockHeld):  # an owner who can write there sees the server too
+            DataLock(self.home).acquire()
+        server.release()
+        DataLock(self.home).acquire().release()
 
     def test_a_second_lock_in_the_same_folder_is_refused(self):
         with DataLock(self.home):

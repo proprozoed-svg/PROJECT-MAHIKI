@@ -352,7 +352,8 @@ python -m mahiki restore FILE --overwrite                  # only when the data 
 - Journal heads are signed with the same server key. The server refuses to open a journal whose head is
   unsigned or does not match, and backups refuse one too. After upgrading an install, stop the server
   and run `python -m mahiki sign-journals` once. It signs only the journals whose chains check out, and
-  reports any it refuses.
+  reports any it refuses. An install from before heads existed needs `sign-journals --without-head` once.
+  Use it only for that: if a head is missing on an install that had one, someone may have cut the journal.
 - The passphrase can come from `MAHIKI_BACKUP_PASSPHRASE`, but an environment variable is visible to
   other users on the machine and can end up in shell history. Prefer the prompt for anything real.
 - Admin changes are logged next to the key, in `key-resets.log` (ids and key hashes only). After a restore,
