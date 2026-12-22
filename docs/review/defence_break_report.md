@@ -201,6 +201,122 @@ FAIL   R07  Low     An approval can land on a different step than the one shown 
 - No desktop app branch checked (`claude/tasks-screen`, `claude/app-bundles`, `claude/project-thread-jzlji8`) sends the
   `X-Entry-Passphrase` header, so the app cannot sign in while the entry passphrase is on.
 
+## Round 5 (fixes in `b47143dc`)
+
+Confirmed on a separate run: all 75 earlier attacks are stopped. Eight new attacks (group S) aim at the new log signing,
+the crash recovery and the total connection cap. 83 attacks: 76 pass, 7 not safe {'High': 4, 'Medium': 3, 'Low': 0}.
+Regression: 683 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+FAIL   S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 500
+FAIL   S04  High    Restoring the data on a new computer locks every user out
+         login gives 500, a tool call ends as None
+FAIL   S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [500, 500]
+FAIL   S06  Medium  Every log write reads the whole log, so a big log slows every login
+         one write takes 1.4 ms with 100 lines and 44 ms with 60,000, under the lock all logins share
+FAIL   S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
+         7 of 10 lines cut: verify says intact=True, and after one more write intact=True
+```
+
+- S01 and S02 stop a write before each file operation in turn, then check that the next write works. The audit log
+  (S02) recovers at every step.
+- S03 and S04 are ordinary owner actions: renaming a folder, or restoring a backup on a new computer.
+- L04 used to rule out setting a damaged log aside. It now accepts that, as long as the damaged file is kept as
+  `<name>.broken*` and the first line of the new log is a `log_broken` record.
+
+## Round 6 (`b5ae90ff`, the admin route that sets a damaged login log aside)
+
+Verdict: not at zero. 88 attacks: 78 pass, 10 not safe {'High': 5, 'Medium': 4, 'Low': 1}.
+The first 75 attacks are still stopped. The new route cannot be used without the admin key (Q01, Q02), and it moves the
+log instead of deleting it, but two uses in the same second overwrite the first copy (Q03).
+Regression: 685 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL   Q03  Medium  Pressing it twice in one second destroys the evidence kept the first time
+         the damaged log was overwritten by the second one
+FAIL   Q04  Low     The log set aside can be changed later without anyone knowing
+         the new log does not record a hash of the old one
+FAIL   Q05  High    With the default setup (no admin key) a damaged login log has no way back
+         correct login gives 500, the route needs a key nobody set, and there is no command for it
+FAIL   S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+FAIL   S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 500
+FAIL   S04  High    Restoring the data on a new computer locks every user out
+         login gives 500, a tool call ends as None
+FAIL   S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [500, 500]
+FAIL   S06  Medium  Every log write reads the whole log, so a big log slows every login
+         one write takes 1.5 ms with 100 lines and 45 ms with 60,000, under the lock all logins share
+FAIL   S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+FAIL   S08  Medium  Cutting the audit log and deleting its head hides the cut
+         7 of 10 lines cut: verify says intact=True, and after one more write intact=True
+```
+
+All five High results share one cause: a log that cannot be checked stops people from signing in.
+
+## Round 7 (`47a0c968`)
+
+Verdict: not at zero. 91 attacks: 84 pass, 4 accepted, 3 not safe {'High': 2, 'Medium': 1, 'Low': 0}.
+Regression: 687 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+FAIL    T01  High    After a restore on a new computer, the owner's recovery command does not bring chat and tools back
+         login works again, but chat gives 500 {'error': 'internal error'}
+FAIL    T03  High    After the data folder is renamed, the owner's recovery command does not bring chat and tools back
+         login 200, chat 500 {'error': 'internal error'}
+ACCEPT  S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+ACCEPT  S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 503
+ACCEPT  S04  High    Restoring the data on a new computer locks every user out
+         login gives 503, a tool call ends as None
+ACCEPT  S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [503, 503]
+FAIL    S07  Medium  A dozen addresses holding idle connections shut everyone else out
+         with 240 idle connections from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 'RemoteDisconnected'}
+```
+
+ACCEPT means the attack still works, and the project coordinator accepted it on 2026-12-22: a login log that cannot be
+checked pauses sign-in on purpose, and the owner recovers with a local command. The condition was that the owner can
+recover, and that a remote attacker cannot cause it. I found no way for a remote attacker to damage the log.
+
+- T01 and T03 break the first condition: the command repairs only the login log. Each user's own journal (and, on a new
+  computer, their audit log) stays blocked, so chat answers 500 and no command fixes it.
+- S07 needs no access to the server at all.
+
+## Round 8 (`c15b2a9f`)
+
+Verdict: no High and no Medium open, one Low open. 95 attacks: 90 pass, 4 accepted, 1 not safe {'High': 0, 'Medium': 0, 'Low': 1}.
+T01, T03 and S07 are confirmed fixed. Regression: 693 unit tests pass (1 skipped), 72 of 72 egress attacks stopped.
+
+```
+ACCEPT  S01  High    A power cut at some other step of a log write still locks users out
+         upgrade: cut 2: JournalBroken; upgrade: cut 3: JournalBroken
+ACCEPT  S03  High    Moving or renaming the data folder locks every user out
+         same data in a new folder: a correct login gives 503
+ACCEPT  S04  High    Restoring the data on a new computer locks every user out
+         login gives 503, a tool call ends as None
+ACCEPT  S05  High    A damaged log file (empty head after a power cut) locks every user out for good
+         correct logins answer [503, 503]
+FAIL    U01  Low     Connections that send headers but never the body fill the cap and cannot be evicted
+         240 requests waiting for a body, from 12 addresses: {'family member': 'RemoteDisconnected', "server's own machine": 200}
+```
+
+- U01 is what is left of S07: a connection can no longer be evicted once its headers arrive, even if its body never does.
+  First rated Medium, then measured: 12 addresses kept 240 such requests open for 100 seconds. A visitor from another
+  address was refused in 61 of 76 tries in the first 20 seconds, 21 of 91 in the next 40, and 0 of 75 in the last 40,
+  after the guard had banned 4 of the 12. The server's own machine was never shut out in the U01 run. So it is a short
+  outage that clears by itself, rated Low. More addresses would make it longer.
+- Q04 was wrong as written: it cut a one-line log, so nothing was removed. It now cuts a two-line log, and passes.
+
 ## Notes on severity (round 1)
 
 - H01 to H04 (request smuggling) are High when a reverse proxy shares connections between visitors. On a direct
@@ -212,6 +328,14 @@ FAIL   R07  Low     An approval can land on a different step than the one shown 
 - L01 and L03 need write access to the data folder. They matter because the log is the evidence after a break-in.
 - G12 only checks that the server code sets the alert hook. It does not prove that a message is delivered.
 
+## Limits of this result
+
+- It covers PR #31 only. The code still has to be combined with `claude/backend-init-on-tasks` (12 files conflicted when
+  checked at `c1c65aa0`). The combined code needs its own run.
+- "No High or Medium open" means none that these 95 attacks and the older 72 found. It does not prove there are none.
+- Clicking, typing and form filling on websites is not built, so it has not been attacked.
+- An app opened by Mahiki runs as the server's own system user and may be able to read the server's files.
+
 ## Cannot be tested in this container
 
 Real Windows and macOS, a real reverse proxy, certificates on real devices, a real flood across a network,
@@ -219,11 +343,13 @@ and delivery of an alert by SMS or WhatsApp.
 
 ## Combined backend (PR #34)
 
-The same 75 attacks on the joined code, with the probes changed to bring a registered device key and to sign the
-journal the way the server does: 74 stopped, 1 not. Results: `tests/redteam_defence/combined.json`.
-Rounds 1 to 4 above are about PR #31 alone.
+The same 95 attacks (up to round 8) on the joined code, with the probes changed to bring a registered device key and to sign the
+journal the way the server does: 92 stopped, 2 accepted, 1 not. Results: `tests/redteam_defence/combined.json`.
+Rounds 1 to 8 above are about PR #31 alone.
 
-- Now stopped: R01, R03, R04, R05, R06 and R07.
+- S03 (moved folder) and U01 (requests that never send their body) are stopped here too. S01 no longer includes the
+  upgrade case: here an old log is signed by a command, not during a login.
+- Accepted, as in round 8: S04 and S05. The owner recovers with `quarantine-auth-log`.
 - Still open: R02 (Medium). Someone who can delete files in the data folder can delete a journal together with its
   head, and `verify()` then sees a journal that never existed. Cutting lines and deleting only the head is caught.
 - These are known attacks. The joined code has not had new ones written against it, so it needs its own round.

@@ -23,7 +23,7 @@ GENESIS = "0" * 64
 FIELDS = frozenset({
     "task_id", "approval_id", "decision", "tool", "state",
     "specialist", "reason", "count", "item", "conversation",
-    "address", "seconds", "strikes",  # intrusion defence: an address is a fact for the owner, never content
+    "address", "seconds", "strikes", "digest",  # intrusion defence: an address is a fact for the owner, never content
 })
 MAX_TEXT = 80
 

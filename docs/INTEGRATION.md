@@ -24,6 +24,18 @@ hold these rules. The desktop app (PRs #15, #20, #25) sends the headers this ser
 always, and `X-Entry-Passphrase` when the entry gate is on.
 `mahiki task selftest` is the queue load test (`queue_selftest.py`); `mahiki selftest` is the 20-probe safety check.
 
+### After it: the memory pull requests
+
+Order: #36 (where a fact came from), then #40 (corrections and undo), then #41 (saying "not sure"). These three were
+tested together. #38 (consent for sensitive facts) stays out until its security check is clear. It then goes between
+#40 and #41, and #41 needs a new check after that.
+
+- They conflict with this branch in `mahiki/memory.py` and `mahiki/core.py`. The rule for confirming a fact is already
+  here, copied from #36. Take the rest of #36 around it, and keep this branch's per-user cap (`MAX_MEMORY_ENTRIES`),
+  its `clock`, the `check_same_thread=False` connection and the `refuse_planted` call.
+- When #38 is joined: in `Core._extra`, `self.last_unsure = []` must run before the check of who is speaking.
+  Otherwise a guest can see the owner's last "not sure" note.
+
 ## Wiring lines in `Service.__init__`
 
 ```python

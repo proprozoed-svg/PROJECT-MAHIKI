@@ -27,6 +27,7 @@
     python -m mahiki backup verify FILE_OR_FOLDER          check existing backups (writes nothing)
     python -m mahiki restore FILE [--check|--overwrite]    restore; --check is a dry run; no overwrite by default
     python -m mahiki schedule-backup --to FOLDER [--time HH:MM] [--every daily|weekly]   prints a scheduler entry
+    python -m mahiki quarantine-auth-log     owner: set damaged logs aside, start fresh ones (docs/SECURITY.md)
     python -m mahiki task templates          ready-made tasks, no JSON needed
     python -m mahiki task new --user NAME TEMPLATE [--app APP] [--real]
     python -m mahiki task selftest           queue under load in a temp folder, prints PASS/FAIL
@@ -211,6 +212,7 @@ def build_parser() -> argparse.ArgumentParser:
     policy_p.add_argument("--zone", help="for init: the IANA time zone for quiet hours, such as Europe/London")
     chat = sub.add_parser("chat", help="terminal chat for one user")
     chat.add_argument("--user", required=True)
+    sub.add_parser("quarantine-auth-log", help="owner: set damaged logs aside and start fresh signed ones")
     sign = sub.add_parser("sign-journals", help="once after an upgrade: sign journal heads whose chains check out")
     sign.add_argument("--without-head", action="store_true",
                       help="also sign journals from before heads existed; lines cut from their end cannot be noticed")
@@ -274,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f"Refusing to start: {problem}")
         return 2
+    if args.cmd == "quarantine-auth-log":  # no Service: it refuses to open on a damaged log
+        from .recovery import run_command
+        return run_command(default_home())
     if args.cmd == "init" and args.guided:  # its own Service: a dry run creates nothing
         from .guided import run_guided
 
@@ -322,6 +327,9 @@ def main(argv: list[str] | None = None) -> int:
                               thermal_hub=SensorHub(default_sensors(), thermal_cfg.sensor_timeout_s))
         except (ValueError, JournalError, BackupError) as exc:  # a clear refusal, not a traceback
             print(f"Refusing to start: {str(exc).rstrip('.')}.")
+            if isinstance(exc, JournalError):
+                print("If the log is damaged, or its key folder is lost, `python -m mahiki quarantine-auth-log` sets it "
+                      "aside and starts a fresh one (docs/SECURITY.md).")
             return 2
         except PermissionError as exc:
             print(f"Refusing to start: this account may not use {exc.filename}. The data folder and the key folder "

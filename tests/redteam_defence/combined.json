@@ -455,6 +455,62 @@
     "proof": ""
   },
   {
+    "id": "Q01",
+    "severity": "High",
+    "title": "The route runs without the admin key, on a healthy or a damaged log",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q02",
+    "severity": "High",
+    "title": "The route runs when the server has no admin key set",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q03",
+    "severity": "Medium",
+    "title": "Pressing it twice in one second destroys the evidence kept the first time",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q04",
+    "severity": "Low",
+    "title": "The log set aside can be changed later without anyone knowing",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "Q05",
+    "severity": "High",
+    "title": "With the default setup (no admin key) a damaged login log has no way back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T01",
+    "severity": "High",
+    "title": "After a restore on a new computer, the owner's recovery command does not bring chat and tools back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T02",
+    "severity": "High",
+    "title": "The recovery command does not work while the server is running",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "T03",
+    "severity": "High",
+    "title": "After the data folder is renamed, the owner's recovery command does not bring chat and tools back",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
     "id": "R01",
     "severity": "Medium",
     "title": "The log's signing key sits next to the log, so whoever edits the log can sign it again",
@@ -521,6 +577,90 @@
     "id": "R10",
     "severity": "Medium",
     "title": "The request deadline cuts off a slow but honest model answer",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S01",
+    "severity": "High",
+    "title": "A power cut at some other step of a log write still locks users out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S02",
+    "severity": "High",
+    "title": "A power cut at some other step of an audit write still stops tools",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S03",
+    "severity": "High",
+    "title": "Moving or renaming the data folder locks every user out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S04",
+    "severity": "High",
+    "title": "Restoring the data on a new computer locks every user out",
+    "verdict": "ACCEPT",
+    "proof": "the server refuses to start: the head of auth.jsonl does not match the journal, or is not signed by this server: refusing to use it"
+  },
+  {
+    "id": "S05",
+    "severity": "High",
+    "title": "A damaged log file (empty head after a power cut) locks every user out for good",
+    "verdict": "ACCEPT",
+    "proof": "correct logins answer [503, 503]"
+  },
+  {
+    "id": "S06",
+    "severity": "Medium",
+    "title": "Every log write reads the whole log, so a big log slows every login",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S07",
+    "severity": "Medium",
+    "title": "A dozen addresses holding idle connections shut everyone else out",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "S08",
+    "severity": "Medium",
+    "title": "Cutting the audit log and deleting its head hides the cut",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U01",
+    "severity": "Low",
+    "title": "Connections that send headers but never the body fill the cap and cannot be evicted",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U02",
+    "severity": "Medium",
+    "title": "With a damaged login log, a right and a wrong key get different answers",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U03",
+    "severity": "High",
+    "title": "With a damaged login log the kill switch does not work",
+    "verdict": "PASS",
+    "proof": ""
+  },
+  {
+    "id": "U04",
+    "severity": "High",
+    "title": "Recovery moves or changes logs that are fine, or another user's log",
     "verdict": "PASS",
     "proof": ""
   }

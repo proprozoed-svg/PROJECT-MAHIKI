@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import hmac
 import ipaddress
+import itertools
 import json
 import os
 import re
@@ -32,6 +33,8 @@ from .admin_key import digest
 from .audit_summary import route_contract
 from . import entry_gate
 from .defence import LOOPBACK, PROBE_STATUSES, Guard
+from .chainlog import ChainBroken
+from .journal import JournalError
 from .service import ApiError, Service
 from .workspace import UserGone
 
@@ -92,6 +95,7 @@ ROUTES: list[tuple[str, str, str, bool]] = [
     ("GET", API + "/credit", "credit", True),
     ("POST", API + "/export", "export", True),
     ("GET", API + "/admin/bans", "admin_bans", False),  # admin key header; see docs/API.md
+    ("POST", API + "/admin/quarantine-auth-log", "admin_quarantine", False),
     ("POST", API + "/admin/unban", "admin_unban", False),  # admin key header; see docs/API.md
 ]
 COMPILED = [(m, re.compile(p + "$"), name, auth) for m, p, name, auth in ROUTES]
@@ -147,17 +151,26 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 10  # seconds: a stalled client or TLS handshake cannot hold a thread forever
     _deadline: threading.Timer | None = None
+    _served = False  # has this connection had a request before?
 
     def handle_one_request(self) -> None:
-        """Each request, headers and body, must arrive whole within three timeouts (30 s). A slow drip that
-        stays under the read timeout would otherwise hold its thread for as long as it likes."""
-        self._deadline = threading.Timer(3 * self.timeout, self._expire)
-        self._deadline.daemon = True
-        self._deadline.start()
+        """The first request line and headers must arrive within IDLE_REQUEST_S, and each request, headers and
+        body, whole within three timeouts (30 s). A slow drip that stays under the read timeout would otherwise
+        hold its thread for as long as it likes."""
+        whole = 3 * self.timeout
+        self._start_deadline(whole if self._served else min(IDLE_REQUEST_S, whole))
+        self._served = True
+        self.server.mark_waiting(True)  # type: ignore[attr-defined]
         try:
             super().handle_one_request()
         finally:
             self._cancel_deadline()
+
+    def _start_deadline(self, seconds: float) -> None:
+        self._cancel_deadline()
+        self._deadline = threading.Timer(seconds, self._expire)
+        self._deadline.daemon = True
+        self._deadline.start()
 
     def _expire(self) -> None:
         with contextlib.suppress(OSError):
@@ -172,6 +185,7 @@ class Handler(BaseHTTPRequestHandler):
         """Every request is counted here, before its method is looked at, so an unknown method counts too."""
         if not super().parse_request():
             return False
+        self._start_deadline(3 * self.timeout)  # now the body
         refusal = self.server.guard.admit(self._source())  # type: ignore[attr-defined]
         if refusal is not None and not (
                 self._admin_key_given() or self._signed_in() or self._known_device()):
@@ -304,6 +318,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             raw = self._read_raw()  # read first, so an unread body never reaches the next request
             self._cancel_deadline()  # the request is read: a slow model answer is not cut off
+            self.server.mark_waiting(False)  # type: ignore[attr-defined]
             if len(self.headers.get_all("Host") or []) > 1:
                 return self._send_error(400, "one Host header only")  # two Host lines: refuse, do not pick one
             if not self._host_ok():
@@ -373,6 +388,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_error(408, "request timed out")
             except OSError:
                 pass
+        except (JournalError, ChainBroken):  # a log failed its check: right and wrong keys get this same answer
+            self._send_error(503, "paused: a log failed its check, and the owner has to recover it (docs/SECURITY.md)")
         except Exception:  # never leak internals; the message says only what kind of failure it was
             self._send_error(500, "internal error")
 
@@ -454,6 +471,10 @@ class Handler(BaseHTTPRequestHandler):
     def _h_admin_bans(self, user, body, found):
         self._check_admin_key("the ban list needs the admin key")
         return 200, {"bans": self.server.guard.bans()}  # type: ignore[attr-defined]
+
+    def _h_admin_quarantine(self, user, body, found):
+        self._check_admin_key("setting a damaged log aside needs the admin key")
+        return 200, self.service.quarantine_logs()
 
     def _h_admin_unban(self, user, body, found):
         self._check_admin_key("the ban list needs the admin key")
@@ -732,50 +753,90 @@ class AdminGate:
             del self._recs[address]
 
 
-MAX_CONNECTIONS = 20  # open connections from one address; past it, new ones are closed at once
-MAX_CONNECTIONS_TOTAL = 250  # on the whole server; each open request also holds a timer thread
+MAX_CONNECTIONS = 20  # open connections from one address
+MAX_CONNECTIONS_SHARED = 200  # from this machine or a trusted proxy, which many people share
+MAX_CONNECTIONS_TOTAL = 200  # on the whole server; each unread request also holds a timer thread
+MAX_CONNECTIONS_OUTSIDE = 180  # of the total: the rest is kept for the server's own machine
+IDLE_REQUEST_S = 5.0  # a new connection must send its request line and headers within this
 
 
 class _Server(ThreadingHTTPServer):
+    """One thread per connection, with limits. When a limit is reached, a new connection takes the place of the
+    oldest one whose request has not fully arrived, so idle or slow connections cannot shut anyone out. A request
+    that is being answered is never cut off for this."""
+
     daemon_threads = True
     trusted_proxies: frozenset[str] = frozenset()
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._conn_lock = threading.Lock()
-        self._conns: dict[str, int] = {}
+        self._conns: dict[str, int] = {}  # address -> open connections
+        self._total = self._outside = 0
+        self._waiting: dict[int, dict[str, Any]] = {}  # connections whose request has not fully arrived
+        self._ids = itertools.count(1)
+        self._local = threading.local()
+
+    def _release_locked(self, entry: dict[str, Any]) -> None:
+        if entry["released"]:
+            return
+        entry["released"] = True
+        self._waiting.pop(entry["id"], None)
+        self._total -= 1
+        self._outside -= entry["outside"]
+        left = self._conns.get(entry["key"], 1) - 1
+        if left > 0:
+            self._conns[entry["key"]] = left
+        else:
+            self._conns.pop(entry["key"], None)
 
     def process_request(self, request: Any, client_address: Any) -> None:
         address = client_address[0]
-        shared = address in LOOPBACK or address in self.trusted_proxies
-        key = Guard.key_for(address)
+        key, outside = Guard.key_for(address), address not in LOOPBACK
+        cap = MAX_CONNECTIONS_SHARED if not outside or address in self.trusted_proxies else MAX_CONNECTIONS
         with self._conn_lock:
-            full = sum(self._conns.values()) >= MAX_CONNECTIONS_TOTAL or (
-                not shared and self._conns.get(key, 0) >= MAX_CONNECTIONS)
-            if not full:
-                self._conns[key] = self._conns.get(key, 0) + 1
-        if full:
-            self.shutdown_request(request)
-            return
+            own_full = self._conns.get(key, 0) >= cap
+            if own_full or self._total >= MAX_CONNECTIONS_TOTAL or (outside and self._outside >= MAX_CONNECTIONS_OUTSIDE):
+                pool = [e for e in self._waiting.values() if (e["key"] == key if own_full else e["outside"])]
+                if not pool:
+                    self.shutdown_request(request)
+                    return
+                victim = min(pool, key=lambda e: e["since"])
+                self._release_locked(victim)
+                with contextlib.suppress(OSError, ValueError):
+                    victim["request"].shutdown(socket.SHUT_RDWR)
+            entry = {"id": next(self._ids), "key": key, "outside": outside, "since": time.monotonic(),
+                     "request": request, "released": False}
+            self._waiting[entry["id"]] = entry
+            self._conns[key] = self._conns.get(key, 0) + 1
+            self._total += 1
+            self._outside += outside
         try:
-            super().process_request(request, client_address)
+            threading.Thread(target=self._serve_one, args=(request, client_address, entry), daemon=True).start()
         except BaseException:  # no thread was started, so nothing else gives the place back
-            self._gone(key)
+            with self._conn_lock:
+                self._release_locked(entry)
             raise
 
-    def process_request_thread(self, request: Any, client_address: Any) -> None:
+    def _serve_one(self, request: Any, client_address: Any, entry: dict[str, Any]) -> None:
+        self._local.entry = entry
         try:
-            super().process_request_thread(request, client_address)
+            self.process_request_thread(request, client_address)
         finally:
-            self._gone(Guard.key_for(client_address[0]))
+            with self._conn_lock:
+                self._release_locked(entry)
 
-    def _gone(self, key: str) -> None:
+    def mark_waiting(self, waiting: bool) -> None:
+        """The handler says whether its connection still waits for a request, or has read one whole."""
+        entry = getattr(self._local, "entry", None)
+        if entry is None:
+            return
         with self._conn_lock:
-            left = self._conns.get(key, 1) - 1
-            if left > 0:
-                self._conns[key] = left
-            else:
-                self._conns.pop(key, None)
+            if not waiting:
+                self._waiting.pop(entry["id"], None)
+            elif not entry["released"]:
+                entry["since"] = time.monotonic()
+                self._waiting[entry["id"]] = entry
 
 
 PLAIN_WARNING = (

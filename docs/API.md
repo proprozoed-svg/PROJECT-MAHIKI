@@ -730,9 +730,16 @@ Audit lines record the host only. Limit: 20 per minute per user. Policy can deny
 
 - `MAHIKI_TRUSTED_PROXIES` (off by default): comma-separated IP addresses of reverse proxies. Only from those
   addresses is `X-Forwarded-For` read, and the rightmost address that is not a proxy becomes the visitor's address.
-- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 250. Extra connections are closed at once.
+- Each address may hold at most 20 open connections (not counted for this machine or a trusted proxy). The whole server holds at most 200, and 20 of those are kept for this machine. When a limit is reached, a new connection takes the place of the oldest one whose request has not fully arrived. If there is none, the new one is closed.
+- A new connection must send its headers within 5 seconds.
 - A request must arrive whole within 30 seconds (three times the 10-second read timeout). After that the connection closes.
 - Every request needs `X-Entry-Passphrase` when the entry gate is on, including requests with a session.
+
+## Damaged logs (admin only)
+
+While a log does not match its signed head, requests that need it answer `503`. The owner recovers with
+`python -m mahiki quarantine-auth-log`, or `POST /api/v1/admin/quarantine-auth-log` with `X-Admin-Key`. Damaged logs are
+renamed, never deleted. The reply lists what was checked and moved. See docs/SECURITY.md.
 
 ## Intrusion defence (bans and alerts)
 

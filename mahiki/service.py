@@ -749,6 +749,16 @@ class Service:
             ws.journal.append(user.id, "export_created", reason=f"{len(data)} bytes")
         return data, manifest
 
+    def quarantine_logs(self, by: str = "admin key") -> dict[str, Any]:
+        """Owner recovery for damaged logs (recovery.py). The caller has checked the admin key."""
+        from .recovery import quarantine_logs
+        if self.auth_journal.key is None:
+            raise ApiError(409, "this server does not sign its logs")
+        report = quarantine_logs(self._home, self.auth_journal.key, by)
+        self.security_event("log_quarantined", {"address": "server",
+                                                "reason": f"{len(report['details'])} log(s) set aside"})
+        return report
+
     def security_event(self, kind: str, fields: dict[str, Any]) -> None:
         """An intrusion defence event (a ban, an unban, a wrong admin key): one journal line, under the same cap as
         failed logins, then the owner's alert hook. Neither a full cap nor an unusable journal stops the alert."""

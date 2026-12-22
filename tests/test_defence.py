@@ -213,11 +213,8 @@ class GuardApiTests(unittest.TestCase):
         with mock.patch("mahiki.api.LOOPBACK", frozenset()), mock.patch("mahiki.api.MAX_CONNECTIONS", 3):
             held = [socket.create_connection(("127.0.0.1", self.port), timeout=5) for _ in range(6)]
             try:
-                deadline = time.monotonic() + 5
-                while self.server._conns.get("127.0.0.1", 0) < 3 and time.monotonic() < deadline:
-                    time.sleep(0.01)
+                self.assertEqual(held[0].recv(10), b"")  # the oldest idle ones gave way
                 self.assertEqual(self.server._conns["127.0.0.1"], 3)
-                self.assertEqual(held[5].recv(10), b"")  # closed at once
             finally:
                 for sock in held:
                     sock.close()

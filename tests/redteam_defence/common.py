@@ -6,7 +6,6 @@ loopback. The attacker connects from 127.0.0.2, which the guard treats as an ord
 """
 from __future__ import annotations
 
-import hashlib
 import http.client
 import json
 import os
@@ -23,16 +22,18 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 _keys = tempfile.mkdtemp(prefix="mahiki-redteam-")
 os.environ.setdefault("MAHIKI_AUDIT_KEY", os.path.join(_keys, "audit.key"))
+os.environ.setdefault("MAHIKI_BACKUP_KEY", os.path.join(_keys, "backup.key"))
 os.environ.setdefault("MAHIKI_CREDIT_KEY", os.path.join(_keys, "credit.key"))
 
 from mahiki.adapters import ScriptedModel  # noqa: E402
 from mahiki.api import make_server  # noqa: E402
+from mahiki.backup import load_key  # noqa: E402
 from mahiki.service import Service  # noqa: E402
 from tests.support import device_headers, good_responder  # noqa: E402
 
 # Signs the journal heads. The real server keeps it in the OS config folder, where an attacker on the data folder
 # cannot read it.
-JOURNAL_KEY = hashlib.sha256(b"redteam").digest()
+JOURNAL_KEY = load_key(None, create=True)
 ADMIN = "correct-admin-key-0123456789"
 ATTACKER = "127.0.0.2"
 API = "/api/v1"
@@ -49,7 +50,7 @@ def probe(pid: str, severity: str, title: str):
 class Box:
     def __init__(self, root: Path, **server) -> None:
         self.root = root
-        self.svc = Service(root, ScriptedModel(good_responder), journal_key=JOURNAL_KEY)
+        self.svc = Service(root, ScriptedModel(good_responder), journal_key=load_key(None, create=True))
         self.server = make_server(self.svc, port=0, admin_key=ADMIN, **server)
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
