@@ -1,4 +1,4 @@
-"""This computer's device key: kept in the OS keyring when one is available, otherwise in memory only.
+"""This computer's device key (and, under another account name, a server's entry passphrase): kept in the OS keyring when one is available, otherwise in memory only.
 
 The keyring package is optional (not stdlib). Without it, or when its backend fails (for example a headless
 Linux session with no secret service), the key is kept in memory for this run only. The user's own key is never
@@ -15,7 +15,8 @@ ACCOUNT = "device-key"
 
 
 class DeviceKeyStore:
-    def __init__(self, import_module: Callable[[str], Any] = importlib.import_module) -> None:
+    def __init__(self, import_module: Callable[[str], Any] = importlib.import_module, account: str = ACCOUNT) -> None:
+        self.account = account
         self._keyring = self._import_keyring(import_module)
         self._memory = ""
 
@@ -36,7 +37,7 @@ class DeviceKeyStore:
     def load(self) -> str:
         if self._keyring is not None:
             try:
-                return str(self._keyring.get_password(SERVICE, ACCOUNT) or "")
+                return str(self._keyring.get_password(SERVICE, self.account) or "")
             except Exception:  # noqa: BLE001 - no usable backend: fall back to memory
                 pass
         return self._memory
@@ -47,7 +48,7 @@ class DeviceKeyStore:
         if self._keyring is None:
             return False
         try:
-            self._keyring.set_password(SERVICE, ACCOUNT, key)
+            self._keyring.set_password(SERVICE, self.account, key)
             return True
         except Exception:  # noqa: BLE001
             return False
@@ -56,6 +57,6 @@ class DeviceKeyStore:
         self._memory = ""
         if self._keyring is not None:
             try:
-                self._keyring.delete_password(SERVICE, ACCOUNT)
+                self._keyring.delete_password(SERVICE, self.account)
             except Exception:  # noqa: BLE001 - nothing stored, or no backend
                 pass

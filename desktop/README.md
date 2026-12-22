@@ -115,6 +115,10 @@ One PyInstaller spec, `packaging/desktop.spec`, builds every desktop bundle. See
 - Backend calls run on a worker thread, so the window does not freeze while the model works.
 - Only `api.py` knows the server routes. When `docs/API.md` lands, only that file changes.
 
+## Server passphrase
+
+If the owner set `MAHIKI_ENTRY_PASSPHRASE` on the server, type it in **Server passphrase** on the sign-in screen. It is sent on every request and kept in the OS keyring for that server address only.
+
 ## NOT_BUILT
 
 Things this slice does not do yet:

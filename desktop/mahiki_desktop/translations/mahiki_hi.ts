@@ -75,5 +75,7 @@
     <message><source>Your tasks</source><translation>आपके काम</translation></message>
     <message><source>No family members set up yet.</source><translation>अभी कोई सदस्य सेट नहीं है।</translation></message>
     <message><source>Press Refresh to read your credit from the server.</source><translation>सर्वर से अपना क्रेडिट पढ़ने के लिए ताज़ा करें दबाएँ।</translation></message>
+<message><source>Server passphrase</source><translation>सर्वर का पासफ़्रेज़</translation></message>
+<message><source>Leave empty if the owner set none</source><translation>मालिक ने न रखा हो तो खाली छोड़ें</translation></message>
 </context>
 </TS>

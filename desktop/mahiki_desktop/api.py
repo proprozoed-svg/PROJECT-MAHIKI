@@ -277,6 +277,7 @@ class MahikiApi(Protocol):
     def cancel_task(self, task_id: str) -> bool: ...
     def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool: ...
     def set_device_key(self, device_key: str) -> None: ...
+    def set_entry_passphrase(self, passphrase: str) -> None: ...
     def kill_switch(self) -> KillSwitch: ...
     def stop_my_tasks(self) -> int: ...
     def chat(self, message: str, conversation_id: str = "") -> Reply: ...
@@ -391,6 +392,9 @@ class MockApi:
 
     def set_device_key(self, device_key: str) -> None:
         return None  # the mock needs no device
+
+    def set_entry_passphrase(self, passphrase: str) -> None:
+        return None
 
     def decide_task(self, task_id: str, approve: bool, key: str = "", shown_hash: str = "") -> bool:
         if approve and not key:  # the mock refuses an approval without the user's key, like the server
@@ -550,6 +554,10 @@ SERVER_TOO_OLD_CREDIT = "This server is too old to show credit. Update the Mahik
 DEVICE_NOT_PAIRED = ("This computer is not paired with the server. Type its device key, the one the owner made "
                      "with: mahiki device add.")
 DEVICE_LIMIT_PREFIX = "Too many devices."  # the server's own text, naming the active devices, follows it
+ENTRY_REFUSED = ("This server asks for its entry passphrase, and it was missing or wrong. Sign out if you are "
+                 "signed in, then type the passphrase the owner set.")
+ENTRY_LOCKED = "Too many wrong passphrases from this computer. Wait 15 minutes, then try again."
+ENTRY_HEADER = "X-Entry-Passphrase"
 WRONG_KEY_FOR_APPROVAL = "That key is not right. Nothing was approved."
 UNKNOWN_REPLY = "The server sent something this app does not understand."
 APPROVAL_CHANGED = "That action changed since you read it. Nothing was approved. Check the list again."
@@ -582,7 +590,7 @@ def speaker(name: str) -> str:
 
 def is_device_problem(message: str) -> bool:
     """True for the two device messages: this computer is not paired, or too many devices are in use."""
-    return message == DEVICE_NOT_PAIRED or message.startswith(DEVICE_LIMIT_PREFIX)
+    return message in (DEVICE_NOT_PAIRED, ENTRY_REFUSED, ENTRY_LOCKED) or message.startswith(DEVICE_LIMIT_PREFIX)
 
 
 def _pending_action(value: Any) -> str:
@@ -624,6 +632,11 @@ class HttpApi:
         self.timeout = timeout
         self._token = ""  # kept in memory only; never written to settings or logs
         self._device_key = device_key.strip()  # this computer's key, also memory only
+        self._entry = ""  # the server's entry passphrase, if it has one
+
+    def set_entry_passphrase(self, passphrase: str) -> None:
+        """The server-wide passphrase, when the owner set one. Sent on every request; empty sends nothing."""
+        self._entry = passphrase
 
     def set_device_key(self, device_key: str) -> None:
         """The device key for this computer. It is sent on every request; the window keeps it in the keyring or in memory."""
@@ -632,6 +645,8 @@ class HttpApi:
     def _headers(self, auth: bool = True) -> dict[str, str]:
         headers = {"X-Requested-With": "mahiki"}  # required on every state-changing request
         headers["X-Device-Key"] = self._device_key  # every route needs a registered device
+        if self._entry:
+            headers[ENTRY_HEADER] = self._entry
         if auth and self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         return headers
@@ -641,7 +656,7 @@ class HttpApi:
         try:
             d = self._request("POST", "/login", {"name": name, "key": key}, auth=False)
         except ApiError as exc:
-            if exc.status == 401 and str(exc) != DEVICE_NOT_PAIRED:
+            if exc.status == 401 and str(exc) not in (DEVICE_NOT_PAIRED, ENTRY_REFUSED):
                 return False  # a wrong name or key; a device problem is shown as it is
             raise  # 429 (locked or too many devices) and server errors reach the UI with their own message
         token = str(d.get("token", ""))
@@ -688,6 +703,8 @@ class HttpApi:
                 raise ApiError("the server tried to redirect the request, so the app refused it", status=exc.code) from exc
             detail = _error_text(exc)
             if exc.code == 401:
+                if detail == "entry passphrase needed":
+                    raise ApiError(ENTRY_REFUSED, status=401) from exc
                 if detail == "this device is not registered":
                     raise ApiError(DEVICE_NOT_PAIRED, status=401) from exc
                 self._token = ""
@@ -695,6 +712,8 @@ class HttpApi:
             if exc.code == 404:
                 raise ApiError("not found", status=404) from exc
             if exc.code == 429:
+                if "wrong passphrases" in detail:
+                    raise ApiError(ENTRY_LOCKED, status=429) from exc
                 if "devices are already in use" in detail:  # the device limit names the active devices
                     raise ApiError(f"{DEVICE_LIMIT_PREFIX} {detail}", status=429) from exc
                 raise ApiError(LOCKED, status=429) from exc

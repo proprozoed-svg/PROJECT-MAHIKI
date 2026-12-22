@@ -91,6 +91,8 @@ class MainWindow(QMainWindow):
         self.api = build_api(self.settings, mock)
         self.device_keys = DeviceKeyStore()  # the OS keyring when available, else memory for this run
         self._pending_device = ""  # the device key typed at sign-in, kept once the sign-in works
+        self._entry_stores: dict[str, DeviceKeyStore] = {}  # one per server address
+        self._pending_entry = ""
         self._apply_device_key()
         self._mock_api = self.api if mock else None
         self._draft = ""  # a message not yet answered; kept across a session that expired
@@ -277,13 +279,28 @@ class MainWindow(QMainWindow):
     def _apply_device_key(self) -> None:
         if not self.mock:
             self.api.set_device_key(self.device_keys.load())
+            self.api.set_entry_passphrase(self._entry_store().load())
+
+    def _entry_store(self) -> DeviceKeyStore:
+        """The passphrase is kept per server address, so changing the address never sends it elsewhere."""
+        address = self.settings.server_url
+        if address not in self._entry_stores:
+            self._entry_stores[address] = DeviceKeyStore(account=f"entry-passphrase {address}")
+        return self._entry_stores[address]
 
     def _signed_in(self, name: str, key: str) -> None:
         device = self.sign_in.device.text().strip() or self.device_keys.load()
         if not device and not self.mock:
             self.sign_in.show_error(DEVICE_NOT_PAIRED)  # first run on this computer: the key is pasted once
             return
+        entry = self.sign_in.passphrase.text() or ("" if self.mock else self._entry_store().load())
+        if not all(" " <= ch <= "~" for ch in entry):
+            self.sign_in.show_error("The server passphrase can only hold plain English letters, digits and symbols.")
+            return
         self.api.set_device_key(device)
+        self.api.set_entry_passphrase(entry)
+        self._pending_entry = entry
+        self.sign_in.passphrase.clear()
         self._pending_device = device  # kept in the keyring only after the sign-in works
         self.sign_in.device.clear()
         self.statusBar().showMessage("Signing in...")
@@ -301,6 +318,9 @@ class MainWindow(QMainWindow):
         if self._pending_device and not self.mock:
             self.device_keys.save(self._pending_device)  # this computer's device key, not the user's key
         self._pending_device = ""
+        if self._pending_entry and not self.mock:
+            self._entry_store().save(self._pending_entry)
+        self._pending_entry = ""
         save_user(self.qs, name)  # the name only; the user's key is never saved
         self.settings.user_name = name
         self.statusBar().showMessage("Signed in", 3000)
@@ -343,7 +363,8 @@ class MainWindow(QMainWindow):
 
     def _report_problem(self) -> None:
         """Builds the report and copies it. Keys and tokens the app holds are removed before the text is made."""
-        secrets = [self.sign_in.key.text(), getattr(self.api, "_token", "")]
+        secrets = [self.sign_in.key.text(), getattr(self.api, "_token", ""), getattr(self.api, "_entry", ""),
+                   self.sign_in.passphrase.text()]
         text = build_report(app_version=__version__, python_version=platform.python_version(),
                             platform_text=platform.platform(), qt_version=PySide6.__version__,
                             server_url=self.settings.server_url, server_api="v1",

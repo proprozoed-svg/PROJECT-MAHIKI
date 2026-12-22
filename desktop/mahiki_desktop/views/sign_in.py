@@ -38,6 +38,11 @@ class SignInView(QWidget):
         self.device.setAccessibleName("Device key for this computer")
         self.device.setEchoMode(QLineEdit.EchoMode.Password)  # hidden on screen
         self.device.setMaxLength(256)
+        self.passphrase = QLineEdit()  # one value for the whole server, only when the owner turned it on
+        self.passphrase.setPlaceholderText(tr("Leave empty if the owner set none"))
+        self.passphrase.setAccessibleName("Server passphrase")
+        self.passphrase.setEchoMode(QLineEdit.EchoMode.Password)
+        self.passphrase.setMaxLength(512)
         self.error = plain_label(tr(""))
         self.error.setProperty("role", "warn")
         self.error.setWordWrap(True)
@@ -67,6 +72,10 @@ class SignInView(QWidget):
         device_label.setBuddy(self.device)
         col.addWidget(device_label)
         col.addWidget(self.device)
+        passphrase_label = plain_label(tr("Server passphrase"))
+        passphrase_label.setBuddy(self.passphrase)
+        col.addWidget(passphrase_label)
+        col.addWidget(self.passphrase)
         col.addWidget(self.error)
         col.addWidget(self.button)
 
